@@ -33,12 +33,33 @@ describe("computeValidUntil", () => {
       expect(result?.isoWeekday()).toBe(7);
     });
 
-    it("returns Sunday OF seasonWeek in same year when validFrom is BEFORE seasonWeek", () => {
+    it("returns Sunday of (seasonWeek - 1) in the same year when validFrom is BEFORE seasonWeek", () => {
       // 2026-02-09 = Monday of ISO W7 (< seasonWeek 14)
       const result = computeValidUntil(MON("2026-02-09"), settings);
-      // Sunday of W14 in 2026 is 2026-04-05.
-      expect(result?.format("YYYY-MM-DD")).toBe("2026-04-05");
+      // Monday of W14 in 2026 is 2026-03-30, -1 day = 2026-03-29 (Sunday).
+      expect(result?.format("YYYY-MM-DD")).toBe("2026-03-29");
       expect(result?.isoWeekday()).toBe(7);
+    });
+
+    it("gives a late join in the week before the season a one-week term", () => {
+      // 2026-03-23 = Monday of W13, the week before seasonWeek 14.
+      const result = computeValidUntil(MON("2026-03-23"), settings);
+      expect(result?.format("YYYY-MM-DD")).toBe("2026-03-29");
+    });
+
+    it("counts a late-December start in ISO week 1 to the new ISO year", () => {
+      // 2025-12-29 = Monday of ISO 2026-W01.
+      const result = computeValidUntil(MON("2025-12-29"), settings);
+      expect(result?.format("YYYY-MM-DD")).toBe("2026-03-29");
+    });
+
+    it("ends a season week 53 the day before week 1 when the year has 52 weeks", () => {
+      // 2027-03-01 = Monday of 2027-W09; 2027 has 52 ISO weeks.
+      const result = computeValidUntil(MON("2027-03-01"), {
+        ...settings,
+        seasonStartWeek: 53,
+      });
+      expect(result?.format("YYYY-MM-DD")).toBe("2028-01-02");
     });
 
     it("treats validFromWeek === seasonWeek as the new-season branch", () => {
@@ -300,7 +321,7 @@ describe("computeValidUntil", () => {
         subscriptionsEndAfterOneYear: true,
         seasonStartWeek: 14,
       });
-      expect(divergent?.format("YYYY-MM-DD")).toBe("2026-04-05");
+      expect(divergent?.format("YYYY-MM-DD")).toBe("2026-03-29");
     });
 
     it("returns null when neither rule is active", () => {

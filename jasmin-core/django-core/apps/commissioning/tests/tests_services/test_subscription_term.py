@@ -69,16 +69,45 @@ class TestEndOfSeasonMode:
         assert result == datetime.date(2027, 6, 27)
         assert result.isoweekday() == 7
 
-    def test_late_join_ends_on_this_year_season_sunday(self):
-        # valid_from BEFORE the season week → ends on THIS year's season Sunday.
+    def test_late_join_ends_the_day_before_this_year_season(self):
+        # valid_from BEFORE the season week → ends the day before THIS year's
+        # season opens, so the renewal starts on the season Monday.
         result = compute_term_valid_until(
             datetime.date(2026, 3, 2),  # ISO 2026-W10
             end_at_end_of_season=True,
             end_after_one_year=False,
             season_start_week=26,
         )
-        assert result == Week(2026, 26).sunday()
+        assert result == datetime.date(2026, 6, 21)
         assert result.isoweekday() == 7
+
+    def test_late_december_start_in_iso_week_one_counts_to_the_new_year(self):
+        result = compute_term_valid_until(
+            datetime.date(2025, 12, 29),  # ISO 2026-W01
+            end_at_end_of_season=True,
+            end_after_one_year=False,
+            season_start_week=14,
+        )
+        assert result == datetime.date(2026, 3, 29)
+
+    def test_season_week_53_in_a_52_week_year_ends_before_week_one(self):
+        result = compute_term_valid_until(
+            datetime.date(2027, 3, 1),  # ISO 2027-W09; 2027 has 52 ISO weeks
+            end_at_end_of_season=True,
+            end_after_one_year=False,
+            season_start_week=53,
+        )
+        assert result == datetime.date(2028, 1, 2)
+
+    def test_late_join_the_week_before_the_season_is_a_one_week_term(self):
+        valid_from = Week(2026, 25).monday()
+        result = compute_term_valid_until(
+            valid_from,
+            end_at_end_of_season=True,
+            end_after_one_year=False,
+            season_start_week=26,
+        )
+        assert result == Week(2026, 25).sunday()
 
     def test_season_takes_priority_over_one_year(self):
         result = compute_term_valid_until(

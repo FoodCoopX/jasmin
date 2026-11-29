@@ -36,7 +36,7 @@ import type { SepaMandateStatus } from "@shared/api/generated/models";
 import { useSharedAboColumns } from "./useSharedAboColumns";
 import { useVariationReferencePrices } from "../useVariationReferencePrices";
 
-type AbosData = ReturnType<typeof useAbosData>;
+type SubscriptionsData = ReturnType<typeof useAbosData>;
 type AdminConfirmation = ReturnType<typeof useAdminConfirmationModalAbos>;
 /** The edit form of a row, as a field-change handler gets it. */
 type RowForm = {
@@ -116,12 +116,12 @@ export function useAbosColumns({
   getMandateForMember,
   onShowSepaDetails,
 }: {
-  members: AbosData["members"];
-  paymentCycles: AbosData["paymentCycles"];
-  allShareTypeVariations: AbosData["allShareTypeVariations"];
-  variationDeliveryCycleById: AbosData["variationDeliveryCycleById"];
-  getDeliveryStationDaysForRow: AbosData["getDeliveryStationDaysForRow"];
-  getShareTypeVariationsForRow: AbosData["getShareTypeVariationsForRow"];
+  members: SubscriptionsData["members"];
+  paymentCycles: SubscriptionsData["paymentCycles"];
+  allShareTypeVariations: SubscriptionsData["allShareTypeVariations"];
+  variationDeliveryCycleById: SubscriptionsData["variationDeliveryCycleById"];
+  getDeliveryStationDaysForRow: SubscriptionsData["getDeliveryStationDaysForRow"];
+  getShareTypeVariationsForRow: SubscriptionsData["getShareTypeVariationsForRow"];
   getAdminStatus: AdminConfirmation["getAdminStatus"];
   onOpenAdminConfirmation: AdminConfirmation["handleOpenAdminConfirmationModal"];
   /** Pinned wrapper around ``getAdminStatusSorter`` — the page owns it
@@ -208,12 +208,10 @@ export function useAbosColumns({
   //      season / one-year branches so a trial inside a season-based
   //      tenant still gets the right short window.
   //   2. ``subscriptions_end_at_end_of_season`` — every subscription
-  //      ends together at season end, regardless of when it started.
-  //      Computed as ``season_start + 52 weeks - 1 day`` so the
-  //      result lands on a Sunday (TimeBoundMixin requires that).
-  //      Falls through to (3) when ``season_start`` is not configured.
-  //   3. ``subscriptions_end_after_one_year`` — original behaviour:
-  //      one year minus one day from ``valid_from``.
+  //      ends the Sunday before the next season week opens.
+  //      Falls through to (3) when ``season_start_week`` is not configured.
+  //   3. ``subscriptions_end_after_one_year`` — the Sunday before
+  //      ``valid_from``'s ISO week next year.
   //   4. None applicable — no auto-fill; the office picks
   //      ``valid_until`` manually.
   //
@@ -471,9 +469,9 @@ export function useAbosColumns({
       // Different variation can mean a different ``delivery_cycle`` —
       // recompute ``valid_until`` so the cycle-aware trial span
       // updates without the office having to re-pick valid_from.
-      // ``recomputeValidUntil`` no-ops for non-trial rows (the
-      // season/year branches don't depend on the variation), so
-      // calling it unconditionally is safe.
+      // For a non-trial row ``recomputeValidUntil`` gives the season or
+      // one-year end of ``valid_from``, which doesn't depend on the
+      // variation.
       const validFromValue =
         form.getFieldValue?.("valid_from") ?? record.valid_from;
       const validUntilPatch = recomputeValidUntil(
