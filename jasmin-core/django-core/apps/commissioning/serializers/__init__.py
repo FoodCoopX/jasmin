@@ -151,7 +151,6 @@ from .shares_serializer import (
     ShareDeliverySerializer,
     ShareSerializer,
     ShareTypeSerializer,
-    ShareTypeVariationGrossPriceSerializer,
     ShareTypeVariationSerializer,
     VirtualVariationComponentItemSerializer,
     VirtualVariationComponentListItemSerializer,
@@ -166,3 +165,7 @@ from .statistics_serializer import (
     ShareWeightsSummarySerializer,
 )
 from .subscription_import_serializer import SubscriptionImportSerializer
+from .variation_prices_and_weights_serializer import (
+    ShareTypeVariationGrossPriceSerializer,
+    ShareTypeVariationTargetWeightSerializer,
+)

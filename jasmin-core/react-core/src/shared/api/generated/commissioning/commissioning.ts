@@ -147,6 +147,7 @@ import type {
   CommissioningShareTypeVariationAmountsForPlanningRetrieve200,
   CommissioningShareTypeVariationAmountsForPlanningRetrieveParams,
   CommissioningShareTypeVariationPriceListParams,
+  CommissioningShareTypeVariationTargetWeightsListParams,
   CommissioningShareTypeVariationsListParams,
   CommissioningShareTypeVariationsTotalsRetrieveParams,
   CommissioningShareTypesListParams,
@@ -351,6 +352,7 @@ import type {
   PatchedShareTypeRequest,
   PatchedShareTypeVariationGrossPriceRequest,
   PatchedShareTypeVariationRequest,
+  PatchedShareTypeVariationTargetWeightRequest,
   PatchedSharesDeliveryDayRequest,
   PatchedStorageRequest,
   PatchedSubscriptionRequest,
@@ -399,6 +401,8 @@ import type {
   ShareTypeVariationGrossPrice,
   ShareTypeVariationGrossPriceRequest,
   ShareTypeVariationRequest,
+  ShareTypeVariationTargetWeight,
+  ShareTypeVariationTargetWeightRequest,
   ShareTypeVariationsTotalsResponse,
   ShareWeightsByWeek,
   ShareWeightsSummary,
@@ -26998,6 +27002,438 @@ const {mutation: mutationOptions} = options ?
       > => {
 
       const mutationOptions = getCommissioningShareTypeVariationPriceDestroyMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * The target weights of the share type sizes, each valid for whole ISO
+weeks; the size modal edits a size's, the long-term planning lists a
+share option's.
+ */
+export const commissioningShareTypeVariationTargetWeightsList = (
+    params?: CommissioningShareTypeVariationTargetWeightsListParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<ShareTypeVariationTargetWeight[]>(
+      {url: `/api/commissioning/share_type_variation_target_weights/`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getCommissioningShareTypeVariationTargetWeightsListQueryKey = (params?: CommissioningShareTypeVariationTargetWeightsListParams,) => {
+    return [
+    `/api/commissioning/share_type_variation_target_weights/`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getCommissioningShareTypeVariationTargetWeightsListQueryOptions = <TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError = ErrorResponse>(params?: CommissioningShareTypeVariationTargetWeightsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCommissioningShareTypeVariationTargetWeightsListQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>> = ({ signal }) => commissioningShareTypeVariationTargetWeightsList(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CommissioningShareTypeVariationTargetWeightsListQueryResult = NonNullable<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>>
+export type CommissioningShareTypeVariationTargetWeightsListQueryError = ErrorResponse
+
+
+export function useCommissioningShareTypeVariationTargetWeightsList<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError = ErrorResponse>(
+ params: undefined |  CommissioningShareTypeVariationTargetWeightsListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningShareTypeVariationTargetWeightsList<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError = ErrorResponse>(
+ params?: CommissioningShareTypeVariationTargetWeightsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningShareTypeVariationTargetWeightsList<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError = ErrorResponse>(
+ params?: CommissioningShareTypeVariationTargetWeightsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useCommissioningShareTypeVariationTargetWeightsList<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError = ErrorResponse>(
+ params?: CommissioningShareTypeVariationTargetWeightsListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsList>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCommissioningShareTypeVariationTargetWeightsListQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * The target weights of the share type sizes, each valid for whole ISO
+weeks; the size modal edits a size's, the long-term planning lists a
+share option's.
+ */
+export const commissioningShareTypeVariationTargetWeightsCreate = (
+    shareTypeVariationTargetWeightRequest: ShareTypeVariationTargetWeightRequest,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<ShareTypeVariationTargetWeight>(
+      {url: `/api/commissioning/share_type_variation_target_weights/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: shareTypeVariationTargetWeightRequest, signal
+    },
+      );
+    }
+  
+
+
+export const getCommissioningShareTypeVariationTargetWeightsCreateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsCreate>>, TError,{data: ShareTypeVariationTargetWeightRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsCreate>>, TError,{data: ShareTypeVariationTargetWeightRequest}, TContext> => {
+
+const mutationKey = ['commissioningShareTypeVariationTargetWeightsCreate'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsCreate>>, {data: ShareTypeVariationTargetWeightRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  commissioningShareTypeVariationTargetWeightsCreate(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningShareTypeVariationTargetWeightsCreateMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsCreate>>>
+    export type CommissioningShareTypeVariationTargetWeightsCreateMutationBody = ShareTypeVariationTargetWeightRequest
+    export type CommissioningShareTypeVariationTargetWeightsCreateMutationError = ErrorResponse
+
+    export const useCommissioningShareTypeVariationTargetWeightsCreate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsCreate>>, TError,{data: ShareTypeVariationTargetWeightRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsCreate>>,
+        TError,
+        {data: ShareTypeVariationTargetWeightRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningShareTypeVariationTargetWeightsCreateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * The target weights of the share type sizes, each valid for whole ISO
+weeks; the size modal edits a size's, the long-term planning lists a
+share option's.
+ */
+export const commissioningShareTypeVariationTargetWeightsRetrieve = (
+    id: string,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<ShareTypeVariationTargetWeight>(
+      {url: `/api/commissioning/share_type_variation_target_weights/${id}/`, method: 'GET', signal
+    },
+      );
+    }
+  
+
+
+
+export const getCommissioningShareTypeVariationTargetWeightsRetrieveQueryKey = (id?: string,) => {
+    return [
+    `/api/commissioning/share_type_variation_target_weights/${id}/`
+    ] as const;
+    }
+
+    
+export const getCommissioningShareTypeVariationTargetWeightsRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCommissioningShareTypeVariationTargetWeightsRetrieveQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>> = ({ signal }) => commissioningShareTypeVariationTargetWeightsRetrieve(id, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CommissioningShareTypeVariationTargetWeightsRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>>
+export type CommissioningShareTypeVariationTargetWeightsRetrieveQueryError = ErrorResponse
+
+
+export function useCommissioningShareTypeVariationTargetWeightsRetrieve<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningShareTypeVariationTargetWeightsRetrieve<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningShareTypeVariationTargetWeightsRetrieve<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useCommissioningShareTypeVariationTargetWeightsRetrieve<TData = Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCommissioningShareTypeVariationTargetWeightsRetrieveQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * The target weights of the share type sizes, each valid for whole ISO
+weeks; the size modal edits a size's, the long-term planning lists a
+share option's.
+ */
+export const commissioningShareTypeVariationTargetWeightsUpdate = (
+    id: string,
+    shareTypeVariationTargetWeightRequest: ShareTypeVariationTargetWeightRequest,
+ ) => {
+      
+      
+      return axiosService<ShareTypeVariationTargetWeight>(
+      {url: `/api/commissioning/share_type_variation_target_weights/${id}/`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: shareTypeVariationTargetWeightRequest
+    },
+      );
+    }
+  
+
+
+export const getCommissioningShareTypeVariationTargetWeightsUpdateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsUpdate>>, TError,{id: string;data: ShareTypeVariationTargetWeightRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsUpdate>>, TError,{id: string;data: ShareTypeVariationTargetWeightRequest}, TContext> => {
+
+const mutationKey = ['commissioningShareTypeVariationTargetWeightsUpdate'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsUpdate>>, {id: string;data: ShareTypeVariationTargetWeightRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  commissioningShareTypeVariationTargetWeightsUpdate(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningShareTypeVariationTargetWeightsUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsUpdate>>>
+    export type CommissioningShareTypeVariationTargetWeightsUpdateMutationBody = ShareTypeVariationTargetWeightRequest
+    export type CommissioningShareTypeVariationTargetWeightsUpdateMutationError = ErrorResponse
+
+    export const useCommissioningShareTypeVariationTargetWeightsUpdate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsUpdate>>, TError,{id: string;data: ShareTypeVariationTargetWeightRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsUpdate>>,
+        TError,
+        {id: string;data: ShareTypeVariationTargetWeightRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningShareTypeVariationTargetWeightsUpdateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * The target weights of the share type sizes, each valid for whole ISO
+weeks; the size modal edits a size's, the long-term planning lists a
+share option's.
+ */
+export const commissioningShareTypeVariationTargetWeightsPartialUpdate = (
+    id: string,
+    patchedShareTypeVariationTargetWeightRequest: PatchedShareTypeVariationTargetWeightRequest,
+ ) => {
+      
+      
+      return axiosService<ShareTypeVariationTargetWeight>(
+      {url: `/api/commissioning/share_type_variation_target_weights/${id}/`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: patchedShareTypeVariationTargetWeightRequest
+    },
+      );
+    }
+  
+
+
+export const getCommissioningShareTypeVariationTargetWeightsPartialUpdateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsPartialUpdate>>, TError,{id: string;data: PatchedShareTypeVariationTargetWeightRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsPartialUpdate>>, TError,{id: string;data: PatchedShareTypeVariationTargetWeightRequest}, TContext> => {
+
+const mutationKey = ['commissioningShareTypeVariationTargetWeightsPartialUpdate'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsPartialUpdate>>, {id: string;data: PatchedShareTypeVariationTargetWeightRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  commissioningShareTypeVariationTargetWeightsPartialUpdate(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningShareTypeVariationTargetWeightsPartialUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsPartialUpdate>>>
+    export type CommissioningShareTypeVariationTargetWeightsPartialUpdateMutationBody = PatchedShareTypeVariationTargetWeightRequest
+    export type CommissioningShareTypeVariationTargetWeightsPartialUpdateMutationError = ErrorResponse
+
+    export const useCommissioningShareTypeVariationTargetWeightsPartialUpdate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsPartialUpdate>>, TError,{id: string;data: PatchedShareTypeVariationTargetWeightRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsPartialUpdate>>,
+        TError,
+        {id: string;data: PatchedShareTypeVariationTargetWeightRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningShareTypeVariationTargetWeightsPartialUpdateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * The target weights of the share type sizes, each valid for whole ISO
+weeks; the size modal edits a size's, the long-term planning lists a
+share option's.
+ */
+export const commissioningShareTypeVariationTargetWeightsDestroy = (
+    id: string,
+ ) => {
+      
+      
+      return axiosService<void>(
+      {url: `/api/commissioning/share_type_variation_target_weights/${id}/`, method: 'DELETE'
+    },
+      );
+    }
+  
+
+
+export const getCommissioningShareTypeVariationTargetWeightsDestroyMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsDestroy>>, TError,{id: string}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsDestroy>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['commissioningShareTypeVariationTargetWeightsDestroy'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsDestroy>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  commissioningShareTypeVariationTargetWeightsDestroy(id,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningShareTypeVariationTargetWeightsDestroyMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsDestroy>>>
+    
+    export type CommissioningShareTypeVariationTargetWeightsDestroyMutationError = ErrorResponse
+
+    export const useCommissioningShareTypeVariationTargetWeightsDestroy = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsDestroy>>, TError,{id: string}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningShareTypeVariationTargetWeightsDestroy>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningShareTypeVariationTargetWeightsDestroyMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

@@ -128,14 +128,14 @@ export default function ShareWeightsSection({
       },
       {
         title: t("commissioning.target_weight"),
-        dataIndex: "share_type_variation_average_weight",
+        dataIndex: "share_type_variation_target_weight",
         key: "target_weight",
         readOnly: true,
         disabled: true,
         width: "8em",
         align: "center",
         render: (_: unknown, record: ShareRow) => {
-          const val = Number(record.share_type_variation_average_weight);
+          const val = Number(record.share_type_variation_target_weight);
           return val > 0 ? `${format(val, 3)} kg` : "";
         },
       },

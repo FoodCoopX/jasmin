@@ -1,0 +1,80 @@
+import { useNumberFormat, useShareTypeVariationSizeOptions } from "@hooks/index";
+import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
+import { Button, Space } from "antd";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import ShareTypeVariationTargetWeightModal from "../../modals/ShareTypeVariationTargetWeightModal";
+
+interface SizeRecord extends TableRecord {
+  size?: string;
+  variation_type?: string;
+  active_target_weight?: string | null;
+  valid_from?: string | null;
+  valid_until?: string | null;
+}
+
+/**
+ * The target weight column of the size table — the weight in effect on the
+ * list's date and the button to the size's target weights — and the modal
+ * they are edited in. A virtual size weighs what the sizes it is made of
+ * weigh, so it has none of its own. ``onSave`` runs after a target weight is
+ * saved, for the size list behind it, whose rows carry the weight in effect.
+ */
+export function useTargetWeightColumn<T extends SizeRecord>(
+  onSave: () => void,
+): { column: EditableColumnConfig<T>; modal: ReactNode } {
+  const { t } = useTranslation();
+  const { format } = useNumberFormat();
+  const { getShareTypeVariationSizeLabel } = useShareTypeVariationSizeOptions();
+  const [selected, setSelected] = useState<T | null>(null);
+  const close = useCallback(() => setSelected(null), []);
+
+  const column = useMemo<EditableColumnConfig<T>>(
+    () => ({
+      title: t("commissioning.target_weight"),
+      dataIndex: "active_target_weight",
+      key: "active_target_weight",
+      inputType: "text",
+      disabled: true,
+      readOnly: true,
+      width: "18em",
+      align: "center",
+      render: (weight: unknown, record: T) => {
+        if (record.key === -1) return null;
+        if (record.variation_type === "virtual") return "—";
+        return (
+          <Space size="small">
+            <span className="table-value-before-button">
+              {weight != null && weight !== ""
+                ? `${format(Number(weight), 3)} kg`
+                : null}
+            </span>
+            <Button
+              type="primary"
+              size="small"
+              onClick={() => setSelected(record)}
+            >
+              {t("commissioning.configure_target_weights")}
+            </Button>
+          </Space>
+        );
+      },
+    }),
+    [t, format],
+  );
+
+  const modal = (
+    <ShareTypeVariationTargetWeightModal
+      visible={selected !== null}
+      onClose={close}
+      share_type_variation={selected?.id ? String(selected.id) : null}
+      share_type_variation_name={
+        selected ? getShareTypeVariationSizeLabel(selected.size ?? "") : ""
+      }
+      sizeValidFrom={selected?.valid_from}
+      sizeValidUntil={selected?.valid_until}
+      onSave={onSave}
+    />
+  );
+  return { column, modal };
+}

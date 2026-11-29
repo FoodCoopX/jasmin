@@ -222,9 +222,6 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
         blank=True, null=True, upload_to="pictures_share_type_variation"
     )  # shows up in the order process of shares of members
     description = models.TextField(blank=True, null=True)
-    average_weight = models.DecimalField(
-        max_digits=5, decimal_places=3, blank=True, null=True
-    )  # what should be achieved, like 2.5kg vegetable for a small harvest share
     # Farm-wide production cap: how many of this variation may be actively
     # subscribed at once (per-week peak, enforced by VariationCapacityService).
     # Always a concrete value — 0008 made it NOT NULL (default 100); there is no

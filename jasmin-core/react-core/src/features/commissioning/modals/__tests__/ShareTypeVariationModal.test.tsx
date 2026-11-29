@@ -158,6 +158,19 @@ vi.mock(
   }),
 );
 
+vi.mock(
+  "@features/commissioning/modals/ShareTypeVariationTargetWeightModal",
+  () => ({
+    default: (props: {
+      visible: boolean;
+      share_type_variation: string | null;
+    }) =>
+      props.visible ? (
+        <div data-testid="target-weight-modal">{props.share_type_variation}</div>
+      ) : null,
+  }),
+);
+
 vi.mock("../VirtualComponentModal", () => ({
   default: (props: {
     visible: boolean;
@@ -195,7 +208,7 @@ function variation(overrides: Partial<Variation> & { id: string }): Variation {
     valid_from: "2026-01-05",
     valid_until: null,
     capacity: 100,
-    average_weight: "2.500",
+    active_target_weight: "2.500",
     used_crate: "crate-euro",
     used_crate_name: "Euro",
     description: "",
@@ -455,12 +468,11 @@ describe("ShareTypeVariationModal loading", () => {
     renderModal();
     await loaded();
     expect(within(rowWithCapacity(30)).getAllByText("—")).toHaveLength(2);
-    expect(within(rowWithCapacity(100)).getByText("2,50 kg")).toBeInTheDocument();
+    expect(within(rowWithCapacity(100)).getByText("2,500 kg")).toBeInTheDocument();
 
     await userEvent.click(within(rowWithCapacity(30)).getByRole("button", { name: "table.edit" }));
 
     expect(within(editingRow()).queryByRole("combobox", { name: "commissioning.packing" })).toBeNull();
-    expect(within(editingRow()).queryByLabelText("commissioning.average_weight")).toBeNull();
   });
 
   it("offers the optional columns the tenant has switched on", async () => {
@@ -517,6 +529,10 @@ describe("ShareTypeVariationModal loading", () => {
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+    // The planning splits by the target weights whatever the demand comes from.
+    expect(
+      screen.getAllByRole("button", { name: "commissioning.configure_target_weights" }),
+    ).not.toHaveLength(0);
   });
 
   it("leaves the crate out where a host runs the delivery stations", async () => {
@@ -796,6 +812,19 @@ describe("ShareTypeVariationModal details", () => {
     );
 
     expect(screen.getByTestId("price-modal")).toHaveTextContent("v-s-autumn");
+  });
+
+  it("opens the target weights of the variation it is clicked for", async () => {
+    renderModal();
+    await loaded();
+
+    await userEvent.click(
+      within(rowWithCapacity(50)).getByRole("button", {
+        name: "commissioning.configure_target_weights",
+      }),
+    );
+
+    expect(screen.getByTestId("target-weight-modal")).toHaveTextContent("v-s-autumn");
   });
 
   it("opens the components of the variation it is clicked for", async () => {

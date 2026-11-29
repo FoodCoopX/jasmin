@@ -116,6 +116,7 @@ _EXPECTED_VIEW_MODULES = frozenset(
         "apps.commissioning.viewsets.resellers_viewsets",
         "apps.commissioning.viewsets.share_content_viewsets",
         "apps.commissioning.viewsets.shares_viewsets",
+        "apps.commissioning.viewsets.variation_prices_and_weights_viewsets",
         "apps.cultivation.views",
         "apps.cultivation.viewsets",
         "apps.cultivation.viewsets.botanics",

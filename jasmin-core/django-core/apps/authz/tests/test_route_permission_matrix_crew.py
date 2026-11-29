@@ -317,6 +317,32 @@ CREW_MATRIX: list[tuple[str, str, str, str]] = [
     ("/api/commissioning/share_type_variation_price/", "post", "staff", "deny"),
     ("/api/commissioning/share_type_variation_price/", "post", "gardener", "deny"),
     ("/api/commissioning/share_type_variation_price/", "post", "office", "4xx"),
+    # ------- Share size target weights (Staff read, Office write) -------
+    ("/api/commissioning/share_type_variation_target_weights/", "get", "staff", "ok"),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "get",
+        "gardener",
+        "ok",
+    ),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "post",
+        "staff",
+        "deny",
+    ),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "post",
+        "gardener",
+        "deny",
+    ),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "post",
+        "office",
+        "4xx",
+    ),
     # ------- Virtual size components (Staff read, Office write) -------
     ("/api/commissioning/virtual_variation_components/", "get", "staff", "ok"),
     ("/api/commissioning/virtual_variation_components/", "get", "gardener", "ok"),

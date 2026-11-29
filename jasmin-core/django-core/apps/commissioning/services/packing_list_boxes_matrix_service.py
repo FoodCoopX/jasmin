@@ -50,6 +50,7 @@ from ..utils.delivery_utils import tour_station_ids
 from ..utils.iso_week_utils import saturday_of_iso_week
 from ..utils.packing_divergence import record_amount
 from ..utils.packing_queries import packing_share_contents
+from .target_weights import target_weights_in_week
 
 # (article_id, unit, size, variation_id) -> per-box amount
 _AmountByCell = dict[tuple[str, str, str, str], Decimal]
@@ -164,11 +165,12 @@ class PackingListBoxesMatrixService:
                 cls._boxlines_for_delivery(delivery, virtual_map, variation_by_id)
             )
 
+        target_weights = target_weights_in_week(variation_by_id, year, delivery_week)
         combinations: Counter = Counter()
         member_signature_counts: dict[str, Counter] = {}
         for member_id, lines in member_lines.items():
             signature_counts: Counter = Counter()
-            for signature, boxes in cls._boxes_for_group(lines):
+            for signature, boxes in cls._boxes_for_group(lines, target_weights):
                 signature_counts[signature] += boxes
                 combinations[signature] += boxes
             member_signature_counts[member_id] = signature_counts
@@ -224,10 +226,11 @@ class PackingListBoxesMatrixService:
             ),
         )
 
+        target_weights = target_weights_in_week(variation_by_id, year, delivery_week)
         combinations: Counter = Counter()
         station_signature_counts: defaultdict[str, Counter] = defaultdict(Counter)
         for (_member_id, station_id), lines in groups.items():
-            for signature, boxes in cls._boxes_for_group(lines):
+            for signature, boxes in cls._boxes_for_group(lines, target_weights):
                 station_signature_counts[station_id][signature] += boxes
                 combinations[signature] += boxes
 
@@ -313,8 +316,9 @@ class PackingListBoxesMatrixService:
         # union of columns.
         scope_counts: defaultdict[tuple[str, str], Counter] = defaultdict(Counter)
         total: Counter = Counter()
+        target_weights = target_weights_in_week(variation_by_id, year, delivery_week)
         for (day_id, station_id, _member_id), lines in member_groups.items():
-            for signature, boxes in cls._boxes_for_group(lines):
+            for signature, boxes in cls._boxes_for_group(lines, target_weights):
                 scope_counts[(day_id, station_id)][signature] += boxes
                 total[signature] += boxes
 
@@ -446,8 +450,8 @@ class PackingListBoxesMatrixService:
 
         Empty for tenants with no virtual variations (then folding is a no-op).
         The physical component variations are fetched with their ``share_type``
-        so the box-grouping can read ``is_additional_share_type`` / weight without
-        another query. Requires ``share__share_type_variation__share_type`` in the
+        so the box-grouping can read ``is_additional_share_type`` without another
+        query. Requires ``share__share_type_variation__share_type`` in the
         caller's ``select_related`` (every box caller already joins it)."""
         virtual_ids = {
             delivery.share.share_type_variation_id
@@ -566,21 +570,24 @@ class PackingListBoxesMatrixService:
             ),
         )
 
+        target_weights = target_weights_in_week(variation_by_id, year, delivery_week)
         counter: Counter = Counter()
         for lines in groups.values():
-            for signature, boxes in cls._boxes_for_group(lines):
+            for signature, boxes in cls._boxes_for_group(lines, target_weights):
                 counter[signature] += boxes
         return counter, variation_by_id
 
     @classmethod
-    def _boxes_for_group(cls, lines: list[_BoxLine]) -> list[tuple[_Signature, int]]:
+    def _boxes_for_group(
+        cls, lines: list[_BoxLine], target_weights: dict[str, Decimal | None]
+    ) -> list[tuple[_Signature, int]]:
         """Turn one member's (member, station-day) deliveries into counted box
         signatures.
 
         Rules:
-        - Add-ons ride the base whose variation has the greatest
-          ``average_weight`` (tie-break: lower ``sort_order``, then id). Every
-          other base becomes its own base-only box.
+        - Add-ons ride the base whose variation has the greatest target weight
+          in the week (tie-break: lower ``sort_order``, then id). Every other
+          base becomes its own base-only box.
         - ``quantity`` expands to that many identical boxes; add-ons are nested
           into the fullest boxes first (a base×2 + add-on×1 = one combined box
           + one base-only box, not two combined boxes). N units of ONE add-on
@@ -605,7 +612,9 @@ class PackingListBoxesMatrixService:
             # Orphan add-ons: synthetic "no base" boxes, nested fullest-first.
             return cls._nest_boxes(None, addon_totals, max(addon_totals.values()))
 
-        primary = sorted(bases, key=cls._primary_base_key)[0]
+        primary = sorted(
+            bases, key=lambda line: cls._primary_base_key(line, target_weights)
+        )[0]
         result: list[tuple[_Signature, int]] = []
 
         # Other bases are plain base-only boxes.
@@ -656,13 +665,13 @@ class PackingListBoxesMatrixService:
         return list(signature_counts.items())
 
     @staticmethod
-    def _primary_base_key(line: _BoxLine) -> tuple[Decimal, int, str]:
+    def _primary_base_key(
+        line: _BoxLine, target_weights: dict[str, Decimal | None]
+    ) -> tuple[Decimal, int, str]:
         variation = line.variation
-        weight = (
-            variation.average_weight
-            if variation.average_weight is not None
-            else Decimal("-1")
-        )
+        weight = target_weights.get(variation.id)
+        if weight is None:
+            weight = Decimal("-1")
         # Ascending sort → the heaviest base (most negative -weight) sorts first;
         # tie-break on lower sort_order, then stable id.
         return (-weight, variation.sort_order, str(variation.id))

@@ -2,7 +2,7 @@
  * ShareArticlePriceModal: the net price history of one share article — the
  * prices used for members' shares per unit (kg / pieces / bunch) and the
  * reseller prices per unit and offer tier. Rendered through the real
- * PriceEditorModal, EditableTable, column builders and hooks; the generated
+ * TimeBoundEditorModal, EditableTable, column builders and hooks; the generated
  * share-article-price client is the mocking boundary, with the list hook a
  * real TanStack query around a spy that answers from an in-memory server.
  *

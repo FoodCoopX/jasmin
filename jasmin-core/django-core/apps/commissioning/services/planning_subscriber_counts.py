@@ -87,7 +87,7 @@ def subscriber_counts_for_planning(share_option: str) -> dict[str, str]:
     runs in).
 
     Powers the reverse "total → per-share" planning suggestion: the frontend
-    splits the target total across sizes by ``average_weight × count ×
+    splits the target total across sizes by ``target weight × count ×
     weeks`` (mirroring ``split_forecast_amount_by_weight``). Returned as
     ``{variation_id: str}``.
 

@@ -69,6 +69,12 @@ interface TimeBoundColumnOptions {
     minDate?: Dayjs | null;
     blockAll?: boolean;
   };
+  /**
+   * The period every row lies in, its parent's validity: both pickers disable
+   * the dates outside it. ``until`` is ``null`` for an open parent. Pass a
+   * stable object.
+   */
+  withinPeriod?: { from: Dayjs; until: Dayjs | null } | null;
 }
 
 export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
@@ -81,6 +87,7 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
     validFromEarlierMove,
     validFromLockedOnSave = false,
     validUntilFloor,
+    withinPeriod,
   } = options;
 
   const { t } = useTranslation();
@@ -121,9 +128,16 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
       if (validFromFutureOnly && day.isBefore(earliestValidFrom, "day")) {
         return true;
       }
+      if (
+        withinPeriod &&
+        (day.isBefore(withinPeriod.from, "day") ||
+          (withinPeriod.until && day.isAfter(withinPeriod.until, "day")))
+      ) {
+        return true;
+      }
       return false;
     },
-    [validFromFutureOnly, earliestValidFrom, validFromEarlierMove],
+    [validFromFutureOnly, earliestValidFrom, validFromEarlierMove, withinPeriod],
   );
 
   // A saved row's start is locked when in use (or on every saved row with
@@ -156,9 +170,10 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
         if (blockAll) return true;
         if (minDate && day.isBefore(minDate, "day")) return true;
       }
+      if (withinPeriod?.until && day.isAfter(withinPeriod.until, "day")) return true;
       return false;
     },
-    [validUntilFloor],
+    [validUntilFloor, withinPeriod],
   );
 
   const validFromColumn = useMemo<EditableColumnConfig<TableRecord>>(

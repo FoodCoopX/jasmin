@@ -10,13 +10,13 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { CrateNetPrice } from "@shared/api/generated/models/crateNetPrice";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
-import PriceEditorModal, { type PriceModalApi } from "./PriceEditorModal";
+import TimeBoundEditorModal, { type TimeBoundModalApi } from "../TimeBoundEditorModal";
 import { buildCurrencyPriceColumn, buildTaxRateColumn } from "./priceColumns";
 
 // Module-level so the editor's table keeps the same API functions across
 // renders. Each call reads the generated client only when it runs, so loading
 // this module never touches it.
-const CRATE_NET_PRICE_API: PriceModalApi<CrateNetPrice> = {
+const CRATE_NET_PRICE_API: TimeBoundModalApi<CrateNetPrice> = {
   create: (price) => commissioningCrateNetPricesCreate(price),
   partialUpdate: (id, price) =>
     commissioningCrateNetPricesPartialUpdate(id, price),
@@ -50,6 +50,10 @@ export default function CratePriceModal({
   });
 
   const { crates: defaultTaxRateCrates } = useDefaultTaxRates();
+  const newRowDefaults = useMemo(
+    () => ({ tax_rate: defaultTaxRateCrates }),
+    [defaultTaxRateCrates],
+  );
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(
     () =>
@@ -71,7 +75,7 @@ export default function CratePriceModal({
   );
 
   return (
-    <PriceEditorModal<CrateNetPrice, CrateNetPrice>
+    <TimeBoundEditorModal<CrateNetPrice, CrateNetPrice>
       visible={visible}
       onClose={onClose}
       title={
@@ -82,7 +86,8 @@ export default function CratePriceModal({
       }
       fkField="crate"
       fkValue={crate}
-      defaultTaxRate={defaultTaxRateCrates}
+      newRowDefaults={newRowDefaults}
+      intro={t("commissioning.prices_are_netto")}
       columns={columns}
       listHook={useCommissioningCrateNetPricesList}
       getListQueryKey={getCommissioningCrateNetPricesListQueryKey}

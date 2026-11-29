@@ -88,9 +88,12 @@ from .shares_viewsets import (
     ShareDeliveryDetailsViewSet,
     ShareDeliveryOverviewViewSet,
     ShareDeliveryViewSet,
-    ShareTypeVariationGrossPriceViewSet,
     ShareTypeVariationViewSet,
     ShareTypeViewSet,
     ShareViewSet,
     VirtualComponentsViewSet,
+)
+from .variation_prices_and_weights_viewsets import (
+    ShareTypeVariationGrossPriceViewSet,
+    ShareTypeVariationTargetWeightViewSet,
 )

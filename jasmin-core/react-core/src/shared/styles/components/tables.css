@@ -413,6 +413,14 @@
   font-weight: normal;
 }
 
+/* A value before a button in a table cell: a fixed width, empty or not, so the
+   buttons of every row stand under each other. */
+.table-value-before-button {
+  display: inline-block;
+  min-width: 5.5em;
+  text-align: right;
+}
+
 /* A record's picture as a small square thumbnail in its table cell. */
 .table-picture-thumbnail {
   width: 28px;

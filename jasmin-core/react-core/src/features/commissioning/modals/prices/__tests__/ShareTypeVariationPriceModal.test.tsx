@@ -4,7 +4,7 @@
  * The ``solidarity_min_price_per_delivery`` column is spread into the price
  * grid ONLY when ``allows_solidarity_pricing`` is on. This pins that gate.
  *
- * Strategy: stub ``PriceEditorModal`` (the generic shell that renders the real
+ * Strategy: stub ``TimeBoundEditorModal`` (the generic shell that renders the real
  * AntD ``EditableTable`` — which hangs vitest, see the project note) so we can
  * capture the ``columns`` prop the modal builds and assert on its shape WITHOUT
  * mounting a table. Every hook the modal reads is mocked at the ``@hooks/index``
@@ -67,7 +67,7 @@ vi.mock("@shared/ui", () => ({
 // ── Capture the columns the modal hands the (stubbed) editor shell ─────────
 let capturedColumns: EditableColumnConfig[] = [];
 let capturedProps: { onSave?: () => void; api?: unknown }[] = [];
-vi.mock("../PriceEditorModal", () => ({
+vi.mock("../../TimeBoundEditorModal", () => ({
   default: (props: {
     columns: EditableColumnConfig[];
     onSave?: () => void;

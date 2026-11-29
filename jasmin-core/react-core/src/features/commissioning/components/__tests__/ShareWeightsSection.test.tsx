@@ -163,7 +163,7 @@ const share = (
   share_type_variation: `var-${of.shareType.toLowerCase()}-${of.size}`,
   share_type_name: of.shareType,
   share_type_variation_size: of.size,
-  share_type_variation_average_weight: of.target,
+  share_type_variation_target_weight: of.target,
   changed_day_number: null,
   harvesting_day: 0,
   washing_day: 0,

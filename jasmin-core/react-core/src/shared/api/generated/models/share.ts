@@ -21,7 +21,7 @@ export interface Share {
    * @nullable
    * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$
    */
-  readonly share_type_variation_average_weight: string | null;
+  readonly share_type_variation_target_weight: string | null;
   /**
    * @minimum 0
    * @maximum 32767

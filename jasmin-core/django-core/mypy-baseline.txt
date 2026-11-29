@@ -206,7 +206,7 @@ apps/commissioning/views/share_views.py: Module "rest_framework.views" does not 
 apps/commissioning/views/stock_views.py: Argument 1 to "_get_storage_or_error" of "StorageLoggingView" has incompatible type "str | None"; expected "str"  [arg-type]
 apps/commissioning/views/stock_views.py: Incompatible types in assignment (expression has type "float", variable has type "Decimal")  [assignment]
 apps/commissioning/viewsets/basics_viewsets.py: Argument 1 to "_share_option_q" has incompatible type "list[str | None]"; expected "list[str]"  [arg-type]
-apps/commissioning/viewsets/basics_viewsets.py: Argument 1 to "active_on_date_q" has incompatible type "date | str"; expected "date"  [arg-type]
+apps/commissioning/viewsets/basics_viewsets.py: Argument 1 to "active_on_date_q" has incompatible type "date | str"; expected "date | Combinable"  [arg-type]
 apps/commissioning/viewsets/basics_viewsets.py: Function "apps.commissioning.viewsets.basics_viewsets.ShareArticleViewSet.list" is not valid as a type  [valid-type]
 apps/commissioning/viewsets/basics_viewsets.py: Function "apps.commissioning.viewsets.basics_viewsets.ShareArticleViewSet.list" is not valid as a type  [valid-type]
 apps/commissioning/viewsets/basics_viewsets.py: Need type annotation for "invalid" (hint: "invalid: set[<type>] = ...")  [var-annotated]

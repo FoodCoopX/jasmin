@@ -551,7 +551,7 @@ class TenantSettings(JasminModel):
     show_cleaning = models.BooleanField(default=True, db_default=True)
     # When True, the harvest-share content planner auto-prefills each physical
     # variation's EMPTY day cells with the forecast amount split across sizes by
-    # ``average_weight`` and weighted by the physical-variation counts (floored
+    # their target weight and weighted by the physical-variation counts (floored
     # to 0.10). Opt-in per tenant; default False leaves planning unchanged.
     distribute_forecast_by_weight = models.BooleanField(default=False)
     show_summary_in_harvest_share_planning_on_top = models.BooleanField(default=True)

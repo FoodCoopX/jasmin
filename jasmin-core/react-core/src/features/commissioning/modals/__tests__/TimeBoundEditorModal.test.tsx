@@ -1,7 +1,8 @@
 /**
- * PriceEditorModal: the shell every price modal (crate, share article, extra
- * article, share type variation) is built on. It fetches the price rows of
- * one record through the list hook it is handed, edits them in the real
+ * TimeBoundEditorModal: the shell the price modals (crate, share article, extra
+ * article, share type variation), the organic certificates and the target
+ * weights are built on, tested here with prices. It fetches the time-bound
+ * rows of one record through the list hook it is handed, edits them in the real
  * EditableTable, stamps the record onto every save and reloads the list after
  * each change. The list hook here is a real TanStack query around a spy that
  * answers from an in-memory server; the columns come from the real money and
@@ -43,8 +44,8 @@ vi.mock("@shared/contexts/ModalContext", () => ({
   useModal: () => ({ isModalMode: false }),
 }));
 
-import { buildCurrencyPriceColumn, buildTaxRateColumn } from "../priceColumns";
-import PriceEditorModal, { type PriceModalApi } from "../PriceEditorModal";
+import { buildCurrencyPriceColumn, buildTaxRateColumn } from "../prices/priceColumns";
+import TimeBoundEditorModal, { type TimeBoundModalApi } from "../TimeBoundEditorModal";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
@@ -123,7 +124,7 @@ function useArticlePriceList(
   });
 }
 
-const priceApi: PriceModalApi<ArticlePrice> = {
+const priceApi: TimeBoundModalApi<ArticlePrice> = {
   create: (price) => api.create(price),
   partialUpdate: (id, price) => api.partialUpdate(id, price),
   destroy: (id) => api.destroy(id),
@@ -134,13 +135,14 @@ const priceApi: PriceModalApi<ArticlePrice> = {
 interface ModalProps {
   visible?: boolean;
   fkValue?: string | null;
-  defaultTaxRate?: number;
+  newRowDefaults?: Record<string, unknown>;
   intro?: React.ReactNode;
   pagination?: boolean;
 }
 
 function renderModal(props: ModalProps = {}) {
   const onClose = vi.fn();
+  const onSave = vi.fn();
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0 },
@@ -151,25 +153,26 @@ function renderModal(props: ModalProps = {}) {
   const ui = ({
     visible = true,
     fkValue = "art-carrot",
-    defaultTaxRate,
+    newRowDefaults,
     intro,
     pagination,
   }: ModalProps) => (
     <QueryClientProvider client={queryClient}>
       {profiler.wrap(
-        <PriceEditorModal<ArticlePrice>
+        <TimeBoundEditorModal<ArticlePrice>
           visible={visible}
           onClose={onClose}
           title="Prices for carrots"
           fkField="article"
           fkValue={fkValue}
-          defaultTaxRate={defaultTaxRate}
+          newRowDefaults={newRowDefaults}
           intro={intro}
           pagination={pagination}
           columns={COLUMNS}
           listHook={useArticlePriceList}
           getListQueryKey={listQueryKey}
           api={priceApi}
+          onSave={onSave}
         />,
       )}
     </QueryClientProvider>
@@ -177,6 +180,7 @@ function renderModal(props: ModalProps = {}) {
   const view = render(ui(props));
   return {
     onClose,
+    onSave,
     profiler,
     rerender: (next: ModalProps) => view.rerender(ui(next)),
   };
@@ -222,7 +226,7 @@ beforeEach(() => {
 
 // ── Loading ─────────────────────────────────────────────────────────────────
 
-describe("PriceEditorModal loading", () => {
+describe("TimeBoundEditorModal loading", () => {
   it("loads nothing while closed", () => {
     renderModal({ visible: false });
 
@@ -280,28 +284,16 @@ describe("PriceEditorModal loading", () => {
 
 // ── Shell ───────────────────────────────────────────────────────────────────
 
-describe("PriceEditorModal shell", () => {
-  it("states that the prices are net, above the table and the status legend", async () => {
-    renderModal();
-    await screen.findByText("Winter");
-
-    expect(
-      screen.getByText("commissioning.prices_are_netto"),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the caller's own intro in place of the net-price note", async () => {
+describe("TimeBoundEditorModal shell", () => {
+  it("shows the caller's intro above the table", async () => {
     renderModal({ intro: <p>Gross prices per delivery</p> });
     await screen.findByText("Winter");
 
     expect(screen.getByText("Gross prices per delivery")).toBeInTheDocument();
-    expect(
-      screen.queryByText("commissioning.prices_are_netto"),
-    ).not.toBeInTheDocument();
   });
 
-  it("shows no intro when the caller passes an empty one", async () => {
-    renderModal({ intro: <></> });
+  it("shows no intro of its own", async () => {
+    renderModal();
     await screen.findByText("Winter");
 
     expect(
@@ -357,7 +349,7 @@ describe("PriceEditorModal shell", () => {
 
 // ── Permissions ─────────────────────────────────────────────────────────────
 
-describe("PriceEditorModal permissions", () => {
+describe("TimeBoundEditorModal permissions", () => {
   it.each([{ roles: ["office"] }, { roles: ["admin"] }])(
     "lets $roles add, edit and delete prices",
     async ({ roles }) => {
@@ -426,9 +418,9 @@ describe("PriceEditorModal permissions", () => {
 
 // ── Saving ──────────────────────────────────────────────────────────────────
 
-describe("PriceEditorModal saving", () => {
+describe("TimeBoundEditorModal saving", () => {
   it("prefills a new price with the default VAT rate it is given", async () => {
-    renderModal({ defaultTaxRate: 19 });
+    renderModal({ newRowDefaults: { tax_rate: 19 } });
     await screen.findByText("Winter");
 
     await userEvent.click(addButton()!);
@@ -447,7 +439,7 @@ describe("PriceEditorModal saving", () => {
   });
 
   it("creates a price for the record, with a typed decimal comma sent as a point", async () => {
-    renderModal({ defaultTaxRate: 7 });
+    renderModal({ newRowDefaults: { tax_rate: 7 } });
     await screen.findByText("Winter");
 
     await userEvent.click(addButton()!);
@@ -478,7 +470,7 @@ describe("PriceEditorModal saving", () => {
       ];
       return saved;
     });
-    renderModal({ defaultTaxRate: 7 });
+    renderModal({ newRowDefaults: { tax_rate: 7 } });
     await screen.findByText("Winter");
 
     await userEvent.click(addButton()!);
@@ -531,6 +523,23 @@ describe("PriceEditorModal saving", () => {
     expect(screen.getByText("Summer")).toBeInTheDocument();
   });
 
+  it("tells the page behind it after a new price and after a delete", async () => {
+    const { onSave } = renderModal({ newRowDefaults: { tax_rate: 7 } });
+    await screen.findByText("Winter");
+
+    await userEvent.click(addButton()!);
+    await userEvent.type(within(editingRow()).getByLabelText("Price"), "2,15");
+    await userEvent.click(screen.getByRole("button", { name: "table.save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(
+      within(rowOf("Winter")).getByRole("button", { name: "table.delete" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "table.yes" }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+  });
+
   it("keeps the new price open and shows the server's reason when the save is refused", async () => {
     api.create.mockRejectedValue({
       isAxiosError: true,
@@ -548,7 +557,7 @@ describe("PriceEditorModal saving", () => {
       },
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    renderModal({ defaultTaxRate: 7 });
+    renderModal({ newRowDefaults: { tax_rate: 7 } });
     await screen.findByText("Winter");
 
     await userEvent.click(addButton()!);
@@ -581,7 +590,7 @@ describe("PriceEditorModal saving", () => {
       },
     });
     vi.spyOn(console, "error").mockImplementation(() => {});
-    renderModal();
+    const { onSave } = renderModal();
     await screen.findByText("Winter");
 
     await userEvent.click(
@@ -595,5 +604,6 @@ describe("PriceEditorModal saving", () => {
     expect(screen.getByText("table.delete_failed_title")).toBeInTheDocument();
     expect(screen.getByText("Winter")).toBeInTheDocument();
     expect(api.list).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

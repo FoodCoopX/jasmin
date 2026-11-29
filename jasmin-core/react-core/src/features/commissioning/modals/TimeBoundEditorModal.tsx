@@ -16,7 +16,6 @@ import type {
 } from "@shared/tables/BasicEditableTable/types";
 import { DateRangeStatusLegend } from "@shared/ui";
 import { useRoles } from "@shared/auth";
-import { useInvalidateAfterTableMutation } from "@hooks/index";
 
 type ListHookResult<T> = {
   data: T[] | undefined;
@@ -33,19 +32,19 @@ type GetListQueryKey<P extends Record<string, string>> = (
   params: P,
 ) => QueryKey;
 
-export interface PriceModalApi<TCreate, TUpdate = TCreate> {
+export interface TimeBoundModalApi<TCreate, TUpdate = TCreate> {
   create: (data: TCreate) => Promise<unknown>;
   partialUpdate: (id: string, data: TUpdate) => Promise<unknown>;
   destroy: (id: string) => Promise<unknown>;
 }
 
-export interface PriceEditorModalProps<T, TCreate = T, TUpdate = TCreate> {
+export interface TimeBoundEditorModalProps<T, TCreate = T, TUpdate = TCreate> {
   visible: boolean;
   onClose: () => void;
   title: ReactNode;
   width?: number | string;
   style?: CSSProperties;
-  /** These price modals are always opened from inside a parent config modal
+  /** These modals are always opened from inside a parent config modal
    *  (sibling modals get no AntD nesting auto-lift), so default above 1000. */
   zIndex?: number;
 
@@ -54,32 +53,32 @@ export interface PriceEditorModalProps<T, TCreate = T, TUpdate = TCreate> {
   /** Foreign-key value passed to list hook + injected on save. */
   fkValue: string | null;
 
-  /** Default tax-rate to inject when adding a new row (key === -1). */
-  defaultTaxRate?: number;
+  /** Values a new row (key === -1) starts with, e.g. a default tax rate. */
+  newRowDefaults?: Record<string, unknown>;
 
-  /** Intro node rendered above the table. Defaults to the "prices are netto"
-   *  note; pass a custom node (or an empty fragment) for non-price reuse. */
+  /** Rendered above the table. */
   intro?: ReactNode;
 
-  /** Show the table's pager. Defaults to true (the price modals); pass false
-   *  for short time-bound lists that never overflow a page. */
+  /** Show the table's pager. Defaults to true; pass false for short
+   *  time-bound lists that never overflow a page. */
   pagination?: boolean;
 
   columns: EditableColumnConfig<TableRecord>[];
 
   listHook: ListHook<T, Record<string, string>>;
   getListQueryKey: GetListQueryKey<Record<string, string>>;
-  api: PriceModalApi<TCreate, TUpdate>;
-  /** Called after a price is created or updated, for the page behind the modal. */
+  api: TimeBoundModalApi<TCreate, TUpdate>;
+  /** Called after a record is created, updated or deleted, for the page
+   *  behind the modal. */
   onSave?: () => void;
 }
 
 /**
- * Generic editor modal for price/time-bound records keyed by a single FK.
- * Encapsulates the shared shell used by Crate / ExtraArticle / ShareArticle /
- * ShareTypeVariation price modals.
+ * Editor modal for time-bound records keyed by a single FK: the price modals
+ * (crate, share article, extra article, share type variation), the organic
+ * certificates and the target weights.
  */
-export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
+export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>({
   visible,
   onClose,
   title,
@@ -91,7 +90,7 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
   zIndex = 1100,
   fkField,
   fkValue,
-  defaultTaxRate,
+  newRowDefaults,
   intro,
   pagination = true,
   columns,
@@ -99,7 +98,7 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
   getListQueryKey,
   api,
   onSave,
-}: PriceEditorModalProps<T, TCreate, TUpdate>) {
+}: TimeBoundEditorModalProps<T, TCreate, TUpdate>) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isOffice } = useRoles();
@@ -132,32 +131,24 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
     [rawData],
   );
 
-  const invalidateData = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: getListQueryKey(listParams) });
-  }, [queryClient, getListQueryKey, listParams]);
-  const { onDeleteSuccess } = useInvalidateAfterTableMutation(invalidateData);
-
-  // A price save shifts the TimeBoundMixin succession: creating a price (or
-  // moving an existing one's valid_from) re-closes the NEIGHBOURING price's
+  // A save shifts the TimeBoundMixin succession: creating a record (or moving
+  // an existing one's valid_from) re-closes the NEIGHBOURING record's
   // valid_until. That downstream change lives on the same list query but a
   // DIFFERENT row than the one EditableTable inserts locally, so we must refetch
   // to surface it — otherwise the predecessor keeps its old (open) valid_until
   // until a manual reopen. ``useInvalidateAfterTableMutation`` deliberately
   // skips create/update invalidation for big list pages; small time-bound
-  // modals are the documented carve-out.
-  const onSaveSuccess = useCallback(() => {
-    invalidateData();
+  // modals are the documented carve-out. A delete refetches too, and every
+  // change tells the page behind the modal.
+  const refetchAfterChange = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: getListQueryKey(listParams) });
     onSave?.();
-  }, [invalidateData, onSave]);
+  }, [queryClient, getListQueryKey, listParams, onSave]);
 
   const customEdit = useCallback(
-    (record: TableRecord) => {
-      if (record.key === -1 && defaultTaxRate != null) {
-        return { ...record, tax_rate: defaultTaxRate };
-      }
-      return record;
-    },
-    [defaultTaxRate],
+    (record: TableRecord) =>
+      record.key === -1 && newRowDefaults ? { ...record, ...newRowDefaults } : record,
+    [newRowDefaults],
   );
 
   const customSave = useCallback(
@@ -205,14 +196,14 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
         </div>
       ) : (
         <>
-          {intro === undefined ? t("commissioning.prices_are_netto") : intro}
+          {intro}
           <EditableTable
             columns={columns}
             apiFunctions={apiFunctions}
             initialData={data}
             loading={isFetching}
-            onSaveSuccess={onSaveSuccess}
-            onDeleteSuccess={onDeleteSuccess}
+            onSaveSuccess={refetchAfterChange}
+            onDeleteSuccess={refetchAfterChange}
             permissions={permissions}
             customSave={customSave}
             customEdit={customEdit}

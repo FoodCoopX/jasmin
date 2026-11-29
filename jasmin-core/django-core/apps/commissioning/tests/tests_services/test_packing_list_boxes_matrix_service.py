@@ -11,6 +11,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+import time_machine
 
 from apps.commissioning.errors import PackingAmountsDivergeAcrossStations
 from apps.commissioning.models import VirtualVariationComponent
@@ -29,6 +30,7 @@ from apps.commissioning.tests.factories import (
     SharesDeliveryDayFactory,
     ShareTypeFactory,
     ShareTypeVariationFactory,
+    ShareTypeVariationTargetWeightFactory,
     SubscriptionFactory,
 )
 from apps.commissioning.tests.factories.days import store_legacy_tour_number_zero
@@ -45,11 +47,18 @@ def _line(
     share_type = SimpleNamespace(is_additional_share_type=additional)
     variation = SimpleNamespace(
         id=variation_id,
-        average_weight=Decimal(weight) if weight is not None else None,
+        target_weight=Decimal(weight) if weight is not None else None,
         sort_order=sort_order,
         share_type=share_type,
     )
     return _BoxLine(variation, share_type, quantity)
+
+
+def _boxes_for_group(lines: list[_BoxLine]):
+    """``_boxes_for_group`` with each line's ``weight`` as its variation's
+    target weight in the week."""
+    target_weights = {line.variation.id: line.variation.target_weight for line in lines}
+    return PackingListBoxesMatrixService._boxes_for_group(lines, target_weights)
 
 
 # ═══════════════════════════════════════════════════════
@@ -59,21 +68,17 @@ def _line(
 
 class TestBoxesForGroup:
     def test_single_base_no_addons(self):
-        result = dict(PackingListBoxesMatrixService._boxes_for_group([_line("M")]))
+        result = dict(_boxes_for_group([_line("M")]))
         assert result == {("M", ()): 1}
 
     def test_base_plus_one_addon(self):
-        result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
-                [_line("M"), _line("H", additional=True)]
-            )
-        )
+        result = dict(_boxes_for_group([_line("M"), _line("H", additional=True)]))
         assert result == {("M", ("H",)): 1}
 
     def test_base_plus_two_addons_is_one_combination(self):
         # Two add-ons on one base = a single combined box (add-on ids sorted).
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [
                     _line("M"),
                     _line("H", additional=True),
@@ -86,7 +91,7 @@ class TestBoxesForGroup:
     def test_quantity_gt_one_nests_addons_fullest_first(self):
         # base ×2 + add-on ×1 = one combined box + one base-only box.
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [_line("M", quantity=2), _line("H", additional=True, quantity=1)]
             )
         )
@@ -95,16 +100,16 @@ class TestBoxesForGroup:
     def test_quantity_matches_addon_quantity(self):
         # base ×2 + add-on ×2 = two identical combined boxes.
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [_line("M", quantity=2), _line("H", additional=True, quantity=2)]
             )
         )
         assert result == {("M", ("H",)): 2}
 
     def test_multiple_bases_addon_rides_heaviest(self):
-        # Two base boxes; the add-on rides the heavier (average_weight) one.
+        # Two base boxes; the add-on rides the heavier one by target weight.
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [
                     _line("M", weight="5.0"),
                     _line("S", weight="2.0"),
@@ -117,7 +122,7 @@ class TestBoxesForGroup:
     def test_multiple_bases_weight_tie_breaks_on_sort_order(self):
         # Equal (null) weight → the lower sort_order base is primary.
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [
                     _line("A", sort_order=1),
                     _line("B", sort_order=0),
@@ -128,23 +133,17 @@ class TestBoxesForGroup:
         assert result == {("B", ("H",)): 1, ("A", ()): 1}
 
     def test_orphan_addons_without_base(self):
-        result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
-                [_line("H", additional=True, quantity=3)]
-            )
-        )
+        result = dict(_boxes_for_group([_line("H", additional=True, quantity=3)]))
         assert result == {(None, ("H",)): 3}
 
     def test_empty_group(self):
-        assert PackingListBoxesMatrixService._boxes_for_group([]) == []
+        assert _boxes_for_group([]) == []
 
     def test_addon_overflow_spills_to_no_base_box(self):
         # base ×1 + add-on ×2: one combined box + one orphan add-on box (no
         # paid add-on unit is dropped).
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
-                [_line("M"), _line("H", additional=True, quantity=2)]
-            )
+            _boxes_for_group([_line("M"), _line("H", additional=True, quantity=2)])
         )
         assert result == {("M", ("H",)): 1, (None, ("H",)): 1}
 
@@ -152,7 +151,7 @@ class TestBoxesForGroup:
         # No base; add-on A ×2, B ×1 → one {A,B} box + one {A} box (B is not
         # over-reported into a second box).
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [
                     _line("A", additional=True, quantity=2),
                     _line("B", additional=True, quantity=1),
@@ -165,7 +164,7 @@ class TestBoxesForGroup:
         # Two separate subscriptions to the SAME add-on = 2 units of one add-on
         # spread one-per-box (not stacked into "(H, H)").
         result = dict(
-            PackingListBoxesMatrixService._boxes_for_group(
+            _boxes_for_group(
                 [
                     _line("M", quantity=2),
                     _line("H", additional=True, quantity=1),
@@ -976,13 +975,16 @@ class TestVirtualFolding:
 
     @staticmethod
     def _physical(weight, size):
-        return ShareTypeVariationFactory(
+        variation = ShareTypeVariationFactory(
             share_type=ShareTypeFactory(
                 share_option="HARVEST_SHARE", is_additional_share_type=False
             ),
             size=size,
-            average_weight=Decimal(weight),
         )
+        ShareTypeVariationTargetWeightFactory(
+            share_type_variation=variation, target_weight=Decimal(weight)
+        )
+        return variation
 
     @staticmethod
     def _virtual(size, components):
@@ -1059,6 +1061,36 @@ class TestVirtualFolding:
         assert (veggie.pk, (honey.pk,)) in combos
         assert (fruit.pk, ()) in combos
         assert all(col["base_variation_id"] != virtual.pk for col in result["columns"])
+
+    def test_the_addon_rides_the_base_heaviest_in_the_packing_week(self, tenant):
+        delivery_day = SharesDeliveryDayFactory(day_number=_DAY)
+        station_day = DeliveryStationDayFactory(delivery_day=delivery_day)
+        veggie = self._physical("3.0", "M")
+        fruit = self._physical("1.0", "S")
+        # From the packing week on, fruit outweighs veggie.
+        ShareTypeVariationTargetWeightFactory(
+            share_type_variation=fruit,
+            valid_from=datetime.date(2026, 4, 6),
+            target_weight=Decimal("5.0"),
+        )
+        virtual = self._virtual("L", [(veggie, "1"), (fruit, "1")])
+        honey = _addon_variation("HONEY_SHARE", "HONIG")
+        member = MemberFactory()
+        self._subscribe(member, virtual, station_day, delivery_day)
+        self._subscribe(member, honey, station_day, delivery_day)
+
+        # Packed a week ahead, while veggie is still the heavier one today.
+        with time_machine.travel(datetime.datetime(2026, 3, 30, 12, 0), tick=False):
+            result = PackingListBoxesMatrixService.get_boxes_matrix(
+                year=_YEAR, delivery_week=_WEEK, day_number=_DAY
+            )
+
+        combos = {
+            (col["base_variation_id"], tuple(a["variation_id"] for a in col["add_ons"]))
+            for col in result["columns"]
+        }
+        assert (fruit.pk, (honey.pk,)) in combos
+        assert (veggie.pk, ()) in combos
 
     def test_folded_virtual_box_carries_component_content(self, tenant):
         """The folded box shows the physical component's real ShareContent — the

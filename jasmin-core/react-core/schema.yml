@@ -20388,6 +20388,296 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
+  /api/commissioning/share_type_variation_target_weights/:
+    get:
+      operationId: commissioning_share_type_variation_target_weights_list
+      description: |-
+        The target weights of the share type sizes, each valid for whole ISO
+        weeks; the size modal edits a size's, the long-term planning lists a
+        share option's.
+      parameters:
+      - in: query
+        name: share_option
+        schema:
+          type: string
+          enum:
+          - BREAD_SHARE
+          - CHICKEN_SHARE
+          - GRAIN_SHARE
+          - HARVEST_SHARE
+          - HARVEST_SHARE_FRUIT
+          - HONEY_SHARE
+          - OIL_SHARE
+        description: Share option (e.g. HARVEST_SHARE, CHICKEN_SHARE)
+      - in: query
+        name: share_type_variation
+        schema:
+          type: string
+        description: Share type variation ID (Jasmin ID format)
+      tags:
+      - commissioning
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShareTypeVariationTargetWeight'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+    post:
+      operationId: commissioning_share_type_variation_target_weights_create
+      description: |-
+        The target weights of the share type sizes, each valid for whole ISO
+        weeks; the size modal edits a size's, the long-term planning lists a
+        share option's.
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareTypeVariationTargetWeightRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareTypeVariationTargetWeightRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareTypeVariationTargetWeightRequest'
+        required: true
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareTypeVariationTargetWeight'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+  /api/commissioning/share_type_variation_target_weights/{id}/:
+    get:
+      operationId: commissioning_share_type_variation_target_weights_retrieve
+      description: |-
+        The target weights of the share type sizes, each valid for whole ISO
+        weeks; the size modal edits a size's, the long-term planning lists a
+        share option's.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der share type variation target weight
+          identifiziert.
+        required: true
+      tags:
+      - commissioning
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareTypeVariationTargetWeight'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+    put:
+      operationId: commissioning_share_type_variation_target_weights_update
+      description: |-
+        The target weights of the share type sizes, each valid for whole ISO
+        weeks; the size modal edits a size's, the long-term planning lists a
+        share option's.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der share type variation target weight
+          identifiziert.
+        required: true
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareTypeVariationTargetWeightRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareTypeVariationTargetWeightRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareTypeVariationTargetWeightRequest'
+        required: true
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareTypeVariationTargetWeight'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+    patch:
+      operationId: commissioning_share_type_variation_target_weights_partial_update
+      description: |-
+        The target weights of the share type sizes, each valid for whole ISO
+        weeks; the size modal edits a size's, the long-term planning lists a
+        share option's.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der share type variation target weight
+          identifiziert.
+        required: true
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedShareTypeVariationTargetWeightRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedShareTypeVariationTargetWeightRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedShareTypeVariationTargetWeightRequest'
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareTypeVariationTargetWeight'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+    delete:
+      operationId: commissioning_share_type_variation_target_weights_destroy
+      description: |-
+        The target weights of the share type sizes, each valid for whole ISO
+        weeks; the size modal edits a size's, the long-term planning lists a
+        share option's.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der share type variation target weight
+          identifiziert.
+        required: true
+      tags:
+      - commissioning
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
   /api/commissioning/share_type_variations/:
     get:
       operationId: commissioning_share_type_variations_list
@@ -44795,11 +45085,6 @@ components:
         description:
           type: string
           nullable: true
-        average_weight:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
-          nullable: true
         capacity:
           type: integer
           maximum: 2147483647
@@ -44827,6 +45112,23 @@ components:
           type: string
           minLength: 1
           nullable: true
+    PatchedShareTypeVariationTargetWeightRequest:
+      type: object
+      properties:
+        valid_from:
+          type: string
+          format: date
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        target_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
+        share_type_variation:
+          type: string
+          minLength: 1
     PatchedSharesDeliveryDayRequest:
       type: object
       properties:
@@ -48118,7 +48420,7 @@ components:
         share_type_variation_size:
           type: string
           readOnly: true
-        share_type_variation_average_weight:
+        share_type_variation_target_weight:
           type: string
           format: decimal
           pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
@@ -48198,8 +48500,8 @@ components:
       - packing_day
       - share_type_name
       - share_type_variation
-      - share_type_variation_average_weight
       - share_type_variation_size
+      - share_type_variation_target_weight
       - washing_day
       - year
     ShareArticle:
@@ -49912,6 +50214,12 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           readOnly: true
           nullable: true
+        active_target_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
         capacity_by_week:
           type: object
           additionalProperties:
@@ -49943,11 +50251,6 @@ components:
           nullable: true
         description:
           type: string
-          nullable: true
-        average_weight:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
           nullable: true
         capacity:
           type: integer
@@ -49991,6 +50294,7 @@ components:
       - active_price_sum_articles
       - active_solidarity_min_price_per_delivery
       - active_solidarity_min_price_per_delivery_if_trial
+      - active_target_weight
       - can_be_deleted
       - capacity_by_week
       - has_open_ended_subscription
@@ -50174,11 +50478,6 @@ components:
         description:
           type: string
           nullable: true
-        average_weight:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
-          nullable: true
         capacity:
           type: integer
           maximum: 2147483647
@@ -50232,6 +50531,51 @@ components:
         * `HALF` - Half
         * `FULL` - Full
         * `ONE_SIZE` - Onesize
+    ShareTypeVariationTargetWeight:
+      type: object
+      properties:
+        id:
+          type: string
+          readOnly: true
+        valid_from:
+          type: string
+          format: date
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        target_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
+        share_type_variation:
+          type: string
+      required:
+      - id
+      - share_type_variation
+      - target_weight
+      - valid_from
+    ShareTypeVariationTargetWeightRequest:
+      type: object
+      properties:
+        valid_from:
+          type: string
+          format: date
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        target_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
+        share_type_variation:
+          type: string
+          minLength: 1
+      required:
+      - share_type_variation
+      - target_weight
+      - valid_from
     ShareTypeVariationTotalRow:
       type: object
       description: |-
@@ -50285,9 +50629,9 @@ components:
       description: |-
         One (ISO week, share type variation) point for the weight statistics:
         the average weight of the variation's shares weighed that week against its
-        target weight, both in kg as 3dp strings. ``average_weight`` is null for a
-        week in which no share of the variation was weighed, ``target_weight`` for
-        a variation without one.
+        target weight in that week, both in kg as 3dp strings. ``average_weight`` is
+        null for a week in which no share of the variation was weighed,
+        ``target_weight`` for a week in which the variation has no target.
       properties:
         year:
           type: integer
@@ -50345,8 +50689,9 @@ components:
         its first one, as the weekly points of the same range do.
         ``average_weight`` is null where none of the size's boxes was weighed,
         ``standard_deviation`` below two weighed boxes, ``target_weight`` where the
-        size's latest-starting variation has none, and
-        ``total_difference_from_target`` where no weighed box has a target.
+        size's latest-starting variation has none in the last week it was delivered
+        in, and ``total_difference_from_target`` where no weighed box has a
+        target.
       properties:
         share_type_variation:
           type: string
@@ -50359,7 +50704,8 @@ components:
           format: decimal
           pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
           nullable: true
-          description: The target of the size's variation that starts latest.
+          description: The target of the size's variation that starts latest, in the
+            last week of the range that variation was delivered in.
         weighed_boxes:
           type: integer
         average_weight:
@@ -50378,8 +50724,8 @@ components:
           format: decimal
           pattern: ^-?\d{0,12}(?:\.\d{0,3})?$
           nullable: true
-          description: The weighed boxes' differences from their own variation's target,
-            summed; negative where they weighed too little.
+          description: The weighed boxes' differences from their own variation's target
+            in their week, summed; negative where they weighed too little.
       required:
       - average_weight
       - share_type_name

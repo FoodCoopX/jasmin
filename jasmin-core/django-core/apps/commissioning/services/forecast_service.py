@@ -32,6 +32,7 @@ from ..utils import (
 from ..utils.iso_week_utils import saturday_of_iso_week
 from .past_days import not_yet_past
 from .recompute import recompute_shares
+from .target_weights import target_weights_in_week
 
 logger = logging.getLogger(__name__)
 
@@ -778,21 +779,24 @@ class ForecastService:
         """Per-variation weighted forecast amount, or ``{}`` when the tenant
         hasn't opted in / there is nothing to split.
 
-        Weights are each variation's ``average_weight``; counts are the physical
-        variation demand for the week (``get_physical_share_type_variation_totals``
-        — the same totals used everywhere, folding virtual demand into physical).
-        The split is floored to 0.10 by ``split_forecast_amount_by_weight``.
+        Weights are each variation's target weight in the week; counts are the
+        physical variation demand for the week
+        (``get_physical_share_type_variation_totals`` — the same totals used
+        everywhere, folding virtual demand into physical). The split is floored
+        to 0.10 by ``split_forecast_amount_by_weight``.
         """
         if not ForecastService._distribute_forecast_by_weight_enabled():
             return {}
         if not forecast.amount:
             return {}
-        weights = {
-            variation.share_type_variation_id: (
-                variation.share_type_variation.average_weight
-            )
-            for variation in forecast_share_type_variations
-        }
+        weights = target_weights_in_week(
+            (
+                variation.share_type_variation_id
+                for variation in forecast_share_type_variations
+            ),
+            year,
+            delivery_week,
+        )
         counts = {
             row["share__share_type_variation_id"]: row["total_quantity"]
             for row in get_physical_share_type_variation_totals(

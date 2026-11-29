@@ -5,12 +5,12 @@ import {
 } from "@ant-design/icons";
 import { useCrates } from "@features/commissioning/hooks";
 import type { CrateOption } from "@features/commissioning/hooks/useCrates";
+import { useTargetWeightColumn } from "@features/commissioning/hooks/columns/useTargetWeightColumn";
 import ShareTypeVariationPriceModal from "@features/commissioning/modals/prices/ShareTypeVariationPriceModal";
 import {
   isSmallerShareSize,
   useActiveStatusColumn,
   useCapability,
-  useNumberFormat,
   useShareTypeVariationSizeOptions,
   useTenant,
   useTimeBoundColumns,
@@ -65,7 +65,7 @@ import VirtualComponentModal from "./VirtualComponentModal";
 interface ShareTypeVariationRecord extends TableRecord {
   size?: string;
   variation_type?: string;
-  average_weight?: string | number;
+  active_target_weight?: string | null;
   description?: string;
   used_crate?: string;
   used_crate_name?: string;
@@ -182,30 +182,6 @@ function compositionColumn(
   };
 }
 
-/** What a share of the size weighs on average. A virtual size weighs what
- *  the sizes it is made of weigh, so it has no weight of its own to set. */
-function weightColumn(
-  t: TFunction,
-  format: ReturnType<typeof useNumberFormat>["format"],
-): EditableColumnConfig<ShareTypeVariationRecord> {
-  return {
-    title: t("commissioning.average_weight"),
-    dataIndex: "average_weight",
-    key: "average_weight",
-    inputType: "positive_decimal2",
-    width: "7em",
-    suffix: "kg",
-    align: "center",
-    disabled: isVirtual,
-    render: (weight, record) =>
-      isVirtual(record)
-        ? "—"
-        : weight
-          ? `${format(parseFloat(weight as string), 2)} kg`
-          : null,
-  };
-}
-
 /** The crate a size goes out to the delivery stations in. */
 function crateColumn(
   t: TFunction,
@@ -248,6 +224,8 @@ function useSubscriptionColumns({
   pickerColumns: EditableColumnConfig<ShareTypeVariationRecord>[];
   trialColumns: EditableColumnConfig<ShareTypeVariationRecord>[];
   priceColumns: EditableColumnConfig<ShareTypeVariationRecord>[];
+  /** Without these columns the table needs far less room. */
+  modalWidth: number;
 } {
   const { t } = useTranslation();
   const { getSetting } = useTenant();
@@ -266,9 +244,11 @@ function useSubscriptionColumns({
         pickerColumns: [],
         trialColumns: [],
         priceColumns: [],
+        modalWidth: 1200,
       };
     }
     return {
+      modalWidth: 1400,
       capacityColumns: [
         {
           title: (
@@ -455,7 +435,6 @@ export default function ShareTypeVariationModal({
 
   const { t } = useTranslation();
   const { isOffice } = useRoles();
-  const { format } = useNumberFormat();
   const { getSetting, refreshTenant } = useTenant();
   const packing_mode = getSetting("packing_mode", "BOXES") as
     "BOXES" | "BULK" | "MIXED";
@@ -554,6 +533,7 @@ export default function ShareTypeVariationModal({
       queryKey: getCommissioningShareTypeVariationsListQueryKey(listParams),
     });
   }, [queryClient, listParams]);
+  const targetWeights = useTargetWeightColumn<ShareTypeVariationRecord>(invalidateData);
 
   // CREATE invalidates so the newly-added variation pulls in its
   // pricing relations (``ShareTypeVariationGrossPrice`` lives on a
@@ -683,7 +663,7 @@ export default function ShareTypeVariationModal({
     onDeleted: handleClosePictureModal,
   });
 
-  const { capacityColumns, pickerColumns, trialColumns, priceColumns } =
+  const { capacityColumns, pickerColumns, trialColumns, priceColumns, modalWidth } =
     useSubscriptionColumns({
       onOpenPrices: handleOpenPriceModal,
       onOpenDescription: handleOpenDescriptionModal,
@@ -728,7 +708,7 @@ export default function ShareTypeVariationModal({
           align: "center",
         },
         compositionColumn(t, physicalSizes, handleOpenVirtualComponentModal),
-        weightColumn(t, format),
+        targetWeights.column,
         ...capacityColumns,
         ...pickerColumns,
         // Where a host runs the delivery stations, the crates going out to
@@ -790,7 +770,7 @@ export default function ShareTypeVariationModal({
       shareTypeVariationSizeOptions,
       getShareTypeVariationSizeLabel,
       activeStatusColumn,
-      format,
+      targetWeights.column,
       priceColumns,
       physicalSizes,
       handleOpenVirtualComponentModal,
@@ -845,7 +825,7 @@ export default function ShareTypeVariationModal({
         }
         open={visible}
         onCancel={onClose}
-        width={1400}
+        width={modalWidth}
         // Unmount the table on close so reopening for a DIFFERENT share type
         // starts fresh — no carry-over of the previous variation rows, draft,
         // or recentlyAddedIds pins.
@@ -894,6 +874,7 @@ export default function ShareTypeVariationModal({
         // The variation rows carry their active prices.
         onSave={invalidateData}
       />
+      {targetWeights.modal}
       <RichTextEditorModal
         // Fresh key per opened record so the editor remounts and
         // useState(value) picks up the description — without it, ReactQuill

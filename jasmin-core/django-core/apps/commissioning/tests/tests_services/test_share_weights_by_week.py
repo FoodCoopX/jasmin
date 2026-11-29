@@ -1,7 +1,7 @@
 """Tests for ``calculate_share_weights_by_week`` and the
 ``share_weights_by_week`` statistics endpoint: the weights taken of the
 shares, averaged per share and then per ISO week and share type variation,
-next to the variation's target weight; and for
+next to the variation's target weight in that week; and for
 ``calculate_share_weights_summary`` and ``share_weights_summary``: the same
 range's weighed boxes per share type size (each weight taken of a share one
 box), with their average, spread and summed difference from the target.
@@ -29,6 +29,7 @@ from apps.commissioning.tests.factories import (
     SharesDeliveryDayFactory,
     ShareTypeFactory,
     ShareTypeVariationFactory,
+    ShareTypeVariationTargetWeightFactory,
 )
 from apps.commissioning.tests.factories.settings import use_packing_mode
 
@@ -44,6 +45,35 @@ WEEK_2_OF_2026_SUNDAY = date(2026, 1, 11)
 
 URL = "/api/commissioning/share_weights_by_week/"
 SUMMARY_URL = "/api/commissioning/share_weights_summary/"
+
+
+def _variation_with_target(target_weight: Decimal, **kwargs):
+    """A variation whose target weight holds for all of its own validity."""
+    variation = ShareTypeVariationFactory(**kwargs)
+    ShareTypeVariationTargetWeightFactory(
+        share_type_variation=variation,
+        valid_from=variation.valid_from,
+        valid_until=variation.valid_until,
+        target_weight=target_weight,
+    )
+    return variation
+
+
+def _variation_whose_target_rises_in_week_16():
+    """A variation with a target of 2.5 kg up to week 15 and 3 kg from week 16."""
+    variation = ShareTypeVariationFactory()
+    ShareTypeVariationTargetWeightFactory(
+        share_type_variation=variation,
+        valid_from=date(2026, 1, 5),
+        valid_until=date(2026, 4, 12),
+        target_weight=Decimal("2.500"),
+    )
+    ShareTypeVariationTargetWeightFactory(
+        share_type_variation=variation,
+        valid_from=date(2026, 4, 13),
+        target_weight=Decimal("3.000"),
+    )
+    return variation
 
 
 @pytest.fixture
@@ -77,7 +107,7 @@ def share(tenant):
 @pytest.mark.django_db
 class TestShareWeightsByWeek:
     def test_averages_each_share_then_the_week(self, tenant, share):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         # Wednesday's share weighs 2.4 and 2.6, so 2.5; Friday's weighs 2.2.
         share(variation, Decimal("2.400"), Decimal("2.600"))
         share(variation, Decimal("2.200"), day_number=4)
@@ -116,7 +146,7 @@ class TestShareWeightsByWeek:
         assert row["average_weight"] == Decimal("1.333")
 
     def test_keeps_a_delivered_week_nobody_weighed(self, tenant, share):
-        variation = ShareTypeVariationFactory(average_weight=None)
+        variation = ShareTypeVariationFactory()
         share(variation)
 
         [row] = calculate_share_weights_by_week(WEEK_15_MONDAY, WEEK_16_SUNDAY)
@@ -124,6 +154,18 @@ class TestShareWeightsByWeek:
         assert row["average_weight"] is None
         assert row["weighed_shares"] == 0
         assert row["target_weight"] is None
+
+    def test_takes_the_target_weight_of_each_week(self, tenant, share):
+        variation = _variation_whose_target_rises_in_week_16()
+        share(variation, Decimal("2.400"))
+        share(variation, Decimal("2.900"), week=16)
+
+        rows = calculate_share_weights_by_week(WEEK_15_MONDAY, WEEK_16_SUNDAY)
+
+        assert [(row["week"], row["target_weight"]) for row in rows] == [
+            (15, Decimal("2.500")),
+            (16, Decimal("3.000")),
+        ]
 
     def test_orders_a_week_by_share_type_sort_order_and_size(self, tenant, share):
         vegetables = ShareTypeFactory(is_additional_share_type=False)
@@ -244,7 +286,7 @@ class TestShareWeightsByWeek:
 @pytest.mark.django_db
 class TestShareWeightsByWeekEndpoint:
     def test_returns_the_weights_as_strings(self, api_client, share):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         share(variation, Decimal("2.450"))
 
         response = api_client.get(
@@ -271,7 +313,7 @@ class TestShareWeightsByWeekEndpoint:
     def test_serves_a_weight_typed_in_grams(self, api_client, share):
         # A weight field takes up to seven digits before the point, so a box
         # weighed in grams by mistake still has to come back.
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         share(variation, Decimal("2450.000"))
 
         response = api_client.get(
@@ -315,7 +357,7 @@ class TestShareWeightsSummary:
     def test_averages_the_weighed_boxes_with_their_spread_and_difference(
         self, tenant, share
     ):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         # Four boxes: 2.4 and 2.6 on Wednesday, 2.2 on Friday, 2.9 a week on.
         share(variation, Decimal("2.400"), Decimal("2.600"))
         share(variation, Decimal("2.200"), day_number=4)
@@ -336,7 +378,7 @@ class TestShareWeightsSummary:
         }
 
     def test_counts_each_box_weighed_on_a_delivery_day(self, tenant, share):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.400"))
+        variation = _variation_with_target(Decimal("2.400"))
         share(
             variation,
             Decimal("2.300"),
@@ -353,7 +395,7 @@ class TestShareWeightsSummary:
         assert row["total_difference_from_target"] == Decimal("0.400")
 
     def test_one_weighed_share_has_no_deviation(self, tenant, share):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         share(variation, Decimal("2.300"))
 
         [row] = calculate_share_weights_summary(WEEK_15_MONDAY, WEEK_16_SUNDAY)
@@ -362,7 +404,7 @@ class TestShareWeightsSummary:
         assert row["total_difference_from_target"] == Decimal("-0.200")
 
     def test_without_a_target_there_is_no_difference(self, tenant, share):
-        variation = ShareTypeVariationFactory(average_weight=None)
+        variation = ShareTypeVariationFactory()
         share(variation, Decimal("2.300"))
 
         [row] = calculate_share_weights_summary(WEEK_15_MONDAY, WEEK_16_SUNDAY)
@@ -372,7 +414,7 @@ class TestShareWeightsSummary:
         assert row["average_weight"] == Decimal("2.300")
 
     def test_keeps_a_size_delivered_but_never_weighed(self, tenant, share):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         share(variation)
 
         [row] = calculate_share_weights_summary(WEEK_15_MONDAY, WEEK_16_SUNDAY)
@@ -382,21 +424,32 @@ class TestShareWeightsSummary:
         assert row["standard_deviation"] is None
         assert row["total_difference_from_target"] is None
 
+    def test_takes_each_box_against_the_target_of_its_week(self, tenant, share):
+        variation = _variation_whose_target_rises_in_week_16()
+        share(variation, Decimal("2.600"))
+        share(variation, Decimal("2.800"), week=16)
+
+        [row] = calculate_share_weights_summary(WEEK_15_MONDAY, WEEK_16_SUNDAY)
+
+        # 2.6 - 2.5 and 2.8 - 3.0; the target shown is the last week's.
+        assert row["total_difference_from_target"] == Decimal("-0.100")
+        assert row["target_weight"] == Decimal("3.000")
+
     def test_a_successor_variation_adds_to_its_size_against_its_own_target(
         self, tenant, share
     ):
         vegetables = ShareTypeFactory()
-        until_week_15 = ShareTypeVariationFactory(
+        until_week_15 = _variation_with_target(
+            Decimal("2.500"),
             share_type=vegetables,
             size="M",
-            average_weight=Decimal("2.500"),
             valid_from=date(2026, 1, 5),
             valid_until=date(2026, 4, 12),
         )
-        from_week_16 = ShareTypeVariationFactory(
+        from_week_16 = _variation_with_target(
+            Decimal("3.000"),
             share_type=vegetables,
             size="M",
-            average_weight=Decimal("3.000"),
             valid_from=date(2026, 4, 13),
         )
         share(until_week_15, Decimal("2.600"))
@@ -426,16 +479,16 @@ class TestShareWeightsSummary:
             valid_from=date(2026, 4, 13),
             delivery_cycle="WEEKLY",
         )
-        loaf = ShareTypeVariationFactory(
+        loaf = _variation_with_target(
+            Decimal("1.000"),
             share_type=this_season,
             size="S",
-            average_weight=Decimal("1.000"),
             valid_until=date(2026, 4, 12),
         )
-        next_loaf = ShareTypeVariationFactory(
+        next_loaf = _variation_with_target(
+            Decimal("1.200"),
             share_type=next_season,
             size="S",
-            average_weight=Decimal("1.200"),
             valid_from=date(2026, 4, 13),
         )
         share(loaf, Decimal("1.100"))
@@ -495,7 +548,7 @@ class TestShareWeightsSummary:
 @pytest.mark.django_db
 class TestShareWeightsSummaryEndpoint:
     def test_returns_the_figures_as_strings(self, api_client, share):
-        variation = ShareTypeVariationFactory(average_weight=Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"))
         share(variation, Decimal("2.450"))
         share(variation, Decimal("2.650"), day_number=4)
 

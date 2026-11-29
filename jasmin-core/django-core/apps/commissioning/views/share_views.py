@@ -21,7 +21,6 @@ from ..schemas import catalogue_param
 from ..serializers.shares_serializer import (
     ShareTypeVariationsTotalsResponseSerializer,
 )
-from ..services.delivery_tours import tour_numbers_by_week
 from ..utils import (
     batch_get_physical_variation_totals_for_week,
     get_physical_share_type_variation_totals,
@@ -31,14 +30,14 @@ from ..utils.iso_week_utils import saturday_of_iso_week
 from ..utils.query_params import validate_query_params
 
 
-def _tour_key(item: dict) -> tuple[str, str, int, int]:
-    """A content row's station, delivery day and week, which name its tour."""
-    return (
-        item["delivery_station_id"],
-        item["share__delivery_day_id"],
-        item["share__year"],
-        item["share__delivery_week"],
-    )
+def _holds_one_amount(rows: list[dict], stations: set[str]) -> bool:
+    """Whether ``rows`` hold one amount, each of ``stations`` without a row
+    counted at 0. A NULL amount, a forecast row whose plan was cleared, is 0
+    too."""
+    amounts = {row["amount"] or Decimal(0) for row in rows}
+    if stations - {row["delivery_station_id"] for row in rows}:
+        amounts.add(Decimal(0))
+    return len(amounts) <= 1
 
 
 class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
@@ -102,7 +101,9 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
         if not content_rows:
             return Response({"days_ok": True, "tours_ok": True})
 
-        days_ok, tours_ok = self._check_granularity(content_rows)
+        days_ok, tours_ok = self._check_granularity(
+            content_rows, params["year"], params["delivery_week"]
+        )
 
         return Response({"days_ok": days_ok, "tours_ok": tours_ok})
 
@@ -131,80 +132,66 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
             "share_article_id",
             "share__share_type_variation_id",
             "share__delivery_day_id",
-            "share__year",
-            "share__delivery_week",
             "amount",
             "delivery_station_id",
             "unit",
             "size",
         )
 
-    def _check_granularity(self, content_rows: list[dict]) -> tuple[bool, bool]:
-        tour_map = tour_numbers_by_week(_tour_key(item) for item in content_rows)
+    @staticmethod
+    def _check_granularity(
+        content_rows: list[dict], year: int, delivery_week: int
+    ) -> tuple[bool, bool]:
+        """Whether each planned slot holds one amount per delivery day, and one
+        per tour, at every station a whole-day or a tour amount goes to when
+        saved: the stations of the day's station days active on the week's
+        Saturday. A station of the day without the slot's row counts at 0, so
+        a slot planned at some stations only holds more than one amount."""
+        tour_by_station_day: dict[tuple[str, str], int] = {}
+        stations_by_day: dict[str, set[str]] = defaultdict(set)
+        stations_by_tour: dict[tuple[str, int], set[str]] = defaultdict(set)
+        for (
+            day_id,
+            station_id,
+            tour,
+            station_is_active,
+        ) in DeliveryStationDay.current.active_at_date(
+            saturday_of_iso_week(year, delivery_week)
+        ).values_list(
+            "delivery_day_id",
+            "delivery_station_id",
+            "tour_number",
+            "delivery_station__is_active",
+        ):
+            tour_by_station_day[(station_id, day_id)] = tour
+            if station_is_active:
+                stations_by_day[day_id].add(station_id)
+                stations_by_tour[(day_id, tour)].add(station_id)
 
-        day_grouped = self._group_by_day(content_rows)
-        tour_grouped = self._group_by_tour(content_rows, tour_map)
+        by_day: dict[tuple, list[dict]] = defaultdict(list)
+        by_tour: dict[tuple, list[dict]] = defaultdict(list)
+        for row in content_rows:
+            day_id = row["share__delivery_day_id"]
+            slot = (
+                row["share_article_id"],
+                row["share__share_type_variation_id"],
+                row["unit"],
+                row["size"],
+                day_id,
+            )
+            by_day[slot].append(row)
+            tour = tour_by_station_day.get((row["delivery_station_id"], day_id))
+            by_tour[(*slot, tour)].append(row)
 
-        days_ok = self._check_amounts_consistency(day_grouped)
-        tours_ok = self._check_amounts_consistency(tour_grouped)
-
+        days_ok = all(
+            _holds_one_amount(rows, stations_by_day[slot[4]])
+            for slot, rows in by_day.items()
+        )
+        tours_ok = all(
+            _holds_one_amount(rows, stations_by_tour[(slot[4], slot[5])])
+            for slot, rows in by_tour.items()
+        )
         return days_ok, tours_ok
-
-    @staticmethod
-    def _group_by_day(
-        content_rows: list[dict],
-    ) -> dict[tuple, list[dict]]:
-        grouped: dict[tuple, list[dict]] = defaultdict(list)
-
-        for item in content_rows:
-            key = (
-                item["share_article_id"],
-                item["share__share_type_variation_id"],
-                item["share__delivery_day_id"],
-                item["unit"],
-                item["size"],
-            )
-            grouped[key].append(item)
-
-        return grouped
-
-    @staticmethod
-    def _group_by_tour(
-        content_rows: list[dict],
-        tour_map: dict[tuple[str, str, int, int], int | None],
-    ) -> dict[tuple, list[dict]]:
-        grouped: dict[tuple, list[dict]] = defaultdict(list)
-
-        for item in content_rows:
-            key = (
-                item["share_article_id"],
-                item["share__share_type_variation_id"],
-                item["share__delivery_day_id"],
-                tour_map.get(_tour_key(item)),
-            )
-            grouped[key].append(item)
-
-        return grouped
-
-    @staticmethod
-    def _check_amounts_consistency(grouped_data: dict[tuple, list[dict]]) -> bool:
-        # ``amount`` is ``null=True`` on ShareContent — a forecast-
-        # attached row whose human plan was cleared sits at ``None``
-        # (the codebase convention puts ``NULL`` and ``0`` in the same
-        # "no human plan" bucket; see
-        # ``forecast_service._delete_orphaned_share_contents``). Coerce
-        # to ``0`` here so ``Decimal(str(None))`` doesn't blow up the
-        # granularity check.
-        for records in grouped_data.values():
-            normalized_amounts = {
-                Decimal(
-                    str(record["amount"] if record["amount"] is not None else 0)
-                ).normalize()
-                for record in records
-            }
-            if len(normalized_amounts) > 1:
-                return False
-        return True
 
 
 class ShareTypeVariationsTotalsView(APIViewRolePermissionsMixin, APIView):

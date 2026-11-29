@@ -59,7 +59,8 @@ const DECIMAL_FIELDS = [
   "weight3",
   "weight4",
   "target_weight",
-  "share_type_variation_average_weight",
+  "share_type_variation_target_weight",
+  "active_target_weight",
 ];
 
 // Variable names this pattern shows up under — typically the row passed

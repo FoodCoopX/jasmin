@@ -96,3 +96,4 @@ from .shares import (
     VirtualVariationComponent,
 )
 from .snapshots import CurrentStockBalance, StockSnapshot
+from .target_weights import ShareTypeVariationTargetWeight

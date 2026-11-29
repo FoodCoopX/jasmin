@@ -1,7 +1,7 @@
 /**
  * ShareArticleExtraPriceModal: the net price history of an extra article
  * (sold per piece only, e.g. a bottle of juice), with one reseller price per
- * offer tier. Rendered through the real PriceEditorModal, EditableTable,
+ * offer tier. Rendered through the real TimeBoundEditorModal, EditableTable,
  * column builders and hooks; the generated share-article-price client is the
  * mocking boundary, with the list hook a real TanStack query around a spy
  * that answers from an in-memory server.

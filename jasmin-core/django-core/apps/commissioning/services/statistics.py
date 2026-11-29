@@ -20,8 +20,10 @@ from ..models import (
     ShareTypeVariation,
 )
 from ..models.choices import UnitOptions, VegetableSizeOptions
+from ..utils.iso_week_utils import week_day_to_date
 from ..utils.sort_order import share_type_ranks, size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight, taken_weights
+from .target_weights import TargetWeights, target_weights_for
 
 # The ShareArticle factor that turns a piece or a bunch of each size into kg,
 # named as the ``.values()`` key the averages' scan reads.
@@ -361,20 +363,15 @@ def _ranked_variations(
     return variations, share_type_rank, variation_rank
 
 
-def _target_of(variation: ShareTypeVariation) -> Decimal | None:
-    """A variation's target weight; none where it is empty or zero."""
-    return variation.average_weight or None
-
-
 def calculate_share_weights_by_week(
     start_date: date, end_date: date
 ) -> list[dict[str, Any]]:
     """One row per ISO week in ``[start_date, end_date]`` and share type
     variation packed in boxes delivered that week: the variation's target
-    weight, how many of its shares (one per delivery day) were weighed, and
-    their average weight. Each row also places its variation: the share type's
-    rank (``share_type_ranks``), and the variation's rank by share type,
-    ``sort_order`` and size; the rows of a week follow that order.
+    weight in that week, how many of its shares (one per delivery day) were
+    weighed, and their average weight. Each row also places its variation: the
+    share type's rank (``share_type_ranks``), and the variation's rank by share
+    type, ``sort_order`` and size; the rows of a week follow that order.
 
     A share's weight and the week's average are both ``mean_weight``s, as in
     the share-weights CSV export. ``average_weight`` is ``None`` for a week in
@@ -409,6 +406,7 @@ def calculate_share_weights_by_week(
         variation_id for _, _, variation_id in averages
     )
     by_id = {variation.pk: variation for variation in variations}
+    target_weights = target_weights_for(by_id)
 
     rows = []
     for (year, week, variation_id), share_averages in sorted(
@@ -417,7 +415,7 @@ def calculate_share_weights_by_week(
     ):
         variation = by_id[variation_id]
         week_average = mean_weight(share_averages)
-        target = _target_of(variation)
+        target = target_weights.on(variation_id, week_day_to_date(year, week, 0))
         rows.append(
             {
                 "year": year,
@@ -440,22 +438,25 @@ def calculate_share_weights_by_week(
 
 def _size_summary(
     variations: list[ShareTypeVariation],
-    boxes_by_variation: dict[str, list[Decimal]],
+    boxes_by_variation: dict[str, list[tuple[date, Decimal]]],
+    last_week_by_variation: dict[str, date],
+    target_weights: TargetWeights,
 ) -> dict[str, Any]:
     """The summary row of one share type size, ``variations`` its variations
     in order; see ``calculate_share_weights_summary``."""
     first = variations[0]
     boxes = [
-        box for variation in variations for box in boxes_by_variation[variation.pk]
+        box for variation in variations for _, box in boxes_by_variation[variation.pk]
     ]
     differences = [
         box - target
         for variation in variations
-        if (target := _target_of(variation)) is not None
-        for box in boxes_by_variation[variation.pk]
+        for monday, box in boxes_by_variation[variation.pk]
+        if (target := target_weights.on(variation.pk, monday)) is not None
     ]
     average = mean_weight(boxes)
-    current_target = _target_of(max(variations, key=lambda each: each.valid_from))
+    latest = max(variations, key=lambda each: each.valid_from)
+    current_target = target_weights.on(latest.pk, last_week_by_variation[latest.pk])
     return {
         "share_type_variation": first.pk,
         "share_type_name": first.share_type.name or "",
@@ -484,13 +485,13 @@ def calculate_share_weights_summary(
     succeeding another of the same size within the range adds to its row. Over
     the size's weighed boxes, each weight taken of a share one box
     (``taken_weights``): how many, their average, the (sample) standard
-    deviation between them, and the sum of each box's difference from its own
-    variation's target, negative where they weighed too little. The average is
-    the boxes' own, not the chart's mean of the shares' means.
+    deviation between them, and the sum of each box's difference from its
+    variation's target in its week, negative where they weighed too little.
+    The average is the boxes' own, not the chart's mean of the shares' means.
     ``target_weight`` is the target of the size's variation that starts
-    latest. A size delivered but never weighed keeps a row with no figures;
-    the deviation needs two boxes, the sum a target. Weights stay Decimal and
-    are quantized to 3dp.
+    latest, in the last week that variation was delivered in. A size delivered
+    but never weighed keeps a row with no figures; the deviation needs two
+    boxes, the sum a target. Weights stay Decimal and are quantized to 3dp.
     """
     if start_date > end_date:
         return []
@@ -498,21 +499,38 @@ def calculate_share_weights_summary(
     share_weights = (
         _box_shares(start_date, end_date)
         .values_list(
-            "share_type_variation_id", "weight1", "weight2", "weight3", "weight4"
+            "share_type_variation_id",
+            "year",
+            "delivery_week",
+            "weight1",
+            "weight2",
+            "weight3",
+            "weight4",
         )
         .order_by()
     )
-    # Every delivered variation gets its list, weighed or not.
-    boxes_by_variation: dict[str, list[Decimal]] = defaultdict(list)
-    for variation_id, *weights in share_weights:
-        boxes_by_variation[variation_id].extend(taken_weights(weights))
+    # Every delivered variation gets its list, weighed or not; each box keeps
+    # the Monday of its week.
+    boxes_by_variation: dict[str, list[tuple[date, Decimal]]] = defaultdict(list)
+    last_week_by_variation: dict[str, date] = {}
+    for variation_id, year, week, *weights in share_weights:
+        monday = week_day_to_date(year, week, 0)
+        boxes_by_variation[variation_id].extend(
+            (monday, box) for box in taken_weights(weights)
+        )
+        last_week_by_variation[variation_id] = max(
+            monday, last_week_by_variation.get(variation_id, monday)
+        )
 
     variations, _, _ = _ranked_variations(boxes_by_variation)
+    target_weights = target_weights_for(boxes_by_variation)
     variations_by_size: dict[tuple[str, str], list[ShareTypeVariation]] = {}
     for variation in variations:
         size = (variation.share_type.name or variation.share_type_id, variation.size)
         variations_by_size.setdefault(size, []).append(variation)
     return [
-        _size_summary(size_variations, boxes_by_variation)
+        _size_summary(
+            size_variations, boxes_by_variation, last_week_by_variation, target_weights
+        )
         for size_variations in variations_by_size.values()
     ]

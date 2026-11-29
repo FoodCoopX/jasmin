@@ -54,7 +54,6 @@ from ..errors import (
     RequiredFieldMissing,
     ShareArticleNotFound,
     ShareTypeInUse,
-    ShareTypeVariationGrossPriceInUse,
     ShareTypeVariationInUse,
     ShareTypeVariationNotFound,
     VirtualComponentNotPhysical,
@@ -67,7 +66,6 @@ from ..models import (
     ShareType,
     ShareTypeVariation,
     ShareTypeVariationGrossPrice,
-    Subscription,
     VirtualVariationComponent,
 )
 from ..models.choices import ShareOptions
@@ -86,7 +84,6 @@ from ..serializers import (
     ShareDeliverySerializer,
     ShareSerializer,
     ShareTypeSerializer,
-    ShareTypeVariationGrossPriceSerializer,
     ShareTypeVariationSerializer,
     VirtualVariationComponentListItemSerializer,
     VirtualVariationComponentsRequestSerializer,
@@ -106,6 +103,11 @@ from ..services import (
 )
 from ..services.planning_subscriber_counts import subscriber_counts_for_planning
 from ..services.share_delivery_service import JokerScope
+from ..services.target_weights import (
+    active_target_weight,
+    target_weight_in_row_week,
+    target_weights_for,
+)
 from ..utils.composite_id_utils import parse_slot_id
 from ..utils.iso_week_utils import week_day_to_date
 from ..utils.lookup import get_or_404
@@ -481,6 +483,9 @@ class ShareTypeVariationViewSet(
             active_price_per_delivery_if_trial=Subquery(active_price_if_trial_subquery),
             active_solidarity_min_price_per_delivery_if_trial=Subquery(
                 active_solidarity_min_if_trial_subquery
+            ),
+            active_target_weight=active_target_weight(
+                active_at_date or timezone.localdate()
             ),
         )
 
@@ -1280,8 +1285,8 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             delivery_day_number=F("delivery_day__day_number"),
             share_type_name=F("share_type_variation__share_type__name"),
             share_type_variation_size=F("share_type_variation__size"),
-            share_type_variation_average_weight=F(
-                "share_type_variation__average_weight"
+            share_type_variation_target_weight=target_weight_in_row_week(
+                "share_type_variation", "year", "delivery_week"
             ),
         )
         # Order by ``sort_order`` on the underlying variation so the share
@@ -1433,19 +1438,25 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             except ValueError:
                 continue
 
-        # Collect all unique variations (sorted)
+        # Collect all unique variations (sorted). The "Soll" row shows a size's
+        # target weight in the last week of the range it was delivered in:
+        # ``filtered`` runs week by week, so the last share of a size wins.
+        target_weights = target_weights_for(
+            share.share_type_variation_id for share in filtered
+        )
         variations: dict[str, dict] = {}
         for share in filtered:
             variation = share.share_type_variation
             key = f"{variation.share_type.name} {variation.get_size_display()}"
-            if key not in variations:
-                variations[key] = {
-                    "label": key,
-                    # Kept as Decimal (it's a DecimalField) and quantized by
-                    # the CSV formatter; a float cast would introduce binary
-                    # floating-point drift.
-                    "target": variation.average_weight or None,
-                }
+            variations[key] = {
+                "label": key,
+                # Kept as Decimal (it's a DecimalField) and quantized by the
+                # CSV formatter; a float cast would introduce binary
+                # floating-point drift.
+                "target": target_weights.on(
+                    variation.pk, week_day_to_date(share.year, share.delivery_week, 0)
+                ),
+            }
 
         sorted_variations = sorted(variations.keys())
 
@@ -2015,56 +2026,6 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         )
 
         return queryset
-
-
-class ShareTypeVariationGrossPriceViewSet(
-    CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
-):
-    read_permission = IsStaff
-    write_permission = IsOffice
-    serializer_class = ShareTypeVariationGrossPriceSerializer
-    # DELETE enforces the serializer's ``can_be_deleted`` rule: no price of a
-    # variation any member has subscribed to may be deleted.
-    not_deletable_error = ShareTypeVariationGrossPriceInUse
-
-    @extend_schema(parameters=[catalogue_param("share_type_variation")])
-    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        queryset = self.filter_queryset(self.get_queryset())
-        # One query telling which of the listed variations already have a
-        # subscription; the serializer reads it via context to mark those
-        # variations' prices non-deletable without an N+1.
-        variation_ids = list(
-            queryset.values_list("share_type_variation_id", flat=True).distinct()
-        )
-        variation_ids_with_subscriptions = set(
-            Subscription.objects.filter(
-                share_type_variation_id__in=variation_ids
-            ).values_list("share_type_variation_id", flat=True)
-        )
-        serializer = self.get_serializer(
-            queryset,
-            many=True,
-            context={
-                **self.get_serializer_context(),
-                "variation_ids_with_subscriptions": variation_ids_with_subscriptions,
-            },
-        )
-        return Response(serializer.data)
-
-    def get_queryset(self) -> QuerySet[ShareTypeVariationGrossPrice]:
-        queryset = ShareTypeVariationGrossPrice.objects.all()
-
-        share_type_variation = validate_query_params(
-            self.request, optional=["share_type_variation"]
-        )["share_type_variation"]
-        if share_type_variation is not None:
-            queryset = queryset.filter(share_type_variation=share_type_variation)
-
-        # Latest first — modals scroll through price history newest-on-top.
-        # Tie-break on id so the order is stable when two rows share a date.
-        return queryset.annotate(
-            share_type_variation_size=F("share_type_variation__size")
-        ).order_by("-valid_from", "-id")
 
 
 class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):

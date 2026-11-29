@@ -17,13 +17,13 @@ import {
 } from "@hooks/index";
 import { useOfferTiers, useTaxesArticles } from "@features/commissioning/hooks";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
-import PriceEditorModal, { type PriceModalApi } from "./PriceEditorModal";
+import TimeBoundEditorModal, { type TimeBoundModalApi } from "../TimeBoundEditorModal";
 import { buildCurrencyPriceColumn, buildTaxRateColumn } from "./priceColumns";
 
 // Module-level so the editor's table keeps the same API functions across
 // renders. Each call reads the generated client only when it runs, so loading
 // this module never touches it.
-const SHARE_ARTICLE_NET_PRICE_API: PriceModalApi<ShareArticleNetPrice> = {
+const SHARE_ARTICLE_NET_PRICE_API: TimeBoundModalApi<ShareArticleNetPrice> = {
   create: (price) => commissioningShareArticleNetPricesCreate(price),
   partialUpdate: (id, price) =>
     commissioningShareArticleNetPricesPartialUpdate(id, price),
@@ -60,6 +60,10 @@ export default function ShareArticlePriceModal({
   });
 
   const { articles: defaultTaxRateArticles } = useDefaultTaxRates();
+  const newRowDefaults = useMemo(
+    () => ({ tax_rate: defaultTaxRateArticles }),
+    [defaultTaxRateArticles],
+  );
   // A farm that charges no tax on articles leaves every price at the default
   // rate.
   const showsTaxRate = useTaxesArticles();
@@ -140,7 +144,7 @@ export default function ShareArticlePriceModal({
   ]);
 
   return (
-    <PriceEditorModal<ShareArticleNetPrice, ShareArticleNetPrice>
+    <TimeBoundEditorModal<ShareArticleNetPrice, ShareArticleNetPrice>
       visible={visible}
       onClose={onClose}
       title={
@@ -152,7 +156,8 @@ export default function ShareArticlePriceModal({
       width="65%"
       fkField="share_article"
       fkValue={share_article}
-      defaultTaxRate={defaultTaxRateArticles}
+      newRowDefaults={newRowDefaults}
+      intro={t("commissioning.prices_are_netto")}
       columns={columns}
       listHook={useCommissioningShareArticleNetPricesList}
       getListQueryKey={getCommissioningShareArticleNetPricesListQueryKey}

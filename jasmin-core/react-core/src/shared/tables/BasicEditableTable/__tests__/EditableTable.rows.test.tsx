@@ -196,6 +196,32 @@ describe("EditableTable rows after a save", () => {
     );
     expect(await screen.findByDisplayValue("Parsnips")).toBeInTheDocument();
   });
+
+  it("drops a field the page's copy no longer has and keeps the saved values for the rest", async () => {
+    // A planning cell cleared on the server: the refetched row lacks it.
+    const api = savingApi();
+    const columns: EditableColumnConfig<Row>[] = [
+      NAME_COLUMN,
+      { title: "Crate", dataIndex: "crate", inputType: "text", disabled: true },
+    ];
+    const renderRows = (rows: Row[]) => (
+      <EditableTable<Row>
+        columns={columns}
+        initialData={rows}
+        permissions={PERMISSIONS}
+        apiFunctions={api}
+      />
+    );
+    const { rerender } = render(renderRows([{ ...CARROTS, crate: "E2" }, LEEKS]));
+
+    await renameCarrotsTo("Parsnips");
+    expect(screen.getByText("E2")).toBeInTheDocument();
+    rerender(renderRows([{ ...CARROTS }, LEEKS]));
+    await flushMicrotasks();
+
+    expect(screen.queryByText("E2")).not.toBeInTheDocument();
+    expect(screen.getByText("Parsnips")).toBeInTheDocument();
+  });
 });
 
 describe("EditableTable rows", () => {

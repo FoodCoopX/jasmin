@@ -13,8 +13,8 @@ const smallAndMediumVariations = (
   countS: number,
   countM: number,
 ): VariationWeightCount[] => [
-  { variationId: "S", averageWeight: 1, subscriberCount: countS },
-  { variationId: "M", averageWeight: 2, subscriberCount: countM },
+  { variationId: "S", targetWeight: 1, subscriberCount: countS },
+  { variationId: "M", targetWeight: 2, subscriberCount: countM },
 ];
 
 describe("suggestPerShareAmounts", () => {
@@ -51,8 +51,8 @@ describe("suggestPerShareAmounts", () => {
   it("counts a size only for the weeks it runs in", () => {
     // A size replaced after three of the four weeks, and the one replacing it.
     const r = suggestPerShareAmounts(300, 4, [
-      { variationId: "M_OLD", averageWeight: 2, subscriberCount: 10, weeks: 3 },
-      { variationId: "M_NEW", averageWeight: 2, subscriberCount: 10, weeks: 1 },
+      { variationId: "M_OLD", targetWeight: 2, subscriberCount: 10, weeks: 3 },
+      { variationId: "M_NEW", targetWeight: 2, subscriberCount: 10, weeks: 1 },
     ]);
     // 10 × 7.5 × 3 + 10 × 7.5 × 1 = 300
     expect(r.amountsByVariation).toEqual({ M_OLD: 7.5, M_NEW: 7.5 });
@@ -62,15 +62,15 @@ describe("suggestPerShareAmounts", () => {
   it("suggests nothing for a size that runs in none of the weeks", () => {
     const r = suggestPerShareAmounts(100, 1, [
       ...smallAndMediumVariations(10, 5),
-      { variationId: "ENDED", averageWeight: 2, subscriberCount: 4, weeks: 0 },
+      { variationId: "ENDED", targetWeight: 2, subscriberCount: 4, weeks: 0 },
     ]);
     expect(r.amountsByVariation).toEqual({ S: 5, M: 10 });
   });
 
-  it("skips a size with missing average_weight", () => {
+  it("skips a size with missing target weight", () => {
     const r = suggestPerShareAmounts(100, 1, [
       ...smallAndMediumVariations(10, 5),
-      { variationId: "NO_WEIGHT", averageWeight: null, subscriberCount: 3 },
+      { variationId: "NO_WEIGHT", targetWeight: null, subscriberCount: 3 },
     ]);
     expect(r.amountsByVariation).toEqual({ S: 5, M: 10 });
     expect("NO_WEIGHT" in r.amountsByVariation).toBe(false);
@@ -78,9 +78,9 @@ describe("suggestPerShareAmounts", () => {
 
   it("skips non-positive weights", () => {
     const r = suggestPerShareAmounts(100, 1, [
-      { variationId: "S", averageWeight: 1, subscriberCount: 10 },
-      { variationId: "ZERO", averageWeight: 0, subscriberCount: 5 },
-      { variationId: "NEG", averageWeight: -2, subscriberCount: 5 },
+      { variationId: "S", targetWeight: 1, subscriberCount: 10 },
+      { variationId: "ZERO", targetWeight: 0, subscriberCount: 5 },
+      { variationId: "NEG", targetWeight: -2, subscriberCount: 5 },
     ]);
     expect(Object.keys(r.amountsByVariation)).toEqual(["S"]);
   });
@@ -109,7 +109,7 @@ describe("suggestPerShareAmounts", () => {
     // to 0.39999999999999997 in float. Naive `Math.floor(v/0.1)*0.1` would give
     // 0.3; the toFixed-guarded floor must give 0.4.
     const r = suggestPerShareAmounts(2, 1, [
-      { variationId: "X", averageWeight: 1.2, subscriberCount: 5 },
+      { variationId: "X", targetWeight: 1.2, subscriberCount: 5 },
     ]);
     expect(r.amountsByVariation.X).toBe(0.4);
   });

@@ -14,6 +14,7 @@ need full subscription infrastructure.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -43,6 +44,7 @@ from apps.commissioning.tests.factories import (
     ShareFactory,
     SharesDeliveryDayFactory,
     ShareTypeVariationFactory,
+    ShareTypeVariationTargetWeightFactory,
     StorageFactory,
 )
 
@@ -1117,8 +1119,14 @@ class TestForecastDistributeByWeight:
     def _setup_two_sizes(self):
         StorageFactory(is_short_term_harvest_storage=True)
         article = ShareArticleFactory()
-        stv_s = ShareTypeVariationFactory(size="S", average_weight=Decimal("1"))
-        stv_m = ShareTypeVariationFactory(size="M", average_weight=Decimal("2"))
+        stv_s = ShareTypeVariationFactory(size="S")
+        stv_m = ShareTypeVariationFactory(size="M")
+        ShareTypeVariationTargetWeightFactory(
+            share_type_variation=stv_s, target_weight=Decimal("1")
+        )
+        ShareTypeVariationTargetWeightFactory(
+            share_type_variation=stv_m, target_weight=Decimal("2")
+        )
         sdd = SharesDeliveryDayFactory(day_number=2)
         station = DeliveryStationFactory()
         DeliveryStationDayFactory(delivery_station=station, delivery_day=sdd)
@@ -1154,6 +1162,41 @@ class TestForecastDistributeByWeight:
         }
         assert amounts[stv_s.pk] == Decimal("5.0")
         assert amounts[stv_m.pk] == Decimal("10.0")
+
+    def test_the_split_takes_the_target_weights_of_the_forecast_week(self, tenant):
+        article, stv_s, stv_m, sdd, station, data, totals = self._setup_two_sizes()
+        # M's target doubles from week 16 (Monday 13 April); the clock stands in
+        # week 10, under the old one.
+        ShareTypeVariationTargetWeightFactory(
+            share_type_variation=stv_m,
+            valid_from=date(2026, 4, 13),
+            target_weight=Decimal("4"),
+        )
+        data["delivery_week"] = 16
+        # 10 S-shares, 5 M-shares -> k = 100/(10*1 + 5*4) = 3.33 -> S=3.3, M=13.3
+        physical_counts = [
+            {"share__share_type_variation_id": str(stv_s.pk), "total_quantity": 10},
+            {"share__share_type_variation_id": str(stv_m.pk), "total_quantity": 5},
+        ]
+        with (
+            _patch_totals(totals),
+            patch(_PHYSICAL_TOTALS_PATCH, return_value=physical_counts),
+            patch.object(
+                ForecastService,
+                "_distribute_forecast_by_weight_enabled",
+                return_value=True,
+            ),
+        ):
+            forecast = ForecastService().create_forecast_with_related_objects(data)
+
+        amounts = {
+            sc.share.share_type_variation_id: sc.amount
+            for sc in ShareContent.objects.filter(forecast=forecast).select_related(
+                "share"
+            )
+        }
+        assert amounts[stv_s.pk] == Decimal("3.3")
+        assert amounts[stv_m.pk] == Decimal("13.3")
 
     def test_flag_off_keeps_the_default_amount(self, tenant):
         # Flag defaults off (no TenantSettings row) + no defaults configured ->

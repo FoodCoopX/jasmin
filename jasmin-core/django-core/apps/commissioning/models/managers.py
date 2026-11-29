@@ -4,6 +4,7 @@ from datetime import date, timedelta
 
 from django.db import models
 from django.db.models import Q, QuerySet
+from django.db.models.expressions import Combinable
 from django.utils import timezone
 
 from apps.shared.iso_week_filters import iso_week_bound
@@ -11,9 +12,10 @@ from apps.shared.iso_week_filters import iso_week_bound
 from ..constants import CUT_OFF_DAYS, CUT_OFF_MONTHS
 
 
-def active_on_date_q(target_date: date, *, prefix: str = "") -> Q:
+def active_on_date_q(target_date: date | Combinable, *, prefix: str = "") -> Q:
     """The canonical time-bound "active / priced on ``target_date``" window:
     ``valid_from <= date`` AND (``valid_until`` IS NULL OR ``>= date``).
+    ``target_date`` may be an expression, e.g. a date an outer query computes.
 
     Newest-effective-wins is the caller's job (``order_by('-valid_from')``).
     ``prefix`` targets a relation for subquery / reverse-relation callers, e.g.

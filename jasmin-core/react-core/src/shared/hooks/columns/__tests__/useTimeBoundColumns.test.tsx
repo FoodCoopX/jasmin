@@ -182,6 +182,43 @@ describe("useTimeBoundColumns — validFromFutureOnly", () => {
   });
 });
 
+describe("useTimeBoundColumns — withinPeriod", () => {
+  type Predicate = (current: Dayjs, record?: Record<string, unknown>) => boolean;
+  const pickers = (withinPeriod: { from: Dayjs; until: Dayjs | null }) => {
+    const { result } = renderHook(() =>
+      useTimeBoundColumns({ overlapGroup: null, withinPeriod }),
+    );
+    return {
+      validFrom: result.current.validFromColumn.disabledDate! as Predicate,
+      validUntil: result.current.validUntilColumn.disabledDate! as Predicate,
+    };
+  };
+  const closed = { from: dayjs("2026-03-02"), until: dayjs("2026-06-28") };
+
+  it("offers the starts from the period's start to its end", () => {
+    const { validFrom } = pickers(closed);
+
+    expect(validFrom(dayjs("2026-02-23"))).toBe(true); // before the period
+    expect(validFrom(dayjs("2026-03-02"))).toBe(false);
+    expect(validFrom(dayjs("2026-06-22"))).toBe(false);
+    expect(validFrom(dayjs("2026-06-29"))).toBe(true); // after the period
+  });
+
+  it("offers no end after the period's end", () => {
+    const { validUntil } = pickers(closed);
+
+    expect(validUntil(dayjs("2026-06-28"), {})).toBe(false);
+    expect(validUntil(dayjs("2026-07-05"), {})).toBe(true);
+  });
+
+  it("leaves the later dates open for an open period", () => {
+    const { validFrom, validUntil } = pickers({ ...closed, until: null });
+
+    expect(validFrom(dayjs("2030-12-30"))).toBe(false);
+    expect(validUntil(dayjs("2030-12-29"), {})).toBe(false);
+  });
+});
+
 describe("useTimeBoundColumns — validFromEarlierMove", () => {
   // A saved row's start may move back to the floor in onboarding mode. All
   // dates are past Mondays, so the future-only floor blocks them otherwise.
