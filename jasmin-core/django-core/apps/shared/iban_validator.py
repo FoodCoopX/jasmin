@@ -5,9 +5,8 @@ against any candidate IBAN string. Catches typos and transpositions —
 does NOT verify that the IBAN points at a real, open bank account
 (that would require an off-platform check at submission time).
 
-Wired through ``python-stdnum`` (an already-transitive dependency of
-``sepaxml``) so we don't re-implement the country-length table or the
-mod-97 algorithm.
+Wired through ``python-stdnum`` so we don't re-implement the
+country-length table or the mod-97 algorithm.
 
 Empty strings and ``None`` pass through silently: ``blank=True``
 fields stay legitimately blank without this validator forcing the

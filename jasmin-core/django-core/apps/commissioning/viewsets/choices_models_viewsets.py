@@ -38,12 +38,7 @@ from ..models import (
     Share,
     SharesDeliveryDay,
 )
-from ..schemas import (
-    catalogue_param,
-    get_active_at_date_or_future_parameter,
-    get_active_at_date_parameter,
-    get_is_active_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     OrdersDeliveryDaySerializer,
     PaymentCycleSerializer,
@@ -73,8 +68,8 @@ class SharesDeliveryDayViewSet(
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_active_at_date_or_future_parameter(),
+            catalogue_param("active_at_date"),
+            catalogue_param("active_at_date_or_future"),
             catalogue_param(
                 "get_delivery_stations",
                 required=False,
@@ -416,7 +411,7 @@ class PaymentCycleViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     http_method_names = ["get", "post", "put", "patch", "head", "options"]
 
     @extend_schema(
-        parameters=[get_is_active_parameter()],
+        parameters=[catalogue_param("is_active")],
     )
     def list(self, request: Request, *args, **kwargs) -> Response:
         return super().list(request, *args, **kwargs)

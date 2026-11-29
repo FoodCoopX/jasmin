@@ -6,13 +6,10 @@ interface FieldDisabledRecord {
   can_be_deleted?: boolean | null;
 }
 
-export const isFieldDisabled = (
-  record: FieldDisabledRecord,
-  allowNewRecords = true,
-): boolean => {
-  // Allow editing for new records (key === -1) if allowNewRecords is true
+export const isFieldDisabled = (record: FieldDisabledRecord): boolean => {
+  // A new row (key -1) is always editable.
   if (record.key === -1) {
-    return !allowNewRecords;
+    return false;
   }
 
   // If can_be_deleted is undefined or null, allow editing

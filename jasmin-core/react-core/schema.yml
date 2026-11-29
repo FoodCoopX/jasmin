@@ -5039,7 +5039,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       - in: query
         name: price_date
         schema:
@@ -7730,12 +7729,10 @@ paths:
         name: delivery_day
         schema:
           type: string
-        description: sharesdeliveryday ID (Jasmin ID format)
       - in: query
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       - in: query
         name: member
         schema:
@@ -8009,7 +8006,6 @@ paths:
         name: delivery_day
         schema:
           type: string
-        description: sharesdeliveryday ID (Jasmin ID format)
       - in: query
         name: delivery_station
         schema:
@@ -8315,7 +8311,6 @@ paths:
         name: delivery_day
         schema:
           type: string
-        description: sharesdeliveryday ID (Jasmin ID format)
         required: true
       tags:
       - commissioning
@@ -8618,7 +8613,6 @@ paths:
           - harvest
           - purchase
           - washamount
-        description: Data model type
         required: true
       - in: query
         name: seller
@@ -11383,7 +11377,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - commissioning
       security:
@@ -12064,7 +12057,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - commissioning
       security:
@@ -12734,7 +12726,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       - in: query
         name: is_trial
         schema:
@@ -15427,7 +15418,6 @@ paths:
           type: integer
           minimum: 0
           maximum: 10
-        description: Packing station number
       - in: query
         name: share_type
         schema:
@@ -15440,7 +15430,6 @@ paths:
           type: integer
           minimum: 0
           maximum: 20
-        description: Tour number
       - in: query
         name: year
         schema:
@@ -15541,7 +15530,6 @@ paths:
           type: integer
           minimum: 0
           maximum: 20
-        description: Tour number
       - in: query
         name: year
         schema:
@@ -15640,7 +15628,6 @@ paths:
           type: integer
           minimum: 0
           maximum: 20
-        description: Tour number
       - in: query
         name: year
         schema:
@@ -15866,7 +15853,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - commissioning
       security:
@@ -16082,7 +16068,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - commissioning
       security:
@@ -16756,6 +16741,13 @@ paths:
         description: Day of the week (0=Monday, 6=Sunday) the `has_orders` annotation
           is scoped to. `has_orders` is annotated whenever at least one of `year`,
           `delivery_week` and `day_number` is sent, scoped to those that are.
+        examples:
+          Monday:
+            value: 0
+          Wednesday:
+            value: 2
+          Sunday:
+            value: 6
       - in: query
         name: delivery_day
         schema:
@@ -18068,7 +18060,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       - in: query
         name: is_data_list
         schema:
@@ -19756,6 +19747,18 @@ paths:
           type: integer
           minimum: 1
           maximum: 53
+        description: ISO week number (1-53). Week 53 is accepted only for a year that
+          has one; sent with a 52-week year it is refused.
+        examples:
+          Week1:
+            value: 1
+            summary: Week 1
+          Week26:
+            value: 26
+            summary: Week 26
+          Week52:
+            value: 52
+            summary: Week 52
       - in: query
         name: status
         schema:
@@ -19773,6 +19776,12 @@ paths:
           type: integer
           minimum: 1900
           maximum: 2100
+        description: Year (YYYY format)
+        examples:
+          '2024':
+            value: 2024
+          '2025':
+            value: 2025
       tags:
       - commissioning
       security:
@@ -20729,7 +20738,6 @@ paths:
         name: delivery_day
         schema:
           type: string
-        description: sharesdeliveryday ID (Jasmin ID format)
         required: true
       - in: query
         name: delivery_station
@@ -21212,7 +21220,6 @@ paths:
         name: delivery_day
         schema:
           type: string
-        description: sharesdeliveryday ID (Jasmin ID format)
       - in: query
         name: delivery_week
         schema:
@@ -21939,6 +21946,7 @@ paths:
         schema:
           type: string
           format: date
+        description: Inclusive range end (YYYY-MM-DD)
       - in: query
         name: share_article
         schema:
@@ -21997,7 +22005,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - commissioning
       security:
@@ -24276,7 +24283,6 @@ paths:
           type: integer
           minimum: 1900
           maximum: 2100
-        description: Calendar year
       tags:
       - cultivation
       security:
@@ -25019,7 +25025,6 @@ paths:
           type: integer
           minimum: 1900
           maximum: 2100
-        description: Calendar year
       tags:
       - cultivation
       security:
@@ -28927,7 +28932,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - staff
       security:
@@ -29256,7 +29260,6 @@ paths:
           type: integer
           minimum: 1900
           maximum: 2100
-        description: Calendar year
         required: true
       tags:
       - staff
@@ -29342,7 +29345,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - staff
       security:
@@ -29657,7 +29659,6 @@ paths:
           type: integer
           minimum: 1900
           maximum: 2100
-        description: Calendar year
         required: true
       tags:
       - staff
@@ -29856,7 +29857,6 @@ paths:
           type: integer
           minimum: 1900
           maximum: 2100
-        description: Calendar year
         required: true
       tags:
       - staff
@@ -29883,7 +29883,6 @@ paths:
         name: is_active
         schema:
           type: boolean
-        description: Filter by active status
       tags:
       - staff
       security:
@@ -33347,23 +33346,12 @@ components:
     CrateContentInvoiceReseller:
       type: object
       description: |-
-        Expose ``<api>_differs`` and ``original_<model_field>`` SerializerMethodFields.
+        Expose ``<field>_differs`` and ``original_<field>`` for each of
+        ``DIFF_FIELDS``.
 
         Reads the snapshot of the upstream value from the model's local
-        ``source_<model_field>`` column. Pure local field comparison — no FK
+        ``source_<field>`` column. Pure local field comparison — no FK
         traversal, no N+1 queries.
-
-        Subclasses declare which fields participate via ``DIFF_FIELDS``. Each
-        entry is either a plain string (api name == model field name) or a
-        ``(api_name, model_field)`` tuple to alias::
-
-            class FooSerializer(DifferenceTrackingMixin, ...):
-                # ``price_differs`` / ``original_price_per_unit``
-                DIFF_FIELDS = ["amount", ("price", "price_per_unit"), "rabatt"]
-
-        For pseudo-fields that don't have a single ``source_<name>`` column
-        (e.g. ``article`` which compares two FKs), override
-        :meth:`_get_pseudo_diff` and add the field name to ``DIFF_PSEUDO``.
 
         Diff is auto-skipped when :meth:`_diff_disabled` returns True. Default
         impl returns ``True`` for stornos and corrections (negated/adjusted
@@ -33497,23 +33485,12 @@ components:
     CrateDeliveryNoteContent:
       type: object
       description: |-
-        Expose ``<api>_differs`` and ``original_<model_field>`` SerializerMethodFields.
+        Expose ``<field>_differs`` and ``original_<field>`` for each of
+        ``DIFF_FIELDS``.
 
         Reads the snapshot of the upstream value from the model's local
-        ``source_<model_field>`` column. Pure local field comparison — no FK
+        ``source_<field>`` column. Pure local field comparison — no FK
         traversal, no N+1 queries.
-
-        Subclasses declare which fields participate via ``DIFF_FIELDS``. Each
-        entry is either a plain string (api name == model field name) or a
-        ``(api_name, model_field)`` tuple to alias::
-
-            class FooSerializer(DifferenceTrackingMixin, ...):
-                # ``price_differs`` / ``original_price_per_unit``
-                DIFF_FIELDS = ["amount", ("price", "price_per_unit"), "rabatt"]
-
-        For pseudo-fields that don't have a single ``source_<name>`` column
-        (e.g. ``article`` which compares two FKs), override
-        :meth:`_get_pseudo_diff` and add the field name to ``DIFF_PSEUDO``.
 
         Diff is auto-skipped when :meth:`_diff_disabled` returns True. Default
         impl returns ``True`` for stornos and corrections (negated/adjusted

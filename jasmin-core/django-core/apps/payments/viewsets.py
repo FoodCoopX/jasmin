@@ -19,7 +19,7 @@ from apps.authz.permissions import (
     IsStaffOrMember,
     RolePermissionsMixin,
 )
-from apps.authz.scoping import enforce_owner
+from apps.authz.scoping import enforce_owner, scope_by_user_attr
 from apps.shared.money import round_money
 from apps.shared.openapi_params import catalogue_parameter
 from apps.shared.pii_logging import PIIReadLoggingMixin
@@ -31,7 +31,6 @@ from core.serializers import ErrorResponseSerializer
 
 from .constants import OPEN_CHARGE_STATUSES, ChargeStatus
 from .models import BillingProfile, BillingRun, ChargeSchedule
-from .scoping import scope_to_member
 from .serializers import (
     BillingProfileMemberSerializer,
     BillingProfileSerializer,
@@ -221,7 +220,9 @@ class BillingProfileViewSet(
 
     def get_queryset(self):
         qs = BillingProfile.objects.select_related("member").all()
-        qs = scope_to_member(qs, self.request, path="member")
+        qs = scope_by_user_attr(
+            qs, self.request, user_attr="member_profile", path="member"
+        )
         # Privileged roles can narrow to one member. Lets callers that only need one
         # member's mandate fetch + decrypt a single row instead of the whole
         # tenant, and keeps the PII-read audit line scoped (``list(member=...)``).
@@ -232,7 +233,7 @@ class BillingProfileViewSet(
             # A non-privileged caller may narrow only to their OWN profile; a
             # foreign ``?member=`` is a 403, not a silent empty set — the same
             # contract the charge-schedule list enforces. Privileged roles
-            # (office/admin/management) bypass, and ``scope_to_member`` above
+            # (office/admin/management) bypass, and ``scope_by_user_attr`` above
             # stays the defense-in-depth backstop.
             enforce_owner(self.request, member_id, user_attr="member_profile")
             qs = qs.filter(member_id=member_id)
@@ -401,8 +402,8 @@ class ChargeScheduleViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet)
         if member_id:
             # A non-privileged caller may query only their OWN charges; a
             # foreign ``?member=`` is a 403, not a silent empty set. Privileged
-            # roles (office/admin/management) bypass. ``scope_to_member`` below
-            # is the defense-in-depth backstop.
+            # roles (office/admin/management) bypass. ``scope_by_user_attr``
+            # below is the defense-in-depth backstop.
             enforce_owner(self.request, member_id, user_attr="member_profile")
             qs = qs.filter(member_id=member_id)
         # ``month`` alone is meaningless (it would match that month across ALL
@@ -425,7 +426,9 @@ class ChargeScheduleViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet)
             qs = qs.filter(due_date__year=validated["year"])
         if validated["month"] is not None:
             qs = qs.filter(due_date__month=validated["month"])
-        return scope_to_member(qs, self.request, path="member")
+        return scope_by_user_attr(
+            qs, self.request, user_attr="member_profile", path="member"
+        )
 
     @extend_schema(
         tags=["Payments — Charge schedule"],

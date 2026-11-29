@@ -23,12 +23,7 @@ from core.pagination import OptionalLimitOffsetPagination
 
 from ..errors import ResellerNotFound
 from ..models import Forecast, Offer, Reseller
-from ..schemas import (
-    get_delivery_week_parameter,
-    get_offer_group_parameter,
-    get_reseller_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..scoping import (
     is_privileged,
     own_reseller_id,
@@ -53,9 +48,10 @@ class OfferViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_offer_group_parameter(
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param(
+                "offer_group",
                 description=(
                     "Offer group ID (Jasmin ID format). Ignored whenever the "
                     "scope resolves from a reseller: that reseller's own offer "
@@ -64,7 +60,8 @@ class OfferViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
                     "for them this parameter never applies, sent or not."
                 ),
             ),
-            get_reseller_parameter(
+            catalogue_param(
+                "reseller",
                 description=(
                     "Reseller ID (Jasmin ID format). Also scopes the "
                     "amount_ordered totals to this reseller. Its own offer "

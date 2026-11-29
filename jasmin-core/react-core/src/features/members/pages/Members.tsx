@@ -222,11 +222,8 @@ export default function Members() {
     [data],
   );
 
-  // No ``list`` here: this page owns the data via ``useCommissioningMembersList``
-  // and passes it as ``initialData``. Adding ``list`` would make EditableTable
-  // also auto-fetch (it does when ``showSearchBar`` + ``apiFunctions.list`` are
-  // both set), double-fetching the same endpoint. Search filters client-side;
-  // mutations refresh via the ``onSaveSuccess``/``onDeleteSuccess`` invalidation.
+  // Mutations refresh via the ``onSaveSuccess``/``onDeleteSuccess``
+  // invalidation.
   const apiFunctions = useMemo<ApiFunctions>(
     () =>
       wrapApiFunctions<Member & TableRecord>({

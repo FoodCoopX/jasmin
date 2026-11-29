@@ -176,11 +176,7 @@ class ResellerSerializer(
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._add_contact_fields(
-            strict_required=True,
-            handle_conflicts=False,
-            exclude_fields={"id"},
-        )
+        self._add_contact_fields(required_from_model=True)
 
     def validate(self, data):
         """Custom validation for contact fields.
@@ -196,16 +192,14 @@ class ResellerSerializer(
         ResellerInvoiceSettingsModal) would demand the office re-
         send the full address block on every save.
         """
-        contact_fields = self._get_contact_field_names(exclude_fields={"id"})
-        contact_data = {k: v for k, v in data.items() if k in contact_fields}
+        contact_data = {k: v for k, v in data.items() if k in self.contact_field_names}
 
         if contact_data and not self.partial:
-            required_contact_fields = self._get_required_contact_fields(
-                exclude_fields={"id"}
-            )
             missing_fields = []
 
-            for field_name in required_contact_fields:
+            for field_name in self.contact_field_names:
+                if not self.fields[field_name].required:
+                    continue
                 if field_name not in contact_data or contact_data[field_name] in [
                     None,
                     "",
@@ -223,11 +217,9 @@ class ResellerSerializer(
         """Customize the output representation to include contact fields"""
         data = super().to_representation(instance)
 
-        contact_fields = self._get_contact_field_names(exclude_fields={"id"})
-        for field_name in contact_fields:
-            # No ``, None`` default: ``field_name`` comes from
-            # ``_get_contact_field_names`` walking the model meta —
-            # if a name in that list doesn't resolve, that's a real
+        for field_name in self.contact_field_names:
+            # No ``, None`` default: ``field_name`` is a ``ContactEntity``
+            # field — if a name in that list doesn't resolve, that's a real
             # bug to surface, not silently render as null.
             data[field_name] = getattr(instance.contact, field_name)
 

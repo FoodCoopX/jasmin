@@ -7,8 +7,5 @@
  */
 
 export type CommissioningPlotsListParams = {
-/**
- * Filter by active status
- */
 is_active?: boolean;
 };

@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from apps.authz.permissions import IsOffice, IsStaff, RolePermissionsMixin
 
 from ..models import OrganicCertificate
-from ..schemas import get_reseller_parameter
+from ..schemas import catalogue_param
 from ..serializers import OrganicCertificateSerializer
 from ..utils.query_params import validate_query_params
 
@@ -26,7 +26,7 @@ class OrganicCertificateViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     write_permission = IsOffice
     serializer_class = OrganicCertificateSerializer
 
-    @extend_schema(parameters=[get_reseller_parameter()])
+    @extend_schema(parameters=[catalogue_param("reseller")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 

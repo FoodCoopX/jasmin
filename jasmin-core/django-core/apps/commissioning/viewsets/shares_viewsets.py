@@ -74,16 +74,6 @@ from ..models.choices import ShareOptions
 from ..schemas import (
     EXPORT_DATE_RANGE_PARAMETERS,
     catalogue_param,
-    get_active_at_date_parameter,
-    get_day_number_parameter,
-    get_delivery_day_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_member_parameter,
-    get_share_option_parameter,
-    get_share_type_parameter,
-    get_share_type_variation_parameter,
-    get_year_parameter,
 )
 from ..scoping import enforce_privileged, is_privileged, scope_to_member
 from ..serializers import (
@@ -186,8 +176,8 @@ class ShareTypeViewSet(
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_share_option_parameter(),
+            catalogue_param("active_at_date"),
+            catalogue_param("share_option"),
             catalogue_param(
                 "include_future",
                 required=False,
@@ -326,9 +316,9 @@ class ShareTypeVariationViewSet(
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_share_option_parameter(required=False),
-            get_share_type_parameter(required=False),
+            catalogue_param("active_at_date"),
+            catalogue_param("share_option", required=False),
+            catalogue_param("share_type", required=False),
             catalogue_param(
                 "include_future",
                 required=False,
@@ -356,8 +346,8 @@ class ShareTypeVariationViewSet(
             # Window for the per-week ``capacity_by_week`` field (same contract
             # as the delivery-station-days endpoint). Omit all three → the field
             # is null (no term-aware capacity requested).
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
             catalogue_param(
                 "num_weeks",
                 required=False,
@@ -687,10 +677,10 @@ class ShareDeliveryViewSet(
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=False),
-            get_member_parameter(),
-            get_share_type_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("member"),
+            catalogue_param("share_type", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -807,7 +797,7 @@ class ShareDeliveryViewSet(
             "``?member=`` for any member; everyone else MUST ask for "
             "themselves only — a cross-member request returns 403."
         ),
-        parameters=[get_member_parameter(required=False)],
+        parameters=[catalogue_param("member", required=False)],
         responses={
             200: ShareDeliverySerializer(many=True),
             # Caller is staff without a linked Member and passed no ?member=.
@@ -853,8 +843,8 @@ class ShareDeliveryViewSet(
 
     @extend_schema(
         parameters=[
-            get_member_parameter(required=True),
-            get_year_parameter(required=True),
+            catalogue_param("member", required=True),
+            catalogue_param("year", required=True),
         ],
         responses={
             200: DeliveryExceptionGapSerializer(many=True),
@@ -900,8 +890,8 @@ class ShareDeliveryViewSet(
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
             catalogue_param("for_tours", required=False),
             catalogue_param("for_stations", required=False),
             catalogue_param("is_packed_bulk", required=False),
@@ -1228,11 +1218,11 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
-            get_delivery_day_parameter(required=False),
-            get_share_type_parameter(required=False),
-            get_share_type_variation_parameter(),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("delivery_day", required=False),
+            catalogue_param("share_type", required=False),
+            catalogue_param("share_type_variation"),
             catalogue_param(
                 "is_packed_bulk",
                 description="Only the shares of the variations packed loose "
@@ -1306,9 +1296,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=False),
         ],
         responses={200: ShareDayPlanningRowSerializer(many=True)},
         description="Get day-level planning data for shares in a given week.",
@@ -1355,9 +1345,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         # service merges only the keys present.
         request=ShareBulkDayUpdateRequestSerializer,
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=False),
             catalogue_param(
                 "force",
                 required=False,
@@ -1551,8 +1541,8 @@ class DefaultShareContentViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_share_option_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("share_option", required=True),
         ],
         description=(
             "List default share content grouped by article/unit/size. Both "
@@ -1576,8 +1566,8 @@ class DefaultShareContentViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_share_option_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("share_option"),
         ],
         description=(
             "Active-subscriber snapshot per physical share_type_variation of the "
@@ -1781,9 +1771,9 @@ class ShareDeliveryOverviewViewSet(
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=False),
-            get_member_parameter(),
-            get_delivery_station_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("member"),
+            catalogue_param("delivery_station", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -1898,10 +1888,10 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(),
-            get_delivery_station_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("delivery_station"),
         ],
         responses={200: ShareDeliveryDetailsRowSerializer(many=True)},
     )
@@ -1923,10 +1913,10 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_delivery_station_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("delivery_station", required=True),
         ],
         responses={200: StationMemberMatrixSerializer},
         description=(
@@ -2037,7 +2027,7 @@ class ShareTypeVariationGrossPriceViewSet(
     # variation any member has subscribed to may be deleted.
     not_deletable_error = ShareTypeVariationGrossPriceInUse
 
-    @extend_schema(parameters=[get_share_type_variation_parameter()])
+    @extend_schema(parameters=[catalogue_param("share_type_variation")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         queryset = self.filter_queryset(self.get_queryset())
         # One query telling which of the listed variations already have a

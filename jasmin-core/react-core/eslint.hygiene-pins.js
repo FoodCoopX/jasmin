@@ -24,7 +24,6 @@ export const complexityPins = {
   "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 31,
   "src/features/commissioning/pdfs/forResellers/InvoicePDF.tsx": 29,
   "src/features/commissioning/pdfs/zugferd.ts": 34,
-  "src/features/configuration/components/SettingsRenderer.tsx": 32,
   "src/features/configuration/pages/ConfigurationGeneral.tsx": 34,
   "src/features/customer/components/CustomerDocumentsCard.tsx": 28,
   "src/features/members/components/CurrentWeekDeliveryCard.tsx": 26,
@@ -39,8 +38,8 @@ export const complexityPins = {
   "src/shared/services/api.ts": 29,
   "src/shared/tables/BasicEditableTable/EditableCell.tsx": 32,
   "src/shared/tables/BasicEditableTable/EditableTable.tsx": 50,
-  "src/shared/tables/BasicEditableTable/FormInput.tsx": 35,
-  "src/shared/tables/BasicEditableTable/useEditableTable.ts": 41,
+  "src/shared/tables/BasicEditableTable/FormInput.tsx": 30,
+  "src/shared/tables/BasicEditableTable/useEditableTable.ts": 33,
   "src/shared/ui/JobProgressDrawer.tsx": 34,
 };
 
@@ -52,24 +51,24 @@ export const functionLengthPins = {
   "src/features/commissioning/hooks/columns/useHarvestingListColumns.tsx": 454,
   "src/features/commissioning/hooks/columns/useOrderColumns.tsx": 418,
   "src/features/commissioning/hooks/columns/useShareArticleListColumns.tsx": 425,
-  "src/features/commissioning/hooks/useOrdersData.ts": 610,
+  "src/features/commissioning/hooks/useOrdersData.ts": 609,
   "src/features/commissioning/modals/DeliveryStationDetailModal.tsx": 407,
   "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 430,
   "src/features/commissioning/pages/DeliveryNotes.tsx": 450,
   "src/features/commissioning/pages/Forecast.tsx": 427,
   "src/features/commissioning/pages/Invoices.tsx": 717,
-  "src/features/commissioning/pages/ListResellers.tsx": 413,
+  "src/features/commissioning/pages/ListResellers.tsx": 412,
   "src/features/commissioning/pages/LoggingStorage.tsx": 450,
   "src/features/commissioning/pages/Orders.tsx": 447,
   "src/features/commissioning/pages/PlanningShareContentBase.tsx": 803,
   "src/features/commissioning/pages/PlanningShareContentLongTermBase.tsx": 484,
   "src/features/commissioning/pages/PurchaseList.tsx": 495,
   "src/features/configuration/pages/ConfigurationGeneral.tsx": 409,
-  "src/features/members/modals/CoopSharesModal.tsx": 461,
+  "src/features/members/modals/CoopSharesModal.tsx": 454,
   "src/features/members/pages/Members.tsx": 762,
-  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 792,
-  "src/shared/tables/BasicEditableTable/FormInput.tsx": 472,
-  "src/shared/tables/BasicEditableTable/useEditableTable.ts": 536,
+  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 698,
+  "src/shared/tables/BasicEditableTable/FormInput.tsx": 413,
+  "src/shared/tables/BasicEditableTable/useEditableTable.ts": 480,
 };
 
 // Total file length, blank lines and comments INCLUDED — a file you have to
@@ -77,6 +76,5 @@ export const functionLengthPins = {
 export const fileLengthPins = {
   "src/features/abos/modals/NewSubscriptionModal.tsx": 1272,
   "src/features/commissioning/pages/PlanningShareContentBase.tsx": 1171,
-  "src/features/members/pages/Members.tsx": 1012,
-  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 1099,
+  "src/features/members/pages/Members.tsx": 1009,
 };

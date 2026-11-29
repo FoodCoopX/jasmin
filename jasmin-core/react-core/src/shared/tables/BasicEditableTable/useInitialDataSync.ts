@@ -43,14 +43,12 @@ export function useUpdatedRows<T extends TableRecord>(initialData: T[]) {
  */
 export function useInitialDataSync<T extends TableRecord>({
   initialData,
-  pinNewRowsToTop,
   setDataWithTransform,
   recentlyAddedIds,
   recentlyDeletedIds,
   updatedRowsRef,
 }: {
   initialData: T[];
-  pinNewRowsToTop: boolean;
   setDataWithTransform: (data: T[] | ((prev: T[]) => T[])) => void;
   recentlyAddedIds: string[];
   recentlyDeletedIds: string[];
@@ -128,7 +126,7 @@ export function useInitialDataSync<T extends TableRecord>({
       // Order within the pinned group: newest first (= insertion order in
       // recentlyAddedIds).
       const pinIds = recentlyAddedIdsRef.current;
-      if (pinNewRowsToTop && pinIds.length > 0) {
+      if (pinIds.length > 0) {
         const pinnedSet = new Set(pinIds);
         // Use the functional form so we can read the PREVIOUS local
         // state and preserve recently-added rows that aren't in the
@@ -207,5 +205,5 @@ export function useInitialDataSync<T extends TableRecord>({
       }
       return prev.length === 0 ? prev : [];
     });
-  }, [initialData, pinNewRowsToTop, updatedRowsRef]);
+  }, [initialData, updatedRowsRef]);
 }

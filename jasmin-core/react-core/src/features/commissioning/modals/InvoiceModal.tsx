@@ -254,7 +254,6 @@ export default function InvoiceModal({
     () =>
       wrapApiFunctions<
         CrateInvoiceContentWriteRequest & TableRecord,
-        Record<string, string>,
         CommissioningCrateContentsInvoiceDestroyParams
       >({
         create: (data) => commissioningCrateContentsInvoiceCreate(data),

@@ -7,8 +7,5 @@
  */
 
 export type CommissioningDeliveryToursListParams = {
-/**
- * sharesdeliveryday ID (Jasmin ID format)
- */
 delivery_day: string;
 };

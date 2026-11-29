@@ -34,21 +34,14 @@ from ..errors import (
 from ..models import (
     Crate,
     Forecast,
+    Harvest,
     Plot,
     ShareArticle,
+    Waste,
 )
 from ..schemas import (
     EXPORT_DATE_RANGE_PARAMETERS,
     catalogue_param,
-    get_day_number_parameter,
-    get_delivery_week_parameter,
-    get_include_next_week_parameter,
-    get_is_active_parameter,
-    get_is_past_parameter,
-    get_is_preparation_lists_parameter,
-    get_model_parameter,
-    get_seller_parameter,
-    get_year_parameter,
 )
 from ..serializers import (
     AdditionalTheoreticalAmountRequestSerializer,
@@ -324,7 +317,7 @@ class PlotViewSet(
     serializer_class = PlotSerializer
     not_deletable_error = PlotInUse
 
-    @extend_schema(parameters=[get_is_active_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_active")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -402,9 +395,9 @@ class ForecastViewSet(BaseArchivableViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_is_past_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("is_past"),
         ],
         description="List forecasts. When year and delivery_week are provided, "
         "returns flattened data with variation and offer group flags.",
@@ -629,10 +622,10 @@ class WasteViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
             # Optional filters, exactly as ``apply_list_filters`` treats them: each
             # narrows the list when present, and a bare call returns the
             # unfiltered set.
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
-            get_day_number_parameter(required=False),
-            get_is_past_parameter(),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("day_number", required=False),
+            catalogue_param("is_past"),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -644,12 +637,13 @@ class WasteViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
         serializer.is_valid(raise_exception=True)
         _refuse_read_only_weeks(serializer.validated_data)
 
-        waste = GenericDocumentationService.create_waste_with_related_objects(
+        waste = GenericDocumentationService.create_with_related_objects(
+            Waste,
             # ``created_by`` is read-only on the serializer — stamp it here.
             validated_data={
                 **serializer.validated_data,
                 "created_by": auth_user(request),
-            }
+            },
         )
 
         response_serializer = self.get_serializer(waste)
@@ -663,7 +657,7 @@ class WasteViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
         serializer.is_valid(raise_exception=True)
         _refuse_read_only_weeks(serializer.validated_data, instance)
 
-        waste = GenericDocumentationService.update_waste_with_related_objects(
+        waste = GenericDocumentationService.update_with_related_objects(
             instance=instance, validated_data=serializer.validated_data
         )
 
@@ -710,7 +704,7 @@ class PurchaseViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
         serializer.is_valid(raise_exception=True)
         _refuse_read_only_weeks(serializer.validated_data, instance)
 
-        purchase = GenericDocumentationService.update_purchase_with_related_objects(
+        purchase = GenericDocumentationService.update_with_related_objects(
             instance=instance, validated_data=serializer.validated_data
         )
 
@@ -765,14 +759,14 @@ class DocumentationSummaryViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=False),
-            get_is_past_parameter(),
-            get_model_parameter(required=True),
-            get_seller_parameter(),
-            get_include_next_week_parameter(),
-            get_is_preparation_lists_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=False),
+            catalogue_param("is_past"),
+            catalogue_param("model", required=True),
+            catalogue_param("seller"),
+            catalogue_param("include_next_week"),
+            catalogue_param("is_preparation_lists"),
         ],
         description="Get documentation summary grouped by share article, unit, and size.",
         responses={
@@ -889,12 +883,13 @@ class HarvestViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
         serializer.is_valid(raise_exception=True)
         _refuse_read_only_weeks(serializer.validated_data)
 
-        harvest = GenericDocumentationService.create_harvest_with_related_objects(
+        harvest = GenericDocumentationService.create_with_related_objects(
+            Harvest,
             # ``created_by`` is read-only on the serializer — stamp it here.
             validated_data={
                 **serializer.validated_data,
                 "created_by": auth_user(request),
-            }
+            },
         )
 
         return _summary_echo_response(
@@ -915,7 +910,7 @@ class HarvestViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
         serializer.is_valid(raise_exception=True)
         _refuse_read_only_weeks(serializer.validated_data, instance)
 
-        harvest = GenericDocumentationService.update_harvest_with_related_objects(
+        harvest = GenericDocumentationService.update_with_related_objects(
             instance=instance, validated_data=serializer.validated_data
         )
 

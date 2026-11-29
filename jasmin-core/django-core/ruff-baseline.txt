@@ -2,7 +2,7 @@
 # Managed by scripts/ruff_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/ruff_baseline.py freeze
-# 176 finding(s).
+# 175 finding(s).
 
 apps/accounts/backends.py: N806 Variable `UserModel` in function should be lowercase
 apps/accounts/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
@@ -171,7 +171,6 @@ apps/shared/query_params.py: C901 `coerce_param` is too complex (11 > 10)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (16 > 5)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (16 > 5)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (6 > 5)
-apps/shared/tenants/management/commands/run_periodic_tasks_now.py: C901 `handle` is too complex (11 > 10)
 apps/shared/tenants/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/shared/tenants/rate_limits.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/shared/tenants/services.py: PLR0913 Too many arguments in function definition (8 > 5)

@@ -109,22 +109,17 @@ function ShareTypeTable({
     });
   }, [queryClient, listParams]);
 
-  const { onSaveSuccess: trackAddedRow, onDeleteSuccess } =
-    useInvalidateAfterTableMutation(invalidateShareTypesList);
+  const { onDeleteSuccess } = useInvalidateAfterTableMutation(
+    invalidateShareTypesList,
+  );
 
   // Reload the WHOLE table on save (not just the optimistic add): creating a
   // ShareType auto-closes the open predecessor in the same share_option (sets
   // its ``valid_until`` via TimeBoundMixin succession), so a create mutates
   // ANOTHER row that the optimistic insert never reflects. Mirrors the
   // child-relations carve-out in ``useInvalidateAfterTableMutation``'s
-  // docstring — still call the hook's handler for the ``recentlyAddedIds`` pin.
-  const onSaveSuccess = useCallback(
-    (record: TableRecord, action: "create" | "update") => {
-      trackAddedRow(record, action);
-      invalidateShareTypesList();
-    },
-    [trackAddedRow, invalidateShareTypesList],
-  );
+  // docstring.
+  const onSaveSuccess = invalidateShareTypesList;
 
   // A new share type starts with the farm's default jokers (and donation
   // jokers, where it gives them); a farm that imports its weekly share amounts

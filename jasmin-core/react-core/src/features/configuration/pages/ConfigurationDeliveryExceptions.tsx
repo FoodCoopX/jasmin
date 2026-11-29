@@ -90,8 +90,7 @@ export default function ConfigurationDeliveryExceptions() {
     [shareTypeVariations],
   );
 
-  // The page owns the data (initialData); no ``list`` in apiFunctions so the
-  // table never double-fetches. Saves don't refetch; deletes do.
+  // Saves don't refetch; deletes do.
   const {
     data: periodsData,
     refetch,

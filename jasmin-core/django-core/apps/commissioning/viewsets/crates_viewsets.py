@@ -39,13 +39,7 @@ from ..models import (
     DeliveryNoteReseller,
     InvoiceReseller,
 )
-from ..schemas import (
-    get_crate_parameter,
-    get_crate_type_parameter,
-    get_current_parameter,
-    get_delivery_note_id_parameter,
-    get_invoice_id_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     CrateContentInvoiceResellerSerializer,
     CrateDeliveryNoteContentSerializer,
@@ -316,7 +310,7 @@ class CrateDeliveryNoteContentViewSet(RolePermissionsMixin, viewsets.ModelViewSe
         return placeholder
 
     @extend_schema(
-        parameters=[get_delivery_note_id_parameter()],
+        parameters=[catalogue_param("delivery_note_id", required=True)],
         description=(
             "List a delivery note's crate lines: one per crate type, price, rabatt "
             "and tax rate, named `{crate type id}_{row id}`."
@@ -476,8 +470,8 @@ class CrateDeliveryNoteContentViewSet(RolePermissionsMixin, viewsets.ModelViewSe
     @transaction.atomic
     @extend_schema(
         parameters=[
-            get_delivery_note_id_parameter(),
-            get_crate_type_parameter(),
+            catalogue_param("delivery_note_id", required=True),
+            catalogue_param("crate_type", required=True),
         ],
         description=(
             "Delete one crate line of a delivery note. The id names the line; a "
@@ -582,7 +576,7 @@ class CrateContentInvoiceResellerViewSet(RolePermissionsMixin, viewsets.ModelVie
         return placeholder
 
     @extend_schema(
-        parameters=[get_invoice_id_parameter()],
+        parameters=[catalogue_param("invoice_id", required=True)],
         description=(
             "List an invoice's crate lines: one per crate type, price, rabatt and "
             "tax rate, named `{crate type id}_{row id}`."
@@ -720,8 +714,8 @@ class CrateContentInvoiceResellerViewSet(RolePermissionsMixin, viewsets.ModelVie
     @transaction.atomic
     @extend_schema(
         parameters=[
-            get_invoice_id_parameter(),
-            get_crate_type_parameter(),
+            catalogue_param("invoice_id", required=True),
+            catalogue_param("crate_type", required=True),
         ],
         description=(
             "Delete one crate line of an invoice. The id names the line; a bare "
@@ -791,7 +785,7 @@ class CrateNetPriceViewSet(
     not_deletable_error = CrateNetPriceInUse
 
     @extend_schema(
-        parameters=[get_crate_parameter(), get_current_parameter()],
+        parameters=[catalogue_param("crate"), catalogue_param("current")],
         responses=CrateNetPriceSerializer(many=True),
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:

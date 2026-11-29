@@ -12,7 +12,7 @@ interface FakeTenant {
 
 function makeProvider(tenant: FakeTenant | null) {
   // Build the same shape the real TenantProvider exposes — just enough of it
-  // to drive getSetting / getCurrency / getTimezone.
+  // to drive getSetting.
   const getSetting = (key: string, defaultValue: unknown = null) => {
     if (!tenant?.settings) return defaultValue;
     const keys = key.split(".");
@@ -27,18 +27,11 @@ function makeProvider(tenant: FakeTenant | null) {
     return value;
   };
 
-  const getCurrency = () => getSetting("currency", "EUR");
-  const getTimezone = () => getSetting("timezone", "UTC");
-
   const value = {
     tenant,
-    currentTenant: tenant,
     loading: false,
     error: null,
     getSetting,
-    getCurrentSetting: getSetting,
-    getCurrency,
-    getTimezone,
   } as unknown as Parameters<typeof TenantContext.Provider>[0]["value"];
 
   return ({ children }: { children: ReactNode }) => (
@@ -64,7 +57,7 @@ describe("useTenant", () => {
     const { result } = renderHook(() => useTenant(), {
       wrapper: makeProvider({ settings: { currency: "EUR" } }),
     });
-    expect(result.current.getCurrency()).toBe("EUR");
+    expect(result.current.getSetting("currency")).toBe("EUR");
   });
 });
 

@@ -21,7 +21,7 @@
     "hr_system_employees_url_placeholder": "e.g. https://…/api/v2/employees",
     "hr_system_absences_url_placeholder": "e.g. https://…/api/v2/absence-requests/team",
     "api_token": "API token",
-    "format": "Jasmin calls the addresses over https and sends the token as \"Authorization: Bearer …\"; it is stored encrypted and never shown again. It belongs to the addresses' server: both addresses must lead to the same server, and when an address moves to another server or is cleared, Jasmin deletes the token, so enter the addresses before the token. The token has to see every staff member, an admin account's, say, or absences go missing. It expects JSON: for the staff a list with id, firstName, lastName and active, for the absences one with employeeId, startDate, endDate and status. Jasmin reads only on which days someone is away, not the type of absence, so no sickness data arrives."
+    "format": "Where does the token come from? From the time-tracking system: it is the access key the system issues for its interface (API), ideally an admin account's, or staff members or absences go missing. Enter the two addresses first, then the token; when an address changes, enter the token again. It is stored encrypted and not shown again."
   },
   "operating_mode": {
     "title": "Operating mode"
@@ -40,13 +40,6 @@
   },
   "navigation": {
     "title": "Display modules",
-    "show_members": "Members module",
-    "show_abos": "Subscriptions module",
-    "show_commissioning": "Commissioning module",
-    "show_staff": "Staff module",
-    "show_warehouse": "Equipment & Supplies module",
-    "show_economics": "Economics module",
-    "show_cultivation": "Cultivation module",
     "locked_by_weekly_upload": "This module is locked because the weekly share amounts are uploaded, so there are no members or subscriptions in the system."
   },
   "ai": {

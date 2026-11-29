@@ -79,7 +79,7 @@ export default {
   table,
   warehouse,
   validation,
-  tenant, 
+  tenant,
   settings,
   gdpr,
   consent,

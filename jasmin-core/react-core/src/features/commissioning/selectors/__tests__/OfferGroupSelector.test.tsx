@@ -59,7 +59,6 @@ const SHOPS = offerGroup("og-shops", "Shops");
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 let picked: string | null = null;
-const onOfferGroupChange = vi.fn();
 
 type PageProps = { initialGroup?: string | null; preserveSelection?: boolean };
 
@@ -70,7 +69,6 @@ function Page({ initialGroup = null, preserveSelection }: PageProps) {
     <OfferGroupSelector
       selectedOfferGroup={selected}
       setSelectedOfferGroup={setSelected}
-      onOfferGroupChange={onOfferGroupChange}
       preserveSelection={preserveSelection}
     />
   );
@@ -113,30 +111,27 @@ const settle = () => act(() => flushMicrotasks());
 
 beforeEach(() => {
   picked = null;
-  onOfferGroupChange.mockReset();
   api.offerGroups.mockReset().mockResolvedValue([RESTAURANTS, SHOPS]);
 });
 
 // ── The pick ────────────────────────────────────────────────────────────────
 
 describe("OfferGroupSelector picks", () => {
-  it("picks the first offer group without telling the change callback", async () => {
+  it("picks the first offer group", async () => {
     renderPage();
 
     await waitFor(() => expect(picked).toBe(RESTAURANTS.id));
     expect(shownGroup()).toBe("Restaurants");
     await settle();
-    expect(onOfferGroupChange).not.toHaveBeenCalled();
   });
 
-  it("sends the chosen offer group to the page and to the change callback", async () => {
+  it("sends the chosen offer group to the page", async () => {
     renderPage();
     await waitFor(() => expect(picked).toBe(RESTAURANTS.id));
 
     await chooseGroup("Shops");
 
     expect(picked).toBe(SHOPS.id);
-    expect(onOfferGroupChange).toHaveBeenCalledWith(SHOPS.id);
   });
 
   it("drops the picked offer group once every group is gone", async () => {
@@ -149,7 +144,6 @@ describe("OfferGroupSelector picks", () => {
 
     await waitFor(() => expect(picked).toBeNull());
     expect(placeholderShown()).toBe(PLACEHOLDER);
-    expect(onOfferGroupChange).toHaveBeenCalledTimes(1);
   });
 
   it("picks nothing while no offer group exists", async () => {

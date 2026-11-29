@@ -8,7 +8,6 @@ interface StorageSelectorProps {
   selectedStorage: string | null;
   /** Gets `null` once the list loads empty, so no stale storage stays picked. */
   setSelectedStorage: (value: string | null) => void;
-  onStorageChange?: ((value: string | null) => void) | null;
   include_null_option?: boolean;
   preserveSelection?: boolean;
 }
@@ -16,7 +15,6 @@ interface StorageSelectorProps {
 const StorageSelector = ({
   selectedStorage,
   setSelectedStorage,
-  onStorageChange = null,
   include_null_option = false,
   preserveSelection = true,
 }: StorageSelectorProps) => {
@@ -40,7 +38,6 @@ const StorageSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedStorage}
       onValueChange={setSelectedStorage}
-      onChange={onStorageChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.storage_selector")}

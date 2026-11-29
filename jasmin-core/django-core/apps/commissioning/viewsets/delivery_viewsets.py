@@ -49,18 +49,7 @@ from ..models import (
     SharesDeliveryDay,
     Subscription,
 )
-from ..schemas import (
-    catalogue_param,
-    get_active_at_date_or_future_parameter,
-    get_active_at_date_parameter,
-    get_delivery_day_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_is_active_parameter,
-    get_member_parameter,
-    get_share_type_variation_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     DeliveryExceptionPeriodSerializer,
     DeliveryStationDaySerializer,
@@ -184,21 +173,23 @@ class DeliveryStationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_is_active_parameter(),
-            get_delivery_day_parameter(required=False),
-            get_active_at_date_parameter(
+            catalogue_param("is_active"),
+            catalogue_param("delivery_day", required=False),
+            catalogue_param(
+                "active_at_date",
                 description=(
                     "Only stations with a station-day running on this date; with "
                     "delivery_day, one on that day."
-                )
+                ),
             ),
-            get_active_at_date_or_future_parameter(
+            catalogue_param(
+                "active_at_date_or_future",
                 description=(
                     "Only stations with a station-day running on this date or "
                     "starting later; with delivery_day, one on that day."
                 ),
             ),
-            get_member_parameter(required=False),
+            catalogue_param("member", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -325,7 +316,7 @@ class DeliveryToursViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_delivery_day_parameter(required=True),
+            catalogue_param("delivery_day", required=True),
         ],
         responses=DeliveryTourResponseSerializer(many=True),
         description=(
@@ -592,13 +583,13 @@ class DeliveryStationDayViewSet(
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_active_at_date_or_future_parameter(),
-            get_delivery_station_parameter(),
-            get_delivery_day_parameter(required=False),
-            get_member_parameter(required=False),
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
+            catalogue_param("active_at_date"),
+            catalogue_param("active_at_date_or_future"),
+            catalogue_param("delivery_station"),
+            catalogue_param("delivery_day", required=False),
+            catalogue_param("member", required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
             catalogue_param(
                 "num_weeks",
                 required=False,
@@ -735,7 +726,7 @@ class DeliveryExceptionPeriodViewSet(RolePermissionsMixin, viewsets.ModelViewSet
     serializer_class = DeliveryExceptionPeriodSerializer
 
     @extend_schema(
-        parameters=[get_share_type_variation_parameter(required=False)],
+        parameters=[catalogue_param("share_type_variation", required=False)],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)

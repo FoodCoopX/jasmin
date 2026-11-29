@@ -64,7 +64,7 @@ from apps.gdpr.services.subjects import (
     anonymized_member_q,
     anonymized_reseller_q,
 )
-from apps.shared.ops_alerts import alert_operator
+from apps.shared.ops_alerts import alert_operator, first_alert_in_window
 from apps.shared.retention import EX_MEMBER_RETENTION_YEARS
 from apps.shared.tenants.sweep import for_each_tenant
 
@@ -390,12 +390,6 @@ def mass_delete_threshold() -> int:
 
 MASS_DELETE_WINDOW = datetime.timedelta(hours=1)
 
-# Cooldown matches the burst alert: avoid re-emailing about the same
-# actor while their burst is still inside the rolling window. In-
-# process state — worker restarts reset it, which is fine.
-_MASS_DELETE_ALERT_COOLDOWN = datetime.timedelta(hours=1)
-_last_mass_delete_alerted: dict[tuple[str, str], datetime.datetime] = {}
-
 
 @db_periodic_task(crontab(minute="*/15"), retries=2, retry_delay=300)
 def alert_on_mass_deletes() -> dict[str, int]:
@@ -460,18 +454,17 @@ def alert_on_mass_deletes() -> dict[str, int]:
         collect, label="audit.mass_delete", logger=log, include_inactive=True
     )
 
-    now = timezone.now()
     threshold = mass_delete_threshold()
+    # One alert per actor per window, as the burst stays inside the rolling
+    # window for up to an hour of 15-minute runs.
     fresh_bursts: list[tuple[tuple[str, str], Counter[str], int]] = []
-    for key, counter in by_actor.items():
+    for (tenant_schema, actor_id), counter in by_actor.items():
         total = sum(counter.values())
-        if total < threshold:
-            continue
-        last = _last_mass_delete_alerted.get(key)
-        if last is not None and now - last < _MASS_DELETE_ALERT_COOLDOWN:
-            continue
-        fresh_bursts.append((key, counter, total))
-        _last_mass_delete_alerted[key] = now
+        if total >= threshold and first_alert_in_window(
+            f"audit.mass_delete:{tenant_schema}:{actor_id}",
+            int(MASS_DELETE_WINDOW.total_seconds()),
+        ):
+            fresh_bursts.append(((tenant_schema, actor_id), counter, total))
 
     for (tenant_schema, actor_id), counter, total in fresh_bursts:
         models_breakdown = ",".join(
@@ -565,40 +558,24 @@ def _send_mass_delete_ops_alert(
 # ---------------------------------------------------------------
 
 
-def deletion_lodge_burst_threshold() -> int:
-    """Deletion-request lodges from one IP in the window that make a burst.
+# Deletion-request lodges from one IP in the window that make a burst. The
+# per-user throttle (5/h, ``gdpr_request_deletion``) catches single-user abuse;
+# this catches cross-user / cross-tenant patterns from one IP. 5 lodges in an
+# hour from one IP across multiple user accounts is wildly above legitimate use
+# (a normal user lodges zero or one deletion in their entire membership
+# lifetime).
+DELETION_LODGE_BURST_THRESHOLD = 5
 
-    The per-user throttle (5/h, ``gdpr_request_deletion``) catches single-
-    user abuse; this catches cross-user / cross-tenant patterns from one IP.
-    5 lodges in an hour from one IP across multiple user accounts is wildly
-    above legitimate use (a normal user lodges zero or one deletion in their
-    entire membership lifetime).
-    """
-    return getattr(settings, "DELETION_LODGE_BURST_THRESHOLD", 5)
-
-
-def deletion_confirm_burst_threshold() -> int:
-    """Email-confirm clicks from one IP in the window that make a burst.
-
-    The per-IP rate limit on the confirm endpoint is 10/min
-    (``gdpr_confirm_deletion``). A legitimate user clicks the confirm link
-    ONCE per deletion request, so 3+ confirms from one IP in an hour means the
-    IP is acting on multiple unrelated tokens — phishing harvest, intercepted
-    emails, or a compromised inbox. Lower than the lodge threshold because the
-    baseline of legitimate cross-account confirms from one IP is essentially
-    zero.
-    """
-    return getattr(settings, "DELETION_CONFIRM_BURST_THRESHOLD", 3)
-
+# Email-confirm clicks from one IP in the window that make a burst. The per-IP
+# rate limit on the confirm endpoint is 10/min (``gdpr_confirm_deletion``). A
+# legitimate user clicks the confirm link ONCE per deletion request, so 3+
+# confirms from one IP in an hour means the IP is acting on multiple unrelated
+# tokens — phishing harvest, intercepted emails, or a compromised inbox. Lower
+# than the lodge threshold because the baseline of legitimate cross-account
+# confirms from one IP is essentially zero.
+DELETION_CONFIRM_BURST_THRESHOLD = 3
 
 DELETION_BURST_WINDOW = datetime.timedelta(hours=1)
-
-# Cooldown matches the other burst alerts. Two separate dedup dicts
-# so a lodge burst doesn't suppress a confirm burst (or vice versa)
-# from the same IP — they're distinct signals.
-_DELETION_BURST_COOLDOWN = datetime.timedelta(hours=1)
-_last_lodge_burst_alerted: dict[tuple[str, str], datetime.datetime] = {}
-_last_confirm_burst_alerted: dict[tuple[str, str], datetime.datetime] = {}
 
 
 @db_periodic_task(crontab(minute="*/15"), retries=2, retry_delay=300)
@@ -609,12 +586,12 @@ def alert_on_deletion_endpoint_bursts() -> dict[str, int]:
 
       * **Lodge burst** — ``DeletionRequest`` rows created in the last
         hour, grouped by ``requested_ip``. Alerts when one IP exceeds
-        ``deletion_lodge_burst_threshold()`` across users. ``requested_ip``
+        ``DELETION_LODGE_BURST_THRESHOLD`` across users. ``requested_ip``
         is captured by the view at request time; rows without it are
         skipped.
       * **Confirm spray** — same model, grouped by
         ``email_confirmed_ip``. Alerts when one IP exceeds
-        ``deletion_confirm_burst_threshold()`` confirmations in an hour.
+        ``DELETION_CONFIRM_BURST_THRESHOLD`` confirmations in an hour.
         Each token confirms exactly once and is bound to one user, so
         cross-user confirms from one IP are a token-spray fingerprint.
 
@@ -673,20 +650,11 @@ def alert_on_deletion_endpoint_bursts() -> dict[str, int]:
         collect, label="gdpr.deletion_burst", logger=log, include_inactive=True
     )
 
-    now = timezone.now()
-    lodge_threshold = deletion_lodge_burst_threshold()
-    confirm_threshold = deletion_confirm_burst_threshold()
-    lodge_bursts = _filter_fresh(
-        lodge_by_ip,
-        lodge_threshold,
-        _last_lodge_burst_alerted,
-        now,
+    lodge_bursts = _fresh_bursts(
+        lodge_by_ip, DELETION_LODGE_BURST_THRESHOLD, "gdpr.deletion_lodge_burst"
     )
-    confirm_bursts = _filter_fresh(
-        confirm_by_ip,
-        confirm_threshold,
-        _last_confirm_burst_alerted,
-        now,
+    confirm_bursts = _fresh_bursts(
+        confirm_by_ip, DELETION_CONFIRM_BURST_THRESHOLD, "gdpr.deletion_confirm_burst"
     )
 
     for (tenant_schema, ip), count in lodge_bursts:
@@ -697,7 +665,7 @@ def alert_on_deletion_endpoint_bursts() -> dict[str, int]:
             ip,
             count,
             int(DELETION_BURST_WINDOW.total_seconds() // 3600),
-            lodge_threshold,
+            DELETION_LODGE_BURST_THRESHOLD,
         )
     for (tenant_schema, ip), count in confirm_bursts:
         log.warning(
@@ -707,12 +675,15 @@ def alert_on_deletion_endpoint_bursts() -> dict[str, int]:
             ip,
             count,
             int(DELETION_BURST_WINDOW.total_seconds() // 3600),
-            confirm_threshold,
+            DELETION_CONFIRM_BURST_THRESHOLD,
         )
 
     if lodge_bursts or confirm_bursts:
         _send_deletion_burst_ops_alert(
-            lodge_bursts, confirm_bursts, lodge_threshold, confirm_threshold
+            lodge_bursts,
+            confirm_bursts,
+            DELETION_LODGE_BURST_THRESHOLD,
+            DELETION_CONFIRM_BURST_THRESHOLD,
         )
 
     return {
@@ -724,28 +695,21 @@ def alert_on_deletion_endpoint_bursts() -> dict[str, int]:
     }
 
 
-def _filter_fresh(
-    counter: dict[tuple[str, str], int],
-    threshold: int,
-    dedup: dict[tuple[str, str], datetime.datetime],
-    now: datetime.datetime,
+def _fresh_bursts(
+    counts: dict[tuple[str, str], int], threshold: int, signal: str
 ) -> list[tuple[tuple[str, str], int]]:
-    """Drop sub-threshold entries and entries still inside the cooldown
-    window. Mutates ``dedup`` to record fresh alerts.
-
-    Shared between the lodge + confirm tracks so the dedup discipline
-    stays identical across signals.
-    """
-    fresh: list[tuple[tuple[str, str], int]] = []
-    for key, count in counter.items():
-        if count < threshold:
-            continue
-        last = dedup.get(key)
-        if last is not None and now - last < _DELETION_BURST_COOLDOWN:
-            continue
-        fresh.append((key, count))
-        dedup[key] = now
-    return fresh
+    """The ``(tenant, ip)`` counts at or over ``threshold`` that had no alert
+    for ``signal`` within the window. The window is kept per signal, so a lodge
+    burst doesn't hold back a confirm burst from the same IP."""
+    return [
+        ((tenant_schema, ip), count)
+        for (tenant_schema, ip), count in counts.items()
+        if count >= threshold
+        and first_alert_in_window(
+            f"{signal}:{tenant_schema}:{ip}",
+            int(DELETION_BURST_WINDOW.total_seconds()),
+        )
+    ]
 
 
 def _send_deletion_burst_ops_alert(

@@ -58,16 +58,7 @@ from ..models import (
 )
 from ..models.choices import InvitationStatus
 from ..models.members import UserInvitation
-from ..schemas import (
-    catalogue_param,
-    get_day_number_parameter,
-    get_delivery_note_id_parameter,
-    get_delivery_week_parameter,
-    get_invoice_id_parameter,
-    get_order_id_parameter,
-    get_reseller_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..scoping import (
     enforce_own_reseller,
     enforce_privileged,
@@ -111,7 +102,6 @@ from ..services.einvoice_upload import validate_finalized_pdf_upload
 from ..services.order_content_service import AMOUNT_NOT_SENT
 from ..services.tier_price import set_customer_line_price
 from ..utils import get_contact_annotations
-from ..utils.optional_filters import apply_optional_filters
 from ..utils.query_params import PARAM_CATALOGUE, validate_query_params
 from .base_viewsets import CanBeDeletedDestroyMixin
 
@@ -268,8 +258,8 @@ class ResellerViewSet(PIIReadLoggingMixin, RolePermissionsMixin, viewsets.ModelV
     @extend_schema(
         parameters=[
             *_BOOL_RESELLER_PARAMS,
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
             catalogue_param(
                 "day_number",
                 required=False,
@@ -424,19 +414,21 @@ class ResellerViewSet(PIIReadLoggingMixin, RolePermissionsMixin, viewsets.ModelV
         if day_number is None:
             day_number = delivery_day
 
-        queryset = apply_optional_filters(
-            queryset,
-            params,
-            [
-                "is_active_reseller",
-                "is_active_seller",
-                "is_active_donation_recipient",
-                "is_active_supplier",
-                "is_reseller",
-                "is_seller",
-                "is_supplier",
-                "is_donation_recipient",
-            ],
+        queryset = queryset.filter(
+            **{
+                name: params[name]
+                for name in (
+                    "is_active_reseller",
+                    "is_active_seller",
+                    "is_active_donation_recipient",
+                    "is_active_supplier",
+                    "is_reseller",
+                    "is_seller",
+                    "is_supplier",
+                    "is_donation_recipient",
+                )
+                if params[name] is not None
+            }
         )
 
         # ``has_orders`` follows whichever of the three scope params were sent:
@@ -571,10 +563,10 @@ class OrderContentViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         parameters=[
             # Optional, as ``list`` treats them: each narrows the scope the
             # service answers for, and an unscoped call returns an empty one.
-            get_reseller_parameter(required=False),
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
-            get_day_number_parameter(required=False),
+            catalogue_param("reseller", required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("day_number", required=False),
         ],
         description="List offers and order contents for a reseller/week/day_number.",
         responses={200: OpenApiResponse(response=OrderContentListResponseSerializer)},
@@ -783,10 +775,10 @@ class CrateOrderContentViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_reseller_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("reseller", required=True),
         ],
         description="List a reseller's crate lines for a delivery day; each id names one line.",
         responses={200: CrateOrderSummarySerializer(many=True)},
@@ -896,11 +888,11 @@ class CrateOrderContentViewSet(RolePermissionsMixin, viewsets.ViewSet):
     @extend_schema(
         description="Delete the order's directly added crate rows on the line the id names; a bare crate type id names every line of the type.",
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_reseller_parameter(required=True),
-            get_order_id_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("reseller", required=True),
+            catalogue_param("order_id", required=True),
         ],
     )
     def destroy(self, request: Request, pk: str = None) -> Response:
@@ -1224,7 +1216,7 @@ class InvoiceResellerContentViewSet(RolePermissionsMixin, viewsets.ModelViewSet)
     write_permission = IsOffice
     serializer_class = InvoiceResellerContentSerializer
 
-    @extend_schema(parameters=[get_invoice_id_parameter(required=True)])
+    @extend_schema(parameters=[catalogue_param("invoice_id", required=True)])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -1395,7 +1387,7 @@ class DeliveryNoteResellerContentViewSet(RolePermissionsMixin, viewsets.ModelVie
     write_permission = IsOffice
     serializer_class = DeliveryNoteResellerContentSerializer
 
-    @extend_schema(parameters=[get_delivery_note_id_parameter(required=True)])
+    @extend_schema(parameters=[catalogue_param("delivery_note_id", required=True)])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -1435,9 +1427,9 @@ class CommissioningListResellersViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
         ],
         description="Get commissioning list grouped by reseller for a given week and day_number.",
         responses={200: CommissioningListResellersEntry(many=True)},

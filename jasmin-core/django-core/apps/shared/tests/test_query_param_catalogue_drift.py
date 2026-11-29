@@ -145,8 +145,9 @@ def _distinct(
     candidates: Iterable[tuple[str, ParamSpec]],
 ) -> list[tuple[str, ParamSpec]]:
     """Candidates with duplicate specs collapsed. Two catalogues declaring a
-    parameter from the same shared spec (``year`` is one object for every app)
-    is the same answer twice, not an ambiguity."""
+    parameter from the same shared spec (``year`` is one spec for every app,
+    whatever each documents it as) is the same answer twice, not an
+    ambiguity."""
     distinct: list[tuple[str, ParamSpec]] = []
     for label, spec in candidates:
         if any(spec == already for _label, already in distinct):
@@ -339,7 +340,7 @@ class TestTheSpecMatcherItself:
 
     def test_one_spec_reached_through_two_catalogues_is_one_answer(self):
         """``/api/staff/`` reads from two catalogues and both declare ``year``
-        — from the same spec object, which is an answer twice over, not an
+        — from the same shared spec, which is an answer twice over, not an
         ambiguity."""
         assert len(_specs_for("/api/staff/weekly_plan/grid/", "year") or []) == 1
 

@@ -105,9 +105,8 @@ export default function DeliveryStationFees() {
     };
   }, [selectedYear, selectedWeek]);
 
-  // This page OWNS the data (passed to the table as ``initialData``), so no
-  // ``apiFunctions.list`` — that would double-fetch. ``isFetching`` drives the
-  // spinner (staleTime=0 means a revisited key still refetches).
+  // ``isFetching`` drives the spinner (staleTime=0 means a revisited key still
+  // refetches).
   const { data: rawFees, isFetching } = useCommissioningDeliveryStationFeesList(
     {
       start_date,

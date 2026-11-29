@@ -17,7 +17,7 @@ from core.errors import ConflictError
 from core.pagination import OptionalLimitOffsetPagination
 from core.serializers import ErrorResponseSerializer
 
-from ..schemas import get_is_past_parameter
+from ..schemas import catalogue_param
 from ..utils.deletion_utils import can_delete_instance
 from ..utils.query_params import validate_query_params
 
@@ -134,7 +134,7 @@ class BaseArchivableViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     # capped at ``max_limit`` (1000).
     pagination_class = OptionalLimitOffsetPagination
 
-    @extend_schema(parameters=[get_is_past_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_past")])
     def list(self, request, *args: Any, **kwargs: Any):
         return super().list(request, *args, **kwargs)
 

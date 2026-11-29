@@ -73,13 +73,6 @@ from ..models.members import UserInvitation
 from ..schemas import (
     EXPORT_DATE_RANGE_PARAMETERS,
     catalogue_param,
-    get_active_at_date_parameter,
-    get_is_active_parameter,
-    get_is_trial_parameter,
-    get_member_parameter,
-    get_share_option_parameter,
-    get_share_type_variation_parameter,
-    get_year_parameter,
 )
 from ..scoping import enforce_privileged, scope_to_member
 from ..serializers import (
@@ -107,7 +100,6 @@ from ..services.onboarding_policy import (
 from ..services.renewal import term_predecessor
 from ..services.subscription_rejection import reject_subscription
 from ..services.waiting_list_offer_service import offer_price_fits_column
-from ..utils.optional_filters import apply_optional_filters
 from ..utils.query_params import validate_query_params
 from ..utils.validation_utils import parse_body_date, parse_bulk_ids
 from .badge_viewsets import pending_admin_confirmation_q
@@ -169,7 +161,13 @@ def _build_member_queryset(request: Request, *, filtered: bool) -> QuerySet[Memb
         if filtered
         else {}
     )
-    queryset = apply_optional_filters(queryset, filters, ["is_active", "is_trial"])
+    queryset = queryset.filter(
+        **{
+            name: filters[name]
+            for name in ("is_active", "is_trial")
+            if filters.get(name) is not None
+        }
+    )
     # One-armed, unlike the two filters above: ``?exclude_trial_members=true``
     # drops the trial members, ``=false`` (or absent) means "don't exclude".
     # Running it as a value filter would turn an explicit false into
@@ -395,8 +393,8 @@ class MemberViewSet(
 
     @extend_schema(
         parameters=[
-            get_is_active_parameter(),
-            get_is_trial_parameter(required=False),
+            catalogue_param("is_active"),
+            catalogue_param("is_trial", required=False),
             catalogue_param(
                 "only_with_subscriptions",
                 required=False,
@@ -1016,11 +1014,11 @@ class SubscriptionViewSet(
 
     @extend_schema(
         parameters=[
-            get_member_parameter(required=False),
-            get_share_type_variation_parameter(required=False),
-            get_share_option_parameter(required=False),
-            get_is_trial_parameter(required=False),
-            get_active_at_date_parameter(),
+            catalogue_param("member", required=False),
+            catalogue_param("share_type_variation", required=False),
+            catalogue_param("share_option", required=False),
+            catalogue_param("is_trial", required=False),
+            catalogue_param("active_at_date"),
             catalogue_param(
                 "on_waiting_list",
                 required=False,
@@ -1507,8 +1505,8 @@ class CoopShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             # only narrows when they are present: the per-member CoopSharesModal
             # sends ``member`` and omits ``year`` to ask for all of its years,
             # while a bare call is the tenant-wide office list.
-            get_member_parameter(required=False),
-            get_year_parameter(required=False),
+            catalogue_param("member", required=False),
+            catalogue_param("year", required=False),
         ],
         responses={200: CoopShareSerializer(many=True)},
     )

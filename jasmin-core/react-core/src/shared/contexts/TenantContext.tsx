@@ -101,18 +101,11 @@ interface TenantContextValue {
   tenant: TenantData | null;
   loading: boolean;
   error: string | null;
-  tenantSlug: string | undefined;
   tenantName: string | undefined;
-  tenantDescription: string | undefined;
   /** Read a merged tenant setting (tenant scalars + ``TenantSettings``
    * overlay). Known keys come back typed; dotted / dynamic keys fall
    * through to the ``unknown`` overload. */
   getSetting: TenantSettingGetter<TenantSettingMap>;
-  /** Same lookup against the raw ``TenantSettings`` overlay only (no
-   * tenant scalars merged in). */
-  getCurrentSetting: TenantSettingGetter<TenantOverlaySettings>;
-  getCurrency: () => unknown;
-  getTimezone: () => unknown;
   /** Resolved absolute URL for ``tenant.logo``; ``null`` when the tenant has
    * uploaded none — the nav bar, login and page headers then show no logo. */
   logoUrl: string | null;
@@ -122,7 +115,6 @@ interface TenantContextValue {
    * PDFs to render the organic mark above the control-number
    * disclosure. */
   bioLogoUrl: string | null;
-  faviconUrl: string | null;
   /** Re-fetch the current tenant + settings from the API. Use after a
    * save that mutates a Tenant column or a TenantSettings overlay value
    * so the next ``getSetting(...)`` returns the new value. */
@@ -405,36 +397,6 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     [currentTenant],
   ) as TenantSettingGetter<TenantSettingMap>;
 
-  const getCurrentSetting = useCallback(
-    (key: string, defaultValue: unknown = null) => {
-      if (!currentTenant?.current_settings) return defaultValue;
-
-      const keys = key.split(".");
-      let value: unknown = currentTenant.current_settings;
-
-      for (const k of keys) {
-        if (value && typeof value === "object" && k in value) {
-          value = (value as Record<string, unknown>)[k];
-        } else {
-          return defaultValue;
-        }
-      }
-
-      return value;
-    },
-    [currentTenant],
-  ) as TenantSettingGetter<TenantOverlaySettings>;
-
-  // Get currency for current tenant
-  const getCurrency = useCallback(() => {
-    return getSetting("currency", "EUR");
-  }, [getSetting]);
-
-  // Get timezone for current tenant
-  const getTimezone = useCallback(() => {
-    return getSetting("timezone", "UTC");
-  }, [getSetting]);
-
   const logoUrl = useMemo(() => {
     const logo = currentTenant?.logo;
     if (!logo) return null;
@@ -463,17 +425,13 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
   // NB: we do NOT <link rel="preload"> the logo: the login <img> already sets
   // `fetchpriority="high"`, the correct LCP signal, so a preload adds nothing.
 
-  // The tenant logo doubles as the browser tab icon. Modern browsers
-  // accept any image format (PNG, SVG, ...) and scale it down to favicon
-  // size — no separate upload needed.
-  const faviconUrl = logoUrl;
-
-  // Push the URL into a live <link rel="icon"> in the document head so
-  // the browser actually picks it up. The static <link> in index.html
-  // is a placeholder; without this effect, every tenant would show the
-  // same tab icon.
+  // The tenant logo doubles as the browser tab icon: modern browsers accept
+  // any image format (PNG, SVG, ...) and scale it down to favicon size. It
+  // goes into a live <link rel="icon"> in the document head, since the
+  // static one in index.html is a placeholder that every tenant would
+  // otherwise share.
   useEffect(() => {
-    if (!faviconUrl) return;
+    if (!logoUrl) return;
     let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) {
       link = document.createElement("link");
@@ -481,11 +439,11 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
       document.head.appendChild(link);
     }
     const previousHref = link.href;
-    link.href = faviconUrl;
+    link.href = logoUrl;
     return () => {
       link.href = previousHref;
     };
-  }, [faviconUrl]);
+  }, [logoUrl]);
 
   // Same trick for the iOS home-screen icon. iOS ignores the manifest's icons
   // for "Add to Home Screen" and reads <link rel="apple-touch-icon"> from the
@@ -531,18 +489,12 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
       error,
 
       // Tenant info
-      tenantSlug: currentTenant?.slug,
       tenantName: currentTenant?.name,
-      tenantDescription: currentTenant?.description ?? undefined,
 
       // Settings
       getSetting,
-      getCurrentSetting,
-      getCurrency,
-      getTimezone,
       logoUrl,
       bioLogoUrl,
-      faviconUrl,
 
       // Actions
       refreshTenant,
@@ -553,12 +505,8 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
       loading,
       error,
       getSetting,
-      getCurrentSetting,
-      getCurrency,
-      getTimezone,
       logoUrl,
       bioLogoUrl,
-      faviconUrl,
       refreshTenant,
       refreshTenantFull,
     ],

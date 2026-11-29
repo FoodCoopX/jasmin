@@ -80,7 +80,6 @@ const ALL_TOURS = "commissioning.all_tours";
 
 let picked: number | "all" | null = null;
 let pageRenders = 0;
-const onTourChange = vi.fn();
 
 type PageProps = {
   day?: string | null;
@@ -99,7 +98,6 @@ function Page({ day = null, initialTour = null, includeAll, preserveSelection, y
     <TourSelector
       selectedTour={tour}
       setSelectedTour={setTour}
-      onTourChange={onTourChange}
       delivery_day={day}
       include_null_option={includeAll}
       preserveSelection={preserveSelection}
@@ -152,7 +150,6 @@ const settle = () => act(() => flushMicrotasks());
 beforeEach(() => {
   picked = null;
   pageRenders = 0;
-  onTourChange.mockReset();
   api.deliveryDays
     .mockReset()
     .mockResolvedValue([
@@ -302,24 +299,14 @@ describe("TourSelector fetch scope", () => {
 // ── The pick ────────────────────────────────────────────────────────────────
 
 describe("TourSelector keeping the pick", () => {
-  it("sends a chosen tour to the page and to the change callback", async () => {
+  it("sends a chosen tour to the page", async () => {
     renderPage({ day: TUESDAY_THREE_TOURS.id });
     await waitFor(() => expect(picked).toBe(1));
 
     await chooseTour(`${TOUR} 3`);
 
     expect(picked).toBe(3);
-    expect(onTourChange).toHaveBeenCalledTimes(1);
-    expect(onTourChange).toHaveBeenCalledWith(3);
     expect(shownTour()).toBe(`${TOUR} 3`);
-  });
-
-  it("does not call the change callback for its own automatic pick", async () => {
-    renderPage({ day: TUESDAY_THREE_TOURS.id });
-    await waitFor(() => expect(picked).toBe(1));
-    await settle();
-
-    expect(onTourChange).not.toHaveBeenCalled();
   });
 
   it("keeps a tour the next day also runs and falls back to tour 1 when it doesn't", async () => {
@@ -354,7 +341,6 @@ describe("TourSelector keeping the pick", () => {
 
     await waitFor(() => expect(picked).toBeNull());
     expect(tourSelect()).toBeDisabled();
-    expect(onTourChange).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the tour while no day is chosen and checks it once one is", async () => {

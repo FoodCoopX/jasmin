@@ -83,24 +83,6 @@ class GenericDocumentationService:
         GenericDocumentationService._upsert_movement(instance)
         return instance
 
-    # Convenience wrappers (preserve existing call-sites) ---------------
-
-    @staticmethod
-    def create_harvest_with_related_objects(
-        validated_data: dict[str, Any],
-    ) -> Harvest:
-        return GenericDocumentationService.create_with_related_objects(
-            Harvest, validated_data
-        )
-
-    @staticmethod
-    def update_harvest_with_related_objects(
-        instance: Harvest, validated_data: dict[str, Any]
-    ) -> Harvest:
-        return GenericDocumentationService.update_with_related_objects(
-            instance, validated_data
-        )
-
     @staticmethod
     @transaction.atomic
     def create_purchase_with_related_objects(
@@ -140,30 +122,6 @@ class GenericDocumentationService:
             amount__isnull=True,
         )
         return (rows.select_for_update() if lock else rows).first()
-
-    @staticmethod
-    def update_purchase_with_related_objects(
-        instance: Purchase, validated_data: dict[str, Any]
-    ) -> Purchase:
-        return GenericDocumentationService.update_with_related_objects(
-            instance, validated_data
-        )
-
-    @staticmethod
-    def create_waste_with_related_objects(
-        validated_data: dict[str, Any],
-    ) -> Waste:
-        return GenericDocumentationService.create_with_related_objects(
-            Waste, validated_data
-        )
-
-    @staticmethod
-    def update_waste_with_related_objects(
-        instance: Waste, validated_data: dict[str, Any]
-    ) -> Waste:
-        return GenericDocumentationService.update_with_related_objects(
-            instance, validated_data
-        )
 
     # ------------------------------------------------------------------
     # Private helpers

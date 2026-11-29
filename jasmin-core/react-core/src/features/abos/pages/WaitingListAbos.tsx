@@ -513,11 +513,8 @@ export default function WaitingListAbos() {
     ],
   );
 
-  // No ``list``: this page owns the data via ``useCommissioningAbosList``
-  // (passed as ``initialData``). Supplying ``list`` would make EditableTable
-  // double-fetch the same endpoint (it auto-fetches when ``showSearchBar`` +
-  // ``apiFunctions.list`` are both set). Search filters client-side; mutations
-  // refresh through the ``onSaveSuccess``/``onDeleteSuccess`` invalidation.
+  // Mutations refresh through the ``onSaveSuccess``/``onDeleteSuccess``
+  // invalidation.
   const apiFunctions = useMemo<ApiFunctions>(
     () =>
       wrapApiFunctions<Subscription & TableRecord>({

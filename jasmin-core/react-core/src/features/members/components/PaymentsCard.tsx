@@ -14,7 +14,6 @@ import { usePaymentsChargeSchedulesList } from "@shared/api/generated/payments-â
 import type { ChargeSchedule } from "@shared/api/generated/models";
 import { useCurrency, useDateFormat } from "@hooks/index";
 import { useMemberSelfService } from "@shared/auth";
-import { unwrapList } from "@shared/utils";
 import SepaSetupModal from "@features/members/modals/SepaSetupModal";
 
 const { Text } = Typography;
@@ -135,7 +134,7 @@ const PaymentsCard = ({ memberId }: PaymentsCardProps) => {
   );
 
   const { pastGroups, futureGroups, recap } = useMemo(() => {
-    const rows = unwrapList<ChargeSchedule>(chargesData);
+    const rows = chargesData ?? [];
     if (!rows.length) return { pastGroups: [], futureGroups: [], recap: null };
 
     const today = dayjs();

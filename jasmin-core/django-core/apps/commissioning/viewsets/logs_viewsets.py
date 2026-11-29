@@ -17,7 +17,7 @@ from apps.shared.iso_week_filters import iso_week_window
 from apps.shared.request_utils import auth_user
 from core.pagination import OptionalLimitOffsetPagination
 
-from ..schemas import get_share_article_parameter, get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import (
     TheoreticalCleanAmountSerializer,
     TheoreticalHarvestSerializer,
@@ -84,8 +84,8 @@ class _TheoreticalBaseViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=False),
-            get_share_article_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("share_article", required=False),
         ]
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:

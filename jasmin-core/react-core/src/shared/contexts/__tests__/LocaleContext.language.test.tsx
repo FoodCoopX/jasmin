@@ -297,7 +297,6 @@ describe("LocaleProvider language", () => {
       );
 
       expect(notify.error).toHaveBeenCalledWith("Language not allowed");
-      expect(probed?.error).toBe("Language not allowed");
       expect(probed?.language).toBe("de");
       expect(updateUser).not.toHaveBeenCalled();
       expect(consoleError).not.toHaveBeenCalled();
@@ -316,7 +315,6 @@ describe("LocaleProvider language", () => {
       expect(notify.error).toHaveBeenCalledWith(
         "profile.preferences_save_error",
       );
-      expect(probed?.error).toBe("profile.preferences_save_error");
     });
   });
 

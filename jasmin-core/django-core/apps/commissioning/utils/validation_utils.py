@@ -14,7 +14,7 @@ from typing import Any
 
 from rest_framework.request import Request
 
-from apps.shared.query_params import ParamSpec, coerce_param
+from apps.shared.query_params import coerce_param
 from apps.shared.request_utils import body
 
 from ..errors import (
@@ -24,18 +24,6 @@ from ..errors import (
     RequiredFieldMissing,
 )
 from .query_params import PARAM_CATALOGUE
-
-# The body ints this helper parses take the query catalogue's bounds, so a year
-# means the same thing in a POST body as in a query string. ``week`` is the
-# body spelling of ``delivery_week``.
-_BODY_INT_SPECS = {
-    "year": PARAM_CATALOGUE["year"],
-    "delivery_week": PARAM_CATALOGUE["delivery_week"],
-    "week": PARAM_CATALOGUE["delivery_week"],
-}
-
-#: A name with no catalogued range: still parsed as an integer, just unbounded.
-_UNBOUNDED_INT = ParamSpec("int")
 
 # Ceiling on the ids one bulk call may carry. Every id costs a row lock plus
 # its cascade inside the caller's single transaction, and the bulk stock views
@@ -54,83 +42,32 @@ _UNBOUNDED_INT = ParamSpec("int")
 MAX_BULK_IDS = 1000
 
 
-def parse_body_int_fields(
-    request: Request,
-    field_names: list[str],
-    ranges: dict[str, tuple[int, int]] | None = None,
-) -> list[int]:
-    """Validate and parse integer fields from the request BODY.
+def parse_body_int_fields(request: Request, field_names: list[str]) -> list[int]:
+    """Parse catalogued integer fields from the request BODY, in the order named.
 
-    Body-only: a query parameter is validated by ``validate_query_params``
-    against ``PARAM_CATALOGUE``, the front door for the query string, and the
-    catalogue models no body fields.
-
-    Parsing and the 400 shape come from ``coerce_param``, the same parser the
-    catalogued query parameters use, so an integer means one thing everywhere.
-    The ranges are the catalogue's as well:
-    - year: 1900-2100
-    - delivery_week/week: 1-53
-
-    Args:
-        request: DRF Request object
-        field_names: Body fields to read, in the order their values are returned
-        ranges: Optional custom ranges overriding the defaults {field: (min, max)}
-
-    Returns:
-        List of parsed integer values (same order as ``field_names``).
-
-    Raises:
-        RequiredFieldMissing: if a field is absent from the body.
-        InvalidQueryParam: if a present value is not an integer or lies outside
-            its allowed range — ``coerce_param`` raises that one for a body
-            scalar just as it does for a query parameter.
-
-    Example:
-        >>> year, week = parse_body_int_fields(
-        ...     request, ["year", "delivery_week"]
-        ... )
-
-        >>> # Custom range override
-        >>> (year,) = parse_body_int_fields(
-        ...     request, ["year"], ranges={"year": (1900, 2200)}
-        ... )
+    Body-only: the query string belongs to ``validate_query_params``. Each value
+    goes through ``coerce_param`` with the field's ``PARAM_CATALOGUE`` spec, so
+    a ``year`` has the same bounds in a body as in a query string. An absent
+    field raises ``RequiredFieldMissing``; a value that is no integer, or lies
+    out of range, ``InvalidQueryParam``.
     """
-    effective_specs = dict(_BODY_INT_SPECS)
-    if ranges:
-        effective_specs.update(
-            {
-                name: ParamSpec("int", min_value=low, max_value=high)
-                for name, (low, high) in ranges.items()
-            }
-        )
-
-    parsed_values = []
     # ``body`` rather than ``request.data``: a body that is not a JSON object
     # (an array, a bare string) reads as empty here, so the missing-field 400
     # below answers it instead of ``.get`` raising AttributeError (500).
     fields = body(request)
-
+    parsed_values = []
     for field_name in field_names:
         value = fields.get(field_name)
-
-        # Nothing was sent, so ``field`` names it and there is no offending
-        # value for ``details`` to echo — unlike the coercion failures below.
         if value is None:
             raise RequiredFieldMissing(
                 f"{field_name} field is required",
                 field=field_name,
             )
-
         # ``str`` because a JSON body carries real ints, while the shared
         # parser reads the wire spelling.
         parsed_values.append(
-            coerce_param(
-                str(value),
-                field_name,
-                effective_specs.get(field_name, _UNBOUNDED_INT),
-            )
+            coerce_param(str(value), field_name, PARAM_CATALOGUE[field_name])
         )
-
     return parsed_values
 
 

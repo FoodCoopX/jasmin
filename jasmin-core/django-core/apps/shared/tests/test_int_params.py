@@ -97,16 +97,19 @@ class TestIntBounds:
 
     def test_every_app_catalogue_shares_one_year_range(self):
         """One shared spec, so the same year cannot be legal in one app and
-        refused in another."""
+        refused in another. An app may document it in its own words, which
+        takes no part in the comparison."""
         from apps.commissioning.utils.query_params import (
             PARAM_CATALOGUE as commissioning,
         )
+        from apps.cultivation import query_params as cultivation
         from apps.payments.viewsets import PARAM_CATALOGUE as payments
         from apps.staff.query_params import STAFF_PARAM_CATALOGUE as staff
 
-        assert commissioning["year"] is YEAR_PARAM
-        assert payments["year"] is YEAR_PARAM
-        assert staff["year"] is YEAR_PARAM
+        assert commissioning["year"] == YEAR_PARAM
+        assert cultivation.CULTIVATION_PARAM_CATALOGUE["year"] == YEAR_PARAM
+        assert payments["year"] == YEAR_PARAM
+        assert staff["year"] == YEAR_PARAM
 
 
 class TestIsoWeekPair:

@@ -14,7 +14,6 @@ export type StaffAbsencesWeekRetrieveParams = {
  */
 week: number;
 /**
- * Calendar year
  * @minimum 1900
  * @maximum 2100
  */

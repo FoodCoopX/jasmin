@@ -75,7 +75,6 @@ const answerFromDays = async (params: StationParams) => [...(stationsByDay[param
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 let picked: string | null = null;
-const onStationChange = vi.fn();
 
 type PageProps = {
   day?: string | null;
@@ -92,7 +91,6 @@ function Page({ day = null, initialStation = null, includeNone, preserveSelectio
     <DeliveryStationSelector
       selectedDeliveryStation={picks}
       setSelectedDeliveryStation={setPick}
-      onDeliveryStationChange={onStationChange}
       delivery_day={day}
       include_null_option={includeNone}
       preserveSelection={preserveSelection}
@@ -144,7 +142,6 @@ const settle = () => act(() => flushMicrotasks());
 
 beforeEach(() => {
   picked = null;
-  onStationChange.mockReset();
   stationsByDay = {
     "day-tue": [MARKT, HOF, LADEN],
     "day-fri": [HOF],
@@ -194,7 +191,6 @@ describe("DeliveryStationSelector options", () => {
     await userEvent.click(noneOption as Element);
 
     expect(picked).toBe("none");
-    expect(onStationChange).toHaveBeenCalledWith("none");
   });
 
   it("is named by its placeholder", () => {
@@ -224,15 +220,13 @@ describe("DeliveryStationSelector options", () => {
 // ── The pick ────────────────────────────────────────────────────────────────
 
 describe("DeliveryStationSelector picks", () => {
-  it("sends the chosen station's id to the page and to the change callback", async () => {
+  it("sends the chosen station's id to the page", async () => {
     renderPage({ day: "day-tue" });
     await waitFor(() => expect(api.stations).toHaveBeenCalled());
 
     await chooseStation("Hof");
 
     expect(picked).toBe(HOF.id);
-    expect(onStationChange).toHaveBeenCalledTimes(1);
-    expect(onStationChange).toHaveBeenCalledWith(HOF.id);
     expect(shownStation()).toBe("Hof");
   });
 
@@ -250,7 +244,6 @@ describe("DeliveryStationSelector picks", () => {
 
     await waitFor(() => expect(picked).toBe(MARKT.id));
     expect(shownStation()).toBe("Markt");
-    expect(onStationChange).not.toHaveBeenCalled();
   });
 
   it("keeps a station the next day also serves and falls back to its first one otherwise", async () => {

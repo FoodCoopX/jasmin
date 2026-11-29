@@ -197,22 +197,4 @@ describe("PaymentsCard", () => {
     // Pure-weekly: the Next tag stays on the upcoming row.
     expect(screen.getByText("members.next_payment")).toBeInTheDocument();
   });
-
-  it("accepts the paginated {results} envelope", () => {
-    chargesHook.mockReturnValue({
-      data: {
-        results: [
-          {
-            id: "1",
-            due_date: "2099-03-01",
-            expected_amount: "30.00",
-            subscription_label: "X",
-            status: "PLANNED",
-          },
-        ],
-      },
-    });
-    renderCard({ memberId: "m1" });
-    expect(screen.getByText(/30\.00/)).toBeInTheDocument();
-  });
 });

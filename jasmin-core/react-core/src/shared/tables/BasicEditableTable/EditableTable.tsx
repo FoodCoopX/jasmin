@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import { useIsMobile, useNumberFormat } from "@hooks/index";
 import { useModal } from "@shared/contexts/ModalContext";
-import axiosService from "@shared/services/api";
 import {
   calculateTableScrollWidth,
   createBooleanSorter,
@@ -88,23 +87,17 @@ const inferSorterForInputType = <T extends Record<string, unknown>>(
     case "time":
       return createStringSorter(dataIndex) as (a: T, b: T) => number;
     case "checkbox":
-    case "switch":
       return createBooleanSorter(dataIndex) as (a: T, b: T) => number;
     case "date":
     case "datepicker":
       return createDateSorter(dataIndex) as (a: T, b: T) => number;
-    case "number":
     case "integer":
     case "positive_integer":
     case "negative_integer":
-    case "decimal1":
     case "decimal2":
     case "decimal3":
     case "positive_decimal2":
-    case "negative_decimal2":
     case "positive_decimal3":
-    case "negative_decimal3":
-    case "percentage":
     case "kw":
       return createNumberSorter(dataIndex) as (a: T, b: T) => number;
     default:
@@ -183,9 +176,7 @@ function withAutoSorter<T extends TableRecord>(
 
 const EditableTable = <T extends TableRecord = TableRecord>({
   columns,
-  apiEndpoints = {},
   apiFunctions,
-  baseParams = {},
   initialData = NO_ROWS as T[],
   // Destructured (not left to fall into `...tableProps`) so the caller's
   // data-fetch loading is OR-ed with the table's own save/delete loading
@@ -193,7 +184,6 @@ const EditableTable = <T extends TableRecord = TableRecord>({
   loading: loadingProp = false,
   onDataChange,
   permissions = {},
-  showActions,
   size = "small",
   customSave = null,
   customEdit = null,
@@ -205,10 +195,9 @@ const EditableTable = <T extends TableRecord = TableRecord>({
   selectedRowKeys,
   summaryRows = [],
   summaryLabelColumnIndex = 0,
-  summaryPosition = "top",
+  summaryPosition = "bottom",
   pagination = false,
   showSearchBar = false,
-  deleteContext = null,
   forceInlineMode = false,
   uniqueCheck = null,
   uniqueCheckMessage = null,
@@ -217,34 +206,16 @@ const EditableTable = <T extends TableRecord = TableRecord>({
   onDeleteSuccess = null,
   renderMobileCard,
   keyboardAddShortcut = false,
-  autoScrollX = true,
-  pinNewRowsToTop = true,
   className = "custom-jasmin-table",
   ...tableProps
 }: EditableTableProps<T>) => {
-  // Dev-only contract guards. Catch three EditableTable foot-guns: a dead
-  // `list` (no `showSearchBar`, so it never auto-fetches — and becomes a
-  // double-fetch the moment someone adds it), a dead `baseParams` (only the
-  // auto-fetch path reads it), and a `focusIndex` that isn't a real column.
-  // Warns once per mount; stripped from production by `drop_console` +
-  // `import.meta.env.DEV`.
+  // Dev-only guard: a `focusIndex` that isn't a real column silently does
+  // nothing. Warns once per mount; stripped from production by
+  // `drop_console` + `import.meta.env.DEV`.
   const contractWarnedRef = useRef(false);
   useEffect(() => {
     if (!import.meta.env.DEV || contractWarnedRef.current) return;
     contractWarnedRef.current = true;
-    if (apiFunctions?.list && !showSearchBar) {
-      console.warn(
-        "[EditableTable] `apiFunctions.list` is set without `showSearchBar`: the table never auto-fetches, so `list` is dead code (and a latent double-fetch). Remove it, or enable `showSearchBar`.",
-      );
-    }
-    if (
-      Object.keys(baseParams).length > 0 &&
-      !apiFunctions?.list
-    ) {
-      console.warn(
-        "[EditableTable] `baseParams` is set without `apiFunctions.list`: only the auto-fetch path reads it, so it has no effect. Remove it.",
-      );
-    }
     if (
       focusIndex &&
       !columns.some((column) => column.dataIndex === focusIndex)
@@ -253,7 +224,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
         `[EditableTable] focusIndex "${focusIndex}" is not a column dataIndex — it will silently no-op.`,
       );
     }
-  }, [apiFunctions, showSearchBar, baseParams, focusIndex, columns]);
+  }, [focusIndex, columns]);
 
   const { t } = useTranslation();
   const isMobile = useIsMobile();
@@ -265,15 +236,9 @@ const EditableTable = <T extends TableRecord = TableRecord>({
       ? false
       : contextModalMode;
 
-  // `showActions` is the action-column (edit / delete buttons).
-  // - Explicit `false` from the caller wins: read-only pages stay read-only.
-  // - Explicit `true` wins: forces the column on even when permissions are
-  //   restrictive (rare; keeps the door open for legacy callers).
-  // - Omitted (the recommended pattern): auto-derive from `permissions`
-  //   (`hasRowActions`), so callers don't need to pass both
-  //   `permissions={gatedByPermission(...)}` AND `showActions={...}` with the
-  //   same condition.
-  const effectiveShowActions = showActions ?? hasRowActions(permissions);
+  // The action column (edit / delete buttons) shows when the permissions
+  // allow a row action.
+  const showActions = hasRowActions(permissions);
 
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [modalRecord, setModalRecord] = useState<T | null>(null);
@@ -299,7 +264,6 @@ const EditableTable = <T extends TableRecord = TableRecord>({
     data,
     setDataWithTransform,
     loading,
-    setLoading,
     editingKey,
     formErrors,
     saveErrorMessage,
@@ -317,7 +281,6 @@ const EditableTable = <T extends TableRecord = TableRecord>({
     recentlyAddedIds,
     recentlyDeletedIds,
   } = useEditableTable<T>({
-    apiEndpoints,
     apiFunctions,
     onDataChange,
     focusIndex,
@@ -326,11 +289,9 @@ const EditableTable = <T extends TableRecord = TableRecord>({
     customEdit,
     customDelete,
     customUpdate,
-    deleteContext,
     uniqueCheck,
     uniqueCheckMessage,
     uniqueCheckRows,
-    autoHandleDates: true,
     onSaveSuccess,
     onDeleteSuccess,
     onRowUpdated: rememberUpdatedRow,
@@ -343,90 +304,6 @@ const EditableTable = <T extends TableRecord = TableRecord>({
   const tableLoading = loading || loadingProp;
 
   const [searchText, setSearchText] = useState("");
-
-  // Surfaces a failed initial-data fetch (the table owns its own fetch when
-  // ``showSearchBar`` + ``apiFunctions.list`` / ``apiEndpoints.list`` are set).
-  // ``retryNonce`` re-triggers the fetch effect from the Alert's retry button.
-  const [fetchErrorMessage, setFetchErrorMessage] = useState<string | null>(
-    null,
-  );
-  const [retryNonce, setRetryNonce] = useState(0);
-
-  // Stable key for the baseParams content — JSON.stringify directly in the
-  // dep array would work at runtime but breaks the linter's static check.
-  const baseParamsKey = useMemo(() => JSON.stringify(baseParams), [baseParams]);
-
-  // Fetch initial data from API for pages that use showSearchBar.
-  //
-  // Intentionally narrow deps: this effect should re-fetch ONLY when the
-  // params content changes (baseParamsKey). Adding `apiFunctions` /
-  // `apiEndpoints` / `onDataChange` would re-fetch on every parent render
-  // unless the parent memoises them — most callers don't, so it would loop.
-  useEffect(() => {
-    if (!showSearchBar || (!apiFunctions?.list && !apiEndpoints.list)) return;
-
-    let cancelled = false;
-    const fetchInitialData = async () => {
-      try {
-        setLoading(true);
-        setFetchErrorMessage(null);
-
-        let rows: unknown;
-
-        if (apiFunctions?.list) {
-          const params = { ...baseParams } as Record<string, string>;
-          const response = await apiFunctions.list(params);
-          if (cancelled) return;
-          rows = response.data;
-        } else {
-          const params = new URLSearchParams(
-            baseParams as Record<string, string>,
-          ).toString();
-          const response = await axiosService.get(
-            `${apiEndpoints.list}?${params}`,
-          );
-          if (cancelled) return;
-          rows = response.data;
-        }
-
-        // The endpoint contract is a bare array of rows. Anything else (a
-        // paginated envelope, an error object) would silently render an empty
-        // or broken table — surface it via the fetch-error banner instead.
-        if (!Array.isArray(rows)) {
-          setFetchErrorMessage("Unexpected list response (expected an array)");
-          return;
-        }
-
-        const transformedData = (rows as T[]).map(
-          (item) => ({ ...item, key: item.id }) as T,
-        );
-
-        setDataWithTransform(transformedData);
-
-        if (onDataChange) {
-          onDataChange(transformedData);
-        }
-      } catch (error) {
-        if (cancelled) return;
-        console.error("Error fetching data:", error);
-        // Surface the failure inline (the component has no notify util) so the
-        // user can tell a failed load from a genuinely empty result and retry,
-        // mirroring the save-error Alert below.
-        setFetchErrorMessage(
-          error instanceof Error ? error.message : String(error),
-        );
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    fetchInitialData();
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetches only when the params' content changes
-  }, [baseParamsKey, retryNonce]);
 
   const handleSearch = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     setSearchText(event.target.value);
@@ -480,7 +357,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                 style={{ backgroundColor: cellBackgroundColor }}
               />
             )}
-            {effectiveShowActions && (
+            {showActions && (
               <StyledSummaryCell
                 index={rowSelection ? 1 : 0}
                 style={{ backgroundColor: cellBackgroundColor }}
@@ -489,7 +366,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
 
             {(() => {
               let cellIndex =
-                (rowSelection ? 1 : 0) + (effectiveShowActions ? 1 : 0);
+                (rowSelection ? 1 : 0) + (showActions ? 1 : 0);
               const summaryCells: ReactNode[] = [];
 
               const labelColSpan = summaryRow.summaryLabelColSpan || 1;
@@ -652,7 +529,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
   }, [
     summaryRows,
     columns,
-    effectiveShowActions,
+    showActions,
     summaryLabelColumnIndex,
     summaryPosition,
     format,
@@ -661,7 +538,6 @@ const EditableTable = <T extends TableRecord = TableRecord>({
 
   useInitialDataSync({
     initialData,
-    pinNewRowsToTop,
     setDataWithTransform,
     recentlyAddedIds,
     recentlyDeletedIds,
@@ -863,7 +739,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
 
   const enhancedColumns = useMemo(
     () => [
-      ...(effectiveShowActions ? [actionColumn] : []),
+      ...(showActions ? [actionColumn] : []),
       ...enhanceCheckboxColumns(columns).map((col) => {
         const processColumn = (
           column: EditableColumnConfig<T>,
@@ -923,7 +799,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
       }),
     ],
     [
-      effectiveShowActions,
+      showActions,
       actionColumn,
       columns,
       isModalMode,
@@ -965,30 +841,11 @@ const EditableTable = <T extends TableRecord = TableRecord>({
   const propsScrollX = propsScroll?.x;
   const computedScrollX = useMemo(() => {
     if (propsScrollX !== undefined) return propsScrollX;
-    if (!autoScrollX) return undefined;
     return calculateTableScrollWidth(columns);
-  }, [propsScrollX, autoScrollX, columns]);
+  }, [propsScrollX, columns]);
 
   return (
     <div>
-      {fetchErrorMessage && (
-        // Banner shown when the table's own initial-data fetch failed. The
-        // retry button re-runs the fetch effect; dismissible with ×.
-        <Alert
-          type="error"
-          showIcon
-          closable
-          message={t("table.load_failed_title")}
-          description={`${fetchErrorMessage} — ${t("table.load_failed_hint")}`}
-          action={
-            <Button size="small" onClick={() => setRetryNonce((n) => n + 1)}>
-              {t("table.retry")}
-            </Button>
-          }
-          onClose={() => setFetchErrorMessage(null)}
-          className="editable-table-banner"
-        />
-      )}
       {saveErrorMessage && (
         // Banner shown when a save was rejected by a unique-check or by the
         // backend. Sticks until the user starts editing again, cancels, or
@@ -1071,6 +928,9 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                 emptyText: <EmptyHint>{t("table.no_data")}</EmptyHint>,
               }}
               scroll={{ x: computedScrollX }}
+              // AntD renders a summary above the rows only under a sticky or
+              // fixed header; without one, ``fixed="top"`` lands at the bottom.
+              sticky={summaryPosition === "top" && summaryRows.length > 0}
               className={className}
               {...otherTableProps}
             />

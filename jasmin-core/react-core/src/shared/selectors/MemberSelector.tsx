@@ -8,7 +8,6 @@ import BaseEntitySelector, { type SelectorOption } from "./BaseEntitySelector";
 interface MemberSelectorProps {
   selectedMember: string | null;
   setSelectedMember: (value: string | null) => void;
-  onMemberChange?: ((value: string | null) => void) | null;
   include_null_option?: boolean;
   onlyWithSubscriptions?: boolean | null;
   excludeTrialMembers?: boolean | null;
@@ -22,7 +21,6 @@ interface MemberSelectorProps {
 const MemberSelector = ({
   selectedMember,
   setSelectedMember,
-  onMemberChange = null,
   include_null_option = false,
   onlyWithSubscriptions = null,
   excludeTrialMembers = null,
@@ -63,7 +61,6 @@ const MemberSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedMember}
       onValueChange={setSelectedMember}
-      onChange={onMemberChange}
       options={options}
       placeholder={t("placeholder.member_selector")}
       style={className ? undefined : { width: "24em", marginLeft: "1em" }}

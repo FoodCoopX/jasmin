@@ -27,12 +27,10 @@ export function getEditableFormItemProps(
   getValueFromEvent?: (e: ChangeEvent<HTMLInputElement> | unknown) => unknown;
   getValueProps?: (value: unknown) => { value: unknown };
 } {
-  const valuePropName =
-    inputType === "checkbox" || inputType === "switch" ? "checked" : "value";
+  const valuePropName = inputType === "checkbox" ? "checked" : "value";
 
   const isDecimalLikeInput =
-    typeof inputType === "string" &&
-    (inputType.includes("decimal") || inputType === "percentage");
+    typeof inputType === "string" && inputType.includes("decimal");
 
   const decimalChar = separators.decimalChar;
   const needsLocaleTranslation = isDecimalLikeInput && decimalChar !== ".";

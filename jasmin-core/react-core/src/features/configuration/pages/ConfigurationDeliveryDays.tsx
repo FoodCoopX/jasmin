@@ -309,15 +309,12 @@ export default function ConfigurationDeliveryDays() {
       queryKey: getCommissioningOrdersDeliveryDaysListQueryKey(),
     });
   }, [queryClient]);
-  const {
-    onSaveSuccess: trackSharesSave,
-    onDeleteSuccess: onSharesDeleteSuccess,
-  } = useInvalidateAfterTableMutation(invalidateShares);
+  const { onDeleteSuccess: onSharesDeleteSuccess } =
+    useInvalidateAfterTableMutation(invalidateShares);
   // An update reloads nothing, but whether a day's work days are open goes by
   // its stored row, so the saved one takes its place in the cached list.
   const onSharesSaveSuccess = useCallback(
     (record: TableRecord, action: "create" | "update") => {
-      trackSharesSave(record, action);
       if (action !== "update") return;
       const saved = record as unknown as SharesDeliveryDay;
       queryClient.setQueryData<SharesDeliveryDay[]>(
@@ -325,7 +322,7 @@ export default function ConfigurationDeliveryDays() {
         (rows) => rows?.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)),
       );
     },
-    [trackSharesSave, queryClient, shareParams],
+    [queryClient, shareParams],
   );
   const {
     onSaveSuccess: onOrdersSaveSuccess,

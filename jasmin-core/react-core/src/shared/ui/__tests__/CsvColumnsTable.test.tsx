@@ -23,9 +23,9 @@ describe("CsvColumnsTable", () => {
   it("lists each column with its header, whether it is required and its meaning, keyed by its header", () => {
     render(
       <CsvColumnsTable
-        rows={[
-          { field: "member_number", required: true, meaning: "The member's number" },
-          { field: "note", required: false, meaning: "Anything else" },
+        columns={[
+          { dataIndex: "member_number", required: true, help: "The member's number" },
+          { dataIndex: "note", help: "Anything else" },
         ]}
       />,
     );
@@ -42,5 +42,20 @@ describe("CsvColumnsTable", () => {
       ["note", "common.no", "Anything else"],
     ]);
     expect(within(rows[0]).getByText("member_number").tagName).toBe("CODE");
+  });
+
+  it("leaves out the columns the template leaves out", () => {
+    render(
+      <CsvColumnsTable
+        columns={[
+          { dataIndex: "member_number", help: "The member's number" },
+          { dataIndex: "iban_masked", readOnly: true },
+          { dataIndex: "hidden_field", hidden: true },
+        ]}
+      />,
+    );
+
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.getAttribute("data-row-key"))).toEqual(["member_number"]);
   });
 });

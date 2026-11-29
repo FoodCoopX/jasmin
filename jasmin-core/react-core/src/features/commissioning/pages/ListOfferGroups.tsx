@@ -120,7 +120,6 @@ export default function ListOfferGroups() {
       newRowDefaults={NEW_ROW_DEFAULTS}
       columns={columns}
       customSave={customSave}
-      deleteContext="resellers"
       focusIndex="number"
       uniqueCheck={["number"]}
       uniqueCheckMessage={t("validation.unique.number")}

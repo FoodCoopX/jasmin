@@ -68,7 +68,9 @@ function renderButton(onImported = vi.fn()) {
       onImported={onImported}
     />,
   );
-  const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+  // The real upload's input; the dry run's comes before it.
+  const inputs = container.querySelectorAll<HTMLInputElement>('input[type="file"]');
+  const input = inputs[inputs.length - 1];
   if (!input) throw new Error("No upload input rendered");
   return { input, onImported };
 }
@@ -92,6 +94,7 @@ describe("DownloadCsvTemplateButton template", () => {
           { dataIndex: "week", title: "KW", inputType: "kw" },
         ]}
         filename="articles"
+        modelName="share_article"
       />,
     );
 
@@ -126,6 +129,7 @@ describe("DownloadCsvTemplateButton template", () => {
           },
         ]}
         filename="articles"
+        modelName="share_article"
       />,
     );
 
@@ -137,36 +141,20 @@ describe("DownloadCsvTemplateButton template", () => {
     expect(csv.split("\n")[2]).toBe("KG|BUNCH");
   });
 
-  it("renders no empty dry-run wrapper when the dry run is off", () => {
-    const { container } = render(
-      <DownloadCsvTemplateButton
-        columns={[{ dataIndex: "name", title: "Name" }]}
-        filename="articles"
-        modelName="ShareArticle"
-      />,
-    );
-
-    const emptyDivs = Array.from(container.querySelectorAll("div")).filter(
-      (div) => div.childElementCount === 0 && div.textContent === "",
-    );
-    expect(emptyDivs).toEqual([]);
-    expect(
-      screen.queryByRole("button", { name: /csv_upload.validate/ }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("offers the dry run when it is on", () => {
+  it("offers the dry run next to the upload", () => {
     render(
       <DownloadCsvTemplateButton
         columns={[{ dataIndex: "name", title: "Name" }]}
         filename="articles"
         modelName="ShareArticle"
-        allowDryRun
       />,
     );
 
     expect(
       screen.getByRole("button", { name: /csv_upload.validate/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /csv_upload.button/ }),
     ).toBeInTheDocument();
   });
 });

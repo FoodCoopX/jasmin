@@ -53,7 +53,6 @@ export { isSepaMandateActiveForTerm } from './sepaMandate';
 export { variationAllowsTrial, filterVariationsForTrial } from './trialVariations';
 export type { TrialAllowable } from './trialVariations';
 export { formatApiDate, toApiDate, todayApiDate } from './apiDate';
-export { unwrapList } from './unwrapList';
 export { buildMonthAxis } from './monthAxis';
 export { MONTH_FORMAT, SHORT_MONTH_FORMAT } from './monthFormats';
 export { colorRamp } from './colorRamp';

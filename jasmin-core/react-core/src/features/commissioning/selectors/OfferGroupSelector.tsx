@@ -9,14 +9,12 @@ interface OfferGroupSelectorProps {
   selectedOfferGroup: string | null;
   /** Gets `null` once the list loads empty, so no stale group stays picked. */
   setSelectedOfferGroup: (value: string | null) => void;
-  onOfferGroupChange?: ((value: string | null) => void) | null;
   preserveSelection?: boolean;
 }
 
 const OfferGroupSelector = ({
   selectedOfferGroup,
   setSelectedOfferGroup,
-  onOfferGroupChange = null,
   preserveSelection = true,
 }: OfferGroupSelectorProps) => {
   const { t } = useTranslation();
@@ -35,7 +33,6 @@ const OfferGroupSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedOfferGroup}
       onValueChange={setSelectedOfferGroup}
-      onChange={onOfferGroupChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.offer_group_selector")}

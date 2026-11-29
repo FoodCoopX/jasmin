@@ -2,7 +2,7 @@
 # Managed by scripts/mypy_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/mypy_baseline.py freeze
-# 293 finding(s).
+# 287 finding(s).
 
 apps/accounts/services/auth_service.py: Argument 1 to "RefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
 apps/accounts/services/auth_service.py: Argument 1 to "RefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
@@ -79,12 +79,6 @@ apps/commissioning/serializers/resellers_serializer.py: Need type annotation for
 apps/commissioning/serializers/serializers_mixin.py: "DynamicContactFieldsMixin" has no attribute "fields"  [attr-defined]
 apps/commissioning/serializers/serializers_mixin.py: "DynamicContactFieldsMixin" has no attribute "fields"  [attr-defined]
 apps/commissioning/serializers/serializers_mixin.py: "DynamicContactFieldsMixin" has no attribute "fields"  [attr-defined]
-apps/commissioning/serializers/serializers_mixin.py: "type[Model]" has no attribute "objects"  [attr-defined]
-apps/commissioning/serializers/serializers_mixin.py: Incompatible default for parameter "exclude_fields" (default has type "None", parameter has type "set[Any]")  [assignment]
-apps/commissioning/serializers/serializers_mixin.py: Incompatible default for parameter "exclude_fields" (default has type "None", parameter has type "set[Any]")  [assignment]
-apps/commissioning/serializers/serializers_mixin.py: Incompatible default for parameter "exclude_fields" (default has type "None", parameter has type "set[Any]")  [assignment]
-apps/commissioning/serializers/serializers_mixin.py: Item "ForeignObjectRel" of "Field[Any, Any] | ForeignObjectRel" has no attribute "blank"  [union-attr]
-apps/commissioning/serializers/serializers_mixin.py: Item "ForeignObjectRel" of "Field[Any, Any] | ForeignObjectRel" has no attribute "blank"  [union-attr]
 apps/commissioning/serializers/serializers_mixin.py: Need type annotation for "NAME_FIELDS" (hint: "NAME_FIELDS: list[<type>] = ...")  [var-annotated]
 apps/commissioning/services/crate_content_service.py: "type" has no attribute "objects"  [attr-defined]
 apps/commissioning/services/crate_order_content_service.py: Incompatible type for "amount" of "CrateOrderContent" (got "Decimal", expected "float | int | str | Combinable")  [misc]

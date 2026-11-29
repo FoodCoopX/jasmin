@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
+import { flushMicrotasks } from "@/test/profileRenders";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -234,34 +234,6 @@ describe("EditableTable rows", () => {
     expect(await screen.findByText("Crate A")).toBeInTheDocument();
   });
 
-  it("settles when it loads its own rows without initialData", async () => {
-    const profiler = profileRenders();
-    // A render loop would never settle; stopping it at a bound turns the hang
-    // into a failure.
-    profiler.onRender.mockImplementation(() => {
-      if (profiler.onRender.mock.calls.length > 200) {
-        throw new Error("EditableTable keeps rendering");
-      }
-    });
-    render(
-      profiler.wrap(
-        <EditableTable<Row>
-          columns={[NAME_COLUMN]}
-          showSearchBar
-          permissions={PERMISSIONS}
-          apiFunctions={{
-            ...savingApi(),
-            list: () => Promise.resolve({ data: [CARROTS] }),
-          }}
-        />,
-      ),
-    );
-
-    expect(await screen.findByText("Carrots")).toBeInTheDocument();
-    await flushMicrotasks();
-    expect(profiler.onRender.mock.calls.length).toBeLessThan(50);
-  });
-
   it("shows why the server refused a delete and keeps the row", async () => {
     const api = {
       ...savingApi(),
@@ -430,6 +402,33 @@ describe("EditableTable rows", () => {
     expect(
       await screen.findByRole("textbox", { name: "Article name" }),
     ).toHaveValue("Carrots");
+  });
+});
+
+describe("EditableTable summary rows", () => {
+  const TOTAL = { label: "Total", columns: [], data: {} };
+
+  it.each([
+    ["above the rows when asked to", "top" as const, true],
+    ["below the rows by default", undefined, false],
+  ])("shows them %s", async (_case, summaryPosition, above) => {
+    render(
+      <EditableTable<Row>
+        columns={[NAME_COLUMN]}
+        initialData={ROWS}
+        permissions={PERMISSIONS}
+        apiFunctions={savingApi()}
+        summaryRows={[TOTAL]}
+        summaryPosition={summaryPosition}
+      />,
+    );
+
+    const firstRow = await screen.findByText("Carrots");
+    const rowFollowsTotal = Boolean(
+      screen.getByText("Total").compareDocumentPosition(firstRow) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(rowFollowsTotal).toBe(above);
   });
 });
 

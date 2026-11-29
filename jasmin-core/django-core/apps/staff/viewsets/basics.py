@@ -10,7 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.authz.permissions import IsOffice, IsStaff, RolePermissionsMixin
-from apps.commissioning.schemas import get_is_active_parameter
+from apps.commissioning.schemas import catalogue_param
 from apps.commissioning.utils.query_params import validate_query_params
 from apps.commissioning.viewsets.base_viewsets import CanBeDeletedDestroyMixin
 from apps.shared.request_utils import request_tenant
@@ -52,7 +52,7 @@ class EmployeeViewSet(
         )
         return super().get_throttles()
 
-    @extend_schema(parameters=[get_is_active_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_active")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -92,7 +92,7 @@ class WeeklyPlanCategoryViewSet(
     serializer_class = WeeklyPlanCategorySerializer
     not_deletable_error = WeeklyPlanCategoryInUse
 
-    @extend_schema(parameters=[get_is_active_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_active")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -114,7 +114,7 @@ class AbsenceCategoryViewSet(
     serializer_class = AbsenceCategorySerializer
     not_deletable_error = AbsenceCategoryInUse
 
-    @extend_schema(parameters=[get_is_active_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_active")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 

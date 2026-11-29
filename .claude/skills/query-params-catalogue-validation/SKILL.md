@@ -24,7 +24,7 @@ exception handler (`core/exception_handler.py`) doesn't recognise it, so it
 falls through to the generic branch and returns **HTTP 500
 ("An unexpected error occurred.")** instead of a 400. Same trap with manual
 `int(raw)` / `datetime.strptime(raw, ...)` at the call site. The
-`@extend_schema(parameters=[get_year_parameter(required=True), ...])` then
+`@extend_schema(parameters=[catalogue_param("year", required=True), ...])` then
 _promises_ validation that never runs.
 
 ## The fix
@@ -78,12 +78,14 @@ the `required`-int `@extend_schema` contract.
   `# NOT in PARAM_CATALOGUE` comment is a smell — the spec is usually already there.
 - **`validate_query_params` only inspects `request.query_params`**, never the
   body. For POST/PATCH-body int parsing use
-  `validate_and_parse_int_params(..., source="data")` in
+  `parse_body_int_fields(request, ["year", "delivery_week"])` in
   `apps/commissioning/utils/validation_utils.py`. A DELETE/endpoint that read
   query-OR-body can drop the body source (backward-compat is not required) and
   go query-only to match its siblings.
 - **Keep `@extend_schema` honest.** If you validate a param as `required`, the
-  schema's `get_*_parameter(required=True)` should agree (and vice-versa).
+  schema's `catalogue_param(name, required=True)` should agree (and vice-versa).
+  The param's description lives on its `ParamSpec`; pass `description=` only
+  where an endpoint means something more by it.
 - This is an established standard, not a new idea: ~19 commissioning
   viewset/view modules already use it. Canonical examples:
   `CrateOrderContentViewSet.list`/`destroy` (resellers_viewsets.py),

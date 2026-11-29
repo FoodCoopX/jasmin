@@ -7,8 +7,5 @@
  */
 
 export type CommissioningMarketArticlesListParams = {
-/**
- * Filter by active status
- */
 is_active?: boolean;
 };

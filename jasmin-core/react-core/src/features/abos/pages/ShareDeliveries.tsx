@@ -230,14 +230,8 @@ export default function ShareDeliveries() {
   const { onSaveSuccess, onDeleteSuccess } =
     useInvalidateAfterTableMutation(invalidateData);
 
-  // No ``list`` here on purpose: this page owns the data via the
-  // ``useCommissioningShareDeliveryOverviewList`` query above and passes it as
-  // ``initialData``. Supplying ``list`` would make EditableTable ALSO fetch
-  // (it auto-fetches when ``showSearchBar`` + ``apiFunctions.list`` are both
-  // set), double-fetching and racing two loading states. Search still works
-  // (it filters the loaded rows client-side); create/update/delete below
-  // drive mutations, and ``onSaveSuccess``/``onDeleteSuccess`` invalidate the
-  // query to refresh.
+  // ``onSaveSuccess``/``onDeleteSuccess`` invalidate the query above to
+  // refresh after these mutations.
   const apiFunctions = useMemo<ApiFunctions>(
     () =>
       wrapApiFunctions<ShareDeliveryOverview & TableRecord>({

@@ -82,7 +82,6 @@ const answerFromWeeks = async (params: DaysParams) => [
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 let picked: string | null = null;
-const onDayChange = vi.fn();
 
 type PageProps = {
   params?: DaysParams;
@@ -98,7 +97,6 @@ function Page({ params, initialDay = null, includeNone, preserveSelection }: Pag
     <DeliveryStationDaySelector
       selectedDeliveryStationDay={day}
       setSelectedDeliveryStationDay={setDay}
-      onDeliveryStationDayChange={onDayChange}
       params={params}
       include_null_option={includeNone}
       preserveSelection={preserveSelection}
@@ -158,7 +156,6 @@ afterAll(() => {
 
 beforeEach(() => {
   picked = null;
-  onDayChange.mockReset();
   weeks = {
     "2026-41": [MONDAY_HOF, TUESDAY_MARKT, FRIDAY_HOF],
     "2026-42": [TUESDAY_MARKT],
@@ -235,14 +232,12 @@ describe("DeliveryStationDaySelector options", () => {
 // ── The pick ────────────────────────────────────────────────────────────────
 
 describe("DeliveryStationDaySelector picks", () => {
-  it("sends the chosen station day to the page and to the change callback", async () => {
+  it("sends the chosen station day to the page", async () => {
     renderPage({});
 
     await chooseDay("delivery.fr - Hof");
 
     expect(picked).toBe(FRIDAY_HOF.id);
-    expect(onDayChange).toHaveBeenCalledTimes(1);
-    expect(onDayChange).toHaveBeenCalledWith(FRIDAY_HOF.id);
     expect(shownDay()).toBe("delivery.fr - Hof");
   });
 
@@ -252,7 +247,6 @@ describe("DeliveryStationDaySelector picks", () => {
     await chooseDay("-");
 
     expect(picked).toBe("none");
-    expect(onDayChange).toHaveBeenCalledWith("none");
   });
 
   it("picks nothing by itself unless asked to keep a station day picked", async () => {
@@ -261,13 +255,11 @@ describe("DeliveryStationDaySelector picks", () => {
     await settle();
 
     expect(picked).toBeNull();
-    expect(onDayChange).not.toHaveBeenCalled();
   });
 
   it("keeps a station day the next week also has and falls back to its first one otherwise", async () => {
     const page = renderPage({ preserveSelection: true });
     await waitFor(() => expect(picked).toBe(MONDAY_HOF.id));
-    expect(onDayChange).not.toHaveBeenCalled();
 
     await chooseDay("delivery.di - Markt");
     page.showParams({ year: 2026, delivery_week: 42 });

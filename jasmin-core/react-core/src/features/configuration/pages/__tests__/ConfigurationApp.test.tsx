@@ -109,10 +109,10 @@ import { SettingsRenderer } from "../../components/SettingsRenderer";
 import ConfigurationApp from "../ConfigurationApp";
 
 const WEEKLY_UPLOAD = "settings.commissioning.uploads_weekly_amount";
-const MEMBERS = "settings.navigation.show_members";
-const ABOS = "settings.navigation.show_abos";
-const COMMISSIONING = "settings.navigation.show_commissioning";
-const STAFF = "settings.navigation.show_staff";
+const MEMBERS = "nav.members";
+const ABOS = "nav.abos";
+const COMMISSIONING = "nav.commissioning";
+const STAFF = "nav.staff";
 const LOCK_REASON = "settings.navigation.locked_by_weekly_upload";
 
 /** AntD wraps the input in its <label>, so the label text is the a11y name. */
@@ -141,6 +141,35 @@ function savedNavigation(): Record<string, unknown> {
   const body = calls[0][1] as { navigation?: Record<string, unknown> };
   return body.navigation ?? {};
 }
+
+describe("ConfigurationApp modules", () => {
+  beforeEach(() => {
+    stable.weeklyUpload = undefined;
+    stable.save = null;
+    stable.capabilities = {};
+    stable.modulesInEffect = {};
+    delete stable.tenantRow.settings;
+    delete stable.tenantRow.current_settings;
+  });
+
+  it("lists the modules in the top bar's order, under the names of its items", () => {
+    render(<ConfigurationApp />);
+
+    const modulesCard = document.querySelectorAll(".ant-card")[0] as HTMLElement;
+    const names = within(modulesCard)
+      .getAllByRole("checkbox")
+      .map((checkbox) => checkbox.closest("label")?.textContent);
+    expect(names).toEqual([
+      "nav.commissioning",
+      "nav.members",
+      "nav.abos",
+      "nav.staff",
+      "nav.warehouse",
+      "nav.economics",
+      "nav.cultivation",
+    ]);
+  });
+});
 
 describe("ConfigurationApp weekly-upload tenants", () => {
   beforeEach(() => {

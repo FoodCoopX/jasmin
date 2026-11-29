@@ -63,14 +63,21 @@ export default function ConfigurationApp() {
 
   const settingsConfig = useMemo<SettingsCategory[]>(
     () =>
-      [
+      ([
+        // The modules in the top bar's order, under the names of its items.
         {
           category: "navigation",
           title: t("settings.navigation.title"),
           settings: [
             {
+              key: "navigation.show_commissioning",
+              label: t("nav.commissioning"),
+              type: "checkbox",
+              defaultValue: true,
+            },
+            {
               key: "navigation.show_members",
-              label: t("settings.navigation.show_members"),
+              label: t("nav.members"),
               type: "checkbox",
               defaultValue: true,
               disabled: weeklyUpload,
@@ -79,7 +86,7 @@ export default function ConfigurationApp() {
             },
             {
               key: "navigation.show_abos",
-              label: t("settings.navigation.show_abos"),
+              label: t("nav.abos"),
               type: "checkbox",
               defaultValue: true,
               disabled: weeklyUpload,
@@ -87,32 +94,26 @@ export default function ConfigurationApp() {
               disabledDisplayValue: false,
             },
             {
-              key: "navigation.show_commissioning",
-              label: t("settings.navigation.show_commissioning"),
-              type: "checkbox",
-              defaultValue: true,
-            },
-            {
               key: "navigation.show_staff",
-              label: t("settings.navigation.show_staff"),
+              label: t("nav.staff"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               key: "navigation.show_warehouse",
-              label: t("settings.navigation.show_warehouse"),
+              label: t("nav.warehouse"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               key: "navigation.show_economics",
-              label: t("settings.navigation.show_economics"),
+              label: t("nav.economics"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               key: "navigation.show_cultivation",
-              label: t("settings.navigation.show_cultivation"),
+              label: t("nav.cultivation"),
               type: "checkbox",
               defaultValue: true,
             },
@@ -286,7 +287,7 @@ export default function ConfigurationApp() {
         //     },
         //   ],
         // },
-      ].filter(
+      ] satisfies SettingsCategory[]).filter(
         (category) =>
           (offersOperatingModeChoice ||
             category.category !== "operating_mode") &&

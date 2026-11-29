@@ -69,6 +69,11 @@ the matching section of Part 1.
   run would clobber the suite's schema.
 - **Never guess paths.** Always check which ones this repository actually uses —
   no reverse-engineering a plausible path.
+- **One plain command per shell call — subagents included.** Read, search and
+  edit files with the Read, Grep, Edit and Write tools; keep each Bash call to
+  a single command with absolute paths. No `cd`, `&&`, `;`, pipes, variable
+  assignments or `python -c` one-liners: a chained or interpreter command
+  isn't recognised as safe, so each one stops for the user's approval.
 - **Production is LIVE — always assume dev AND prod.** Backward compatibility
   matters. Every change ships to a running production with real tenant data,
   in-flight browser clients, cached artifacts, and already-issued tokens/URLs.
@@ -97,6 +102,17 @@ the matching section of Part 1.
   "before the fix". That belongs in the commit message. If a history comment
   still carries a reason that matters today, rewrite it as a short present-tense
   statement of that reason. This applies to docstrings and test docstrings too.
+- **No over-engineering.** Choose the smallest change that solves the
+  problem, and measure what a bigger one would gain before building it.
+  Machinery — a new helper module or abstraction, a configuration layer, a
+  guard test, a generic utility — has to pay for the code it adds and for the
+  next reader who must understand it. When an approach needs workarounds to
+  work at all (re-implementing what a library or tool already does, patching
+  around its behaviour), step back and look for the simpler route instead of
+  stacking fixes on it, and delete what the abandoned attempt left behind in
+  the same change. When a change is borderline — a modest gain for real
+  complexity — say so and let the user decide. Add a guard only where a
+  mistake would be silent and likely to recur.
 - **Write skill files whenever useful.**
 - **Don't proactively start new feature work in the cultivation / economics /
   staff domains** unless asked. Their code is, however, held to **every gate**
@@ -244,12 +260,13 @@ bugs this caught: `undo` documented as `string` but validated as `bool`,
 `share_option` missing its 7-value `enum`, `num_weeks`/`years_back` missing
 their catalogue defaults.
 
-**How:** prefer an existing `get_*_parameter()` helper in
-`apps/commissioning/schemas.py` when one already exists; otherwise derive from
-the catalogue via that module's `catalogue_param(name, description=...,
-required=...)`. Type / `enum` / `default` are derived — pass only `description`,
-`required`, and genuine per-endpoint overrides. **If a param isn't catalogued,
-add a `ParamSpec` for it** rather than declaring it inline. The only legitimate
+**How:** build the parameter with your app's `catalogue_param(name,
+required=...)` — in `apps/commissioning/schemas.py`, `apps/staff/schemas.py`
+or `apps/cultivation/schemas.py`. Type / `enum` / `default`, the description
+and the examples come from the `ParamSpec` — pass only `required`, a
+`description` where the endpoint means more by the parameter, and genuine
+per-endpoint overrides. **If a param isn't catalogued, add a `ParamSpec` for
+it** (with its `description`) rather than declaring it inline. The only legitimate
 inline `OpenApiParameter` is a non-query one
 (`location=OpenApiParameter.PATH`/`HEADER`), which the catalogue doesn't model.
 
@@ -585,13 +602,9 @@ exist, build it in `src/shared/` so the next page reuses it.
 
 If there needs to be an editable table, use the `EditableTable` component.
 
-**Data ownership — never both.** A page either lets the table own its data (pass
-`apiFunctions.list` + `showSearchBar`, leave `initialData` empty) OR owns it
-itself (a TanStack `use*List` query → `initialData={data}`, and DON'T pass `list`
-in `apiFunctions`). Passing a page query's `initialData` AND a network
-`apiFunctions.list` + `showSearchBar` makes the table auto-fetch the same
-endpoint a second time — a double fetch with two racing `setData` paths. When the
-page owns the data, search still works (client-side over the loaded rows) and
+**The page owns the data.** A TanStack `use*List` query → `initialData={data}`;
+the table saves through `apiFunctions` (the generated client, via
+`wrapApiFunctions`). Search (`showSearchBar`) filters the loaded rows, and
 post-mutation refresh comes from `onSaveSuccess`/`onDeleteSuccess` → query
 invalidation.
 
@@ -631,9 +644,9 @@ app-specific → `src/features/<app>/{components,hooks}/`). Page-level
 cards/sections are co-located in `src/features/<app>/components/`. See
 [Frontend structure](#frontend-structure) for the full layout.
 
-- **Path aliases** — keep all FOUR config files in sync: `vite.config.js`,
-  **`vite.config.production.js`** (the prod build — `npm run build` uses this
-  one, easy to miss), `vitest.config.ts`, `tsconfig.json`. Live aliases: `@`
+- **Path aliases** — keep the three config files that declare them in sync:
+  `vite.config.js` (the production build's `vite.config.production.js`
+  extends it), `vitest.config.ts` and `tsconfig.json`. Live aliases: `@`
   (src root), `@app`, `@shared`, `@features`, `@hooks` (→ `shared/hooks`),
   `@routing` (→ `app/routing`). The old `@components`/`@pages`/`@services`
   aliases are **removed**.
@@ -1009,7 +1022,7 @@ src/
   │   ├── selectors/      # generic Year/Week pickers ├── layout/  app shell (Sidebar, UserMenu…)
   │   ├── modals/         # generic + cross-feature modals
   │   ├── hooks/          # cross-cutting hooks + the `index.ts` barrel
-  │   ├── contexts/       # Auth, Tenant, Locale, Menu …
+  │   ├── contexts/       # Auth, Tenant, Locale, Navigation …
   │   ├── services/       # the wire: api.ts, tokenStore, authEndpoints, stepUp
   │   └── utils/  styles/  i18n/  api/ (Orval client)  auth/ (role helpers)
   ├── features/           # ONE folder per app
@@ -1428,14 +1441,15 @@ e.g. `MemberFactory(user=user)` creates a Member with a linked `JasminUser`.
   `security.log` (the `tenants` logger writes into `app.log`); in any container
   every logger writes to stdout only
 
-**Frontend config** — `jasmin-core/react-core/vite.config.js` (dev server) **and
-`vite.config.production.js`** (the production build — `npm run build` uses this
-one, easy to miss); `vitest.config.ts` for tests. Aliases must stay in sync
-across all three + `tsconfig.json`.
+**Frontend config** — `jasmin-core/react-core/vite.config.js` (plugins, aliases,
+dev server); `vite.config.production.js` extends it with the build settings
+(`npm run build`); `vitest.config.ts` for tests. Aliases must stay in sync
+across `vite.config.js`, `vitest.config.ts` and `tsconfig.json`.
 
 - Path aliases: `@`, `@app`, `@shared`, `@features`, `@hooks`, `@routing`
 - API proxy: proxies `/api`, `/media`, `/static` to backend (tenant-aware)
-- Build: code splitting by vendor, router, api, forms, pdf
+- Build: vendor chunks for React, the router, the API client, Ant Design's core
+  and the PDF stack; one chunk per language
 
 **Docker Compose** — multi-stage builds, dev vs. runtime targets, health checks
 

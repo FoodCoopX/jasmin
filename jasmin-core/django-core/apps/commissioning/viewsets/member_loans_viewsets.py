@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from apps.authz.permissions import IsOffice, IsStaff, RolePermissionsMixin
 
 from ..models.members import MemberLoan
-from ..schemas import get_member_parameter, get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import MemberLoanSerializer
 from ..utils.query_params import validate_query_params
 
@@ -44,8 +44,8 @@ class MemberLoanViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_member_parameter(required=False),
-            get_year_parameter(required=False),
+            catalogue_param("member", required=False),
+            catalogue_param("year", required=False),
         ],
         responses={200: MemberLoanSerializer(many=True)},
     )

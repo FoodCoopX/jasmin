@@ -57,7 +57,7 @@ string and in a JSON or multipart body.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any, Literal
 
@@ -93,6 +93,11 @@ class ParamSpec:
     ``iso_week`` (``int`` only) marks the value as an ISO week number. The
     spec bounds it to 1-53 on its own; whether 53 exists depends on the year,
     so :func:`validate_query_params` checks that pair once both are parsed.
+
+    ``description`` and ``examples`` (``(name, value)`` pairs) are what the
+    OpenAPI schema documents for the parameter unless an endpoint says
+    otherwise. They take no part in comparing two specs: two catalogues that
+    accept the same values hold the same spec, however each documents it.
     """
 
     kind: ParamKind
@@ -103,6 +108,8 @@ class ParamSpec:
     wire_name: str | None = None
     case_insensitive: bool = False
     iso_week: bool = False
+    description: str = field(default="", compare=False)
+    examples: tuple[tuple[str, Any], ...] = field(default=(), compare=False)
 
 
 #: The two pagination parameters, shared by every app rather than re-declared
@@ -122,7 +129,16 @@ YEAR_PARAM = ParamSpec("int", min_value=1900, max_value=2100)
 
 #: An ISO week number. 53 is bounds-valid here and refused for a 52-week year
 #: once the pair is known — see :func:`validate_query_params`.
-ISO_WEEK_PARAM = ParamSpec("int", min_value=1, max_value=53, iso_week=True)
+ISO_WEEK_PARAM = ParamSpec(
+    "int",
+    min_value=1,
+    max_value=53,
+    iso_week=True,
+    description=(
+        "ISO week number (1-53). Week 53 is accepted only for a year that "
+        "has one; sent with a 52-week year it is refused."
+    ),
+)
 
 #: The inclusive date-range pairs the API takes, as ``(start, end)`` catalogue
 #: names. An endpoint that reads both halves of a pair means one range, so the

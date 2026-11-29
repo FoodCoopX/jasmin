@@ -21,7 +21,7 @@
     "hr_system_employees_url_placeholder": "z. B. https://…/api/v2/employees",
     "hr_system_absences_url_placeholder": "z. B. https://…/api/v2/absence-requests/team",
     "api_token": "API-Token",
-    "format": "Jasmin ruft die Adressen per https auf und schickt das Token als „Authorization: Bearer …“ mit; es wird verschlüsselt gespeichert und nie wieder angezeigt. Es gehört zum Server der Adressen: Beide Adressen müssen zum selben Server führen, und zieht eine Adresse auf einen anderen Server um oder wird geleert, löscht Jasmin das Token, also die Adressen vor dem Token eintragen. Das Token muss alle MitarbeiterInnen sehen, etwa das eines Admin-Kontos, sonst fehlen Abwesenheiten. Erwartet wird JSON: für die MitarbeiterInnen eine Liste mit id, firstName, lastName und active, für die Abwesenheiten eine mit employeeId, startDate, endDate und status. Jasmin liest nur, an welchen Tagen jemand fehlt, nicht die Art der Abwesenheit, so kommen keine Krankheitsdaten an."
+    "format": "Woher kommt das Token? Aus dem Zeiterfassungssystem: Es ist der Zugangsschlüssel, den das System für seine Schnittstelle (API) ausgibt, am besten der eines Admin-Kontos, sonst fehlen MitarbeiterInnen oder Abwesenheiten. Zuerst die beiden Adressen eintragen, dann das Token; ändert sich eine Adresse, das Token neu eintragen. Es wird verschlüsselt gespeichert und nicht wieder angezeigt."
   },
   "operating_mode": {
     "title": "Betriebsmodus"
@@ -40,13 +40,6 @@
   },
   "navigation": {
     "title": "Anzeige Module",
-    "show_members": "Modul MITGLIEDER",
-    "show_abos": "Modul ABOS",
-    "show_commissioning": "Modul KOMMISSIONIERUNG",
-    "show_staff": "Modul MITARBEITERINNEN",
-    "show_warehouse": "Modul BETRIEBSMITTEL",
-    "show_economics": "Modul WIRTSCHAFTLICHKEIT",
-    "show_cultivation": "Modul ANBAUPLANUNG",
     "locked_by_weekly_upload": "Dieses Modul ist gesperrt, weil die wöchentlichen Anteilsmengen hochgeladen werden. Dann gibt es keine Mitglieder und Abos im Programm."
   },
   "ai": {
@@ -171,14 +164,14 @@
     "show_cleaning_description": "Wird Gemüse vor dem Packen geputzt, etwa Lauch, Salat oder Wurzelgemüse, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Putztage, eine Putz-Liste mit den Mengen pro Tag und Putzen-Spalten in den Listen. Gibt es keinen eigenen Putz-Schritt, ausschalten. Es lässt sich jederzeit wieder einschalten.",
     "distribute_forecast_by_weight": "Ernteprognose sofort auf die Größen verteilen",
     "distribute_forecast_by_weight_description": "Soll die Menge einer Ernteprognose gleich auf die Anteilsgrößen aufgeteilt werden? Dann einschalten: Jede Größe bekommt ihren Teil nach dem Gewicht, das bei ihr eingetragen ist, und nach der Zahl ihrer Anteile in der Woche, auf eine Nachkommastelle abgerundet, damit nie mehr verteilt wird als prognostiziert. Zum Beispiel 150 kg Kartoffeln, 100 kleine Anteile zu 2,5 kg und 100 große zu 5 kg: Jeder kleine Anteil bekommt 0,5 kg, jeder große 1 kg. Ausgeschaltet, und für eine Größe ohne Gewicht, gilt die Standardmenge. Schon geplante Mengen bleiben, wie sie sind, und alles lässt sich danach ändern.",
-    "show_summary_in_harvest_share_planning_on_top": "Summen-Zeilen in Kistenplanung oben anzeigen", 
+    "show_summary_in_harvest_share_planning_on_top": "Summen-Zeilen in Kistenplanung oben anzeigen",
     "sales": {
       "title": "Vertrieb und Zukauf"
     },
     "default_planning_mode_basic": "nach Tagen",
     "default_planning_mode_tours": "nach Touren",
     "default_planning_mode_stations": "nach Verteilstationen",
-    "default_planning_mode": "geplant wird: ", 
+    "default_planning_mode": "geplant wird: ",
     "default_planning_mode_description": "Bekommen alle Verteilstationen eines Liefertags dieselben Mengen? Dann „nach Tagen“. Bekommen Touren oder einzelne Verteilstationen verschiedene Mengen, dann „nach Touren“ oder „nach Verteilstationen“: Die Kistenplanung hat dann für jede Tour oder Station eigene Spalten. Jede Woche öffnet in diesem Modus, eine schon feiner geplante so, wie sie geplant ist; in der Kistenplanung lässt sich jede Woche umstellen.",
     "has_markets": "Verkauf auf Märkten",
     "has_markets_desc": "Verkauft der Hof auch auf Märkten? Dann einschalten: Es gibt Marktpreise, PLUs, Warengruppen und Wochenangebote, dazu den Waagen-Export, und in der Liste Gemüse/Obst und der Ernteprognose lassen sich Artikel für Märkte vormerken. Ohne Marktverkauf ausgeschaltet lassen. Gelöscht wird beim Umschalten nichts.",
@@ -229,7 +222,6 @@
     "donation_jokers": "Spenden-Joker aktivieren",
     "default_amount_of_donation_jokers": "Anzahl Spenden-Joker",
     "default_amount_of_donation_jokers_description": "Wie viele Spenden-Joker bekommt ein Abo? Ein neuer Anteils-Typ bekommt diese Zahl vorausgefüllt; jeder Anteils-Typ hat seine eigene, die sich dort ändern lässt.",
-
     "subscriptions": {
       "title": "Abonnement-Verwaltung"
     },
@@ -268,12 +260,11 @@
     "invoice_entry_2_description": "Dieser Text erscheint auf Rechnungen oberhalb der Tabelle mit den Artikeln. Zweite Zeile.",
     "invoice_entry_3_description": "Dieser Text erscheint auf Rechnungen oberhalb der Tabelle mit den Artikeln. Dritte Zeile.",
     "invoice_greeting_1_description": "Dieser Text erscheint auf Rechnungen unterhalb der Tabelle mit den Artikeln. Erste Zeile.",
-    "invoice_greeting_2_description": "Dieser Text erscheint auf Rechnungen unterhalb der Tabelle mit den Artikeln. Zweite Zeile.",   
+    "invoice_greeting_2_description": "Dieser Text erscheint auf Rechnungen unterhalb der Tabelle mit den Artikeln. Zweite Zeile.",
     "invoice_greeting_3_description": "Dieser Text erscheint auf Rechnungen unterhalb der Tabelle mit den Artikeln. Dritte Zeile.",
     "footer_left_description": "Was soll unten auf jeder Seite von Angeboten, Lieferscheinen und Rechnungen an Wiederverkäufer stehen? Die Fußzeile hat drei Spalten, dies ist die linke. Name, Anschrift, E-Mail, Telefon und UID stehen schon im Kopf; in die Fußzeile passt, was sonst noch dazugehört, etwa Bankverbindung, Registernummer oder Geschäftsführung. Eine leere Spalte bleibt frei.",
     "footer_middle_description": "Die mittlere Spalte der Fußzeile auf Angeboten, Lieferscheinen und Rechnungen, z. B. für die Bankverbindung. Eine leere Spalte bleibt frei.",
     "footer_right_description": "Die rechte Spalte der Fußzeile auf Angeboten, Lieferscheinen und Rechnungen, z. B. für Steuer- und Registerangaben. Eine leere Spalte bleibt frei.",
-
     "delivery_entry_2_placeholder": "Zusätzlichen Lieferscheintext eingeben...",
     "delivery_entry_3_placeholder": "Zusätzlichen Lieferscheintext eingeben...",
     "delivery_greeting_1_placeholder": "Abschlussgruß eingeben...",

@@ -25,15 +25,14 @@ describe("calculateTableScrollWidth", () => {
   it("falls back to per-input-type defaults", () => {
     const cols = [
       { inputType: "date" }, // 10
-      { inputType: "number" }, // 5
       { inputType: "select" }, // 12
       { inputType: "textarea" }, // 20
       { inputType: "checkbox", sorter: true }, // 4
       { inputType: "checkbox" }, // 2.5
       { inputType: "text" }, // 4
     ];
-    // 10 + 5 + 12 + 20 + 4 + 2.5 + 4 = 57.5, plus default padding 5 = 62.5
-    expect(calculateTableScrollWidth(cols)).toBe("62.5em");
+    // 10 + 12 + 20 + 4 + 2.5 + 4 = 52.5, plus default padding 5 = 57.5
+    expect(calculateTableScrollWidth(cols)).toBe("57.5em");
   });
 
   it("uses 6em for any column whose dataIndex ends with 'unit'", () => {

@@ -94,20 +94,8 @@ done
 
 # ── migrations ───────────────────────────────────────────────────────────────
 # The release's own code compares its migrations with what every schema has
-# applied. It reads only, and runs with the backend container's network and
-# its compose environment (not the image's, so the release keeps its own
-# PATH and the like).
-APP_CID="$(docker compose ps -a -q backend 2>/dev/null | head -n 1)"
-[ -n "$APP_CID" ] || die "no backend container to take the environment and network from."
-NETWORK="$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' \
-    "$APP_CID" | head -n 1)"
-APP_ENV_FILE="$(mktemp)"
-trap 'rm -f "$APP_ENV_FILE"' EXIT
-docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$APP_CID" \
-    | grep -vxF -f <(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' \
-        "$(docker inspect -f '{{.Image}}' "$APP_CID")") \
-    > "$APP_ENV_FILE" || true
-
+# applied. It reads only, and runs in a one-off container of the backend
+# service, which has the service's environment and network.
 read -r -d '' MIGRATION_CHECK <<'PY' || true
 import django
 
@@ -147,14 +135,16 @@ for app, name in sorted(unknown):
     print(f"unknown: {app}.{name}")
 PY
 
-# Runs the check with image $1 and prints its report.
+# Runs the check with the images tagged $1 and prints its report. The shell's
+# IMAGE_TAG wins over the one in .env; --no-deps leaves the running stack alone,
+# and stdin stays with the confirmation prompt below.
 check_migrations() {
-    docker run --rm --network "$NETWORK" --env-file "$APP_ENV_FILE" -e SENTRY_DSN= \
-        --entrypoint python "$1" -c "$MIGRATION_CHECK" 2>&1
+    IMAGE_TAG="$1" docker compose run --rm --no-deps -T -e SENTRY_DSN= \
+        --entrypoint python backend -c "$MIGRATION_CHECK" </dev/null 2>&1
 }
 
 log "comparing ${RELEASE}'s migrations with the database"
-if ! report="$(check_migrations "${BACKEND_REPOSITORY}:${RELEASE}")"; then
+if ! report="$(check_migrations "$RELEASE")"; then
     echo "$report" | tail -n 20 >&2
     die "could not compare ${RELEASE}'s migrations with the database."
 fi
@@ -163,7 +153,7 @@ missing="$(grep '^missing: ' <<< "$report" | sed 's/^missing: //' || true)"
 # Records the running release doesn't know either — left behind by squashed or
 # deleted migration files — don't concern the rollback. If the running release
 # can't even run the check, the list stays complete.
-if ! baseline="$(check_migrations "$BACKEND_IMAGE")"; then
+if ! baseline="$(check_migrations "${BACKEND_IMAGE##*:}")"; then
     log "the running release couldn't run the check; the list below may include old records"
 fi
 unknown="$(comm -23 <(grep '^unknown: ' <<< "$report" | sort || true) \

@@ -36,7 +36,7 @@ function taxRatesCategory(
   t: TFunction,
   charged: { articles: boolean; crates: boolean; shares: boolean },
 ): SettingsCategory[] {
-  const settings = [
+  const settings: SettingConfig[] = [
     ...(charged.articles
       ? [
           taxRateSetting(
@@ -101,7 +101,7 @@ function packingCategory(
               description: t(
                 "settings.commissioning.percentage_added_to_bulk_packing_list_description",
               ),
-              type: "number",
+              type: "number" as const,
               defaultValue: 0,
               min: 0,
               max: 500,
@@ -123,7 +123,7 @@ function packingCategory(
               description: t(
                 "settings.commissioning.number_packing_stations_description",
               ),
-              type: "number",
+              type: "number" as const,
               defaultValue: 1,
               min: 1,
               max: 50,
@@ -250,7 +250,7 @@ export default function ConfigurationCommissioning() {
         ],
       },
       ...(showsSellerNames
-        ? [
+        ? ([
             {
               category: "member_pages",
               title: t("settings.commissioning.member_pages.title"),
@@ -263,7 +263,7 @@ export default function ConfigurationCommissioning() {
                 },
               ],
             },
-          ]
+          ] satisfies SettingsCategory[])
         : []),
       ...taxRatesCategory(t, {
         articles: taxesArticles,

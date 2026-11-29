@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { unwrapList } from "@shared/utils";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
 import { useDateFormat } from "@hooks/configuration/useDateFormat";
 import { useTimeFormat } from "@hooks/configuration/useTimeFormat";
@@ -67,7 +66,7 @@ export const AdminConfirmationModalAbos: FC<
   );
   const billingProfile = useMemo<BillingProfile | undefined>(() => {
     // Server filters to this member (one profile per member), so take the first.
-    return unwrapList<BillingProfile>(profiles)[0];
+    return profiles?.[0];
   }, [profiles]);
   const hasActiveMandate = Boolean(billingProfile?.is_sepa_ready);
 

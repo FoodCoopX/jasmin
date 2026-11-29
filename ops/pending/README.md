@@ -20,11 +20,13 @@ directory instead, so a reload always sees the current file. It also:
 
 - adds a second `deny all;` after the `include` in `nginx/nginx.conf.template`,
   so the host stays closed if an edit ever drops the allowlist's own last line;
-- updates the path in `docker-compose.yml`, `scripts/verify_super_admin_allowlist.sh`,
-  `scripts/validate_gateway_config.sh`, `scripts/update.sh` (the clean-tree guard
-  that tolerates the server-local allowlist edit), `scripts/deploy.sh` (the
-  closing hint, which now says `nginx -s reload` instead of a restart), the
-  gateway check CI runs (`scripts/check_gateway_config.sh`), and three comments in
+- updates the path in `docker-compose.yml` (which
+  `scripts/validate_gateway_config.sh` takes its mounts from),
+  `scripts/verify_super_admin_allowlist.sh`, `scripts/update.sh` (the
+  clean-tree guard that tolerates the server-local allowlist edit),
+  `scripts/deploy.sh` (the closing hint, which now says `nginx -s reload`
+  instead of a restart), the gateway check CI runs
+  (`scripts/check_gateway_config.sh`), and three comments in
   `jasmin-core/django-core/config/settings.py`.
 
 ### 2. The backup sidecar dumps as a read-only role

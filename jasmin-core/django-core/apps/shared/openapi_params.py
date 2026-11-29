@@ -14,7 +14,7 @@ which silently diverges from the catalogue the validator actually enforces
 (a param catalogued as ``bool`` but documented as ``str``, an ``enum`` that
 gained a value in the catalogue but not in the docs, and so on).
 
-Each app binds this to its own catalogue with a thin wrapper — see
+Each app binds this to its own catalogue with a thin ``catalogue_param`` — see
 ``apps/commissioning/schemas.py`` — so an app never has to reach into another
 app's catalogue.
 """
@@ -25,7 +25,7 @@ from typing import Any
 
 from drf_spectacular.plumbing import build_basic_type
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import OpenApiParameter
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter
 
 from apps.shared.query_params import ParamSpec
 
@@ -67,7 +67,7 @@ def catalogue_parameter(
     name: str,
     catalogue: dict[str, ParamSpec],
     *,
-    description: str = "",
+    description: str | None = None,
     required: bool = False,
     **overrides: Any,
 ) -> OpenApiParameter:
@@ -75,8 +75,9 @@ def catalogue_parameter(
 
     Type, bounds, ``enum`` (for ``choice`` params) and ``default`` come from
     the catalogue entry, so they cannot drift from what the validator enforces.
-    ``description`` and ``required`` are per-endpoint and passed in; anything
-    in ``overrides`` wins over the derived values for genuine special cases.
+    So do the description and examples, unless the endpoint passes its own
+    ``description`` (or ``examples``); ``required`` is per-endpoint. Anything in
+    ``overrides`` wins over the derived values for genuine special cases.
 
     Raises ``KeyError`` with a pointed message when the parameter is not
     catalogued — add it to the catalogue rather than declaring it inline.
@@ -101,8 +102,13 @@ def catalogue_parameter(
         "type": param_schema(spec),
         "location": OpenApiParameter.QUERY,
         "required": required,
-        "description": description,
+        "description": spec.description if description is None else description,
     }
+    if spec.examples:
+        kwargs["examples"] = [
+            OpenApiExample(example_name, value=value)
+            for example_name, value in spec.examples
+        ]
     if spec.kind == "choice" and spec.choices:
         # Also in the schema dict above, but passing it here keeps
         # drf-spectacular's own sorting of the emitted values.

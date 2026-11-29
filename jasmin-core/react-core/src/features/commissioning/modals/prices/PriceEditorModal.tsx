@@ -135,8 +135,7 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
   const invalidateData = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: getListQueryKey(listParams) });
   }, [queryClient, getListQueryKey, listParams]);
-  const { onSaveSuccess: trackRecentlyAdded, onDeleteSuccess } =
-    useInvalidateAfterTableMutation(invalidateData);
+  const { onDeleteSuccess } = useInvalidateAfterTableMutation(invalidateData);
 
   // A price save shifts the TimeBoundMixin succession: creating a price (or
   // moving an existing one's valid_from) re-closes the NEIGHBOURING price's
@@ -145,16 +144,11 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
   // to surface it — otherwise the predecessor keeps its old (open) valid_until
   // until a manual reopen. ``useInvalidateAfterTableMutation`` deliberately
   // skips create/update invalidation for big list pages; small time-bound
-  // modals are the documented carve-out. We still thread through
-  // ``trackRecentlyAdded`` for the recentlyAddedIds pin bookkeeping.
-  const onSaveSuccess = useCallback(
-    (record: TableRecord, action: "create" | "update") => {
-      trackRecentlyAdded(record, action);
-      invalidateData();
-      onSave?.();
-    },
-    [trackRecentlyAdded, invalidateData, onSave],
-  );
+  // modals are the documented carve-out.
+  const onSaveSuccess = useCallback(() => {
+    invalidateData();
+    onSave?.();
+  }, [invalidateData, onSave]);
 
   const customEdit = useCallback(
     (record: TableRecord) => {
@@ -193,8 +187,8 @@ export default function PriceEditorModal<T, TCreate = T, TUpdate = TCreate>({
       zIndex={zIndex}
       style={style}
       // Unmount the table on close so reopening for a DIFFERENT variation
-      // starts fresh — no carry-over of the previous variation's rows, draft,
-      // or recentlyAddedIds pins.
+      // starts fresh — no carry-over of the previous variation's rows, draft
+      // or pinned new rows.
       destroyOnHidden
       footer={[
         <ModalCloseFooter key="close" onClose={onClose} />,

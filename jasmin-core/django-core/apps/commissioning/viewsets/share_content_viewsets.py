@@ -17,19 +17,7 @@ from apps.authz.permissions import IsOffice, IsStaff, RolePermissionsMixin
 from core.serializers import ErrorResponseSerializer
 
 from ..errors import ShareContentError
-from ..schemas import (
-    catalogue_param,
-    get_day_number_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_is_past_parameter,
-    get_packing_station_parameter,
-    get_share_article_parameter,
-    get_share_option_parameter,
-    get_share_type_parameter,
-    get_tour_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     HarvestSharePlanningBackupRequestSerializer,
     HarvestSharePlanningCreateRequestSerializer,
@@ -80,11 +68,11 @@ class HarvestSharePlanningViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_share_article_parameter(required=False),
-            get_share_option_parameter(required=True),
-            get_is_past_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("share_article", required=False),
+            catalogue_param("share_option", required=True),
+            catalogue_param("is_past"),
         ],
         responses={200: HarvestSharePlanningRowSerializer(many=True)},
         description="List share content data for a given week.",
@@ -262,14 +250,14 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_share_type_parameter(required=True),
-            get_is_past_parameter(),
-            get_delivery_station_parameter(),
-            get_tour_parameter(),
-            get_packing_station_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("share_type", required=True),
+            catalogue_param("is_past"),
+            catalogue_param("delivery_station"),
+            catalogue_param("tour"),
+            catalogue_param("packing_station"),
             catalogue_param(
                 "is_packed_bulk",
                 required=False,
@@ -310,12 +298,12 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_is_past_parameter(),
-            get_delivery_station_parameter(),
-            get_tour_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("is_past"),
+            catalogue_param("delivery_station"),
+            catalogue_param("tour"),
             catalogue_param(
                 "is_packed_bulk",
                 required=False,
@@ -360,12 +348,12 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_is_past_parameter(),
-            get_delivery_station_parameter(),
-            get_tour_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("is_past"),
+            catalogue_param("delivery_station"),
+            catalogue_param("tour"),
             catalogue_param(
                 "is_packed_bulk",
                 required=False,
@@ -411,11 +399,11 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_delivery_station_parameter(required=True),
-            get_is_past_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("delivery_station", required=True),
+            catalogue_param("is_past"),
         ],
         responses={200: StationContentsSerializer},
         description=(
@@ -456,12 +444,12 @@ class PackingListBulkViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_share_type_parameter(required=False),
-            get_is_past_parameter(),
-            get_delivery_station_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("share_type", required=False),
+            catalogue_param("is_past"),
+            catalogue_param("delivery_station"),
             catalogue_param(
                 "is_packed_bulk",
                 required=False,

@@ -33,7 +33,7 @@ import pytest
 import time_machine
 
 from apps.shared.tenants.management.commands.run_periodic_tasks_now import (
-    TASK_REGISTRY,
+    periodic_tasks,
 )
 from apps.shared.tenants.tasks import (
     _disk_free_floors,
@@ -358,7 +358,10 @@ class TestAlertOnLowDiskSpaceTask:
 
 class TestRegistration:
     def test_the_dev_runner_lists_it(self):
-        assert "alert_on_low_disk_space" in TASK_REGISTRY["apps.shared.tenants.tasks"]
+        assert (
+            dict(periodic_tasks())["apps.shared.tenants.tasks.alert_on_low_disk_space"]
+            is alert_on_low_disk_space
+        )
 
     def test_runs_every_hour(self):
         task = alert_on_low_disk_space.s()

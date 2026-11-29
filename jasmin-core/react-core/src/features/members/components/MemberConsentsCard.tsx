@@ -18,7 +18,7 @@ import type {
 } from "@shared/api/generated/models";
 import { downloadConsentPdf } from "@shared/consent/downloadConsentPdf";
 import { isSupersededConsent } from "@shared/consent/supersededConsent";
-import { notify, unwrapList } from "@shared/utils";
+import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -66,9 +66,7 @@ const MemberConsentsCard = ({
     member: memberId,
   });
 
-  // ``data`` is ``ConsentRecord[]`` from the unpaginated default shape, but
-  // ``unwrapList`` also handles orval surfacing a paginated wrapper.
-  const records = useMemo(() => unwrapList<ConsentRecord>(data), [data]);
+  const records = useMemo(() => data ?? [], [data]);
 
   const revokeMutation = useCommissioningConsentsRevokeCreate({
     mutation: {

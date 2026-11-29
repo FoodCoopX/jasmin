@@ -1,11 +1,11 @@
 """The deploy scripts read ``.env`` through ``envval``, and a missing key reads
 as empty.
 
-``deploy.sh`` and ``validate_gateway_config.sh`` run under
-``set -euo pipefail``. A server's ``.env`` lacks every key added after it was
-written: ``APP_DB_USER`` and ``APP_DB_PASSWORD`` arrive only with the move to
-the app's own database role. ``envval`` answers such a key with an empty value,
-as it does an empty one, so the script goes on to its default or its warning.
+``deploy.sh`` runs under ``set -euo pipefail``. A server's ``.env`` lacks every
+key added after it was written: ``APP_DB_USER`` and ``APP_DB_PASSWORD`` arrive
+only with the move to the app's own database role. ``envval`` answers such a
+key with an empty value, as it does an empty one, so the script goes on to its
+default or its warning.
 Were grep's "no match" to fail the read, set -e would end the script at the
 assignment without a word.
 """

@@ -17,16 +17,7 @@ from apps.authz.permissions import APIViewRolePermissionsMixin, IsOffice, IsStaf
 from core.serializers import ErrorResponseSerializer
 
 from ..models import DeliveryStationDay, ShareContent, ShareTypeVariation
-from ..schemas import (
-    catalogue_param,
-    get_day_number_parameter,
-    get_delivery_day_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_share_option_parameter,
-    get_share_type_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers.shares_serializer import (
     ShareTypeVariationsTotalsResponseSerializer,
 )
@@ -67,10 +58,10 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
         - tours_ok: true if all items have same amount per tour
         """,
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_share_option_parameter(required=False),
-            get_day_number_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("share_option", required=False),
+            catalogue_param("day_number", required=False),
         ],
         responses={
             200: inline_serializer(
@@ -238,13 +229,13 @@ class ShareTypeVariationsTotalsView(APIViewRolePermissionsMixin, APIView):
         tour, station, or day.
         """,
         parameters=[
-            get_share_option_parameter(required=False),
-            get_share_type_parameter(required=False),
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_delivery_day_parameter(required=True),
+            catalogue_param("share_option", required=False),
+            catalogue_param("share_type", required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("delivery_day", required=True),
             catalogue_param("tour", required=False),
-            get_delivery_station_parameter(required=False),
+            catalogue_param("delivery_station", required=False),
             catalogue_param(
                 "physical_share_type_variations",
                 required=False,
@@ -335,9 +326,9 @@ class ShareTypeVariationAmountsForPlanningView(APIViewRolePermissionsMixin, APIV
         delivery scenarios.
         """,
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_share_option_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("share_option", required=True),
         ],
         responses={
             200: OpenApiResponse(
