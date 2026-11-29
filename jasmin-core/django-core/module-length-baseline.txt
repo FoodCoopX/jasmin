@@ -19,5 +19,5 @@ apps/commissioning/viewsets/resellers_viewsets.py: 1510
 apps/commissioning/viewsets/shares_viewsets.py: 2279
 apps/notifications/registry.py: 1051
 apps/payments/services.py: 1233
-apps/shared/super_admin/viewsets.py: 1161
+apps/shared/super_admin/viewsets.py: 1160
 config/settings.py: 1287

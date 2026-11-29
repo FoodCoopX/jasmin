@@ -46,7 +46,6 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
 from apps.authz.roles import VALID_ROLES
-from apps.shared.openapi_params import catalogue_parameter
 from apps.shared.query_params import parse_body_bool
 from apps.shared.request_utils import body, client_ip
 from apps.shared.tenants.errors import SchemaAlreadyExists
@@ -69,7 +68,8 @@ from .errors import (
 )
 from .models import OpsChecklistItem, OpsChecklistRun
 from .permissions import IsSuperAdmin, super_admin_user
-from .query_params import PARAM_CATALOGUE, validate_query_params
+from .query_params import validate_query_params
+from .schemas import catalogue_param
 from .serializers import (
     CreateTenantAdminRequestSerializer,
     CreateTenantAdminResponseSerializer,
@@ -179,9 +179,8 @@ class TenantManagementViewSet(ViewSet):
         tags=["super-admin"],
         summary="List all tenants",
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "include_user_count",
-                PARAM_CATALOGUE,
                 required=False,
                 description=(
                     "Whether to compute each tenant's user count (default "

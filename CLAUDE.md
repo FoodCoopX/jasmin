@@ -261,14 +261,18 @@ bugs this caught: `undo` documented as `string` but validated as `bool`,
 their catalogue defaults.
 
 **How:** build the parameter with your app's `catalogue_param(name,
-required=...)` — in `apps/commissioning/schemas.py`, `apps/staff/schemas.py`
-or `apps/cultivation/schemas.py`. Type / `enum` / `default`, the description
-and the examples come from the `ParamSpec` — pass only `required`, a
-`description` where the endpoint means more by the parameter, and genuine
-per-endpoint overrides. **If a param isn't catalogued, add a `ParamSpec` for
-it** (with its `description`) rather than declaring it inline. The only legitimate
-inline `OpenApiParameter` is a non-query one
-(`location=OpenApiParameter.PATH`/`HEADER`), which the catalogue doesn't model.
+required=...)`, which binds the shared `catalogue_parameter` to that app's
+catalogue: the one in the `schemas.py` of commissioning, staff, cultivation,
+notifications and `shared/super_admin` (the support tickets use the
+super-admin one), and payments' one, beside its inline catalogue in
+`apps/payments/viewsets.py`. Call the shared builder only inside such a
+binding. Type / `enum` / `default`, the description and the examples come from
+the `ParamSpec` — pass only `required`, a `description` where the endpoint
+means more by the parameter, and genuine per-endpoint overrides. **If a param
+isn't catalogued, add a `ParamSpec` for it** (with its `description`) rather
+than declaring it inline. The only legitimate inline `OpenApiParameter` is a
+non-query one (`location=OpenApiParameter.PATH`/`HEADER`), which the catalogue
+doesn't model.
 
 **CI enforces this**, from both ends, in
 `apps/shared/tests/test_query_param_catalogue_drift.py`: one class reads the

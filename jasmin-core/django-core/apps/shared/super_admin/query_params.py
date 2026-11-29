@@ -3,7 +3,7 @@
 Small by design: the platform endpoints take almost no filters. What they do
 take is declared here as a ``ParamSpec`` so the OpenAPI description and the
 runtime validation both read the SAME entry (via
-``apps.shared.openapi_params.catalogue_parameter`` and
+``apps.shared.super_admin.schemas.catalogue_param`` and
 ``validate_query_params``) instead of an inline parameter next to a
 hand-rolled token check.
 

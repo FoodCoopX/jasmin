@@ -56,6 +56,20 @@ PARAM_CATALOGUE: dict[str, ParamSpec] = {
     "status": ParamSpec("choice", choices=tuple(ChargeStatus.values)),
 }
 
+
+def catalogue_param(name, *, description=None, required=False, **overrides):
+    """Build an OpenApiParameter from PARAM_CATALOGUE[name], the payments
+    binding of the generic helper in :mod:`apps.shared.openapi_params`.
+    ``overrides`` win."""
+    return catalogue_parameter(
+        name,
+        PARAM_CATALOGUE,
+        description=description,
+        required=required,
+        **overrides,
+    )
+
+
 # "Billed" income = every charge that represents owed revenue not written off:
 # the open ones (PLANNED / ISSUED / PARTIAL) plus the collected ones (PAID).
 # WAIVED (forgiven) and FAILED (returned by the bank) are excluded.
@@ -73,9 +87,8 @@ BILLED_INCOME_STATUSES = (*OPEN_CHARGE_STATUSES, ChargeStatus.PAID)
             "the decrypted values are write-only and never echoed."
         ),
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "member",
-                PARAM_CATALOGUE,
                 required=False,
                 description=(
                     "Filter by member id. Office, admin and management may "
@@ -333,9 +346,8 @@ class BillingProfileViewSet(
             "only their own rows; office, admin and management see all."
         ),
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "member",
-                PARAM_CATALOGUE,
                 required=False,
                 description=(
                     "Filter by member id. Office, admin and management may "
@@ -343,21 +355,18 @@ class BillingProfileViewSet(
                     "their own linked member, and a foreign id is refused."
                 ),
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "status",
-                PARAM_CATALOGUE,
                 required=False,
                 description="Filter by ChargeStatus value (PLANNED, ISSUED, ...).",
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "year",
-                PARAM_CATALOGUE,
                 required=False,
                 description="Filter by due_date year.",
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "month",
-                PARAM_CATALOGUE,
                 required=False,
                 description="Filter by due_date month (1–12). Requires `year`.",
             ),
@@ -469,15 +478,13 @@ class ChargeScheduleViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet)
             "window. Powers the DashboardAbos income chart."
         ),
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "date_from",
-                PARAM_CATALOGUE,
                 required=True,
                 description="Inclusive start (YYYY-MM-DD), matched on due_date.",
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "date_to",
-                PARAM_CATALOGUE,
                 required=True,
                 description="Inclusive end (YYYY-MM-DD), matched on due_date.",
             ),
@@ -535,9 +542,8 @@ class ChargeScheduleViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet)
         tags=["Payments — Billing runs"],
         summary="List billing runs (Office only)",
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "year",
-                PARAM_CATALOGUE,
                 required=False,
                 description="Filter to runs whose period falls in this year "
                 "(matched on period_start's year).",

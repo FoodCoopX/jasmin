@@ -32,7 +32,6 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.authz.permissions import IsAdmin, IsOffice, RolePermissionsMixin
-from apps.shared.openapi_params import catalogue_parameter
 from apps.shared.request_utils import auth_user
 from core.errors import NotFoundError
 from core.pagination import OptionalLimitOffsetPagination
@@ -46,7 +45,7 @@ from .errors import (
     UnsupportedLanguage,
 )
 from .models import BackgroundJob, EmailLog, EmailTemplate
-from .query_params import PARAM_CATALOGUE, validate_query_params
+from .query_params import validate_query_params
 from .registry import (
     DEFAULT_LANGUAGE,
     SUPPORTED_LANGUAGES,
@@ -56,6 +55,7 @@ from .registry import (
     normalize_language,
     template_path,
 )
+from .schemas import catalogue_param
 from .serializers import (
     BackgroundJobSerializer,
     EmailLogPurposesSerializer,
@@ -87,9 +87,8 @@ class EmailTestSendThrottle(TenantScopedRateThrottle):
 # Shared OpenAPI parameter for the ``?language=`` query string. Declared
 # here so drf-spectacular surfaces it on every endpoint and orval bakes it
 # into the generated client signature.
-LANGUAGE_PARAM = catalogue_parameter(
+LANGUAGE_PARAM = catalogue_param(
     "language",
-    PARAM_CATALOGUE,
     description="Two-letter language code. Defaults to 'en'.",
 )
 
@@ -460,14 +459,12 @@ class EmailLogViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet):
     @extend_schema(
         tags=["notifications"],
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "recipient",
-                PARAM_CATALOGUE,
                 description="Case-insensitive partial match on the recipient address.",
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "purpose",
-                PARAM_CATALOGUE,
                 description=(
                     "Exact purpose as logged: the template slug for most sends "
                     "(e.g. commissioning.offer), a purpose of the send's own for "
@@ -475,9 +472,8 @@ class EmailLogViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet):
                     "endpoint lists those the log holds."
                 ),
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "status",
-                PARAM_CATALOGUE,
                 description="Exact delivery status.",
             ),
         ],

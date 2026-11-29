@@ -239,7 +239,7 @@ class TestDocumentedParamsComeFromTheCatalogue:
         assert not uncatalogued, (
             f"{len(uncatalogued)} documented query parameter(s) have no "
             "ParamSpec. Add one to the app's catalogue and build the "
-            "parameter with catalogue_parameter(...), so the documented type "
+            "parameter with the app's catalogue_param(...), so the documented type "
             "is the validated one:\n  " + "\n  ".join(uncatalogued)
         )
 
@@ -395,7 +395,7 @@ class TestNoInlineQueryParameters:
         assert not offenders, (
             f"{len(offenders)} inline QUERY OpenApiParameter declaration(s). "
             "Declare the parameter as a ParamSpec in the app's catalogue and "
-            "build it with catalogue_parameter(...) instead, so the documented "
+            "build it with the app's catalogue_param(...) instead, so the documented "
             "type cannot drift from the validated one. (A PATH or HEADER "
             "parameter is fine — the catalogue does not model those.)\n  "
             + "\n  ".join(offenders)

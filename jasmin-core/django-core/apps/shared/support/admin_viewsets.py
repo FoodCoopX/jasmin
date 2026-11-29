@@ -19,10 +19,10 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import ViewSet
 
-from apps.shared.openapi_params import catalogue_parameter
 from apps.shared.request_utils import client_ip
 from apps.shared.super_admin.permissions import IsSuperAdmin
-from apps.shared.super_admin.query_params import PARAM_CATALOGUE, validate_query_params
+from apps.shared.super_admin.query_params import validate_query_params
+from apps.shared.super_admin.schemas import catalogue_param
 from apps.shared.super_admin.views.authentication import SuperAdminJWTAuthentication
 from apps.shared.tenants.models import Tenant
 from core.pagination import ValidatedLimitOffsetPagination
@@ -68,14 +68,12 @@ class SupportTicketAdminViewSet(ViewSet):
 
     @extend_schema(
         parameters=[
-            catalogue_parameter(
+            catalogue_param(
                 "status",
-                PARAM_CATALOGUE,
                 description="Only tickets in this status.",
             ),
-            catalogue_parameter(
+            catalogue_param(
                 "tenant_schema",
-                PARAM_CATALOGUE,
                 description="Only tickets from this tenant schema.",
             ),
         ],
