@@ -425,6 +425,7 @@ class DefaultShareContentService:
                             delivery_station=station,
                             amount=decimal_amount,
                             seller=seller,
+                            packing_station=share_article.default_packing_station,
                         )
                         all_share_contents.append(
                             (share_content, share, delivery_day, station)
@@ -560,7 +561,7 @@ class DefaultShareContentService:
         return [
             default
             for default in DefaultShareContent.objects.select_related(
-                "share_type_variation"
+                "share_type_variation", "share_article"
             )
             if default.share_type_variation.is_active_at(
                 Week(default.year, default.delivery_week).monday()
@@ -683,6 +684,7 @@ class DefaultShareContentService:
                     size=default.size,
                     amount=default.amount,
                     seller_id=default.seller_id,
+                    packing_station=default.share_article.default_packing_station,
                 )
             )
 

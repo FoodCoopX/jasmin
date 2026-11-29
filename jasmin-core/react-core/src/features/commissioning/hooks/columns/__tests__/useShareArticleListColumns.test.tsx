@@ -272,12 +272,16 @@ describe("useShareArticleListColumns column set", () => {
     }
   });
 
-  it("requires only the name and the movement unit", () => {
+  it("requires the name, the movement unit and the packing station", () => {
     const required = buildColumns()
       .filter((column) => column.required)
       .map((column) => column.key);
 
-    expect(required).toEqual(["name", "default_movement_unit"]);
+    expect(required).toEqual([
+      "name",
+      "default_movement_unit",
+      "default_packing_station",
+    ]);
   });
 });
 

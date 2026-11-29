@@ -37,7 +37,7 @@ CAPABILITIES = (
     "about",
     "module_choice",
     "share_types",
-    "configuration_section",
+    "commissioning_data_group",
 )
 EVERYTHING_OFFERED = dict.fromkeys(CAPABILITIES, True)
 NOTHING_OFFERED = dict.fromkeys(CAPABILITIES, False)

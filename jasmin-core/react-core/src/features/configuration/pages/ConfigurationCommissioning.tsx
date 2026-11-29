@@ -243,6 +243,7 @@ export default function ConfigurationCommissioning() {
           {
             key: "show_size_column",
             label: t("settings.commissioning.show_size_column"),
+            description: t("settings.commissioning.show_size_column_description"),
             type: "checkbox",
             defaultValue: true,
           },

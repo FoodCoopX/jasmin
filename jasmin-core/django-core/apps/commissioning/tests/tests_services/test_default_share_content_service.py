@@ -335,6 +335,7 @@ class TestCreateDefaultShareContent:
         with pytest.raises(JasminError, match="Missing required field"):
             DefaultShareContentService.create_default_share_content(data)
 
+    @time_machine.travel(datetime.datetime(2026, 11, 4, 12, 0), tick=False)
     def test_creates_shares_for_future_weeks(self, tenant):
         """When delivery days and stations exist, Share + ShareContent rows are created."""
         article = ShareArticleFactory()
@@ -370,6 +371,29 @@ class TestCreateDefaultShareContent:
         assert share.washing_day == delivery_day.default_washing_day
         assert share.cleaning_day == delivery_day.default_cleaning_day
         assert share.get_current_stock_day == delivery_day.default_get_current_stock_day
+
+    @time_machine.travel(datetime.datetime(2026, 11, 4, 12, 0), tick=False)
+    def test_the_shares_contents_go_to_the_articles_own_packing_station(self, tenant):
+        article = ShareArticleFactory(default_packing_station=3)
+        variation = ShareTypeVariationFactory()
+        delivery_day = SharesDeliveryDayFactory(day_number=2)
+        DeliveryStationDayFactory(delivery_day=delivery_day)
+        data = {
+            "year": 2030,
+            "share_article": str(article.pk),
+            "share_option": "HARVEST_SHARE",
+            "range_1": 10,
+            "range_2": 10,
+            "unit": "KG",
+            "size": "M",
+            f"amount_{variation.pk}": "2",
+        }
+
+        DefaultShareContentService.create_default_share_content(data)
+
+        contents = ShareContent.objects.filter(share__year=2030, share_article=article)
+        assert contents.exists()
+        assert {content.packing_station for content in contents} == {3}
 
 
 # ---------------------------------------------------------------------------
@@ -758,6 +782,23 @@ class TestMaterializeForNewStationDay:
         # The reused/created Share carries its day fields (not NULL), so it
         # surfaces in day-filtered packing lists.
         assert content.share.packing_day == 2
+        assert content.packing_station == 1
+
+    def test_packs_at_the_articles_own_packing_station(self, tenant):
+        import time_machine
+
+        station_day, _variation, article = self._plan(self.FUTURE_WEEK)
+        article.default_packing_station = 2
+        article.save(update_fields=["default_packing_station"])
+
+        with time_machine.travel(self.NOW, tick=False):
+            DefaultShareContentService.materialize_for_new_station_day(station_day)
+
+        content = ShareContent.objects.get(
+            share__delivery_week=self.FUTURE_WEEK,
+            delivery_station=station_day.delivery_station,
+        )
+        assert content.packing_station == 2
 
     def test_skips_past_weeks(self, tenant):
         import time_machine

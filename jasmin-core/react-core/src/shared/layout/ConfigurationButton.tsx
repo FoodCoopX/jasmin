@@ -6,10 +6,8 @@ import { useNavigation } from "@shared/contexts/NavigationContext";
 import { ToolTipIcon } from "../ui";
 
 /**
- * The configuration as an icon of the top bar, where it isn't a section of
- * the navigation (``configuration_section``): a text button like the icons
- * beside it, which opens the configuration with its sidebar, as the section's
- * entry would.
+ * The configuration as an icon of the top bar: a text button like the icons
+ * beside it, which opens the configuration with its sidebar.
  */
 export default function ConfigurationButton() {
   const { t } = useTranslation();

@@ -97,10 +97,10 @@ def host_capabilities() -> dict[str, bool]:
       its product types and products into jasmin as share types and sizes,
       recognises a share type by its name, and ends every one it doesn't have,
       so one added or renamed in jasmin wouldn't last.
-    * ``configuration_section`` — the configuration as a section of the main
-      navigation, beside the modules. Inside Tapir only commissioning runs, so
-      the configuration is an icon beside the user menu instead, and
-      commissioning's data lists take its place as a section of their own.
+    * ``commissioning_data_group`` — commissioning's data lists (articles,
+      crates, storages, plots, delivery stations, resellers, suppliers) as a
+      group of the commissioning sidebar. Inside Tapir only commissioning runs,
+      so they get a section of their own in the main navigation instead.
     """
     standalone = jasmin_host() == STANDALONE
     return {
@@ -115,7 +115,7 @@ def host_capabilities() -> dict[str, bool]:
         "about": standalone,
         "module_choice": standalone,
         "share_types": standalone,
-        "configuration_section": standalone,
+        "commissioning_data_group": standalone,
     }
 
 

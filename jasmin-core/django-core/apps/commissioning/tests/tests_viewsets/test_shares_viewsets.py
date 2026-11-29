@@ -1731,9 +1731,38 @@ class TestHarvestSharePlanningViewSet:
         assert resp.data["code"] == "share_content.washing_cleaning_mutually_exclusive"
         assert not ShareContent.objects.filter(share_article=article).exists()
 
+    def test_a_slot_sent_without_a_packing_station_goes_to_the_articles_own(
+        self, api_client, tenant
+    ):
+        article, day, variation, _station = self._setup()
+        article.default_packing_station = 3
+        article.save(update_fields=["default_packing_station"])
+
+        created = self._create_slot(api_client, article, day, variation)
+
+        assert created.status_code == status.HTTP_200_OK
+        rows = ShareContent.objects.filter(share_article=article)
+        assert rows.exists()
+        assert {row.packing_station for row in rows} == {3}
+
+    def test_a_packing_station_sent_with_the_slot_wins_over_the_articles_own(
+        self, api_client, tenant
+    ):
+        article, day, variation, _station = self._setup()
+        article.default_packing_station = 3
+        article.save(update_fields=["default_packing_station"])
+
+        created = self._create_slot(
+            api_client, article, day, variation, packing_station=2
+        )
+
+        assert created.status_code == status.HTTP_200_OK
+        rows = ShareContent.objects.filter(share_article=article)
+        assert {row.packing_station for row in rows} == {2}
+
     def test_put_still_replaces_the_row_level_fields(self, api_client, tenant):
-        """PUT stays a full replace: a flag the body omits falls back to the
-        serializer default."""
+        """PUT stays a full replace: a flag the body omits falls back to its
+        default, the packing station to the article's own or the first."""
         article, day, variation, _station = self._setup()
         created = self._create_slot(
             api_client, article, day, variation, washing=True, packing_station=2

@@ -2,8 +2,8 @@
  * The pages of commissioning's data section: the article, crate, storage,
  * delivery-station, reseller, seller and plot lists and the default
  * quantities. Where the data is a section of its own (no
- * ``configuration_section``), opening one of them selects that section, though
- * they live under /commissioning.
+ * ``commissioning_data_group``), opening one of them selects that section,
+ * though they live under /commissioning.
  */
 export const COMMISSIONING_DATA_PATHS = [
   "/commissioning/list-harvest-share-articles",

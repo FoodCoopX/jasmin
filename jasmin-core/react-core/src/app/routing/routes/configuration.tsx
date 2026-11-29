@@ -246,7 +246,7 @@ export const configurationRoutes: AppRoute[] = [
   {
     path: "/configuration/payments",
     element: (
-      <RequireMembersAndSubscriptions>
+      <RequireMembersAndSubscriptions alsoForResellers>
         <RequireRole flag="isAdmin">
           <ConfigurationPayments />
         </RequireRole>

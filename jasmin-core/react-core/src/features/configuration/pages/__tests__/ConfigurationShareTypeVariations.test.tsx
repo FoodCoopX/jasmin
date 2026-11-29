@@ -25,9 +25,18 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+// The tenant's settings, per test; a key left out falls through to the
+// caller's default.
+const tenantSettings = vi.hoisted(() => ({
+  values: {} as Record<string, unknown>,
+}));
+
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
-  const tenant = makeUseTenantMock();
+  const tenant = makeUseTenantMock({
+    getSetting: (key: string, defaultValue?: unknown) =>
+      key in tenantSettings.values ? tenantSettings.values[key] : defaultValue,
+  });
   return { useTenant: () => tenant };
 });
 
@@ -138,6 +147,7 @@ async function openVegetables(): Promise<HTMLElement> {
 
 beforeEach(() => {
   deployment.capabilities = {};
+  tenantSettings.values = {};
   api.listShareTypes
     .mockReset()
     .mockImplementation(async (params?: { share_option?: string }) =>
@@ -168,6 +178,55 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
     expect(
       within(row).getByRole("button", { name: "table.delete" }),
     ).toBeInTheDocument();
+  });
+
+  /** Adds a share type to the harvest share section; returns its edit row. */
+  async function addShareType(): Promise<HTMLElement> {
+    await openVegetables();
+    await userEvent.click(
+      screen.getByRole("button", { name: /table\.add_record/ }),
+    );
+    const editing = screen
+      .getByRole("button", { name: "table.save" })
+      .closest("tr");
+    if (!editing) throw new Error("No row is being edited");
+    return editing;
+  }
+
+  it("starts a new share type with the farm's default jokers and donation jokers", async () => {
+    tenantSettings.values = {
+      default_amount_of_jokers: 5,
+      uses_donation_jokers: true,
+      default_amount_of_additional_donation_jokers: 2,
+    };
+    renderPage();
+
+    const editing = await addShareType();
+
+    expect(
+      within(editing).getByLabelText("commissioning.amount_of_jokers"),
+    ).toHaveValue("5");
+    expect(
+      within(editing).getByLabelText("commissioning.amount_of_donation_jokers"),
+    ).toHaveValue("2");
+  });
+
+  it("starts a new share type without jokers where the farm uses none", async () => {
+    tenantSettings.values = {
+      uses_jokers: false,
+      default_amount_of_jokers: 5,
+      uses_donation_jokers: true,
+    };
+    renderPage();
+
+    const editing = await addShareType();
+
+    expect(
+      within(editing).getByLabelText("commissioning.amount_of_jokers"),
+    ).toHaveValue("0");
+    expect(
+      within(editing).getByLabelText("commissioning.amount_of_donation_jokers"),
+    ).toHaveValue("0");
   });
 
   it("lets the office rename a share type", async () => {

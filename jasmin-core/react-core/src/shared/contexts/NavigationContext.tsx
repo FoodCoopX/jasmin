@@ -15,8 +15,8 @@ const NAVIGATION_SECTIONS = {
   MEMBERS: "members",
   ABOS: "abos",
   COMMISSIONING: "commissioning",
-  // Commissioning's data lists, a section of their own only where the
-  // configuration isn't one (``configuration_section``).
+  // Commissioning's data lists, a section of their own only where they aren't
+  // a group of its sidebar (``commissioning_data_group``).
   COMMISSIONING_DATA: "commissioning-data",
   STAFF: "staff",
   WAREHOUSE: "warehouse",
@@ -95,7 +95,7 @@ export function NavigationProvider({
   // lands in the data section, and one back out of it in commissioning. The
   // capability is known only once the tenant has loaded, which is why this is
   // an effect and not the initial section.
-  const dataHasOwnSection = !useCapability("configuration_section");
+  const dataHasOwnSection = !useCapability("commissioning_data_group");
   const { pathname } = useLocation();
   useEffect(() => {
     const onCommissioningPage = pathname.startsWith("/commissioning");

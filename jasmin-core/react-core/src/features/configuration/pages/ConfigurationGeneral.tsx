@@ -75,7 +75,7 @@ const organicCategory = (t: TFunction): SettingsCategory => ({
       key: "organic_control_number",
       label: t("tenant.organization.organic_control_number"),
       type: "input",
-      description: "tenant.organization.organic_control_number_desc",
+      description: t("tenant.organization.organic_control_number_desc"),
       defaultValue: "",
     },
   ],
@@ -513,6 +513,7 @@ export default function ConfigurationGeneral() {
                         (value) =>
                           handleTenantFieldChange(field.key, value, field.type),
                       )}
+                      {SettingsRenderer.renderDescription(field)}
                     </div>
                   </Col>
                 ))}

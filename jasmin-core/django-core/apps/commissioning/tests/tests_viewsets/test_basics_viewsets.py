@@ -298,6 +298,40 @@ class TestShareArticleViewSet:
         assert resp.status_code == status.HTTP_201_CREATED
         assert resp.data["name"] == "Beets"
 
+    def test_a_null_packing_station_keeps_the_stored_one(self, api_client, tenant):
+        """A tab of an older release sends null for an article it loaded without
+        a packing station; the update goes through and the station stays."""
+        article = ShareArticleFactory(name="OldName", default_packing_station=2)
+        url = reverse("share_article-detail", kwargs={"pk": article.pk})
+
+        resp = api_client.patch(
+            url, {"name": "NewName", "default_packing_station": None}, format="json"
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        article.refresh_from_db()
+        assert article.name == "NewName"
+        assert article.default_packing_station == 2
+
+    def test_a_new_article_with_a_null_packing_station_starts_at_the_first(
+        self, api_client, tenant
+    ):
+        resp = api_client.post(
+            self.URL,
+            {
+                "name": "Chard",
+                "default_movement_unit": "KG",
+                "is_active": True,
+                "share_option": "HARVEST_SHARE",
+                "share_option_list": ["HARVEST_SHARE"],
+                "default_packing_station": None,
+            },
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_201_CREATED
+        assert resp.data["default_packing_station"] == 1
+
     def test_delete_article(self, api_client, tenant):
         article = ShareArticleFactory()
         url = reverse("share_article-detail", kwargs={"pk": article.pk})

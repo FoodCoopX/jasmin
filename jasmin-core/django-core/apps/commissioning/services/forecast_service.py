@@ -762,6 +762,7 @@ class ForecastService:
                                 amount=amount,
                                 unit=unit,
                                 size=size,
+                                packing_station=share_article.default_packing_station,
                             )
                         )
 

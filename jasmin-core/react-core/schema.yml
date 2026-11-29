@@ -37606,7 +37606,8 @@ components:
           nullable: true
         packing_station:
           type: integer
-          default: 1
+          minimum: 1
+          nullable: true
       required:
       - delivery_week
       - share_article
@@ -37806,7 +37807,8 @@ components:
           nullable: true
         packing_station:
           type: integer
-          default: 1
+          minimum: 1
+          nullable: true
     HistoricalPlanting:
       type: object
       properties:
@@ -37925,12 +37927,12 @@ components:
         share_types:
           type: boolean
           readOnly: true
-        configuration_section:
+        commissioning_data_group:
           type: boolean
           readOnly: true
       required:
       - about
-      - configuration_section
+      - commissioning_data_group
       - delivery_stations
       - gdpr
       - legal_notice
@@ -43006,7 +43008,8 @@ components:
           nullable: true
         packing_station:
           type: integer
-          default: 1
+          minimum: 1
+          nullable: true
     PatchedHistoricalPlantingRequest:
       type: object
       properties:
@@ -44495,8 +44498,7 @@ components:
         default_packing_station:
           type: integer
           maximum: 32767
-          minimum: 0
-          nullable: true
+          minimum: 1
         percentage_added_to_bulk_packing_list:
           type: integer
           maximum: 32767
@@ -48511,8 +48513,7 @@ components:
         default_packing_station:
           type: integer
           maximum: 32767
-          minimum: 0
-          nullable: true
+          minimum: 1
         percentage_added_to_bulk_packing_list:
           type: integer
           maximum: 32767
@@ -48965,8 +48966,7 @@ components:
         default_packing_station:
           type: integer
           maximum: 32767
-          minimum: 0
-          nullable: true
+          minimum: 1
         percentage_added_to_bulk_packing_list:
           type: integer
           maximum: 32767

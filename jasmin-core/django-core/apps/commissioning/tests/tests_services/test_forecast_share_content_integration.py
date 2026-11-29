@@ -127,6 +127,20 @@ class TestCreateForecastLinkage:
         assert all(sc.share_article == article for sc in scs)
         assert all(sc.forecast_id == forecast.pk for sc in scs)
 
+    def test_share_contents_go_to_the_articles_own_packing_station(self, tenant):
+        storage, article, stv, sdd, station = _setup_base(tenant)
+        article.default_packing_station = 2
+        article.save(update_fields=["default_packing_station"])
+        data = _forecast_data(article, stv)
+        totals = _make_totals_for_all([sdd.pk], [stv.pk], [station.pk])
+
+        with _patch_totals(totals):
+            forecast = ForecastService().create_forecast_with_related_objects(data)
+
+        scs = ShareContent.objects.filter(forecast=forecast)
+        assert scs.exists()
+        assert {sc.packing_station for sc in scs} == {2}
+
     def test_share_contents_have_correct_share_article_and_size(self, tenant):
         storage, article, stv, sdd, station = _setup_base(tenant)
         data = _forecast_data(article, stv, size="L")

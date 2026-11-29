@@ -250,7 +250,7 @@ export function useShareArticleListColumns({
           key: "default_packing_station",
           inputType: "select",
           width: "4.5em",
-          required: false,
+          required: true,
           className: "column-group-start",
           align: "center",
           sortable: true,

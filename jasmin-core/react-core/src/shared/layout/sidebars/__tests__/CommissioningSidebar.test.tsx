@@ -385,7 +385,7 @@ describe("CommissioningSidebar", () => {
     expect(linkedRoutes().has(weightStatistics)).toBe(false);
   });
 
-  it("keeps the data lists as a group where the configuration is a section", () => {
+  it("keeps the data lists as a group where the deployment has them there", () => {
     const routes = linkedRoutes();
 
     for (const path of COMMISSIONING_DATA_PATHS) {
@@ -394,7 +394,7 @@ describe("CommissioningSidebar", () => {
   });
 
   it("leaves the data lists to a section of their own elsewhere", () => {
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
     const routes = linkedRoutes();
 
     for (const path of COMMISSIONING_DATA_PATHS) {
@@ -404,7 +404,7 @@ describe("CommissioningSidebar", () => {
   });
 
   it("gives the data section exactly the pages that select it", () => {
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
     const routes = dataSidebarRoutes();
 
     expect(new Set(routes)).toEqual(new Set(COMMISSIONING_DATA_PATHS));
@@ -420,7 +420,7 @@ describe("CommissioningSidebar", () => {
       "/commissioning/list-plots",
     ];
     const inCommissioning = linkedRoutes();
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
     const inDataSection = new Set(dataSidebarRoutes());
 
     for (const path of dataLists) {

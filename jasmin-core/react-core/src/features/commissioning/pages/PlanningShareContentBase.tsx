@@ -16,6 +16,7 @@ import {
   useHistoricalShareTypeVariationAverages,
   usePlanningAxes,
   usePlanningHarvestSharesColumns,
+  usePlanningMode,
   usePlanningSummaryData,
   useShareArticleColumn,
   useShareArticles,
@@ -136,14 +137,6 @@ export default function PlanningShareContentBase({
     hasPurchases,
   } = usePlanningTenantSettings();
 
-  // Seed ``planningMode`` from ``TenantSettings.default_planning_granularity``.
-  // The initial state is taken once on mount so subsequent tenant-settings
-  // refetches don't clobber the user's manual selection via the
-  // <PlanningModeSelector> dropdown (the auto-seeding ``useEffect`` below
-  // also intentionally leaves the value alone in certain branches).
-  const [planningMode, setPlanningMode] = useState<string>(
-    defaultPlanningGranularity,
-  );
   const [showForecastClassification, setShowForecastClassification] =
     useState(true);
   const [showSummaryRows, setShowSummaryRows] = useState(true);
@@ -195,6 +188,35 @@ export default function PlanningShareContentBase({
     shareOption,
     requireStations: true,
     needTours: true,
+  });
+
+  // `useShareContentGranularity` accepts a partial — the hook gates the
+  // actual request on `year && delivery_week`.
+  const granularParams = useMemo<
+    Partial<CommissioningGranularityRetrieveParams>
+  >(
+    () => ({
+      year: selectedYear,
+      delivery_week: selectedWeek ?? undefined,
+      // Scope the granularity check to this page's share_option, so a simple
+      // share (honey) isn't judged by a complex harvest share's per-station
+      // amounts.
+      share_option: shareOption,
+    }),
+    [selectedYear, selectedWeek, shareOption],
+  );
+  const {
+    daysOk,
+    toursOk,
+    refetch: refetchGranularity,
+  } = useShareContentGranularity(granularParams);
+  const [planningMode, setPlanningMode] = usePlanningMode({
+    defaultMode: defaultPlanningGranularity,
+    daysOk,
+    toursOk,
+    toursExist,
+    ready: !shareDeliveryDaysLoading,
+    week: `${shareOption}-${selectedYear}-${selectedWeek}`,
   });
 
   // Historical averages are fetched by `share_option` (+ `active_at_date`);
@@ -422,8 +444,16 @@ export default function PlanningShareContentBase({
       previousArticleIdRef.current = String(articleId);
       applyArticlePricingDefaults(articleId, unit, form, articleChanged);
       applyDefaultAmounts(articleId, unit, form, articleChanged);
+      // An article packed at a station of its own goes there unless the row
+      // says otherwise. While the week's articles are still loading, the row
+      // goes without a station and the backend gives it the article's own.
+      if (articleChanged) {
+        const article = pricingArticlesById.get(String(articleId));
+        const station = article?.default_packing_station ?? 1;
+        form.setFieldsValue({ packing_station: article ? station : null });
+      }
     },
-    [applyArticlePricingDefaults, applyDefaultAmounts],
+    [applyArticlePricingDefaults, applyDefaultAmounts, pricingArticlesById],
   );
 
   const { noteColumn } = useNoteColumn();
@@ -654,43 +684,6 @@ export default function PlanningShareContentBase({
     }),
     [selectedYear, selectedWeek, shareOption, isPast],
   );
-
-  // `useShareContentGranularity` accepts a partial — the hook gates the
-  // actual request on `year && delivery_week`.
-  const granularParams = useMemo<
-    Partial<CommissioningGranularityRetrieveParams>
-  >(
-    () => ({
-      year: selectedYear,
-      delivery_week: selectedWeek ?? undefined,
-      // Scope the granularity check to this page's share_option, so a simple
-      // share (honey) isn't judged by a complex harvest share's per-station
-      // amounts.
-      share_option: shareOption,
-    }),
-    [selectedYear, selectedWeek, shareOption],
-  );
-  const {
-    daysOk,
-    toursOk,
-    refetch: refetchGranularity,
-  } = useShareContentGranularity(granularParams);
-
-  // Auto-seed planningMode when the granularity flags imply a clear best
-  // mode. The "gap" branches (daysOk && !toursOk, or !daysOk && toursOk &&
-  // !toursExist) are INTENTIONAL — they leave planningMode alone so the
-  // user's manual selection via <PlanningModeSelector> below is preserved.
-  // Don't convert to useMemo: that would force the auto-value every render
-  // and override the dropdown choice.
-  useEffect(() => {
-    if (daysOk && toursOk) {
-      setPlanningMode("basic");
-    } else if (!daysOk && toursOk && toursExist) {
-      setPlanningMode("tours");
-    } else if (!daysOk && !toursOk) {
-      setPlanningMode("stations");
-    }
-  }, [daysOk, toursOk, toursExist]);
 
   const apiFunctions = useMemo<ApiFunctions>(
     () =>

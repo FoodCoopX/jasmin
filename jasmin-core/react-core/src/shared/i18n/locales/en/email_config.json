@@ -33,7 +33,7 @@
   "api_key_set": "API key is set. Leave empty to keep current.",
   "rate_limit_title": "Rate limiting",
   "max_per_hour": "Max emails per hour",
-  "max_per_hour_description": "Your mail provider's limit. Jasmin sends nothing past it within an hour; those emails show as \"Hourly limit reached\" in the email log.",
+  "max_per_hour_description": "How many emails does the mail provider allow per hour? Enter that number here (1000 by default). Jasmin counts the emails sent in the last hour; an email past the limit is not sent and not retried: the email log shows it as \"Hourly limit reached\", and it has to be sent again later. This keeps the provider from blocking the account for sending too much.",
   "invoice_settings_title": "Invoice settings",
   "test_title": "Send test email",
   "test_recipient": "Recipient",

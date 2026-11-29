@@ -53,7 +53,7 @@ test.describe("office", () => {
       mainNavigation.getByRole("link", { name: t("nav.members") }),
     ).toBeVisible();
     await expect(
-      mainNavigation.getByRole("link", { name: t("nav.configuration") }),
+      page.getByRole("button", { name: t("nav.configuration"), exact: true }),
     ).toHaveCount(0);
 
     await page.goto("/configuration/general");
@@ -71,12 +71,13 @@ test.describe("admin", () => {
 
   test("sees and reaches the configuration area", async ({ page }) => {
     const accessToken = await gotoCapturingAccessToken(page, "/");
-    const configurationLink = page
-      .getByRole("navigation", { name: t("nav.main") })
-      .getByRole("link", { name: t("nav.configuration") });
-    await expect(configurationLink).toBeVisible();
+    const configurationButton = page.getByRole("button", {
+      name: t("nav.configuration"),
+      exact: true,
+    });
+    await expect(configurationButton).toBeVisible();
 
-    await configurationLink.click();
+    await configurationButton.click();
     await expect(page).toHaveURL(/\/configuration\//);
     await page
       .getByRole("link", { name: t("configuration.general"), exact: true })

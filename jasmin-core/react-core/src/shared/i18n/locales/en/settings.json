@@ -15,7 +15,7 @@
   "hr_system": {
     "title": "External time-tracking system",
     "uses_hr_system": "Take staff members from the external time-tracking system",
-    "uses_hr_system_desc": "The staff list and the absences each get a button that syncs them with the external time-tracking system.",
+    "uses_hr_system_desc": "Are staff members and their absences already kept in a time-tracking system that hands them out through an interface (API)? Then switch it on and enter the addresses and the token below: the staff list and the absences each get a button that takes the staff members and their approved days of absence from there; their names and absences are then kept there, no longer here. Staff members entered here stay as they are. Without such a system, leave it off.",
     "hr_system_employees_url": "Staff address",
     "hr_system_absences_url": "Absences address",
     "hr_system_employees_url_placeholder": "e.g. https://…/api/v2/employees",
@@ -73,51 +73,35 @@
       "title": "Registration"
     },
     "allows_self_registration": "Allow self-registration",
-    "allows_self_registration_desc": "When on, people can register themselves via the login page. When off, the register buttons are hidden AND the registration endpoints are blocked server-side.",
-    "trial": {
-      "title": "Trial members"
-    },
-    "allows_trial_members": "Allow trial members",
-    "allows_trial_members_desc": "Enable trial memberships for new users",
-    "only_members_trial_subs": "Only members can have trial subscriptions",
-    "only_members_trial_subs_desc": "Restrict trial subscriptions to existing members",
-    "subscriptions": {
-      "title": "Subscription rules"
-    },
-    "must_have_subscriptions": "Members must have subscriptions",
-    "must_have_subscriptions_desc": "All members must have at least one subscription",
-    "only_members_subscriptions": "Only members can have subscriptions",
-    "only_members_subscriptions_desc": "Subscriptions only for registered members",
-    "staff_special_conditions": "Special conditions for staff subscriptions",
-    "staff_special_conditions_desc": "Apply special pricing/conditions for staff",
+    "allows_self_registration_desc": "Should new members be able to sign up on their own? Then switch it on: from the login page, a wizard takes them through their details, email confirmation, cooperative shares, the subscription they want and the consents, and the office reviews and confirms each sign-up. Switched off, the sign-up buttons on the login page are grayed out, the server accepts no sign-ups, and the office adds members itself.",
     "loans": {
       "title": "Member loans"
     },
     "uses_member_loans": "Enable member loans",
-    "uses_member_loans_desc": "Allow members to take loans from the cooperative",
+    "uses_member_loans_desc": "Do members lend money to the cooperative? Managing member loans isn't finished yet, so this can't be switched on for now.",
     "coop_shares": {
       "title": "Cooperative shares"
     },
     "has_coop_shares": "Use cooperative shares",
-    "has_coop_shares_desc": "Enable cooperative share system",
+    "has_coop_shares_desc": "Do members take up cooperative shares? Switching this off isn't supported yet, so it stays on. The sign-up asks for the shares, the member list shows them with their totals, and the settings below set their value and number.",
     "value_one_share": "Value per cooperative share",
-    "value_one_share_desc": "Monetary value of one cooperative share",
+    "value_one_share_desc": "What does one cooperative share cost? The sign-up uses it to show the total for the chosen number. Each share keeps the value it had when it was taken up, so a later change only applies to new shares.",
     "min_shares": "Minimum number of cooperative shares",
-    "min_shares_desc": "Minimum cooperative shares required for membership",
+    "min_shares_desc": "What is the smallest number of cooperative shares a membership needs? The sign-up doesn't allow fewer, and a member with fewer shares can't be confirmed. Trial members take up no shares and are exempt.",
     "max_shares": "Maximum number of cooperative shares",
-    "max_shares_desc": "Maximum cooperative shares per member",
+    "max_shares_desc": "How many cooperative shares may one member hold at most? The sign-up doesn't allow more, and a member with more shares can't be confirmed. It can't be lower than the minimum.",
     "info_sentence_about_coop_shares": "Explanation of the cooperative shares",
-    "info_sentence_about_coop_shares_desc": "Shown to applicants in the registration's cooperative-shares step, under the general introduction — for example what the shares are for and when they are paid back.",
+    "info_sentence_about_coop_shares_desc": "What should applicants know about the cooperative shares, say what they're for and when they're paid back? The text appears in the sign-up's cooperative-shares step under the general introduction, with its line breaks kept. Left empty, only the introduction appears.",
     "coop_payback_retention": "Retention period for canceled members' cooperative shares",
-    "coop_payback_retention_desc": "Months that cooperative shares stay in the cooperative after a member exits before they become due to be paid back (0 = due immediately).",
+    "coop_payback_retention_desc": "How long do cooperative shares stay with the cooperative after a member leaves before they're paid back? When a member leaves, each share gets the exit date plus this many months as its payback date, e.g. 24 for two years; with 0 it's due right away. A later change doesn't move the dates of members who have already left.",
     "months_suffix": "months",
     "paper_signature": {
       "title": "Paper signature"
     },
     "requires_paper_signature_for_membership": "Paper signature for membership",
-    "requires_paper_signature_for_membership_desc": "When on, the membership consents must be printed, signed, and sent to the office. The office records receipt manually.",
+    "requires_paper_signature_for_membership_desc": "Does the cooperative-share contract have to be signed on paper? Then switch it on: at sign-up and when taking up more shares, members are asked to print the contract and mail it in signed. When confirming a member, the office can check off that it arrived; the confirmation doesn't depend on it. Only applies when a cooperative-share contract has been published.",
     "requires_paper_signature_for_cancellation_of_membership": "Paper signature for cancellation of membership",
-    "requires_paper_signature_for_cancellation_of_membership_desc": "When on, the cancellation form must be printed, signed, and sent to the office. The office records receipt manually."
+    "requires_paper_signature_for_cancellation_of_membership_desc": "Does leaving the cooperative have to be signed on paper? This switch has no effect yet: even when it's on, the app asks for no signature when a member leaves, and there's nothing to check off."
   },
   "payments": {
     "strategy": {
@@ -131,20 +115,20 @@
       "title": "SEPA collection"
     },
     "billing_strategy": "Billing strategy",
-    "billing_strategy_desc": "With \"Exact per period\", each cycle bills exactly the deliveries that fall in it. With \"Smoothed\", every cycle bills the same amount, spread across the whole subscription term.",
+    "billing_strategy_desc": "How is a subscription's fee spread over its payment periods? For now there's only \"Exact\": each period costs the price per delivery times the deliveries that fall in it, not counting those skipped with a joker. A month with five deliveries therefore costs more than one with four. \"Smoothed\", the same amount in every period, is temporarily unavailable.",
     "strategy_exact": "Exact per period (count actual deliveries)",
     "strategy_smoothed": "Smoothed across subscription term",
     "strategy_smoothed_disabled": "Smoothed across subscription term (temporarily unavailable)",
     "bills_joker_deliveries": "Bill joker deliveries",
     "bills_joker_deliveries_desc": "If off, deliveries marked as joker are excluded from the billed amount.",
     "allows_solidarity_pricing": "Allow solidarity pricing",
-    "allows_solidarity_pricing_desc": "Members may set their own price per delivery (at least the variation's configured floor; no upper bound). The reference price is shown as a suggestion.",
+    "allows_solidarity_pricing_desc": "May members choose their own price (solidarity pricing)? Then switch it on: at sign-up and when they take out a subscription themselves, members enter their price per delivery, with the reference price as a suggestion and no upper limit, but not below the solidarity floor in the size's prices (without a floor, not below the reference price). Switched off, members pay the fixed price, which only the office can change.",
     "requires_paper_signature_for_sepa_mandate": "Paper signature for SEPA mandate",
-    "requires_paper_signature_for_sepa_mandate_desc": "When on, the SEPA mandate must be printed, signed, and sent to the office. The office records receipt manually.",
+    "requires_paper_signature_for_sepa_mandate_desc": "Does the SEPA Direct Debit mandate have to be signed on paper? Then switch it on: anyone granting the mandate in the app gets a print button and a request to mail it in signed. The office checks off its arrival on the mandate or when confirming the subscription, which shows \"paper pending\" until then. Direct debits don't depend on it.",
     "due_day": "Due day of month",
-    "due_day_desc": "Day of the month each charge is due. Capped at 28 to avoid issues with short months.",
+    "due_day_desc": "On which day of the month are subscription fees due? Each charge falls due on this day of the month its period starts in, but never before the period starts or after it ends; with 1, always on the period's first day. A direct debit run collects the charges due in its month. At most 28, so the day exists in every month.",
     "sepa_collection_day": "SEPA collection day of month",
-    "sepa_collection_day_desc": "Default day of the month the bank should execute the SEPA direct-debit collection. Pre-filled as the collection date when an office user creates a billing run. Capped at 28."
+    "sepa_collection_day_desc": "On which day of the month should the bank collect the direct debits? When a direct debit run is created, this day of the chosen month is suggested as the collection date, or today if it has passed; the date can be changed there. The suggestion doesn't account for bank business days or the bank's lead times. At most 28."
   },
   "shares": {
     "title": "Share settings"
@@ -165,7 +149,7 @@
     "member_pages": {
       "title": "Member pages"
     },
-    "percentage_added_to_bulk_packing_list_description": "Each vegetable has its own surcharge; this is only what a new one starts with. A delivery station can add its own on top.",
+    "percentage_added_to_bulk_packing_list_description": "Are shares delivered loose, and should the delivery stations get a little more than the shares add up to, so there is enough for everyone? Then enter a surcharge here, e.g. 5: every new vegetable starts with 5%, and the loose packing list adds 5% to it (100 lettuces → 105). Each vegetable's surcharge can be changed in the article list; vegetables already created keep theirs. With \"% per delivery station\", single delivery stations get extra on top.",
     "percentage_added_to_bulk_packing_list": "Loose packing list surcharge in % – default for new articles",
     "station_bulk_percentages": {
       "button": "% per delivery station",
@@ -174,18 +158,19 @@
       "column": "Extra %"
     },
     "allow_upload_for_data_lists": "Data uploadable via CSV",
-    "allow_upload_for_data_lists_desc": "To load larger amounts of data into the data lists (e.g. vegetables for shares), CSV files can be used for upload.",
-    "uploads_weekly_amount_desc": "Via a CSV file",
+    "allow_upload_for_data_lists_desc": "Are there lists from another program or a spreadsheet already, such as vegetables, members, subscriptions, cooperative shares, resellers or delivery stations? Then switch it on: those lists get a CSV import (download the template, fill it in, upload it), and each row becomes a new entry. If everything is entered by hand, leave it off. It can be changed at any time.",
+    "uploads_weekly_amount_desc": "Are members and subscriptions managed in another program that puts out, each week, how many shares of each size go to which delivery station? Then switch it on: those amounts are uploaded each week as a CSV file under \"Import shares\". Members and subscriptions are then locked, and the \"Shares / Members\" part of the configuration, the delivery pauses, and the jokers, capacities and prices of the share sizes drop out. If members and subscriptions are kept in Jasmin, leave it off. Switching deletes nothing.",
     "show_seller_name_in_share": "Show the supplier name for bought-in items in crates to members.",
     "number_packing_stations": "Number of packing stations",
-    "number_packing_stations_description": "How many stations on the farm put the boxes together.",
+    "number_packing_stations_description": "At how many stations are the shares packed, each with its own part of the vegetables? With more than one, each vegetable gets its packing station in the article list, and the share planning shows it in a column of its own: a new row there, and whatever the harvest forecast and the long-term plan create, take the vegetable's station. With 1 there are no such columns. It can be changed at any time.",
     "show_size_column": "Show vegetable sizes column",
+    "show_size_column_description": "Are vegetables sorted by size, say kohlrabi or lettuce into small, medium and large with a different weight per piece? Then leave it on: the whole app works with three vegetable sizes (small, medium and large), the lists, records, planning and packing lists get a size column, and the article list asks for kg/pcs and pcs/kg per size. If nothing is sorted by size, switch it off: one size then covers everything, and kg/pcs and pcs/kg appear once.",
     "show_washing": "Show washing",
-    "show_washing_description": "Off hides the washing days, the washing list and the washing columns. The planning behind them stays the same.",
+    "show_washing_description": "Are vegetables washed before packing, and should someone do it from a list of their own? Then leave it on: there are washing days, a washing list with each day's amounts and washing columns in the lists. If nothing is washed, or only on the side, switch it off. It can be switched on again at any time.",
     "show_cleaning": "Show cleaning",
-    "show_cleaning_description": "Off hides the cleaning days, the cleaning list and the cleaning columns. The planning behind them stays the same.",
+    "show_cleaning_description": "Are vegetables cleaned before packing, say leeks, lettuce or root vegetables, and should someone do it from a list of their own? Then leave it on: there are cleaning days, a cleaning list with each day's amounts and cleaning columns in the lists. If there is no cleaning step of its own, switch it off. It can be switched on again at any time.",
     "distribute_forecast_by_weight": "Split the harvest forecast across sizes right away",
-    "distribute_forecast_by_weight_description": "The amount of a harvest forecast is split across all sizes by weight (e.g. 500 lettuces → 1.4 per S, 3.2 per M) and can be changed afterwards. Amounts already planned stay as they are; a size without an average weight gets its standard amount.",
+    "distribute_forecast_by_weight_description": "Should the amount of a harvest forecast be split across the share sizes right away? Then switch it on: each size gets its part by the weight entered for it and by the number of its shares that week, rounded down to one decimal place so no more is handed out than forecast. For example, 150 kg of potatoes, 100 small shares of 2.5 kg and 100 large ones of 5 kg: each small share gets 0.5 kg, each large one 1 kg. While it's off, and for a size without a weight, the default quantity applies. Amounts already planned stay as they are, and everything can be changed afterwards.",
     "show_summary_in_harvest_share_planning_on_top": "Show summary rows at the top of crate planning",
     "sales": {
       "title": "Sales and purchasing"
@@ -194,17 +179,17 @@
     "default_planning_mode_tours": "by tours",
     "default_planning_mode_stations": "by delivery stations",
     "default_planning_mode": "Planning is done: ",
-    "default_planning_mode_description": "This is only the default setting. It can be changed every week.",
+    "default_planning_mode_description": "Do all delivery stations of a delivery day get the same amounts? Then \"by days\". If tours or single delivery stations get different amounts, \"by tours\" or \"by delivery stations\": the share planning then has columns of its own for each tour or station. Every week opens in this mode, and a week already planned in more detail the way it was planned; it can be switched in the share planning every week.",
     "has_markets": "Sell at markets",
-    "has_markets_desc": "Market prices, PLUs, product groups and weekly offers",
+    "has_markets_desc": "Does the farm also sell at markets? Then switch it on: there are market prices, PLUs, product groups and weekly offers, plus the export for the scales, and articles can be marked for the markets in the vegetable list and the harvest forecast. Without market sales, leave it off. Switching deletes nothing.",
     "sells_to_resellers": "Sells to resellers",
-    "sells_to_resellers_desc": "Resellers and offer groups, offers, orders, delivery notes, invoices, labels and other articles.",
+    "sells_to_resellers_desc": "Does the farm supply shops, restaurants or other resellers? Then leave it on: there are resellers and offer groups, offers, orders, delivery notes, invoices, labels, payments and other articles, a picking list for resellers and the settings that go with them: documents, labels, email templates and order days. If the farm sells to no reseller, switch it off. Nothing is deleted, and it can be switched on again at any time.",
     "has_purchases": "Buys produce in",
-    "has_purchases_desc": "Suppliers, the purchase order list, purchase documentation and statistics; articles can be marked as bought in.",
+    "has_purchases_desc": "Does the farm buy in vegetables or other produce from suppliers? Then leave it on: there are a supplier list, a purchase order list, the purchase documentation and statistics, and articles can be marked as bought in and given a supplier in the planning. If nothing is bought in, switch it off. Nothing is deleted, and it can be switched on again at any time.",
     "uses_organic_documentation": "Organic documentation",
-    "uses_organic_documentation_desc": "The organic control number and logo under General; with a control number, articles, suppliers, documents and labels carry their organic status.",
-    "crates_should_be_on_documents": "Crates are charged",
-    "crates_should_be_on_documents_desc": "Crates get a price and are listed on orders, delivery notes and invoices.",
+    "uses_organic_documentation_desc": "Is the farm inspected by an organic control body, as an organic farm or in conversion? Then leave it on: General gets the organic control number and the organic logo, and once the number is entered, articles, suppliers, offers, delivery notes, invoices, labels and the legal notice carry their organic details. Otherwise switch it off: a number already entered stays stored but doesn't count until it is switched on again.",
+    "crates_should_be_on_documents": "Empties are charged",
+    "crates_should_be_on_documents_desc": "Does the produce go to resellers in empties that are charged and credited when they come back? Then leave it on: every order line from an offer brings the offer's empties along, one per PU or part of one, at the price in the empties list, and they appear on the order, the delivery note and the invoice; returned empties are entered with a negative quantity. If empties aren't charged, switch it off: no empties then go on these documents. It can be switched at any time and applies to everything created afterwards.",
     "different_offer_groups": "Different offer groups",
     "tax_rates": {
       "title": "Default tax rates",
@@ -224,7 +209,7 @@
     "season_start": "Season start",
     "season_start_week": "Season start (week 1–53)",
     "min_weeks_from_creation_to_start_delivery": "Lead time before delivery start (weeks)",
-    "min_weeks_from_creation_to_start_delivery_desc": "Minimum number of weeks between creating a subscription and the earliest possible delivery start. The earliest selectable start date (valid from) is the first Monday on or after today plus this many weeks. 0 = from next Monday.",
+    "min_weeks_from_creation_to_start_delivery_desc": "How much lead time does the farm need before a new subscription gets deliveries? A subscription starts on the first Monday at least this many weeks after it's created, e.g. with 2, one created on a Monday starts two weeks later at the earliest, and one created on a Wednesday only on the Monday after that. With 0, it's the first Monday from today. In onboarding mode, the office can enter earlier starts too.",
     "shares": {
       "title": "Share types"
     },
@@ -235,27 +220,10 @@
     "has_honey_shares": "Honey shares",
     "has_grain_shares": "Grain shares",
     "has_bread_shares": "Bread shares",
-    "share_types": {
-      "title": "Share types"
-    },
-    "trial": {
-      "title": "Trial shares",
-      "description": "Controls whether trial memberships are possible and which conditions apply to them."
-    },
-    "allows_trial_shares": "Allow trial shares",
-    "trial_duration": "Trial share duration (number of deliveries)",
-    "allows_trial_subscriptions": "Allow trial subscriptions",
-    "allowed_trial_subscription_duration": "Allowed trial subscription duration (weeks)",
-    "allowed_trial_subscription_duration_desc": "Maximum term of a trial membership.",
-    "allows_trial_subscriptions_for_trial_members": "Trial subscriptions for trial members",
-    "allows_trial_subscriptions_for_trial_members_desc": "Determines whether trial members can also take out trial subscriptions.",
-    "uses_jokers_for_trial_subscriptions": "Use jokers for trial subscriptions",
-    "uses_jokers_for_trial_subscriptions_desc": "Determines whether jokers are also counted against trial subscriptions.",
     "jokers": {
       "title": "Joker system"
     },
     "uses_jokers": "Enable jokers",
-    "jokers_for_trial": "Use jokers for trial subscriptions",
     "donation_jokers": "Enable donation jokers",
     "subscriptions": {
       "title": "Subscription management"
@@ -264,18 +232,18 @@
     "end_after_year": "Subscriptions end after one year",
     "auto_renewed": "Auto-renew subscriptions",
     "min_weeks_cancel": "Minimum weeks to cancel before end",
-    "min_weeks_cancel_description": "Minimum number of weeks before its end by which a subscription must be canceled.",
+    "min_weeks_cancel_description": "How many weeks before a subscription ends is the last chance to cancel it before it renews? A subscription not canceled by then gets a renewal for another term overnight, as a draft the office confirms, e.g. with 6 it's six weeks before the subscription ends. The subscription list shows that date in the \"Cancel by\" column; trial subscriptions don't renew.",
     "share_type_changes": "Allow share size changes during an active subscription",
     "allows_share_type_variation_optin": "Allow on-off shares (opt-in per delivery)",
-    "allows_share_type_variation_optin_desc": "Individual share variations can be released so that they can be added spontaneously on a week-by-week basis.",
+    "allows_share_type_variation_optin_desc": "Are there shares where members decide for each delivery whether they want it? Then switch it on: a size of a share type can be marked \"On-off\", with a deadline in days before the delivery, and members confirm each delivery by then. Share types with jokers can't have on-off sizes. Switched off, no size can be marked on-off.",
     "allows_waiting_list_for_subscriptions": "Allow waiting list for subscriptions",
-    "allows_waiting_list_for_subscriptions_desc": "When on, at-capacity share variations and full delivery stations can be put on a waiting list. When off, full options are simply not selectable (no waiting list, no offers).",
+    "allows_waiting_list_for_subscriptions_desc": "Should people go on a waiting list when a size is sold out or a delivery station is full? Then leave it on: such subscriptions go on the waiting list, and when a spot opens up, the office offers it by email. The member accepts it through a link within 7 days, and the office confirms the subscription as usual. Switched off, whatever is full simply can't be chosen.",
     "reservation_ttl_days": "Reservation hold (days)",
-    "reservation_ttl_days_desc": "How long a draft subscription holds its delivery-station slot before the reservation lapses.",
+    "reservation_ttl_days_desc": "How long does a subscription that isn't confirmed yet hold its place at the delivery station? E.g. 14: if the office confirms it within 14 days, the place is safe. After that, another subscription can take it, and if the station is full by then, the subscription can no longer be confirmed.",
     "default_amount_jokers": "Number of jokers",
-    "default_amount_jokers_description": "This can be adjusted for individual share types.",
+    "default_amount_jokers_description": "How many deliveries may a member skip per subscription with a joker? A new share type starts with this number; each share type has its own, which can be changed there.",
     "default_amount_of_donation_jokers": "Additional donation jokers",
-    "default_amount_of_donation_jokers_description": "This can be adjusted for individual share types."
+    "default_amount_of_donation_jokers_description": "How many donation jokers does a subscription get? A new share type starts with this number; each share type has its own, which can be changed there."
   },
   "configure_prices": "Configure prices & sizes",
   "reseller": {
@@ -301,9 +269,9 @@
     "invoice_greeting_1_description": "This text appears on invoices below the article table. First line.",
     "invoice_greeting_2_description": "This text appears on invoices below the article table. Second line.",
     "invoice_greeting_3_description": "This text appears on invoices below the article table. Third line.",
-    "footer_left_description": "This text appears in the left column of the footer on invoices and delivery notes.",
-    "footer_middle_description": "This text appears in the middle column of the footer on invoices and delivery notes.",
-    "footer_right_description": "This text appears in the right column of the footer on invoices and delivery notes.",
+    "footer_left_description": "What should appear at the bottom of every page of offers, delivery notes and invoices to resellers? The footer has three columns; this is the left one. Name, address, email, phone and VAT ID are already in the header, so the footer is for whatever else belongs there, such as bank details, a registration number or the management. An empty column stays blank.",
+    "footer_middle_description": "The middle column of the footer on offers, delivery notes and invoices, e.g. for bank details. An empty column stays blank.",
+    "footer_right_description": "The right column of the footer on offers, delivery notes and invoices, e.g. for tax and registration details. An empty column stays blank.",
     "delivery_entry_2_placeholder": "Enter additional delivery note text...",
     "delivery_entry_3_placeholder": "Enter additional delivery note text...",
     "delivery_greeting_1_placeholder": "Enter closing greeting...",
@@ -313,29 +281,29 @@
       "title": "Payment terms & document numbering"
     },
     "payment_terms": "Payment terms (days)",
-    "payment_terms_desc": "Number of days until payment is due for resellers",
+    "payment_terms_desc": "How many days do resellers have to pay an invoice? For example, 14: the invoice then reads \"payment within 14 days without deduction.\" New resellers get this value filled in, and each one can have payment terms of its own.",
     "order_prefix": "Order number prefix",
-    "order_prefix_desc": "Prefix for order numbers (e.g. OR-2024-001)",
+    "order_prefix_desc": "What should order numbers start with? For example, BE: orders are then numbered BE-1, BE-2 … or, if the numbers start over each year, BE-2026-1. It can be changed later: numbers already given keep their prefix, and the count carries on.",
     "order_numbers_reset": "Reset order numbers at year end",
-    "order_numbers_reset_desc": "Start order numbering at 1 each year. Fixed once the first order exists.",
+    "order_numbers_reset_desc": "Should order numbers start over at 1 every year? Then switch it on: the year goes into the number, BE-2026-1, BE-2026-2 …, and the next year carries on with BE-2027-1. While it's off, one number runs on: BE-1, BE-2 … Decide this before the first order: once one exists, it can no longer be changed.",
     "delivery_note_prefix": "Delivery note prefix",
     "delivery_note_reset": "Reset delivery note numbers at year end",
-    "delivery_note_numbers_reset_desc": "Start delivery note numbering at 1 each year. Fixed once the first delivery note exists.",
+    "delivery_note_numbers_reset_desc": "Should delivery note numbers start over at 1 every year? Then switch it on: the year of the delivery note's date goes into the number, LS-2026-1, LS-2026-2 … While it's off, one number runs on: LS-1, LS-2 … Decide this before the first delivery note: once one exists, it can no longer be changed.",
     "invoice_prefix": "Invoice number prefix",
     "correction_prefix": "Correction invoice prefix",
     "invoice_reset": "Reset invoice numbers at year end",
-    "invoice_numbers_reset_desc": "Start invoice numbering at 1 each year. Fixed once the first invoice exists.",
+    "invoice_numbers_reset_desc": "Should invoice numbers start over at 1 every year? Then switch it on: the year of the invoice date goes into the number, RE-2026-1, RE-2026-2 …, and the same goes for correction and cancellation invoices (RK-2026-1 …). While it's off, one number runs on: RE-1, RE-2 … Decide this before the first invoice: once one exists, it can no longer be changed.",
     "offer_settings": {
       "title": "Offer settings",
       "description": "Configuration of price tiers for offers to resellers. Up to three tiers can be defined."
     },
     "offer_tiers": "Price tiers",
-    "offer_tiers_desc": "Tiered pricing starting from a certain number of packaging units (PU). The first tier always starts from 1 PU.",
+    "offer_tiers_desc": "Do resellers get a lower price when they order more? Then add up to three tiers, e.g. from 1, 5 and 10 PU: each offer gets a price per tier, the offer shows a price column per tier, and an order line costs the price of the highest tier it reaches, or the one below if that tier has no price. The first tier always starts at 1 PU. Without tiers, each offer has one price.",
     "offer_tier_from": "from",
     "offer_tier_pu": "PU",
     "offer_tier_label": "Tier",
     "offer_prices_are_per_pu": "Show prices per packaging unit in offers",
-    "offer_prices_are_per_pu_desc": "When enabled, prices in offers will be displayed per packaging unit (PU) instead of per kilogram/piece.",
+    "offer_prices_are_per_pu_desc": "Should resellers see the price of a whole PU on the offer instead of per kg, piece or bunch? Then switch it on: the offer converts each price to the PU, e.g. lettuce at €0.80 per piece with 12 pieces per PU → €9.60 per PU. Orders and invoices still charge per kg, piece or bunch. The same switch is on the offers page too.",
     "footer": {
       "title": "Document footers"
     },
@@ -373,7 +341,7 @@
     "offer_greeting_2_placeholder": "Enter additional greeting text...",
     "offer_greeting_3_placeholder": "Enter additional greeting text...",
     "offer_order_instructions": "Order instructions",
-    "offer_order_instructions_description": "Free-form text printed between the entry lines and the offers table. Typical content: order acceptance, order deadline, where to send the completed order.",
+    "offer_order_instructions_description": "How should resellers order? This text appears on the offer below the introduction lines, right above the table, e.g.: Please enter the amount in PU in the last column and send the offer back by Thursday, 12:00. If the field stays empty, nothing appears there.",
     "offer_order_instructions_placeholder": "Enter order instructions (e.g. ordering deadline Thursday 12:00)...",
     "correction_invoice_prefix": "Correction / cancellation invoice number prefix",
     "preview": {
@@ -402,17 +370,14 @@
     },
     "allows_trial_subscriptions": "Allow trial subscriptions",
     "trial_subscriptions_have_different_prices": "Trial subscriptions have different prices",
-    "trial_subscriptions_have_different_prices_desc": "If enabled, each size can carry its own price (and solidarity floor) for trial subscriptions. Otherwise trials use the regular prices.",
-    "allowed_trial_subscription_duration": "Allowed trial subscription duration (weeks)",
-    "allowed_trial_subscription_duration_desc": "Maximum term of a trial membership.",
+    "trial_subscriptions_have_different_prices_desc": "Does a trial subscription cost something different from a regular one? Then switch it on: each size's prices get a column for the trial price, plus one for the trial floor with solidarity pricing, and trial subscriptions get that price. Where no trial price is entered, the regular one applies. If trials cost the same, leave it off.",
+    "allowed_trial_subscription_duration": "Allowed trial subscription duration (deliveries)",
+    "allowed_trial_subscription_duration_desc": "How long does a trial subscription run? It counts deliveries: 4, for example, is four weeks with weekly deliveries and eight with deliveries every two weeks. The app sets the end date of new trial subscriptions from it, and the login page shows the number on the trial subscription card.",
     "allows_trial_subscriptions_for_trial_members": "Trial subscriptions for trial members",
-    "allows_trial_subscriptions_for_trial_members_desc": "Determines whether trial members can also take out trial subscriptions.",
+    "allows_trial_subscriptions_for_trial_members_desc": "Should people be able to take out a trial subscription without taking up cooperative shares first? Then leave it on: they're kept as trial members, the login page shows a card for a trial sign-up, and once a trial member's cooperative share is confirmed, they become a member. Switched off, there are no trial members, and only members can get a trial subscription.",
     "uses_jokers_for_trial_subscriptions": "Use jokers for trial subscriptions",
-    "uses_jokers_for_trial_subscriptions_desc": "Determines whether jokers are also counted against trial subscriptions.",
-    "share_types": {
-      "title": "Share types"
-    },
+    "uses_jokers_for_trial_subscriptions_desc": "May trial subscriptions use jokers? This switch has no effect yet: trial subscriptions are treated like any other subscription when it comes to jokers.",
     "info_sentence_about_trial_subscriptions": "Short description of trial subscriptions",
-    "info_sentence_about_trial_subscriptions_desc": "e.g.: trial subscriptions are possible for 4 weeks and then end automatically."
+    "info_sentence_about_trial_subscriptions_desc": "Is there anything the office should keep in mind when creating a trial subscription? The text appears in the new-subscription dialog under the trial checkbox, e.g. \"Trial subscriptions run for four deliveries and then end on their own.\" Members and applicants don't see it for now."
   }
 }

@@ -142,7 +142,6 @@ class ShareContentPlanning(ShareContentStock):
         washing: bool = data.get("washing", False)
         kg_per_piece = data.get("kg_per_piece")
         price_per_unit = data.get("price_per_unit")
-        packing_station: int = data.get("packing_station", 1)
 
         if not all([year, delivery_week, share_article_id]):
             raise CommissioningError(
@@ -178,6 +177,9 @@ class ShareContentPlanning(ShareContentStock):
             return []
 
         share_article = self._get_share_article(share_article_id)
+        packing_station: int = (
+            data.get("packing_station") or share_article.default_packing_station
+        )
         seller: Reseller | None = (
             Reseller.objects.get(id=seller_id) if seller_id is not None else None
         )
@@ -287,7 +289,7 @@ class ShareContentPlanning(ShareContentStock):
                         price_per_unit=(
                             Decimal(str(price_per_unit)) if price_per_unit else None
                         ),
-                        packing_station=packing_station or 1,
+                        packing_station=packing_station,
                     )
                 )
 

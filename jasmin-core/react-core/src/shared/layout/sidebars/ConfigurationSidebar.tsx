@@ -26,6 +26,14 @@ export default function ConfigurationSidebar({
   // With the share amounts imported, the logins kept by the host (as under
   // Tapir) and no resellers, jasmin sends no email at all.
   const sendsEmail = !weeklyUpload || offersUserAccounts || sellsToResellers;
+  const paymentsItem = {
+    key: "configuration-payments",
+    requireRole: "isAdmin",
+    icon: <SettingOutlined />,
+    label: (
+      <Link to="/configuration/payments">{t("configuration.payments")}</Link>
+    ),
+  };
 
   const items = [
     {
@@ -121,16 +129,7 @@ export default function ConfigurationSidebar({
                   </Link>
                 ),
               },
-              {
-                key: "configuration-payments",
-                requireRole: "isAdmin",
-                icon: <SettingOutlined />,
-                label: (
-                  <Link to="/configuration/payments">
-                    {t("configuration.payments")}
-                  </Link>
-                ),
-              },
+              paymentsItem,
               {
                 key: "configuration-gdpr",
                 requireRole: "isAdmin",
@@ -218,9 +217,11 @@ export default function ConfigurationSidebar({
             ]),
 
         // Offers, delivery notes and invoices, and the emails they go out
-        // with, are for resellers only.
+        // with, are for resellers only. Without members the payments page
+        // holds only the bank account those invoices print, so it sits here.
         ...(sellsToResellers
           ? [
+              ...(weeklyUpload ? [paymentsItem] : []),
               {
                 key: "configuration-reseller-documents",
                 requireRole: "isAdmin",

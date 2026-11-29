@@ -82,6 +82,7 @@ const SHARE_ARTICLES = [
     default_movement_unit: "KG",
     kg_per_piece_M: "0.150",
     net_price_for_boxes_pieces: "0.40",
+    default_packing_station: 2,
   },
   {
     id: "art-apple",
@@ -561,6 +562,30 @@ describe("PlanningShareContentBase article defaults", () => {
     ).toMatchObject({ kg_per_piece: null, price_per_unit: "0.40" });
   });
 
+  it("packs a newly picked article at its own packing station", () => {
+    renderPage();
+
+    expect(
+      changeSize({ share_article: "art-carrot", unit: "KG", size: "M" }),
+    ).toMatchObject({ packing_station: 2 });
+  });
+
+  it("packs a newly picked article without a station of its own at the first", () => {
+    renderPage();
+
+    expect(
+      changeSize({ share_article: "art-apple", unit: "KG", size: "M" }),
+    ).toMatchObject({ packing_station: 1 });
+  });
+
+  it("leaves the station to the backend for an article the page hasn't loaded", () => {
+    renderPage();
+
+    expect(
+      changeSize({ share_article: "art-unloaded", unit: "KG", size: "M" }),
+    ).toMatchObject({ packing_station: null });
+  });
+
   it("clears the price of a newly picked article that has none for the unit", () => {
     renderPage();
 
@@ -617,6 +642,38 @@ describe("PlanningShareContentBase still free", () => {
     expect(
       stillFree({ key: "row-leek", unit: "KG", current_stock_begin_of_week: 3 }),
     ).toHaveTextContent("3,00");
+  });
+});
+
+describe("PlanningShareContentBase planning mode", () => {
+  it("opens a week whose amounts are the same at every station in the farm's default mode", () => {
+    tenantSettings.values = { default_planning_granularity: "stations" };
+    renderPage();
+
+    expect(screen.getByTestId("planning-mode")).toHaveTextContent("stations");
+  });
+
+  it("opens a week planned by tours by tours, though the farm plans by days", () => {
+    week.tourPlanned = true;
+    tenantSettings.values = { default_planning_granularity: "basic" };
+    renderPage();
+
+    expect(screen.getByTestId("planning-mode")).toHaveTextContent("tours");
+  });
+
+  it("keeps a week planned by tours at the finer stations the farm plans by", () => {
+    week.tourPlanned = true;
+    tenantSettings.values = { default_planning_granularity: "stations" };
+    renderPage();
+
+    expect(screen.getByTestId("planning-mode")).toHaveTextContent("stations");
+  });
+
+  it("plans by days where the farm plans by tours but the week has none", () => {
+    tenantSettings.values = { default_planning_granularity: "tours" };
+    renderPage();
+
+    expect(screen.getByTestId("planning-mode")).toHaveTextContent("basic");
   });
 });
 

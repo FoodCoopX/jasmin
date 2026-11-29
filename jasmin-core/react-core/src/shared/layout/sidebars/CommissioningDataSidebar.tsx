@@ -9,9 +9,8 @@ interface CommissioningDataSidebarProps {
 }
 
 /**
- * Commissioning's data lists as a section of their own, where the
- * configuration isn't a section of the navigation (``configuration_section``);
- * elsewhere they are a group of the commissioning sidebar.
+ * Commissioning's data lists as a section of their own, where they aren't a
+ * group of the commissioning sidebar (``commissioning_data_group``).
  */
 export default function CommissioningDataSidebar({
   openKeys = [],

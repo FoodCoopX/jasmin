@@ -126,6 +126,35 @@ function ShareTypeTable({
     [trackAddedRow, invalidateShareTypesList],
   );
 
+  // A new share type starts with the farm's default jokers (and donation
+  // jokers, where it gives them); a farm that imports its weekly share amounts
+  // runs no subscriptions to skip weeks of.
+  const { getSetting } = useTenant();
+  const customEdit = useCallback(
+    (
+      record: TableRecord,
+      form: { setFieldsValue: (values: Record<string, unknown>) => void },
+    ) => {
+      if (record.key !== -1) return record;
+      const usesJokers =
+        Boolean(getSetting("uses_jokers", true)) &&
+        !getSetting("uploads_weekly_share_amount", false);
+      const usesDonationJokers =
+        usesJokers && Boolean(getSetting("uses_donation_jokers", false));
+      const defaultValues = {
+        amount_of_jokers: usesJokers
+          ? Number(getSetting("default_amount_of_jokers", 4))
+          : 0,
+        amount_of_donation_jokers: usesDonationJokers
+          ? Number(getSetting("default_amount_of_additional_donation_jokers", 3))
+          : 0,
+      };
+      form.setFieldsValue(defaultValues);
+      return { ...record, ...defaultValues };
+    },
+    [getSetting],
+  );
+
   const customSave = useCallback(
     (saveData: Record<string, unknown>) => {
       // Client-side joker floor: once a share type is in use
@@ -189,6 +218,7 @@ function ShareTypeTable({
         permissions={permissions}
         uniqueCheck={["name"]}
         uniqueCheckMessage={t("validation.unique.name")}
+        customEdit={customEdit}
         customSave={customSave}
         forceInlineMode={true}
       />

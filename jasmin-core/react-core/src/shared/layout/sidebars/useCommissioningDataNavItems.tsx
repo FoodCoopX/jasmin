@@ -9,8 +9,8 @@ import { usePurchaseNavItems } from "./usePurchaseNavItems";
 /**
  * Commissioning's data lists: the articles, the default quantities, the
  * crates, the storages, the delivery stations, the resellers, the sellers and
- * the plots. They are a group of the commissioning sidebar, or a section of
- * their own where the configuration isn't one (``configuration_section``).
+ * the plots. They are a group of the commissioning sidebar
+ * (``commissioning_data_group``), or else a section of their own.
  * Every link leads to one of ``COMMISSIONING_DATA_PATHS``.
  */
 export function useCommissioningDataNavItems(): RoleGatedItem[] {

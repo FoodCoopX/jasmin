@@ -182,8 +182,24 @@ describe("ConfigurationSidebar", () => {
     expectEveryGroupRendered();
   });
 
+  it("keeps only the payments page, for the bank account the invoices print, when the flag is on and the farm sells to resellers", () => {
+    settings.weeklyUpload = true;
+    settings.sellsToResellers = true;
+    renderSidebar();
+
+    expect(
+      document.querySelectorAll('a[href="/configuration/payments"]'),
+    ).toHaveLength(1);
+    for (const route of memberRoutes.filter(
+      (route) => route !== "/configuration/payments",
+    )) {
+      expect(document.querySelector(`a[href="${route}"]`), route).toBeNull();
+    }
+  });
+
   it("drops the members group and each of its children when the flag is on", () => {
     settings.weeklyUpload = true;
+    settings.sellsToResellers = false;
     renderSidebar();
 
     for (const entry of membersGroupEntries) {
@@ -197,8 +213,9 @@ describe("ConfigurationSidebar", () => {
         `${route} must not be linked`,
       ).toBeNull();
     }
+    // The general templates stay; the members' and the resellers' go.
     expect(screen.getAllByText("configuration.email_templates")).toHaveLength(
-      2,
+      1,
     );
   });
 
@@ -302,14 +319,14 @@ describe("ConfigurationSidebar crates, storages and plots", () => {
   beforeEach(() => {
     settings.weeklyUpload = false;
     settings.sellsToResellers = undefined;
-    delete capabilities.configuration_section;
+    delete capabilities.commissioning_data_group;
   });
 
   it.each([
-    ["where the configuration is a section", true],
-    ["where it isn't one", false],
-  ])("leaves them to commissioning's data lists %s", (_, isSection) => {
-    capabilities.configuration_section = isSection;
+    ["where the data lists are a group of commissioning's sidebar", true],
+    ["where they are a section of their own", false],
+  ])("leaves them to commissioning's data lists %s", (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
     renderSidebar();
 
     for (const label of [

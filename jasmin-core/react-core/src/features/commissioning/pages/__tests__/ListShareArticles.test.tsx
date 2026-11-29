@@ -838,13 +838,24 @@ describe("ListShareArticles tenant settings", () => {
     expect(titles).toContain("commissioning.pieces_per_kg");
   });
 
+  it("packs a new article at the first station unless another is picked", async () => {
+    tenantState.settings = { number_packing_stations: 3 };
+    const { user } = await renderLoaded();
+
+    await startNewArticle(user, "Kohlrabi", PIECES);
+    await saveRow(user);
+
+    await createdOnce();
+    expect(created()).toMatchObject({ default_packing_station: 1 });
+  });
+
   it("offers a packing station for each one the farm runs", async () => {
     tenantState.settings = { number_packing_stations: 3 };
     const { user } = await renderLoaded();
 
     await editRow(user, "Forest honey");
 
-    expect(await optionsOf(user, field("commissioning.packing_station"))).toEqual(["", "1", "2", "3"]);
+    expect(await optionsOf(user, field("commissioning.packing_station"))).toEqual(["1", "2", "3"]);
   });
 
   it.each([

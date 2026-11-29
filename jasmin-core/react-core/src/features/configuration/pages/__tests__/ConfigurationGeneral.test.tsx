@@ -128,6 +128,16 @@ describe("ConfigurationGeneral organic documentation", () => {
     expect(screen.getAllByText(ORGANIC_LOGO)).toHaveLength(1);
   });
 
+  it("explains the control number below its field", () => {
+    render(<ConfigurationGeneral />);
+
+    expect(
+      within(cardTitled(ORGANIC)).getByText(
+        "tenant.organization.organic_control_number_desc",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("leaves the card out where the farm keeps no organic documentation", () => {
     stable.settings.uses_organic_documentation = false;
     render(<ConfigurationGeneral />);
@@ -182,6 +192,17 @@ describe("ConfigurationGeneral inside a host application", () => {
 
     expect(screen.getByText("tenant.legal_notice.title")).toBeInTheDocument();
     expect(screen.getByText("tenant.files.current_app_icon")).toBeInTheDocument();
+  });
+
+  it("explains the legal notice's fields below them", () => {
+    render(<ConfigurationGeneral />);
+
+    expect(
+      screen.getByText("tenant.legal_notice.legal_form_desc"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("tenant.legal_notice.auditing_association_desc"),
+    ).toBeInTheDocument();
   });
 
   it("leaves out the legal notice where the host publishes its own", () => {

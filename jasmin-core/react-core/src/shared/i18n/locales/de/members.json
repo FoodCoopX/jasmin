@@ -299,5 +299,5 @@
   "member_cancelled_title": "Gekündigt zum {{date}}",
   "membership_card_title": "Mitgliedschaft Genossenschaft",
   "no_active_subscriptions": "Keine aktiven Abos.",
-  "trial_subscription_weeks": "{{weeks}}-Wochen Probe-Abo"
+  "trial_subscription_weeks": "Probe-Abo über {{weeks}} Lieferungen"
 }

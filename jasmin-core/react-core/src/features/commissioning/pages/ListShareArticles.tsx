@@ -209,6 +209,7 @@ export default function ListShareArticles() {
           is_active: true,
           ...(preselectedShareOption && { [preselectedShareOption]: true }),
           percentage_added_to_bulk_packing_list: defaultPercentageBulk,
+          default_packing_station: 1,
           is_sold_to_resellers: true,
           // For a certified-organic tenant, new articles are overwhelmingly
           // Bio — preselect that.

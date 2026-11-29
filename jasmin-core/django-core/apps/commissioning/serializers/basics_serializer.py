@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -116,6 +118,15 @@ class ShareArticleSerializer(DeletableMixin, serializers.ModelSerializer):
     class Meta:
         model = ShareArticle
         fields = "__all__"
+
+    def to_internal_value(self, data: Any) -> Any:
+        # A tab still open on an older release sends null for an article it
+        # loaded without a packing station: leaving the key out keeps the
+        # stored station, and a new article starts at the first.
+        if hasattr(data, "get") and data.get("default_packing_station", 1) is None:
+            data = data.copy()
+            del data["default_packing_station"]
+        return super().to_internal_value(data)
 
 
 class ShareArticleNetPriceSerializer(

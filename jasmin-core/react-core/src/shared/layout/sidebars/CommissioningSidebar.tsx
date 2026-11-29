@@ -46,7 +46,7 @@ export default function CommissioningSidebar({
   const { deliveryStationSection } = useDeliveryStationNavItems();
   const marketSection = useMarketNavItems();
   const purchaseItems = usePurchaseNavItems();
-  const offersConfigurationSection = useCapability("configuration_section");
+  const dataInCommissioning = useCapability("commissioning_data_group");
   const dataItems = useCommissioningDataNavItems();
 
   const baseMenuItems = [
@@ -373,9 +373,9 @@ export default function CommissioningSidebar({
       ],
     },
     ...deliveryStationSection,
-    // Where the configuration isn't a section of the navigation, the data is
-    // one of its own instead (CommissioningDataSidebar).
-    ...(offersConfigurationSection
+    // Elsewhere the data lists are a section of their own
+    // (CommissioningDataSidebar).
+    ...(dataInCommissioning
       ? [
           {
             key: "commissioning-data",

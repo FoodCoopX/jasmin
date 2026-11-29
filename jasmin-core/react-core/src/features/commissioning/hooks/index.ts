@@ -34,6 +34,7 @@ export { useShareContentGranularity } from './useShareContentGranularity';
 export { useShareDeliveryDays } from './useShareDeliveryDays';
 export { useStationDayTakeover } from './useStationDayTakeover';
 export { usePlanningAxes } from './usePlanningAxes';
+export { usePlanningMode } from './usePlanningMode';
 export type { PlanningAxes, UsePlanningAxesParams } from './usePlanningAxes';
 export { useShareOptions } from './useShareOptions';
 export { useShareTypeVariations } from './useShareTypeVariations';

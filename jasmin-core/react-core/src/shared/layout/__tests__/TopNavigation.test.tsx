@@ -138,14 +138,13 @@ vi.mock("../UserMenu", () => ({
 const MEMBERS_ROUTE = "/members/dashboard";
 const ABOS_ROUTE = "/abos/dashboard";
 
-/** The seven sections the flag must never touch, label and route. */
+/** The sections the flag must never touch, label and route. */
 const untouchedSections = [
   ["nav.commissioning", "/commissioning/dashboard"],
   ["nav.staff", "/staff/dashboard"],
   ["nav.warehouse", "/warehouse/dashboard"],
   ["nav.economics", "/economics/dashboard"],
   ["nav.cultivation", "/cultivation/dashboard"],
-  ["nav.configuration", "/configuration/dashboard"],
 ];
 
 function renderNavigation() {
@@ -334,32 +333,34 @@ describe("TopNavigation configuration and data sections", () => {
     roleOverrides.value = {};
   });
 
-  it("keeps the configuration a section where the deployment has it", () => {
-    renderNavigation();
-
-    expect(screen.getByText("nav.configuration")).toBeInTheDocument();
-    expect(configurationIcon()).toBeNull();
-    expect(linkTo(DATA_ROUTE), "the data stay in commissioning").toBeNull();
-  });
-
-  it("keeps the data lists in commissioning where the deployment has the section", () => {
-    renderNavigationAt("/commissioning/list-resellers");
-
-    expect(screen.getByTestId("section")).toHaveTextContent(/^commissioning$/);
-  });
-
-  it("turns the configuration into an icon and the data into a section elsewhere", () => {
-    capabilities.configuration_section = false;
+  it.each([
+    ["where commissioning's data lists are a group of its sidebar", true],
+    ["where they are a section of their own", false],
+  ])("shows the configuration as an icon of the top bar, not a section, %s", (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
     renderNavigation();
 
     expect(screen.queryByText("nav.configuration")).not.toBeInTheDocument();
+    expect(linkTo("/configuration/dashboard")).toBeNull();
     expect(configurationIcon()).toHaveClass("ant-btn", "configuration-button");
+  });
+
+  it("keeps the data lists in commissioning where they are a group of its sidebar", () => {
+    renderNavigationAt("/commissioning/list-resellers");
+
+    expect(linkTo(DATA_ROUTE), "no data section").toBeNull();
+    expect(screen.getByTestId("section")).toHaveTextContent(/^commissioning$/);
+  });
+
+  it("makes the data lists a section of their own elsewhere", () => {
+    capabilities.commissioning_data_group = false;
+    renderNavigation();
+
     expect(screen.getByText("commissioning.data")).toBeInTheDocument();
     expect(linkTo(DATA_ROUTE)).not.toBeNull();
   });
 
   it("opens the configuration with its sidebar from the icon", async () => {
-    capabilities.configuration_section = false;
     renderNavigationAt("/commissioning/dashboard");
 
     await userEvent.click(configurationIcon() as HTMLElement);
@@ -370,8 +371,7 @@ describe("TopNavigation configuration and data sections", () => {
     expect(screen.getByTestId("section")).toHaveTextContent("configuration");
   });
 
-  it("offers the icon to admins only, as the section was", () => {
-    capabilities.configuration_section = false;
+  it("offers the icon to admins only", () => {
     roleOverrides.value = { admin: false, isAdmin: false };
     renderNavigation();
 
@@ -379,7 +379,6 @@ describe("TopNavigation configuration and data sections", () => {
   });
 
   it("leaves the icon out where the tenant's navigation hides the configuration", () => {
-    capabilities.configuration_section = false;
     settings.showConfiguration = false;
     renderNavigation();
 
@@ -387,7 +386,7 @@ describe("TopNavigation configuration and data sections", () => {
   });
 
   it("selects the data section on a data list, though it lives under commissioning", () => {
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
     renderNavigationAt("/commissioning/list-resellers");
 
     expect(screen.getByTestId("section")).toHaveTextContent("commissioning-data");
@@ -398,7 +397,7 @@ describe("TopNavigation configuration and data sections", () => {
   });
 
   it("goes back to commissioning when a link leaves the data lists", async () => {
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
     renderNavigationAt("/commissioning/list-resellers");
 
     await userEvent.click(screen.getByRole("button", { name: "go to the forecast" }));
@@ -415,7 +414,7 @@ describe("TopNavigation configuration and data sections", () => {
     "/commissioning/list-plots",
   ];
 
-  it("keeps the crates, storages and plots in commissioning where the deployment has the configuration section", () => {
+  it("keeps the crates, storages and plots in commissioning where the data lists are a group of its sidebar", () => {
     for (const path of cratesStoragesAndPlots) {
       const { unmount } = renderNavigationAt(path);
       expect(screen.getByTestId("section"), path).toHaveTextContent(
@@ -426,7 +425,7 @@ describe("TopNavigation configuration and data sections", () => {
   });
 
   it("selects the data section on the crates, storages and plots elsewhere", () => {
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
 
     for (const path of cratesStoragesAndPlots) {
       const { unmount } = renderNavigationAt(path);
@@ -439,10 +438,10 @@ describe("TopNavigation configuration and data sections", () => {
   });
 
   it.each([
-    ["where the deployment has the configuration section", true, /^commissioning$/],
+    ["in commissioning where the data lists are a group of its sidebar", true, /^commissioning$/],
     ["in the data section elsewhere", false, /^commissioning-data$/],
-  ])("lands an old configuration address of the plots %s", async (_, isSection, section) => {
-    capabilities.configuration_section = isSection;
+  ])("lands an old configuration address of the plots %s", async (_, dataInCommissioning, section) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
     renderNavigationAt("/configuration/plots");
     expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
 
@@ -452,8 +451,11 @@ describe("TopNavigation configuration and data sections", () => {
     expect(screen.getByTestId("section")).toHaveTextContent(section);
   });
 
-  it("returns to commissioning when a link leaves the configuration for it, as the configuration has no tab", async () => {
-    capabilities.configuration_section = false;
+  it.each([
+    ["where the data lists are a group of its sidebar", true],
+    ["where they are a section of their own", false],
+  ])("returns to commissioning when a link leaves the configuration for it, %s", async (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
     renderNavigationAt("/configuration/app");
     expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
 
@@ -465,19 +467,11 @@ describe("TopNavigation configuration and data sections", () => {
     );
   });
 
-  it("returns to commissioning on such a link where the configuration is a section too", async () => {
-    renderNavigationAt("/configuration/app");
-
-    await userEvent.click(screen.getByRole("button", { name: "go to the forecast" }));
-
-    expect(screen.getByTestId("section")).toHaveTextContent(/^commissioning$/);
-  });
-
   it.each([
-    ["where the configuration is a section", true],
-    ["where it is the gear icon", false],
-  ])("goes to the configuration when a link leaves commissioning for it, %s", async (_, isSection) => {
-    capabilities.configuration_section = isSection;
+    ["where the data lists are a group of its sidebar", true],
+    ["where they are a section of their own", false],
+  ])("goes to the configuration when a link leaves commissioning for it, %s", async (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
     renderNavigationAt("/commissioning/dashboard");
 
     await userEvent.click(
@@ -497,7 +491,7 @@ describe("TopNavigation configuration and data sections", () => {
   });
 
   it("goes back to the configuration when a link leaves the data lists for it", async () => {
-    capabilities.configuration_section = false;
+    capabilities.commissioning_data_group = false;
     renderNavigationAt("/commissioning/list-plots");
 
     await userEvent.click(

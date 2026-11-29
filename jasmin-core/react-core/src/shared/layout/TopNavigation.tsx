@@ -11,7 +11,7 @@ import ModalToggle from "./ModalToggle";
 import SidebarToggle from "./SidebarToggle";
 import UserMenu from "./UserMenu";
 
-import { SettingOutlined, TeamOutlined, UserOutlined } from "@ant-design/icons";
+import { TeamOutlined, UserOutlined } from "@ant-design/icons";
 import AgricultureIcon from "@mui/icons-material/Agriculture";
 import AppsIcon from "@mui/icons-material/Apps";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -21,9 +21,8 @@ import StorageIcon from "@mui/icons-material/Storage";
 
 const { Header } = Layout;
 
-/** Whether the viewer gets the configuration, as a section of the navigation
- *  or as an icon of the top bar: admins, unless the tenant's navigation hides
- *  it. */
+/** Whether the viewer gets the configuration, an icon of the top bar: admins,
+ *  unless the tenant's navigation hides it. */
 function useShowsConfiguration(): boolean {
   const { isAdmin } = useRoles();
   const { getSetting } = useTenant();
@@ -35,12 +34,7 @@ function PrimaryNavigation() {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const offersSupportTickets = useCapability("support_tickets");
-  const offersConfigurationSection = useCapability("configuration_section");
-  const showsConfiguration = useShowsConfiguration();
-  // Where the configuration isn't a section of the navigation, it is an icon
-  // here.
-  const showsConfigurationIcon =
-    !offersConfigurationSection && showsConfiguration && !isMobile;
+  const showsConfigurationIcon = useShowsConfiguration() && !isMobile;
 
   return (
     <Header
@@ -102,10 +96,9 @@ function SecondaryNavigation() {
   const { t } = useTranslation();
   const { getSetting } = useTenant();
   const flags = useRoles();
-  // Where the configuration isn't a section (it is an icon of the top bar),
-  // commissioning's data lists take its place as one of their own.
-  const offersConfigurationSection = useCapability("configuration_section");
-  const showsConfiguration = useShowsConfiguration();
+  // Where commissioning's data lists aren't a group of its sidebar, they are a
+  // section of their own.
+  const dataInCommissioning = useCapability("commissioning_data_group");
 
   // A tenant that imports its weekly share demand as aggregate rows keeps no
   // member or subscription records, so the members and abos sections have
@@ -156,7 +149,7 @@ function SecondaryNavigation() {
             {t("commissioning.data")}
           </Link>
         ),
-        show: navigationSettings.commissioning && !offersConfigurationSection,
+        show: navigationSettings.commissioning && !dataInCommissioning,
         requireRole: "isStaff",
       },
       {
@@ -206,15 +199,6 @@ function SecondaryNavigation() {
         show: navigationSettings.cultivation,
         requireRole: "canEditCultivation",
       },
-      {
-        key: NAVIGATION_SECTIONS.CONFIGURATION,
-        icon: <SettingOutlined />,
-        label: (
-          <Link to="/configuration/dashboard">{t("nav.configuration")}</Link>
-        ),
-        show: showsConfiguration && offersConfigurationSection,
-        requireRole: "isAdmin",
-      },
     ];
 
     return menuItemsConfig
@@ -225,8 +209,7 @@ function SecondaryNavigation() {
     t,
     flags,
     NAVIGATION_SECTIONS,
-    offersConfigurationSection,
-    showsConfiguration,
+    dataInCommissioning,
   ]);
 
   return (

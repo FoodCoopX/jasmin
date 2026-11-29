@@ -823,7 +823,10 @@ class HarvestSharePlanningCreateRequestSerializer(_DayVariationAmountSerializer)
     price_per_unit = serializers.DecimalField(
         max_digits=6, decimal_places=2, required=False, allow_null=True
     )
-    packing_station = serializers.IntegerField(required=False, default=1)
+    # Left out, the row goes to the article's own packing station.
+    packing_station = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1
+    )
 
     def validate(self, attrs: dict) -> dict:
         _refuse_washing_and_cleaning_together(attrs)
@@ -846,7 +849,11 @@ class HarvestSharePlanningUpdateRequestSerializer(_DayVariationAmountSerializer)
     price_per_unit = serializers.DecimalField(
         max_digits=6, decimal_places=2, required=False, allow_null=True
     )
-    packing_station = serializers.IntegerField(required=False, default=1)
+    # Left out, a PUT sends the row to the article's own packing station and a
+    # PATCH keeps the stored one.
+    packing_station = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1
+    )
 
     def validate(self, attrs: dict) -> dict:
         _refuse_washing_and_cleaning_together(attrs)
