@@ -2,7 +2,6 @@ import {
   useActiveStatusColumn,
   useCurrency,
   useDefaultTaxRates,
-  useParentPeriod,
   useTenant,
   useTimeBoundColumns,
 } from "@hooks/index";
@@ -19,6 +18,7 @@ import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEdit
 import { ToolTipIcon } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
+import type { ValidityWindow } from "@shared/utils/validityRange";
 import { Checkbox } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,7 +42,7 @@ interface ShareTypeVariationPriceModalProps {
   share_type_variation: string | null;
   share_type_variation_name: string;
   /** The size's validity, which the pickers keep its prices in. */
-  sizeValidity?: { valid_from?: string | null; valid_until?: string | null } | null;
+  sizeValidity?: ValidityWindow | null;
   onSave?: () => void;
 }
 
@@ -134,7 +134,7 @@ export default function ShareTypeVariationPriceModal({
   });
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns({
     overlapGroup: ["share_type_variation"],
-    withinPeriod: useParentPeriod(sizeValidity?.valid_from, sizeValidity?.valid_until),
+    withinPeriod: sizeValidity,
   });
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(

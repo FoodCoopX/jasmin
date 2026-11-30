@@ -70,11 +70,11 @@ vi.mock(
 );
 
 import { AdminConfirmationModalAbos } from "../AdminConfirmationModalAbos";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 
 const HINT = "onboarding.mode.subscription_confirm_hint";
 
-function pendingAbo(overrides: Partial<AboRecord> = {}): AboRecord {
+function pendingAbo(overrides: Partial<SubscriptionRecord> = {}): SubscriptionRecord {
   return {
     key: "abo-1",
     id: "abo-1",
@@ -88,10 +88,10 @@ function pendingAbo(overrides: Partial<AboRecord> = {}): AboRecord {
     valid_until: "2027-05-30",
     price_per_delivery: "10.00",
     ...overrides,
-  } as AboRecord;
+  } as SubscriptionRecord;
 }
 
-function renderModal(abo: AboRecord) {
+function renderModal(abo: SubscriptionRecord) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -100,7 +100,7 @@ function renderModal(abo: AboRecord) {
       <AdminConfirmationModalAbos
         isOpen
         onClose={vi.fn()}
-        abo={abo}
+        subscription={abo}
         onConfirm={vi.fn()}
       />
     </QueryClientProvider>,

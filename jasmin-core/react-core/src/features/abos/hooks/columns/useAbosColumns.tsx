@@ -16,7 +16,7 @@ import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { LinkButton, StatusButton, ToolTipIcon } from "@shared/ui";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 import { paymentCycleLabel } from "@shared/utils/cycleLabels";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
 import { getNextSunday } from "@shared/utils/nextSunday";
@@ -38,8 +38,8 @@ import { useVariationReferencePrices } from "../useVariationReferencePrices";
 import {
   endWithinWindow,
   outsideWindow,
-  type VariationWindow,
-} from "../../utils/variationWindow";
+  type ValidityWindow,
+} from "@shared/utils/validityRange";
 
 type SubscriptionsData = ReturnType<typeof useAbosData>;
 type AdminConfirmation = ReturnType<typeof useAdminConfirmationModalAbos>;
@@ -98,9 +98,9 @@ function pricesEqual(a: unknown, b: unknown): boolean {
  * new row has none yet.
  */
 function paymentCycleLock(
-  isConfirmed: (record: AboRecord) => boolean,
+  isConfirmed: (record: SubscriptionRecord) => boolean,
   cycleCount: number,
-): (record: AboRecord) => boolean {
+): (record: SubscriptionRecord) => boolean {
   return (record) =>
     isConfirmed(record) || (record.key !== -1 && cycleCount <= 1);
 }
@@ -113,24 +113,24 @@ function paymentCycleLock(
 function useVariationWindowRules(
   allShareTypeVariations: SubscriptionsData["allShareTypeVariations"],
   disabledValidFromDate: (current: unknown) => boolean,
-  disabledValidUntilDate: EditableColumnConfig<AboRecord>["disabledDate"],
+  disabledValidUntilDate: EditableColumnConfig<SubscriptionRecord>["disabledDate"],
 ) {
   const windowById = useMemo(
     () =>
-      new Map<string, VariationWindow>(
+      new Map<string, ValidityWindow>(
         allShareTypeVariations.map((variation) => [String(variation.value), variation]),
       ),
     [allShareTypeVariations],
   );
   const disabledValidFromForRow = useCallback(
-    (current: unknown, record?: AboRecord): boolean =>
+    (current: unknown, record?: SubscriptionRecord): boolean =>
       // Base rule (Monday + today + waiting period) first.
       disabledValidFromDate(current) ||
       outsideWindow(current as dayjs.Dayjs, windowById.get(String(record?.share_type_variation))),
     [disabledValidFromDate, windowById],
   );
   const disabledValidUntilForRow = useCallback(
-    (current: unknown, record?: AboRecord): boolean =>
+    (current: unknown, record?: SubscriptionRecord): boolean =>
       Boolean(disabledValidUntilDate?.(current as dayjs.Dayjs, record)) ||
       outsideWindow(current as dayjs.Dayjs, {
         valid_until: windowById.get(String(record?.share_type_variation))?.valid_until,
@@ -174,14 +174,14 @@ export function useAbosColumns({
   ) => number;
   /** Freshly-added row ids, pinned to the top of the status sort. */
   recentlyAddedIds: ReadonlySet<string>;
-  onCancel: (record: AboRecord) => void;
-  onShowLog: (record: AboRecord) => void;
+  onCancel: (record: SubscriptionRecord) => void;
+  onShowLog: (record: SubscriptionRecord) => void;
   /** Resolve a member's SEPA mandate status (from ``useSepaMandateStatus``). */
   getMandateForMember: (memberId?: string | null) => SepaMandateStatus | undefined;
   /** Open the SEPA mandate-details modal for a clicked row. */
   onShowSepaDetails: (
     status: SepaMandateStatus | undefined,
-    record: AboRecord,
+    record: SubscriptionRecord,
   ) => void;
 }) {
   const { t } = useTranslation();
@@ -221,7 +221,7 @@ export function useAbosColumns({
   const sepaMandateColumn = useSepaMandateColumn({
     getMandateForMember,
     onShowDetails: (status, record) =>
-      onShowSepaDetails(status, record as AboRecord),
+      onShowSepaDetails(status, record as SubscriptionRecord),
   });
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns(
     SUBSCRIPTION_PERIOD_OPTIONS,
@@ -239,7 +239,7 @@ export function useAbosColumns({
   // routes through ``SubscriptionService.cancel_subscription`` so
   // ShareDeliveries get cleaned up + PLANNED charges get dropped). The
   // placeholder "add new row" (``key === -1``) is always editable.
-  const aboIsConfirmed = useCallback((record: AboRecord) => {
+  const subscriptionIsConfirmed = useCallback((record: SubscriptionRecord) => {
     if (record.key === -1) return false;
     return Boolean(record.admin_confirmed);
   }, []);
@@ -273,7 +273,7 @@ export function useAbosColumns({
   const recomputeValidUntil = useCallback(
     (
       validFromValue: unknown,
-      record: AboRecord,
+      record: SubscriptionRecord,
       form: RowForm,
       overrideIsTrial?: boolean,
       overrideVariationId?: string,
@@ -363,7 +363,7 @@ export function useAbosColumns({
   // untouched.
   const applySuggestedPrice = useCallback(
     (
-      record: AboRecord,
+      record: SubscriptionRecord,
       form: RowForm,
       overrideVariationId?: string,
       overrideIsTrial?: boolean,
@@ -430,7 +430,7 @@ export function useAbosColumns({
   const handleValidFromChange = useCallback(
     (
       value: unknown,
-      record: AboRecord,
+      record: SubscriptionRecord,
       form: RowForm,
     ) => {
       const patch = {
@@ -451,7 +451,7 @@ export function useAbosColumns({
   const handleIsTrialChange = useCallback(
     (
       newValue: unknown,
-      record: AboRecord,
+      record: SubscriptionRecord,
       form: RowForm,
     ) => {
       const validFromValue =
@@ -479,7 +479,7 @@ export function useAbosColumns({
   const handleShareTypeVariationChange = useCallback(
     (
       value: unknown,
-      record: AboRecord,
+      record: SubscriptionRecord,
       form: RowForm,
     ) => {
       if (!value) return undefined;
@@ -548,7 +548,7 @@ export function useAbosColumns({
   // chip it so the office knows the subscription has per-delivery
   // semantics. Plain string otherwise (preserves the default display).
   const renderShareTypeVariation = useCallback(
-    (value: unknown, record: AboRecord) =>
+    (value: unknown, record: SubscriptionRecord) =>
       record.requires_optin ? (
         <span>
           {value as string}
@@ -569,7 +569,7 @@ export function useAbosColumns({
     quantityColumn,
     deliveryStationDayColumn,
   } = useSharedAboColumns({
-    disabled: aboIsConfirmed,
+    disabled: subscriptionIsConfirmed,
     memberOptions,
     memberWidth: "16em",
     shareTypeVariationOptions: getShareTypeVariationsForRow,
@@ -580,7 +580,7 @@ export function useAbosColumns({
     deliveryStationDayAlign: "left",
   });
 
-  const columns: EditableColumnConfig<AboRecord>[] = useMemo(
+  const columns: EditableColumnConfig<SubscriptionRecord>[] = useMemo(
     () => [
       activeStatusColumn,
       {
@@ -592,7 +592,7 @@ export function useAbosColumns({
         width: "3em",
         readOnly: true,
 
-        render: (_: unknown, record: AboRecord) => {
+        render: (_: unknown, record: SubscriptionRecord) => {
           const isEditing = record.key === -1 || record.isEditing;
 
           return (
@@ -611,7 +611,7 @@ export function useAbosColumns({
       // coop-shares modal. ``adminStatusSorter`` still floats pending
       // applications to the top on demand (see ``getAdminStatus`` in
       // ``useAdminConfirmationModalAbos.ts`` for the ordering).
-      adminConfirmationColumn<AboRecord>({
+      adminConfirmationColumn<SubscriptionRecord>({
         t,
         getAdminStatus: (record) => getAdminStatus(record as never),
         onOpen: (record) => onOpenAdminConfirmation(record as never),
@@ -633,8 +633,8 @@ export function useAbosColumns({
         // sort unnumbered rows LAST instead of colliding with the placeholder
         // at 0.
         sorter: (
-          a: AboRecord,
-          b: AboRecord,
+          a: SubscriptionRecord,
+          b: SubscriptionRecord,
           sortOrder?: "ascend" | "descend",
         ) => {
           if (a.key === -1) return sortOrder === "descend" ? 1 : -1;
@@ -648,7 +648,7 @@ export function useAbosColumns({
             (a.renewal_generation ?? 0) - (b.renewal_generation ?? 0)
           );
         },
-        render: (_: unknown, record: AboRecord) =>
+        render: (_: unknown, record: SubscriptionRecord) =>
           record.renewal_display_id ?? "",
       },
 
@@ -660,7 +660,7 @@ export function useAbosColumns({
         // Monday AND not before the tenant's earliest start week AND within
         // the variation's own validity.
         disabledDate: disabledValidFromForRow,
-        disabled: aboIsConfirmed,
+        disabled: subscriptionIsConfirmed,
         onFieldChange: handleValidFromChange,
         sortable: true,
       },
@@ -675,7 +675,7 @@ export function useAbosColumns({
         // so non-trial rows pick it up automatically; the office
         // just retains the ability to type a different date.
         disabledDate: disabledValidUntilForRow,
-        disabled: aboIsConfirmed,
+        disabled: subscriptionIsConfirmed,
         sortable: true,
       },
       shareTypeVariationColumn,
@@ -694,7 +694,7 @@ export function useAbosColumns({
               // (``allowed_for_trial_subscription === false``). ``record`` is the
               // live-record inside an editing row, so this reacts to the office
               // picking a different variation mid-edit.
-              disabled: (record: AboRecord) =>
+              disabled: (record: SubscriptionRecord) =>
                 !variationAllowsTrial(record.share_type_variation),
               // Toggling ``is_trial`` recomputes ``valid_until``:
               //   * ON  → ``valid_from + allowed_trial_subscription_duration weeks - 1 day``
@@ -702,7 +702,7 @@ export function useAbosColumns({
               //     in ``computeValidUntil``.
               onFieldChange: handleIsTrialChange,
             },
-          ] satisfies EditableColumnConfig<AboRecord>[])
+          ] satisfies EditableColumnConfig<SubscriptionRecord>[])
         : []),
       quantityColumn,
 
@@ -717,8 +717,8 @@ export function useAbosColumns({
         align: "center",
         width: "6em",
         suffix: currencySymbol,
-        disabled: aboIsConfirmed,
-        render: (_: unknown, record: AboRecord) => (
+        disabled: subscriptionIsConfirmed,
+        render: (_: unknown, record: SubscriptionRecord) => (
           <>
             {record.price_per_delivery
               ? format(Number(record.price_per_delivery), 2)
@@ -740,8 +740,8 @@ export function useAbosColumns({
           valueField: "payment_cycle",
           displayField: "payment_cycle_name",
         },
-        disabled: paymentCycleLock(aboIsConfirmed, paymentCycles.length),
-        render: (value: unknown, record: AboRecord) => {
+        disabled: paymentCycleLock(subscriptionIsConfirmed, paymentCycles.length),
+        render: (value: unknown, record: SubscriptionRecord) => {
           // ``payment_cycle_name`` is ``payment_cycle.choice`` (a code like
           // MONTHLY) as loaded, but an inline edit overwrites it with the select
           // option's already-localized label — so translating ``value`` blindly
@@ -776,7 +776,7 @@ export function useAbosColumns({
         disabled: true,
         readOnly: true,
         width: "9em",
-        render: (_value: unknown, record: AboRecord) => {
+        render: (_value: unknown, record: SubscriptionRecord) => {
           // Only show the count once the subscription is
           // admin-confirmed — that's when ``ShareDelivery`` rows get
           // materialised in ``SubscriptionService._post_confirm``.
@@ -784,7 +784,7 @@ export function useAbosColumns({
           // misleading: looks like "no deliveries" instead of "not
           // materialised yet"). Show a placeholder dash for drafts
           // so the office reads the column as "needs confirmation".
-          if (!aboIsConfirmed(record)) {
+          if (!subscriptionIsConfirmed(record)) {
             return (
               <div className="text-center">
                 <span className="color-text-tertiary">—</span>
@@ -825,7 +825,7 @@ export function useAbosColumns({
               render: (value: unknown) =>
                 value ? formatDate(value as string) : "",
             },
-          ] satisfies EditableColumnConfig<AboRecord>[])
+          ] satisfies EditableColumnConfig<SubscriptionRecord>[])
         : []),
       {
         title: <>{t("members.cancelled_effective_at")}</>,
@@ -854,7 +854,7 @@ export function useAbosColumns({
         align: "center",
         readOnly: true,
         disabled: true,
-        render: (_: unknown, record: AboRecord) => {
+        render: (_: unknown, record: SubscriptionRecord) => {
           // Only confirmed, not-yet-cancelled rows can be cancelled.
           // Placeholder ``key === -1`` rows aren't real subscriptions
           // yet; cancelled rows already have ``cancelled_at`` stamped.
@@ -889,7 +889,7 @@ export function useAbosColumns({
         align: "center",
         readOnly: true,
         disabled: true,
-        render: (_: unknown, record: AboRecord) => {
+        render: (_: unknown, record: SubscriptionRecord) => {
           if (record.key === -1) return null;
           return (
             <StatusButton
@@ -917,7 +917,7 @@ export function useAbosColumns({
       paymentCycles,
       handleValidFromChange,
       handleIsTrialChange,
-      aboIsConfirmed,
+      subscriptionIsConfirmed,
       disabledValidFromForRow,
       disabledValidUntilForRow,
       formatDate,

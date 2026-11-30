@@ -30,7 +30,7 @@ function compareVariationId(a: string, b: string): number {
 }
 
 interface SubRow {
-  // Optional to match the loose read-view row types (AboRecord / generated
+  // Optional to match the loose read-view row types (SubscriptionRecord / generated
   // Subscription) — a row without a variation is skipped in the per-variation
   // breakdown but still counts toward the status total.
   share_type_variation?: string;

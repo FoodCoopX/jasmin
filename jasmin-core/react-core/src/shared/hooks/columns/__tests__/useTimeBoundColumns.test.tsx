@@ -184,7 +184,7 @@ describe("useTimeBoundColumns — validFromFutureOnly", () => {
 
 describe("useTimeBoundColumns — withinPeriod", () => {
   type Predicate = (current: Dayjs, record?: Record<string, unknown>) => boolean;
-  const pickers = (withinPeriod: { from: Dayjs; until: Dayjs | null }) => {
+  const pickers = (withinPeriod: { valid_from: string; valid_until: string | null }) => {
     const { result } = renderHook(() =>
       useTimeBoundColumns({ overlapGroup: null, withinPeriod }),
     );
@@ -193,7 +193,7 @@ describe("useTimeBoundColumns — withinPeriod", () => {
       validUntil: result.current.validUntilColumn.disabledDate! as Predicate,
     };
   };
-  const closed = { from: dayjs("2026-03-02"), until: dayjs("2026-06-28") };
+  const closed = { valid_from: "2026-03-02", valid_until: "2026-06-28" };
 
   it("offers the starts from the period's start to its end", () => {
     const { validFrom } = pickers(closed);
@@ -212,7 +212,7 @@ describe("useTimeBoundColumns — withinPeriod", () => {
   });
 
   it("leaves the later dates open for an open period", () => {
-    const { validFrom, validUntil } = pickers({ ...closed, until: null });
+    const { validFrom, validUntil } = pickers({ ...closed, valid_until: null });
 
     expect(validFrom(dayjs("2030-12-30"))).toBe(false);
     expect(validUntil(dayjs("2030-12-29"), {})).toBe(false);

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from ..errors import SubscriptionOutsideShareTypeVariation, SubscriptionVariationLocked
 from .subscription_service import SubscriptionService
+from .variation_windows import sides_outside_variation
 
 if TYPE_CHECKING:
     from ..models import Subscription
@@ -84,17 +85,17 @@ def _refuse_outside_variation(
     subscription: Subscription, *, start: bool, end: bool
 ) -> None:
     variation = subscription.share_type_variation
-    if start and subscription.valid_from < variation.valid_from:
+    outside = sides_outside_variation(
+        variation, subscription.valid_from, subscription.valid_until
+    )
+    if start and "valid_from" in outside:
         raise SubscriptionOutsideShareTypeVariation(
-            f"The subscription starts ({subscription.valid_from}) before its "
-            f"share type variation ({variation.valid_from}).",
+            f"The subscription starts ({subscription.valid_from}) outside its "
+            f"share type variation ({variation.valid_from} – "
+            f"{variation.valid_until or 'open'}).",
             field="valid_from",
         )
-    if (
-        end
-        and variation.valid_until is not None
-        and _later(subscription.valid_until, variation.valid_until)
-    ):
+    if end and "valid_until" in outside:
         raise SubscriptionOutsideShareTypeVariation(
             f"The subscription ends ({subscription.valid_until}) after its "
             f"share type variation ({variation.valid_until}).",

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
 import ToolTipIcon from "@shared/ui/ToolTipIcon";
 import { isFieldDisabled } from "@shared/utils";
+import { outsideWindow, type ValidityWindow } from "@shared/utils/validityRange";
 import { useDateFormat } from "../configuration/useDateFormat";
 
 /** Where a saved row's start may move — see ``validFromEarlierMove``. */
@@ -70,26 +71,11 @@ interface TimeBoundColumnOptions {
     blockAll?: boolean;
   };
   /**
-   * The period every row lies in, its parent's validity: both pickers disable
-   * the dates outside it. ``until`` is ``null`` for an open parent. Pass a
-   * stable object.
+   * The window every row lies in, its parent's validity: both pickers disable
+   * the dates outside it. Pass a stable object.
    */
-  withinPeriod?: { from: Dayjs; until: Dayjs | null } | null;
+  withinPeriod?: ValidityWindow | null;
 }
-
-/** A parent's validity from its ISO dates, for ``withinPeriod``; ``null``
- *  while the parent's start is unknown. */
-export const useParentPeriod = (
-  validFrom?: string | null,
-  validUntil?: string | null,
-): TimeBoundColumnOptions["withinPeriod"] =>
-  useMemo(
-    () =>
-      validFrom
-        ? { from: dayjs(validFrom), until: validUntil ? dayjs(validUntil) : null }
-        : null,
-    [validFrom, validUntil],
-  );
 
 export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
   const {
@@ -142,14 +128,7 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
       if (validFromFutureOnly && day.isBefore(earliestValidFrom, "day")) {
         return true;
       }
-      if (
-        withinPeriod &&
-        (day.isBefore(withinPeriod.from, "day") ||
-          (withinPeriod.until && day.isAfter(withinPeriod.until, "day")))
-      ) {
-        return true;
-      }
-      return false;
+      return outsideWindow(day, withinPeriod);
     },
     [validFromFutureOnly, earliestValidFrom, validFromEarlierMove, withinPeriod],
   );
@@ -184,8 +163,7 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
         if (blockAll) return true;
         if (minDate && day.isBefore(minDate, "day")) return true;
       }
-      if (withinPeriod?.until && day.isAfter(withinPeriod.until, "day")) return true;
-      return false;
+      return outsideWindow(day, { valid_until: withinPeriod?.valid_until });
     },
     [validUntilFloor, withinPeriod],
   );

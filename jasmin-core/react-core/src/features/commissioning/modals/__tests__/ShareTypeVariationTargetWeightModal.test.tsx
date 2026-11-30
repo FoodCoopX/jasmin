@@ -4,10 +4,10 @@
  * modal hands it; the shell itself is tested in TimeBoundEditorModal.test.
  */
 import { render } from "@testing-library/react";
-import dayjs, { type Dayjs } from "dayjs";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
+import type { ValidityWindow } from "@shared/utils/validityRange";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -21,7 +21,7 @@ vi.mock("react-i18next", () => ({
 
 // The options the modal hands the date columns.
 const timeBound = vi.hoisted(() => ({
-  options: null as { withinPeriod?: { from: Dayjs; until: Dayjs | null } | null } | null,
+  options: null as { withinPeriod?: ValidityWindow | null } | null,
 }));
 vi.mock("@hooks/index", () => ({
   useNumberFormat: () => ({
@@ -29,8 +29,6 @@ vi.mock("@hooks/index", () => ({
       value.toFixed(decimals).replace(".", ","),
   }),
   useActiveStatusColumn: () => ({ key: "active", dataIndex: "active" }),
-  useParentPeriod: (from?: string | null, until?: string | null) =>
-    from ? { from: dayjs(from), until: until ? dayjs(until) : null } : null,
   useTimeBoundColumns: (options: typeof timeBound.options) => {
     timeBound.options = options;
     return {
@@ -112,17 +110,10 @@ describe("ShareTypeVariationTargetWeightModal", () => {
   });
 
   it("keeps the dates of a target weight within its size's validity", () => {
-    renderModal(undefined, { valid_from: "2026-03-02", valid_until: "2026-06-28" });
+    const sizeValidity = { valid_from: "2026-03-02", valid_until: "2026-06-28" };
+    renderModal(undefined, sizeValidity);
 
-    const period = timeBound.options?.withinPeriod;
-    expect(period?.from.format("YYYY-MM-DD")).toBe("2026-03-02");
-    expect(period?.until?.format("YYYY-MM-DD")).toBe("2026-06-28");
-  });
-
-  it("leaves the later dates open for an open size", () => {
-    renderModal(undefined, { valid_from: "2026-03-02" });
-
-    expect(timeBound.options?.withinPeriod?.until).toBeNull();
+    expect(timeBound.options?.withinPeriod).toBe(sizeValidity);
   });
 
   it("hands the caller's onSave to the editor, so the size list reloads", () => {

@@ -103,6 +103,10 @@ from ..services import (
 )
 from ..services.delivery_day_windows import refuse_delivery_outside_windows
 from ..services.planning_subscriber_counts import subscriber_counts_for_planning
+from ..services.recompute import (
+    recompute_chain_shares,
+    recompute_chains_with_virtual_demand,
+)
 from ..services.share_delivery_service import JokerScope
 from ..services.target_weights import (
     active_target_weight,
@@ -113,7 +117,7 @@ from ..utils.composite_id_utils import parse_slot_id
 from ..utils.iso_week_utils import week_day_to_date
 from ..utils.lookup import get_or_404
 from ..utils.query_params import validate_query_params
-from ..utils.read_only_week import first_writable_week
+from ..utils.share_type_variation_amounts import succession_chains
 from ..utils.sort_order import size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight
 from .base_viewsets import BaseArchivableViewSet, CanBeDeletedDestroyMixin
@@ -496,6 +500,27 @@ class ShareTypeVariationViewSet(
 
         return queryset
 
+    # A virtual size packs as the chain member running each week, so a size
+    # created, moved or deleted rebuilds its chain's shares in the same write.
+    @transaction.atomic
+    def perform_create(self, serializer):
+        recompute_chains_with_virtual_demand({serializer.save().pk})
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        old = serializer.instance
+        placement = (old.share_type_id, old.size, old.valid_from, old.valid_until)
+        old_chain = set(succession_chains({old.pk}))
+        new = serializer.save()
+        if (new.share_type_id, new.size, new.valid_from, new.valid_until) != placement:
+            recompute_chains_with_virtual_demand(old_chain | {new.pk})
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        rest_of_chain = set(succession_chains({instance.pk})) - {instance.pk}
+        super().perform_destroy(instance)
+        recompute_chains_with_virtual_demand(rest_of_chain)
+
 
 class _ShareDeliveryWriteChoreographyMixin:
     """Shared write choreography for the ShareDelivery-editing viewsets.
@@ -565,7 +590,7 @@ class _ShareDeliveryWriteChoreographyMixin:
 
     @staticmethod
     def _assert_delivery_move_fits(
-        instance, target_delivery_station_day, target_share=None
+        instance, target_delivery_station_day, share
     ) -> None:
         """Block moving an existing delivery outside its station-day's and its
         subscription's windows, or into a full station-day/week slot (race-safe,
@@ -573,16 +598,15 @@ class _ShareDeliveryWriteChoreographyMixin:
 
         The office grid can re-point either half of a delivery's slot of
         (station-day, year, week): ``delivery_station_day`` or ``share`` (the
-        week), and either lands on a different slot. ``target_share`` is the
-        Share the save will write (``None`` → the current one). No-op when
-        neither half changes or the station-day is unset. Call BEFORE
-        ``serializer.save()`` — it reads the pre-save instance."""
+        week), and either lands on a different slot. ``share`` is the Share the
+        save will write. No-op when neither half changes or the station-day is
+        unset. Call BEFORE ``serializer.save()``, with ``instance`` still
+        holding the stored delivery."""
         from ..services import CapacityReservationService
 
         if target_delivery_station_day is None:
             return
 
-        share = target_share or instance.share
         station_day_changed = (
             target_delivery_station_day.id != instance.delivery_station_day_id
         )
@@ -1064,7 +1088,6 @@ class ShareDeliveryViewSet(
                 target_share = self._share_for_delivery_day(
                     target_share, target_delivery_station_day.delivery_day
                 )
-                instance.share = target_share
                 # The client round-trips the ORIGINAL ``share`` id back in the
                 # PATCH body, so ``serializer.save()`` would re-set instance.share
                 # to the old day's Share (via update()) and ShareDelivery.clean
@@ -2122,7 +2145,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
         if not components:
             virtual_variation.variation_type = ShareTypeVariation.VariationType.PHYSICAL
             virtual_variation.save()
-            self._recompute_for_physical_variations(affected_physical_ids)
+            recompute_chain_shares(affected_physical_ids)
             return Response(
                 {
                     "virtual_variation": virtual_variation_id,
@@ -2176,7 +2199,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 }
             )
 
-        self._recompute_for_physical_variations(affected_physical_ids)
+        recompute_chain_shares(affected_physical_ids)
         return Response(
             {
                 "virtual_variation": virtual_variation_id,
@@ -2185,25 +2208,6 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
-
-    @staticmethod
-    def _recompute_for_physical_variations(physical_variation_ids: set) -> None:
-        """Rebuild theoreticals/SHARECONTENT movements of the given physical
-        variations' Shares in the weeks not yet read-only, after a virtual
-        variation's component config changed how virtual demand fans into them.
-        A read-only week's stock ledger is closed, so it keeps its figures."""
-        if not physical_variation_ids:
-            return
-        from ..services.recompute import recompute_shares
-
-        first_week = first_writable_week()
-        share_ids = list(
-            Share.objects.filter(
-                iso_week_bound((first_week.year, first_week.week), "gte"),
-                share_type_variation_id__in=physical_variation_ids,
-            ).values_list("id", flat=True)
-        )
-        recompute_shares(share_ids)
 
 
 # ──────────────────────────────────────────────

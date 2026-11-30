@@ -1965,8 +1965,12 @@ class TestVirtualComponentsViewSet:
             )
 
         assert resp.status_code == status.HTTP_201_CREATED
-        [recomputed], _ = recompute_shares.call_args
-        assert set(recomputed) == {
+        recomputed = {
+            share_id
+            for call in recompute_shares.call_args_list
+            for share_id in call.args[0]
+        }
+        assert recomputed == {
             shares[(2026, 52)].id,
             shares[(2026, 53)].id,
             shares[(2027, 2)].id,

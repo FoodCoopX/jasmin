@@ -9,7 +9,7 @@ subscriptions its chain covers.
 from __future__ import annotations
 
 import datetime
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Literal
 
 from django.utils import timezone
@@ -227,6 +227,24 @@ def _newly_uncovered_subscriptions(
     )
 
 
+def chain_reach(
+    covered_until: datetime.date,
+    successors: Iterable[_Window],
+    valid_until: datetime.date,
+) -> datetime.date:
+    """How far a station day ending on ``covered_until`` and its successors,
+    oldest first, reach without a gap, followed up to ``valid_until``."""
+    for successor_from, successor_until in successors:
+        if covered_until >= valid_until:
+            break
+        if successor_from > covered_until + datetime.timedelta(days=1):
+            break
+        if successor_until is None:
+            return valid_until
+        covered_until = max(covered_until, successor_until)
+    return covered_until
+
+
 def _covers(
     windows: dict[str, _Window],
     default_id: str,
@@ -234,22 +252,14 @@ def _covers(
     valid_until: datetime.date | None,
 ) -> bool:
     """Whether the station day ``default_id`` and its successors in
-    ``windows`` cover ``[valid_from, valid_until]`` without a gap, by the rule
-    of ``SubscriptionService.assert_delivery_station_day_covers_subscription``."""
-    default_from, covered_until = windows[default_id]
+    ``windows`` cover ``[valid_from, valid_until]`` without a gap."""
+    default_from, default_until = windows[default_id]
     if default_from > valid_from:
         return False
-    if valid_until is None or covered_until is None or covered_until >= valid_until:
+    if valid_until is None or default_until is None:
         return True
-    for successor_from, successor_until in sorted(
+    successors = sorted(
         (window for window in windows.values() if window[0] > default_from),
         key=lambda window: window[0],
-    ):
-        if covered_until >= valid_until:
-            break
-        if successor_from > covered_until + datetime.timedelta(days=1):
-            break
-        if successor_until is None:
-            return True
-        covered_until = max(covered_until, successor_until)
-    return covered_until >= valid_until
+    )
+    return chain_reach(default_until, successors, valid_until) >= valid_until

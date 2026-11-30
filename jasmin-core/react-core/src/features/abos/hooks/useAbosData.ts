@@ -18,7 +18,7 @@ import {
   getCommissioningAbosListQueryKey,
   useCommissioningAbosList,
 } from "@shared/api/generated/commissioning/commissioning";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import {
   capacityWindowParams,
@@ -107,7 +107,7 @@ export function useAbosData() {
   });
 
   const data = useMemo(
-    () => (abosData ?? []) as unknown as AboRecord[],
+    () => (abosData ?? []) as unknown as SubscriptionRecord[],
     [abosData],
   );
 
@@ -180,7 +180,7 @@ export function useAbosData() {
   }, [allDeliveryStationDays]);
 
   const getDeliveryStationDaysForRow = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       if (!record.valid_from) return allDeliveryStationDays;
 
       const rowDate = parseDateLoose(record.valid_from, dateFormat);
@@ -243,7 +243,7 @@ export function useAbosData() {
   // overview all read (one source of truth). Sold-out variations are marked
   // ``disabled``; the shared column un-greys + tags them "sold out".
   const getShareTypeVariationsForRow = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       // Default to a "subscribe now, run a year" window when the row has no
       // term yet (a fresh add-row) so fullness shows BEFORE valid_from is set.
       const parsedFrom = parseDateLoose(record.valid_from, dateFormat);

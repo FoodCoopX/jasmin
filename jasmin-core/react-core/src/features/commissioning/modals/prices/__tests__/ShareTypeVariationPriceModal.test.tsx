@@ -36,8 +36,6 @@ vi.mock("@hooks/index", () => ({
   // Column hooks return inert column stubs — their concrete shape is
   // irrelevant to this test, which only inspects the solidarity column.
   useActiveStatusColumn: () => ({ key: "active", dataIndex: "active" }),
-  useParentPeriod: (from?: string | null, until?: string | null) =>
-    from ? { from, until: until ?? null } : null,
   useTimeBoundColumns: (options: { withinPeriod?: unknown }) => {
     capturedWithinPeriod = options.withinPeriod;
     return {
@@ -146,7 +144,10 @@ describe("ShareTypeVariationPriceModal — dates", () => {
   it("keeps the dates of a price within its size's validity", () => {
     renderModal();
 
-    expect(capturedWithinPeriod).toEqual({ from: "2026-03-02", until: "2026-06-28" });
+    expect(capturedWithinPeriod).toEqual({
+      valid_from: "2026-03-02",
+      valid_until: "2026-06-28",
+    });
   });
 });
 

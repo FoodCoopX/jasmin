@@ -50,7 +50,7 @@ import {
   capacityWindowParams,
   termCapacity,
 } from "@features/abos/utils/stationCapacity";
-import { endWithinWindow, outsideWindow } from "@features/abos/utils/variationWindow";
+import { endWithinWindow, outsideWindow } from "@shared/utils/validityRange";
 import { termWeekKeys } from "@shared/utils/weekRange";
 import { useDeliveryStationPicker } from "../hooks/useDeliveryStationPicker";
 import ShareTypeVariationPickerGrid from "../components/ShareTypeVariationPickerGrid";

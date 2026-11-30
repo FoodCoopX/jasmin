@@ -13,24 +13,24 @@ import type {
   EditableColumnConfig,
   SelectOption,
 } from "@shared/tables/BasicEditableTable/types";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 import { useTenant, useVariationLabel } from "@hooks/index";
 import { DELIVERY_DAY_SHORT_KEYS } from "@shared/utils/weekdayNames";
 
-type AboColumn = EditableColumnConfig<AboRecord>;
+type SubscriptionColumn = EditableColumnConfig<SubscriptionRecord>;
 
 interface SharedAboColumnOptions {
   /** Per-row lock rule — Abos: admin-confirmed; waiting list: term started. */
-  disabled: AboColumn["disabled"];
-  memberOptions: AboColumn["options"];
+  disabled: SubscriptionColumn["disabled"];
+  memberOptions: SubscriptionColumn["options"];
   memberWidth: string;
-  shareTypeVariationOptions: AboColumn["options"];
+  shareTypeVariationOptions: SubscriptionColumn["options"];
   shareTypeVariationWidth: string;
-  onShareTypeVariationChange: AboColumn["onFieldChange"];
+  onShareTypeVariationChange: SubscriptionColumn["onFieldChange"];
   /** Optional custom cell renderer (Abos chips on-off variations). */
-  shareTypeVariationRender?: AboColumn["render"];
-  deliveryStationDayOptions: AboColumn["options"];
-  deliveryStationDayAlign: AboColumn["align"];
+  shareTypeVariationRender?: SubscriptionColumn["render"];
+  deliveryStationDayOptions: SubscriptionColumn["options"];
+  deliveryStationDayAlign: SubscriptionColumn["align"];
 }
 
 export function useSharedAboColumns({
@@ -71,7 +71,7 @@ export function useSharedAboColumns({
       );
     if (typeof shareTypeVariationOptions === "function") {
       const fn = shareTypeVariationOptions;
-      return (record: AboRecord) => decorate(fn(record));
+      return (record: SubscriptionRecord) => decorate(fn(record));
     }
     return decorate(shareTypeVariationOptions ?? []);
   }, [shareTypeVariationOptions, soldOutLabel, allowsWaitingList]);
@@ -90,12 +90,12 @@ export function useSharedAboColumns({
       );
     if (typeof deliveryStationDayOptions === "function") {
       const fn = deliveryStationDayOptions;
-      return (record: AboRecord) => decorate(fn(record));
+      return (record: SubscriptionRecord) => decorate(fn(record));
     }
     return decorate(deliveryStationDayOptions ?? []);
   }, [deliveryStationDayOptions, fullLabel, allowsWaitingList]);
 
-  const displayIdColumn = useMemo<AboColumn>(
+  const displayIdColumn = useMemo<SubscriptionColumn>(
     () => ({
       title: <>ID</>,
       dataIndex: "display_id",
@@ -114,7 +114,7 @@ export function useSharedAboColumns({
     [],
   );
 
-  const memberColumn = useMemo<AboColumn>(
+  const memberColumn = useMemo<SubscriptionColumn>(
     () => ({
       title: <>{t("members.member")}</>,
       dataIndex: "member_string",
@@ -135,7 +135,7 @@ export function useSharedAboColumns({
     [t, memberWidth, memberOptions, disabled],
   );
 
-  const shareTypeVariationColumn = useMemo<AboColumn>(
+  const shareTypeVariationColumn = useMemo<SubscriptionColumn>(
     () => ({
       title: <>{t("members.share_type_variation")}</>,
       dataIndex: "share_type_variation_string",
@@ -168,7 +168,7 @@ export function useSharedAboColumns({
     ],
   );
 
-  const quantityColumn = useMemo<AboColumn>(
+  const quantityColumn = useMemo<SubscriptionColumn>(
     () => ({
       title: <>{t("members.quantity")}</>,
       dataIndex: "quantity",
@@ -182,7 +182,7 @@ export function useSharedAboColumns({
     [t, disabled],
   );
 
-  const deliveryStationDayColumn = useMemo<AboColumn>(
+  const deliveryStationDayColumn = useMemo<SubscriptionColumn>(
     () => ({
       title: <>{t("members.default_delivery_station")}</>,
       dataIndex: "default_delivery_station_day_string",
@@ -197,7 +197,7 @@ export function useSharedAboColumns({
         displayField: "default_delivery_station_day_string",
       },
       disabled,
-      render: (value: unknown, record: AboRecord) => {
+      render: (value: unknown, record: SubscriptionRecord) => {
         // Use the backend annotation for editing, but translate for display.
         // Explicit null check — the wire sends day_number as a NUMBER and
         // Monday is 0, so a falsy guard skipped the translated render for

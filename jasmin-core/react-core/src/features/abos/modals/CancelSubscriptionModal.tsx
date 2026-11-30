@@ -12,14 +12,14 @@ import { notify, toApiDate } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { getNextSunday } from "@shared/utils/nextSunday";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 
 const { Title, Paragraph, Text } = Typography;
 
 interface CancelSubscriptionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  abo: AboRecord | null;
+  subscription: SubscriptionRecord | null;
   /** Fires after the API call succeeds so the parent can refetch /
    *  refresh the row. The modal closes itself on success. */
   onCancelled: () => void;
@@ -47,7 +47,7 @@ interface CancelSubscriptionModalProps {
 export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
   isOpen,
   onClose,
-  abo,
+  subscription,
   onCancelled,
 }) => {
   const { t } = useTranslation();
@@ -76,15 +76,15 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
       setEffectiveAt(null);
       setReason("");
     }
-  }, [isOpen, abo?.id]);
+  }, [isOpen, subscription?.id]);
 
-  if (!abo) return null;
+  if (!subscription) return null;
 
-  const validFrom = abo.valid_from ? dayjs(abo.valid_from) : null;
-  const validUntil = abo.valid_until ? dayjs(abo.valid_until) : null;
+  const validFrom = subscription.valid_from ? dayjs(subscription.valid_from) : null;
+  const validUntil = subscription.valid_until ? dayjs(subscription.valid_until) : null;
 
   const handleSubmit = async () => {
-    if (!abo.id || !effectiveAt) return;
+    if (!subscription.id || !effectiveAt) return;
     // Mirror the server-side validation client-side so the user gets
     // an immediate notify instead of a 400 round-trip.
     if (effectiveAt.day() !== 0) {
@@ -114,7 +114,7 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
 
     setLoading(true);
     try {
-      await commissioningAbosCancelCreate(String(abo.id), {
+      await commissioningAbosCancelCreate(String(subscription.id), {
         effective_at: toApiDate(effectiveAt)!,
         reason: reason.trim() || undefined,
       });
@@ -152,9 +152,9 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
     >
       <Space direction="vertical" size="middle" className="w-full">
         <Title level={5} className="m-0">
-          {abo.member_first_name} {abo.member_last_name}
-          {abo.share_type_variation_string
-            ? ` — ${variationLabel(abo.share_type_variation_string)}`
+          {subscription.member_first_name} {subscription.member_last_name}
+          {subscription.share_type_variation_string
+            ? ` — ${variationLabel(subscription.share_type_variation_string)}`
             : ""}
         </Title>
 

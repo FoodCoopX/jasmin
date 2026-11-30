@@ -10,7 +10,6 @@ from apps.shared.image_upload import normalize_uploaded_picture
 
 from ..errors import (
     DeliveryExceptionInvalidRange,
-    DeliveryExceptionOutsideVariation,
     DeliveryExceptionOverlap,
     DeliveryExceptionPeriodLocked,
     DeliveryStationMoreThanOneFee,
@@ -701,18 +700,6 @@ class WeeklyComboMatrixResponseSerializer(serializers.Serializer):
 # ========================================
 
 
-def _refuse_pause_outside_variation(variation, valid_from, valid_until) -> None:
-    """A pause lies within its variation; outside it, it pauses nothing."""
-    if valid_from < variation.valid_from:
-        raise DeliveryExceptionOutsideVariation(
-            "The pause starts before its share type variation.", field="valid_from"
-        )
-    if variation.valid_until is not None and valid_until > variation.valid_until:
-        raise DeliveryExceptionOutsideVariation(
-            "The pause ends after its share type variation.", field="valid_until"
-        )
-
-
 class DeliveryExceptionPeriodSerializer(
     ShareTypeVariationStringMixin, serializers.ModelSerializer
 ):
@@ -806,7 +793,11 @@ class DeliveryExceptionPeriodSerializer(
                 self.instance.valid_from,
                 self.instance.valid_until,
             ):
-                _refuse_pause_outside_variation(variation, valid_from, valid_until)
+                from ..services.variation_windows import (
+                    refuse_pause_outside_variation,
+                )
+
+                refuse_pause_outside_variation(variation, valid_from, valid_until)
             overlapping = DeliveryExceptionPeriod.objects.filter(
                 share_type_variation=variation,
                 valid_from__lte=valid_until,

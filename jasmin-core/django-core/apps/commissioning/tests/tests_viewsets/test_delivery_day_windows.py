@@ -392,3 +392,44 @@ class TestDeliveriesPlacedByHand:
         assert resp.data["code"] == "share_delivery.outside_subscription_term"
         delivery.refresh_from_db()
         assert delivery.share_id == share.id
+
+    def test_a_move_to_another_weekday_and_week_out_of_the_term_is_refused(
+        self, api_client, tenant
+    ):
+        thursday = SharesDeliveryDayFactory(day_number=4)
+        station_day = DeliveryStationDayFactory(delivery_day=thursday)
+        tuesday_station_day = DeliveryStationDayFactory(
+            delivery_station=station_day.delivery_station,
+            delivery_day=SharesDeliveryDayFactory(day_number=1),
+        )
+        variation = ShareTypeVariationFactory()
+        delivery = ShareDeliveryFactory(
+            share=ShareFactory(
+                year=2026,
+                delivery_week=15,
+                delivery_day=thursday,
+                share_type_variation=variation,
+            ),
+            delivery_station_day=station_day,
+            subscription=SubscriptionFactory(
+                share_type_variation=variation,
+                default_delivery_station_day=station_day,
+                valid_from=datetime.date(2026, 3, 2),
+                valid_until=datetime.date(2026, 6, 28),
+            ),
+        )
+        later = ShareFactory(
+            year=2026,
+            delivery_week=30,
+            delivery_day=thursday,
+            share_type_variation=variation,
+        )
+
+        resp = api_client.patch(
+            reverse("share_delivery-detail", args=[delivery.pk]),
+            {"delivery_station_day": tuesday_station_day.id, "share": later.id},
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert resp.data["code"] == "share_delivery.outside_subscription_term"

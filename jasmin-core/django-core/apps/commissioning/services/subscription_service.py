@@ -40,6 +40,7 @@ from .additional_share_policy import (
 )
 from .capacity_reservation_service import CapacityReservationService
 from .delivery_cycle import filter_weeks_by_delivery_cycle
+from .delivery_day_windows import chain_reach
 from .subscription_term import effective_term_end
 from .variation_capacity_service import VariationCapacityService
 from .waiting_list_policy import assert_waiting_list_enabled
@@ -90,22 +91,18 @@ class SubscriptionService:
             # CONTIGUOUSLY through valid_until — proving merely that SOME later
             # DSD exists is not enough: a successor that starts weeks later (a
             # gap) or itself ends early leaves weeks with no valid station day.
-            successors = DeliveryStationDay.objects.filter(
-                delivery_station=delivery_station_day.delivery_station,
-                delivery_day__day_number=delivery_station_day.delivery_day.day_number,
-                valid_from__gt=delivery_station_day.valid_from,
-            ).order_by("valid_from")
-            covered_until = delivery_station_day.valid_until
-            for successor in successors:
-                if covered_until >= valid_until:
-                    break
-                if successor.valid_from > covered_until + timedelta(days=1):
-                    break  # gap — coverage stays short, raised below
-                if successor.valid_until is None:
-                    covered_until = valid_until
-                    break
-                if successor.valid_until > covered_until:
-                    covered_until = successor.valid_until
+            successors = (
+                DeliveryStationDay.objects.filter(
+                    delivery_station=delivery_station_day.delivery_station,
+                    delivery_day__day_number=delivery_station_day.delivery_day.day_number,
+                    valid_from__gt=delivery_station_day.valid_from,
+                )
+                .order_by("valid_from")
+                .values_list("valid_from", "valid_until")
+            )
+            covered_until = chain_reach(
+                delivery_station_day.valid_until, successors, valid_until
+            )
             if covered_until < valid_until:
                 raise SubscriptionDeliveryStationDayOutOfRange(
                     f"Delivery station day coverage ends ({covered_until}) "

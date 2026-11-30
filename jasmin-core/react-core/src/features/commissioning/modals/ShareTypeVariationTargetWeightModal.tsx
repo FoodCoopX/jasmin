@@ -1,9 +1,4 @@
-import {
-  useActiveStatusColumn,
-  useNumberFormat,
-  useParentPeriod,
-  useTimeBoundColumns,
-} from "@hooks/index";
+import { useActiveStatusColumn, useNumberFormat, useTimeBoundColumns } from "@hooks/index";
 import {
   commissioningShareTypeVariationTargetWeightsCreate,
   commissioningShareTypeVariationTargetWeightsDestroy,
@@ -13,6 +8,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { ShareTypeVariationTargetWeight } from "@shared/api/generated/models/shareTypeVariationTargetWeight";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
+import type { ValidityWindow } from "@shared/utils/validityRange";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import TimeBoundEditorModal, { type TimeBoundModalApi } from "./TimeBoundEditorModal";
@@ -33,7 +29,7 @@ interface ShareTypeVariationTargetWeightModalProps {
   share_type_variation: string | null;
   share_type_variation_name: string;
   /** The size's validity, which the pickers keep its target weights in. */
-  sizeValidity?: { valid_from?: string | null; valid_until?: string | null } | null;
+  sizeValidity?: ValidityWindow | null;
   onSave?: () => void;
 }
 
@@ -53,7 +49,7 @@ export default function ShareTypeVariationTargetWeightModal({
   });
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns({
     overlapGroup: ["share_type_variation"],
-    withinPeriod: useParentPeriod(sizeValidity?.valid_from, sizeValidity?.valid_until),
+    withinPeriod: sizeValidity,
   });
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(

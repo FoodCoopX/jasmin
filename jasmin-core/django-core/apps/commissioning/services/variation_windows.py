@@ -1,6 +1,6 @@
 """The windows of share types and their variations and what lies in them: a
-share type's variations, and a variation's subscriptions, imported weekly
-demand and gross prices.
+share type's variations, and a variation's subscriptions, delivery pauses,
+imported weekly demand and gross prices.
 
 Each side is judged only when it moves outward on the child or inward on the
 variation, so a save that leaves the windows as they were keeps working on
@@ -9,6 +9,7 @@ stored rows that already break them.
 
 from __future__ import annotations
 
+import datetime
 from typing import TYPE_CHECKING
 
 from django.db.models import Q, QuerySet
@@ -16,6 +17,7 @@ from django.db.models import Q, QuerySet
 from apps.shared.iso_week_filters import iso_week_bound
 
 from ..errors import (
+    DeliveryExceptionOutsideVariation,
     ShareTypeStartMoveStrandsVariation,
     ShareTypeVariationChangeStrandsImportedDemand,
     ShareTypeVariationGrossPriceOutsideVariation,
@@ -26,6 +28,43 @@ from ..utils.iso_week_utils import iso_year_week
 
 if TYPE_CHECKING:
     from ..models import ShareType, ShareTypeVariation, ShareTypeVariationGrossPrice
+
+
+def sides_outside_variation(
+    variation: ShareTypeVariation,
+    valid_from: datetime.date,
+    valid_until: datetime.date | None,
+    *,
+    open_end_within: bool = False,
+) -> set[str]:
+    """The sides of ``valid_from``–``valid_until`` lying outside ``variation``:
+    ``valid_from`` for a start before it or after its end, ``valid_until`` for
+    an end after its end. An open end lies after a variation that ends, unless
+    ``open_end_within``: a child that ends with its variation."""
+    until = variation.valid_until
+    outside = set()
+    if valid_from < variation.valid_from or (until is not None and valid_from > until):
+        outside.add("valid_from")
+    if until is not None and (
+        valid_until > until if valid_until is not None else not open_end_within
+    ):
+        outside.add("valid_until")
+    return outside
+
+
+def refuse_pause_outside_variation(
+    variation: ShareTypeVariation,
+    valid_from: datetime.date,
+    valid_until: datetime.date,
+) -> None:
+    """A delivery pause lies within its variation; outside it, it pauses
+    nothing."""
+    outside = sides_outside_variation(variation, valid_from, valid_until)
+    if outside:
+        raise DeliveryExceptionOutsideVariation(
+            "The pause lies outside its share type variation.",
+            field="valid_from" if "valid_from" in outside else "valid_until",
+        )
 
 
 def refuse_price_outside_variation(price: ShareTypeVariationGrossPrice) -> None:
@@ -54,25 +93,19 @@ def refuse_price_outside_variation(price: ShareTypeVariationGrossPrice) -> None:
             stored["valid_until"] is None or price.valid_until > stored["valid_until"]
         )
     variation = price.share_type_variation
-    until = variation.valid_until
-    if start_moved and (
-        price.valid_from < variation.valid_from
-        or (until is not None and price.valid_from > until)
-    ):
+    outside = sides_outside_variation(
+        variation, price.valid_from, price.valid_until, open_end_within=True
+    )
+    if start_moved and "valid_from" in outside:
         raise ShareTypeVariationGrossPriceOutsideVariation(
             f"The price starts ({price.valid_from}) outside its share type "
-            f"variation ({variation.valid_from} – {until or 'open'}).",
+            f"variation ({variation.valid_from} – {variation.valid_until or 'open'}).",
             field="valid_from",
         )
-    if (
-        ends_later
-        and until is not None
-        and price.valid_until is not None
-        and price.valid_until > until
-    ):
+    if ends_later and "valid_until" in outside:
         raise ShareTypeVariationGrossPriceOutsideVariation(
             f"The price ends ({price.valid_until}) after its share type "
-            f"variation ({until}).",
+            f"variation ({variation.valid_until}).",
             field="valid_until",
         )
 

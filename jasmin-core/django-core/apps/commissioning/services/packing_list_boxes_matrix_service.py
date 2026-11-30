@@ -44,12 +44,13 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Any
 
-from ..models import ShareDelivery, ShareTypeVariation, VirtualVariationComponent
+from ..models import ShareDelivery, ShareTypeVariation
 from ..models.choices import ShareTypeVariationSizeOptions
 from ..utils.delivery_utils import tour_station_ids
 from ..utils.iso_week_utils import saturday_of_iso_week
 from ..utils.packing_divergence import record_amount
 from ..utils.packing_queries import packing_share_contents
+from ..utils.share_type_variation_amounts import VirtualComponents
 from .target_weights import target_weights_in_week
 
 # (article_id, unit, size, variation_id) -> per-box amount
@@ -154,7 +155,7 @@ class PackingListBoxesMatrixService:
             is_packed_bulk=is_packed_bulk,
         )
 
-        virtual_map = cls._virtual_component_map(deliveries)
+        virtual_map = cls._virtual_component_map(deliveries, year, delivery_week)
         variation_by_id: dict[str, Any] = {}
         member_lines: defaultdict[str, list[_BoxLine]] = defaultdict(list)
         member_names: dict[str, str] = {}
@@ -220,6 +221,8 @@ class PackingListBoxesMatrixService:
 
         groups, variation_by_id = cls._group_into_boxlines(
             deliveries,
+            year,
+            delivery_week,
             lambda delivery: (
                 delivery.subscription.member_id,
                 delivery.delivery_station_day.delivery_station_id,
@@ -287,7 +290,7 @@ class PackingListBoxesMatrixService:
             donation_joker=donation_joker,
         )
 
-        virtual_map = cls._virtual_component_map(deliveries)
+        virtual_map = cls._virtual_component_map(deliveries, year, delivery_week)
         variation_by_id: dict[str, Any] = {}
         # ONE pass over the week's deliveries: group a member's boxes per
         # (day, station) so base + add-ons combine, and remember each row's day/
@@ -444,13 +447,15 @@ class PackingListBoxesMatrixService:
         return deliveries
 
     @staticmethod
-    def _virtual_component_map(deliveries) -> dict[str, list[tuple[Any, Decimal]]]:
+    def _virtual_component_map(
+        deliveries, year: int, delivery_week: int
+    ) -> dict[str, list[tuple[Any, Decimal]]]:
         """``{virtual_variation_id: [(physical_variation, quantity), ...]}`` for
-        the virtual variations among ``deliveries``.
+        the virtual variations among ``deliveries``, as they pack in the week.
 
         Empty for tenants with no virtual variations (then folding is a no-op).
-        The physical component variations are fetched with their ``share_type``
-        so the box-grouping can read ``is_additional_share_type`` without another
+        The physical component variations come with their ``share_type`` so the
+        box-grouping can read ``is_additional_share_type`` without another
         query. Requires ``share__share_type_variation__share_type`` in the
         caller's ``select_related`` (every box caller already joins it)."""
         virtual_ids = {
@@ -461,14 +466,7 @@ class PackingListBoxesMatrixService:
         }
         if not virtual_ids:
             return {}
-        mapping: defaultdict[str, list[tuple[Any, Decimal]]] = defaultdict(list)
-        for component in VirtualVariationComponent.objects.filter(
-            virtual_variation_id__in=virtual_ids
-        ).select_related("physical_variation__share_type"):
-            mapping[component.virtual_variation_id].append(
-                (component.physical_variation, component.quantity)
-            )
-        return mapping
+        return VirtualComponents.of(virtual_ids).week_map(year, delivery_week)
 
     @staticmethod
     def _boxlines_for_delivery(
@@ -503,7 +501,7 @@ class PackingListBoxesMatrixService:
 
     @classmethod
     def _group_into_boxlines(
-        cls, deliveries, key_fn
+        cls, deliveries, year: int, delivery_week: int, key_fn
     ) -> tuple[defaultdict[Any, list[_BoxLine]], dict[str, Any]]:
         """Group shippable deliveries into ``_BoxLine`` lists keyed by ``key_fn``.
 
@@ -516,7 +514,7 @@ class PackingListBoxesMatrixService:
         extra per-row sidecar metadata (member names / day + station meta) in their
         own loop and stay bespoke.
         """
-        virtual_map = cls._virtual_component_map(deliveries)
+        virtual_map = cls._virtual_component_map(deliveries, year, delivery_week)
         variation_by_id: dict[str, Any] = {}
         groups: defaultdict[Any, list[_BoxLine]] = defaultdict(list)
         for delivery in deliveries:
@@ -564,6 +562,8 @@ class PackingListBoxesMatrixService:
         # (A single active DSD per (station, day) makes the two equivalent today.)
         groups, variation_by_id = cls._group_into_boxlines(
             deliveries,
+            year,
+            delivery_week,
             lambda delivery: (
                 delivery.subscription.member_id,
                 delivery.delivery_station_day.delivery_station_id,

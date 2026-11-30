@@ -2,7 +2,7 @@
 # Managed by scripts/mypy_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/mypy_baseline.py freeze
-# 287 finding(s).
+# 285 finding(s).
 
 apps/accounts/services/auth_service.py: Argument 1 to "RefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
 apps/accounts/services/auth_service.py: Argument 1 to "RefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
@@ -174,8 +174,6 @@ apps/commissioning/utils/composite_id_utils.py: "type[Model]" has no attribute "
 apps/commissioning/utils/delivery_utils.py: Dict entry 0 has incompatible type "str": "SharesDeliveryDay | None"; expected "str": "int"  [dict-item]
 apps/commissioning/utils/lookup.py: "type[M]" has no attribute "DoesNotExist"  [attr-defined]
 apps/commissioning/utils/lookup.py: "type[M]" has no attribute "objects"  [attr-defined]
-apps/commissioning/utils/share_type_variation_amounts.py: Argument "variation_ids" to "_aggregated_rows" has incompatible type "set[object]"; expected "Iterable[str] | None"  [arg-type]
-apps/commissioning/utils/share_type_variation_amounts.py: Invalid index type "tuple[Any, object]" for "dict[tuple[str, str], int]"; expected type "tuple[str, str]"  [index]
 apps/commissioning/utils/weight.py: Incompatible types in assignment (expression has type "str", variable has type "Decimal | float")  [assignment]
 apps/commissioning/views/documentation_views.py: "type[JasminModel]" has no attribute "objects"  [attr-defined]
 apps/commissioning/views/finalize_views.py: "Model" has no attribute "unfinalize"  [attr-defined]

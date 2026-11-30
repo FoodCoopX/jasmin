@@ -7,7 +7,7 @@ import type { TFunction } from "i18next";
 
 export interface AdminConfirmableRecord {
   admin_confirmed?: boolean;
-  // Nullable to match the canonical AboRecord/MemberRecord (the read
+  // Nullable to match the canonical SubscriptionRecord/MemberRecord (the read
   // serializers emit `null`); only consumed via a truthy check.
   cancelled_at?: string | null;
   admin_confirmed_by_name?: string;

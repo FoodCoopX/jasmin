@@ -3,7 +3,7 @@ export { useActiveStatusColumn } from './columns/useActiveStatusColumn';
 export { useAllShareTypeVariations } from './useAllShareTypeVariations';
 export { useNoteColumn } from './columns/useNoteColumn';
 export { useContactColumns } from './columns/useContactColumns';
-export { useParentPeriod, useTimeBoundColumns } from './columns/useTimeBoundColumns';
+export { useTimeBoundColumns } from './columns/useTimeBoundColumns';
 export { useEarlierStartWindow } from './columns/useEarlierStartWindow';
 export { useCurrency } from './configuration/useCurrency';
 export {
