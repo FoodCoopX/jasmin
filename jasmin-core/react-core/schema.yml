@@ -3123,6 +3123,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -21635,7 +21641,6 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/ShareRequest'
-        required: true
       security:
       - tenantBoundJwtAuth: []
       responses:
@@ -44926,14 +44931,6 @@ components:
     PatchedShareRequest:
       type: object
       properties:
-        year:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        delivery_week:
-          type: integer
-          maximum: 53
-          minimum: 1
         weight1:
           type: string
           format: decimal
@@ -44954,12 +44951,6 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
-        delivery_day:
-          type: string
-          minLength: 1
-        share_type_variation:
-          type: string
-          minLength: 1
     PatchedShareTypeRequest:
       type: object
       description: |-
@@ -48428,12 +48419,10 @@ components:
           nullable: true
         year:
           type: integer
-          maximum: 32767
-          minimum: 0
+          readOnly: true
         delivery_week:
           type: integer
-          maximum: 53
-          minimum: 1
+          readOnly: true
         changed_day_number:
           allOf:
           - $ref: '#/components/schemas/DayNumberEnum'
@@ -48486,8 +48475,10 @@ components:
           nullable: true
         delivery_day:
           type: string
+          readOnly: true
         share_type_variation:
           type: string
+          readOnly: true
       required:
       - changed_day_number
       - cleaning_day
@@ -49995,14 +49986,6 @@ components:
     ShareRequest:
       type: object
       properties:
-        year:
-          type: integer
-          maximum: 32767
-          minimum: 0
-        delivery_week:
-          type: integer
-          maximum: 53
-          minimum: 1
         weight1:
           type: string
           format: decimal
@@ -50023,17 +50006,6 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
-        delivery_day:
-          type: string
-          minLength: 1
-        share_type_variation:
-          type: string
-          minLength: 1
-      required:
-      - delivery_day
-      - delivery_week
-      - share_type_variation
-      - year
     ShareType:
       type: object
       description: |-

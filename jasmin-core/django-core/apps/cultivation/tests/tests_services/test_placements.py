@@ -21,6 +21,7 @@ import pytest
 from apps.cultivation.errors import (
     BatchPlacedTwice,
     BedTypeMismatch,
+    PlacementBatchOfAnotherYear,
     PlacementOutOfBounds,
 )
 from apps.cultivation.models import (
@@ -98,13 +99,13 @@ def vegetable(tenant):
     )
 
 
-def make_batch(vegetable, bed_type=None, *, beds="2.00", planting_week=14):
+def make_batch(vegetable, bed_type=None, *, beds="2.00", planting_week=14, year=2027):
     """A finalized outdoor batch of ``beds`` beds of ``bed_type``.
 
     ``bed_type=None`` is the gardener's "place me anywhere" filler crop.
     """
     return CultivationBatch.objects.create(
-        year=2027,
+        year=year,
         planting_week=planting_week,
         harvesting_start_week=planting_week + 8,
         harvesting_end_week=planting_week + 10,
@@ -326,4 +327,16 @@ class TestGeometryGuardsStillFire:
             )
 
         assert excinfo.value.details["batch"] == batch.pk
+        assert not solution.details.exists()
+
+    def test_a_batch_of_another_year_is_rejected(self, solution, plot, vegetable):
+        batch = make_batch(vegetable, None, year=2026)
+
+        with pytest.raises(PlacementBatchOfAnotherYear) as excinfo:
+            save_placements(
+                solution,
+                [ProposedPlacement(batch_id=batch.pk, plot_id=plot.pk, start_cell=0)],
+            )
+
+        assert excinfo.value.code == "cultivation.placement_batch_of_another_year"
         assert not solution.details.exists()

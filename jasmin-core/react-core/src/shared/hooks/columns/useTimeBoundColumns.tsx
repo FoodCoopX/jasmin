@@ -77,6 +77,20 @@ interface TimeBoundColumnOptions {
   withinPeriod?: { from: Dayjs; until: Dayjs | null } | null;
 }
 
+/** A parent's validity from its ISO dates, for ``withinPeriod``; ``null``
+ *  while the parent's start is unknown. */
+export const useParentPeriod = (
+  validFrom?: string | null,
+  validUntil?: string | null,
+): TimeBoundColumnOptions["withinPeriod"] =>
+  useMemo(
+    () =>
+      validFrom
+        ? { from: dayjs(validFrom), until: validUntil ? dayjs(validUntil) : null }
+        : null,
+    [validFrom, validUntil],
+  );
+
 export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
   const {
     overlapGroup,

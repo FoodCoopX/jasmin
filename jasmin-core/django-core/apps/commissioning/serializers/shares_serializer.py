@@ -596,11 +596,16 @@ class ShareSerializer(serializers.ModelSerializer):
     class Meta:
         model = Share
         fields = "__all__"
-        # The weekday columns belong to ``SharesDayChangeService`` (past-week
-        # guard plus the theoretical / movement rebuild), reached through
-        # ``/shares/bulk_update/``. A plain PATCH would move a day without
-        # either, and the API creates no shares, so they are never written here.
-        read_only_fields = SHARE_DAY_FIELDS
+        # The weekday columns belong to ``SharesDayChangeService`` (via
+        # ``/shares/bulk_update/``), and moving a share's week, day or variation
+        # would carry its contents and deliveries along unchecked.
+        read_only_fields = (
+            *SHARE_DAY_FIELDS,
+            "year",
+            "delivery_week",
+            "delivery_day",
+            "share_type_variation",
+        )
 
 
 class _ShareDayNumberField(serializers.IntegerField):

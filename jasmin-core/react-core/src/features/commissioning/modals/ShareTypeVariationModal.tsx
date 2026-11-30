@@ -65,6 +65,8 @@ import VirtualComponentModal from "./VirtualComponentModal";
 interface ShareTypeVariationRecord extends TableRecord {
   size?: string;
   variation_type?: string;
+  valid_from?: string | null;
+  valid_until?: string | null;
   active_target_weight?: string | null;
   description?: string;
   used_crate?: string;
@@ -863,14 +865,13 @@ export default function ShareTypeVariationModal({
       <ShareTypeVariationPriceModal
         visible={priceModalVisible}
         onClose={handleClosePriceModal}
-        share_type_variation={
-          (selectedShareTypeVariation?.id as string) ?? null
-        }
+        share_type_variation={(selectedShareTypeVariation?.id as string) ?? null}
         share_type_variation_name={
           selectedShareTypeVariation
             ? `${getShareTypeVariationSizeLabel(selectedShareTypeVariation.size ?? "")} `
             : ""
         }
+        sizeValidity={selectedShareTypeVariation}
         // The variation rows carry their active prices.
         onSave={invalidateData}
       />

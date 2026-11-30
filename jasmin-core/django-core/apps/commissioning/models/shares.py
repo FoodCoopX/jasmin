@@ -123,6 +123,11 @@ class ShareType(JasminModel, TimeBoundMixin):
                     new_valid_until=self.valid_until,
                     stranded_count=stranded_count,
                 )
+        from apps.commissioning.services.variation_windows import (
+            refuse_share_type_start_past_its_variations,
+        )
+
+        refuse_share_type_start_past_its_variations(self)
 
         # Reverse of the ShareTypeVariation.clean guard: jokers (per-period
         # opt-OUT) and on-off opt-in (per-period opt-IN) are mutually
@@ -384,33 +389,14 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
                     }
                 )
 
-        # A direct shorten/close of this variation's window must not strand
-        # subscriptions that are open or end after the new end date — the
-        # subscription→variation link is locked once subscriptions exist, so
-        # they'd outlive their variation (mirrors ShareType.clean).
-        # handle_succession guards the succession-create path; this guards a
-        # direct edit of an existing variation's end date.
-        if self.valid_until and not self._state.adding:
-            from apps.commissioning.models.members import Subscription
+        # A narrowed window must not strand the subscriptions on it, whose
+        # variation is locked once confirmed, nor its imported weekly demand.
+        # handle_succession refuses a successor over running subscriptions too.
+        from apps.commissioning.services.variation_windows import (
+            refuse_stranding_children,
+        )
 
-            stranded_count = (
-                Subscription.objects.filter(share_type_variation=self)
-                .filter(
-                    models.Q(valid_until__isnull=True)
-                    | models.Q(valid_until__gt=self.valid_until)
-                )
-                .count()
-            )
-            if stranded_count:
-                from apps.commissioning.errors import (
-                    ShareTypeVariationShorteningStrandsSubscriptions,
-                )
-
-                raise ShareTypeVariationShorteningStrandsSubscriptions(
-                    variation=str(self),
-                    new_valid_until=self.valid_until,
-                    stranded_count=stranded_count,
-                )
+        refuse_stranding_children(self)
 
     # NOTE: deliberately NO ``save()`` override — same reason as ShareType.
     # ``TimeBoundMixin.save()`` runs ``handle_succession()`` (closing the open
@@ -456,7 +442,8 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
                 Subscription.objects.filter(share_type_variation=predecessor)
                 .filter(
                     models.Q(valid_until__isnull=True)
-                    | models.Q(valid_until__gte=new_valid_from)
+                    | models.Q(valid_until__gte=new_valid_from),
+                    admin_rejected_at__isnull=True,
                 )
                 .count()
             )
@@ -584,6 +571,11 @@ class ShareTypeVariationGrossPrice(JasminModel, TimeBoundMixin):
 
     def clean(self) -> None:
         super().clean()
+        from apps.commissioning.services.variation_windows import (
+            refuse_price_outside_variation,
+        )
+
+        refuse_price_outside_variation(self)
         # The solidarity floor cannot exceed the reference price it floors.
         if (
             self.solidarity_min_price_per_delivery is not None

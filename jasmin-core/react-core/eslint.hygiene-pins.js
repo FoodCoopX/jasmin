@@ -45,15 +45,15 @@ export const complexityPins = {
 
 // Longest function per file, blank lines and comments excluded.
 export const functionLengthPins = {
-  "src/features/abos/hooks/columns/useAbosColumns.tsx": 584,
-  "src/features/abos/modals/NewSubscriptionModal.tsx": 892,
+  "src/features/abos/hooks/columns/useAbosColumns.tsx": 569,
+  "src/features/abos/modals/NewSubscriptionModal.tsx": 890,
   "src/features/abos/pages/WaitingListAbos.tsx": 456,
   "src/features/commissioning/hooks/columns/useHarvestingListColumns.tsx": 454,
   "src/features/commissioning/hooks/columns/useOrderColumns.tsx": 418,
   "src/features/commissioning/hooks/columns/useShareArticleListColumns.tsx": 425,
   "src/features/commissioning/hooks/useOrdersData.ts": 609,
   "src/features/commissioning/modals/DeliveryStationDetailModal.tsx": 407,
-  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 431,
+  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 430,
   "src/features/commissioning/pages/DeliveryNotes.tsx": 450,
   "src/features/commissioning/pages/Forecast.tsx": 427,
   "src/features/commissioning/pages/Invoices.tsx": 717,

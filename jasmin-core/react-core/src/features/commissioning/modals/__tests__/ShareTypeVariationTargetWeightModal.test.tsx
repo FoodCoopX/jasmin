@@ -4,7 +4,7 @@
  * modal hands it; the shell itself is tested in TimeBoundEditorModal.test.
  */
 import { render } from "@testing-library/react";
-import type { Dayjs } from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
@@ -29,6 +29,8 @@ vi.mock("@hooks/index", () => ({
       value.toFixed(decimals).replace(".", ","),
   }),
   useActiveStatusColumn: () => ({ key: "active", dataIndex: "active" }),
+  useParentPeriod: (from?: string | null, until?: string | null) =>
+    from ? { from: dayjs(from), until: until ? dayjs(until) : null } : null,
   useTimeBoundColumns: (options: typeof timeBound.options) => {
     timeBound.options = options;
     return {
@@ -65,7 +67,7 @@ import ShareTypeVariationTargetWeightModal from "../ShareTypeVariationTargetWeig
 
 function renderModal(
   onSave?: () => void,
-  sizeValidity: { from?: string; until?: string } = {},
+  sizeValidity: { valid_from?: string; valid_until?: string } = {},
 ) {
   render(
     <ShareTypeVariationTargetWeightModal
@@ -73,8 +75,7 @@ function renderModal(
       onClose={vi.fn()}
       share_type_variation="stv-1"
       share_type_variation_name="Gemüse M"
-      sizeValidFrom={sizeValidity.from}
-      sizeValidUntil={sizeValidity.until}
+      sizeValidity={sizeValidity}
       onSave={onSave}
     />,
   );
@@ -111,7 +112,7 @@ describe("ShareTypeVariationTargetWeightModal", () => {
   });
 
   it("keeps the dates of a target weight within its size's validity", () => {
-    renderModal(undefined, { from: "2026-03-02", until: "2026-06-28" });
+    renderModal(undefined, { valid_from: "2026-03-02", valid_until: "2026-06-28" });
 
     const period = timeBound.options?.withinPeriod;
     expect(period?.from.format("YYYY-MM-DD")).toBe("2026-03-02");
@@ -119,7 +120,7 @@ describe("ShareTypeVariationTargetWeightModal", () => {
   });
 
   it("leaves the later dates open for an open size", () => {
-    renderModal(undefined, { from: "2026-03-02" });
+    renderModal(undefined, { valid_from: "2026-03-02" });
 
     expect(timeBound.options?.withinPeriod?.until).toBeNull();
   });

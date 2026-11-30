@@ -167,6 +167,12 @@ def make_noon_datetime(year: int, week: int, day: int) -> _dt.datetime:
     return dt
 
 
+def iso_year_week(d: _dt.date) -> tuple[int, int]:
+    """The ISO ``(year, week)`` ``d`` lies in."""
+    week = Week.withdate(d)
+    return week.year, week.week
+
+
 def next_iso_week(year: int, week: int) -> tuple[int, int]:
     """ISO ``(year, week)`` immediately after ``(year, week)``, rolling
     correctly across 52/53-week year boundaries (via ``isoweek.Week``)."""

@@ -38,10 +38,8 @@ from ..errors import (
     DeliveryStationDayReferenced,
     DeliveryStationDayShorteningStrandsChildren,
     DeliveryStationDayStartMoveStrandsChildren,
-    DeliveryStationDayStartsBeforeDeliveryDay,
 )
 from ..models import (
-    CapacityReservation,
     DeliveryExceptionPeriod,
     DeliveryStation,
     DeliveryStationDay,
@@ -60,6 +58,13 @@ from ..serializers import (
 from ..services import (
     DefaultShareContentService,
     ResellerAndDeliveryStationService,
+)
+from ..services.delivery_day_windows import (
+    refuse_end_after_delivery_day,
+    refuse_start_before_delivery_day,
+    refuse_successor_this_week,
+    stranded_after,
+    stranded_before,
 )
 from ..services.delivery_exceptions import (
     resync_delivery_exception,
@@ -410,25 +415,23 @@ class DeliveryStationDayViewSet(
                 "Cannot create a station-day with valid_from in the past.",
                 field="valid_from",
             )
+        refuse_successor_this_week(DeliveryStationDay, serializer.validated_data)
 
         # A station-day lives inside its delivery day's window (the same rule
-        # perform_update applies to a move): opening before the day's own start
-        # would make it active on weeks the day does not run. Enforced here too
-        # because a future-dated delivery day is offered alongside a valid_from
-        # picker that only bounds the date at today — and once the row is saved
-        # the office UI locks both fields, so an out-of-window row could not be
+        # perform_update applies to a move): outside it, it would be active on
+        # weeks the day does not run. Enforced here too because the office
+        # picker bounds the date at today only — and once the row is saved the
+        # office UI locks both fields, so an out-of-window row could not be
         # repaired from there.
         delivery_day = serializer.validated_data["delivery_day"]
-        if valid_from < delivery_day.valid_from:
-            raise DeliveryStationDayStartsBeforeDeliveryDay(
-                station_day=(
-                    f"{serializer.validated_data.get('delivery_station')} - "
-                    f"{delivery_day}"
-                ),
-                new_valid_from=valid_from,
-                delivery_day=str(delivery_day),
-                delivery_day_valid_from=delivery_day.valid_from,
-            )
+        label = f"{serializer.validated_data.get('delivery_station')} - {delivery_day}"
+        refuse_start_before_delivery_day(label, delivery_day, valid_from)
+        refuse_end_after_delivery_day(
+            label,
+            delivery_day,
+            valid_from,
+            serializer.validated_data.get("valid_until"),
+        )
 
         # A successor of the station's row on the day keeps its tour stop
         # unless the request places it itself.
@@ -470,23 +473,7 @@ class DeliveryStationDayViewSet(
             instance.valid_until is None or new_valid_until < instance.valid_until
         )
         if is_closing_or_shortening:
-            vu_week = Week.withdate(new_valid_until)
-            stranded = (
-                ShareDelivery.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound((vu_week.year, vu_week.week), "gt", prefix="share__")
-                )
-                .count()
-            )
-            stranded += (
-                CapacityReservation.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound(
-                        (vu_week.year, vu_week.week), "gt", week_field="week"
-                    )
-                )
-                .count()
-            )
+            stranded = stranded_after(instance, new_valid_until)
             if stranded:
                 raise DeliveryStationDayShorteningStrandsChildren(
                     station_day=str(instance),
@@ -513,52 +500,39 @@ class DeliveryStationDayViewSet(
                 field="valid_from",
             )
 
-        # A station-day lives inside its delivery day's window: reaching back
-        # past the day's own start would make it active on weeks the day does
-        # not run. The no-overlap check is scoped to (station, delivery_day), so
-        # a row moved earlier can shadow a sibling on an OLDER delivery-day row
-        # without tripping it. Judged only when the request actually moves the
-        # start or repoints the day, in every mode — an already-out-of-window
-        # historical row stays editable.
+        # A station-day lives inside its delivery day's window: outside it, it
+        # would be active on weeks the day does not run. The no-overlap check is
+        # scoped to (station, delivery_day), so a row moved earlier can shadow a
+        # sibling on an OLDER delivery-day row without tripping it. Judged only
+        # when the request moves the start or the end outward or repoints the
+        # day, in every mode — an already-out-of-window historical row stays
+        # editable.
         delivery_day = serializer.validated_data.get(
             "delivery_day", instance.delivery_day
         )
-        start_or_day_changed = (
-            new_valid_from != current_valid_from
-            or delivery_day.pk != instance.delivery_day_id
+        moved = (
+            delivery_day.pk != instance.delivery_day_id
+            or new_valid_from != current_valid_from
         )
-        if start_or_day_changed and new_valid_from < delivery_day.valid_from:
-            raise DeliveryStationDayStartsBeforeDeliveryDay(
-                station_day=str(instance),
-                new_valid_from=new_valid_from,
-                delivery_day=str(delivery_day),
-                delivery_day_valid_from=delivery_day.valid_from,
+        end_widened = (
+            new_valid_until != instance.valid_until and not is_closing_or_shortening
+        )
+        if moved:
+            refuse_start_before_delivery_day(
+                str(instance), delivery_day, new_valid_from
+            )
+        if moved or end_widened:
+            refuse_end_after_delivery_day(
+                str(instance), delivery_day, new_valid_from, new_valid_until
             )
 
         # Mirror at the other end of the window: moving valid_from LATER leaves
-        # the deliveries/reservations before the new start with no station-day
-        # covering them. They keep pointing at this row (the migration runs only
-        # on the create/succession path), so they are orphaned rather than
-        # re-homed. Moving the start EARLIER only widens the window, in every
-        # mode.
+        # what lies before the new start with no station-day covering it. It
+        # keeps pointing at this row (the migration runs only on the
+        # create/succession path), so it is orphaned rather than re-homed.
+        # Moving the start EARLIER only widens the window, in every mode.
         if new_valid_from > current_valid_from:
-            vf_week = Week.withdate(new_valid_from)
-            stranded = (
-                ShareDelivery.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound((vf_week.year, vf_week.week), "lt", prefix="share__")
-                )
-                .count()
-            )
-            stranded += (
-                CapacityReservation.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound(
-                        (vf_week.year, vf_week.week), "lt", week_field="week"
-                    )
-                )
-                .count()
-            )
+            stranded = stranded_before(instance, new_valid_from)
             if stranded:
                 raise DeliveryStationDayStartMoveStrandsChildren(
                     station_day=str(instance),

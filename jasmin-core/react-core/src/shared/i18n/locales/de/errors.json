@@ -53,6 +53,7 @@
     "solidarity_price_below_minimum": "Der gewählte Preis ({{chosen}}) liegt unter dem Mindestpreis ({{minimum}}) für diese Anteilsvariante. Bitte einen Preis von mindestens {{minimum}} wählen.",
     "invalid_price": "Der Preis pro Lieferung muss eine Zahl von mindestens 0 sein.",
     "delivery_station_day_out_of_range": "Der gewählte Lieferstationstag deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolge-Tag) vor dem Aboende. Bitte einen Lieferstationstag wählen, der den gesamten Zeitraum abdeckt.",
+    "outside_share_type_variation": "Die Laufzeit des Abos muss innerhalb der Gültigkeit seiner Größe liegen, also weder vor der Größe beginnen noch nach ihrem Ende enden.",
     "bulk_renew": {
       "too_many_ids": "Es können höchstens 500 Abos pro Anfrage verlängert werden.",
       "invalid_valid_until": "Ungültiges Enddatum. Bitte ein gültiges Datum wählen."
@@ -150,6 +151,7 @@
   "share_type": {
     "succession_has_active_variations": "Es kann kein neuer Anteilstyp begonnen werden, solange der aktuelle noch Varianten hat, die an oder nach diesem Datum aktiv sind. Beende zuerst diese Varianten oder wähle ein späteres Startdatum.",
     "shortening_strands_variation": "Der Anteilstyp kann nicht zu diesem Datum beendet werden: Es gibt Varianten, die offen sind oder danach enden und damit ihren Anteilstyp überdauern würden. Beende oder verkürze zuerst diese Varianten oder wähle ein späteres Enddatum.",
+    "start_move_strands_variation": "Der Anteilstyp kann nicht erst zu diesem Datum beginnen: Es gibt Größen, die früher beginnen. Verschiebe zuerst deren Beginn oder wähle ein früheres Datum.",
     "invalid_share_option": "Ungültige Anteilsoption.",
     "in_use": "Dieser Anteilstyp wird noch verwendet (etwa von Varianten oder Abos) und kann nicht gelöscht werden.",
     "name_unknown": "Kein Anteilstyp heißt „{{share_type}}“.",
@@ -157,6 +159,7 @@
   },
   "time_bound": {
     "succession_start_before_predecessor": "Es kann kein neuer Eintrag vor dem bestehenden offenen Eintrag begonnen werden, den er ablösen würde. Wähle ein Startdatum am oder nach dem des bestehenden Eintrags, oder schließe den bestehenden Eintrag zuerst.",
+    "successor_starts_this_week": "Ein Nachfolger kann frühestens nächste Woche beginnen: Die laufende Woche bleibt bei dem Eintrag, den er ablöst.",
     "valid_from_not_monday": "Das Startdatum muss ein Montag sein.",
     "valid_until_not_sunday": "Das Enddatum muss ein Sonntag sein.",
     "invalid_range": "Das Enddatum darf nicht vor dem Startdatum liegen.",
@@ -168,6 +171,9 @@
     "outside_share_type_range": "Die Gültigkeit der Variante muss innerhalb der Gültigkeit ihres Anteilstyps liegen – sie darf nicht vor dem Anteilstyp beginnen und nicht nach ihm enden bzw. offen bleiben, wenn der Anteilstyp endet.",
     "succession_has_active_subscriptions": "Eine neue Variante für diese Kombination aus Anteilstyp und Größe kann erst beginnen, nachdem das letzte Abo der aktuellen Variante geendet hat. Beende zuerst diese Abos oder wähle ein späteres Startdatum.",
     "shortening_strands_subscriptions": "Die Variante kann nicht zu diesem Datum beendet werden: Es gibt Abos, die offen sind oder danach enden und damit ihre Variante überdauern würden. Beende zuerst diese Abos oder wähle ein späteres Enddatum.",
+    "start_move_strands_subscriptions": "Die Größe kann nicht erst zu diesem Datum beginnen: Es gibt Abos, die früher beginnen und deren erste Wochen dann weder geplant noch gepackt würden. Verschiebe zuerst den Beginn dieser Abos oder wähle ein früheres Datum.",
+    "gross_price_outside_variation": "Ein Preis muss innerhalb der Gültigkeit seiner Größe liegen: Er beginnt nicht vor oder nach ihr und endet nicht nach ihrem Ende. Ein offener Preis endet mit der Größe.",
+    "change_strands_imported_demand": "Die Gültigkeit der Größe kann so nicht geändert werden: Für Wochen außerhalb davon sind schon Mengen importiert, die dann keine Größe mehr packen würde. Wähle Daten, die diese Wochen einschließen.",
     "missing_bulk": "Mindestens eine der angegebenen Anteilsvarianten existiert nicht.",
     "over_capacity": "Diese Anteilsart ist für den gewählten Zeitraum ausverkauft.",
     "capacity_below_occupancy": "Die Kapazität kann nicht unter die bereits gebuchte Auslastung einer aktuellen oder kommenden Woche gesenkt werden.",
@@ -236,7 +242,12 @@
   "delivery_exception": {
     "invalid_range": "Der Zeitraum der Lieferpause ist ungültig — Beginn muss ein Montag, Ende ein Sonntag sein, und der Beginn darf nicht nach dem Ende liegen.",
     "overlap": "Für diese Anteilsvariante überschneidet sich der Zeitraum mit einer bestehenden Lieferpause.",
-    "locked": "Diese Lieferpause hat bereits begonnen oder liegt in der Vergangenheit und kann nicht mehr geändert oder gelöscht werden."
+    "locked": "Diese Lieferpause hat bereits begonnen oder liegt in der Vergangenheit und kann nicht mehr geändert oder gelöscht werden.",
+    "outside_variation": "Die Lieferpause muss innerhalb der Gültigkeit ihrer Größe liegen, sonst pausiert sie nichts."
+  },
+  "share_delivery": {
+    "station_day_not_running": "Der gewählte Stationstag läuft in der Woche dieser Lieferung nicht. Wähle einen Stationstag, der in dieser Woche läuft.",
+    "outside_subscription_term": "Die Lieferung kann nicht in einer Woche außerhalb der Laufzeit ihres Abos liegen: Dort würde sie gepackt, aber nie abgerechnet."
   },
   "invoice": {
     "not_found": "Rechnung nicht gefunden.",
@@ -407,9 +418,10 @@
     "referenced": "Dieser Liefertag kann nicht gelöscht werden, weil Abos an seinen Abholtagen abholen oder er anderweitig verwendet wird."
   },
   "delivery_station_day": {
-    "shortening_strands_children": "Dieser Stationstag kann nicht zu diesem Datum beendet werden: Zukünftige Lieferungen oder Kapazitätsreservierungen würden danach noch bestehen und verwaisen. Lege stattdessen einen Nachfolge-Stationstag an (der sie überträgt) oder wähle ein späteres Enddatum.",
-    "start_move_strands_children": "Der Beginn dieses Stationstags kann nicht auf dieses Datum verschoben werden: Bestehende Lieferungen oder Kapazitätsreservierungen liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe sie zuerst.",
+    "shortening_strands_children": "Dieser Stationstag kann nicht zu diesem Datum beendet werden: Spätere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abo-Laufzeiten (auch von der Warteliste) würden danach noch bestehen und verwaisen. Lege stattdessen einen Nachfolge-Stationstag an (der sie überträgt) oder wähle ein späteres Enddatum.",
+    "start_move_strands_children": "Der Beginn dieses Stationstags kann nicht auf dieses Datum verschoben werden: Frühere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abo-Laufzeiten (auch von der Warteliste) liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe sie zuerst.",
     "starts_before_delivery_day": "Der Stationstag kann nicht vor seinem Liefertag beginnen. Verschiebe zuerst den Beginn des Liefertags oder wähle ein Startdatum ab dessen Beginn.",
+    "outlives_delivery_day": "Der Stationstag kann nicht über das Ende seines Liefertags hinaus laufen. Wähle ein Ende bis zum Ende des Liefertags oder einen Liefertag, der weiterläuft.",
     "in_use": "Dieser Abholtag kann nicht gelöscht werden, weil noch Lieferungen darauf verweisen. Bitte zuerst die Lieferungen verschieben oder beenden.",
     "referenced": "Dieser Abholtag wird noch verwendet (etwa als Abholtag eines Abos, mit Kapazitätsreservierungen oder importiertem Bedarf) und kann nicht gelöscht werden.",
     "unknown": "Am {{date}} wird keine Verteilstation „{{delivery_station}}“ am Liefertag {{delivery_day}} beliefert.",
@@ -495,6 +507,7 @@
     "revoke_reason_reserved": "Dieser Grund ist für Einwilligungen reserviert, die durch eine neue Unterschrift ersetzt wurden. Bitte gib einen anderen Grund an.",
     "document_in_use": "Dieses Einwilligungsdokument wird bereits verwendet und kann nicht gelöscht werden — stattdessen eine neue Version veröffentlichen.",
     "document_not_found": "Einwilligungsdokument nicht gefunden.",
+    "document_not_in_force": "Dieses Einwilligungsdokument gilt derzeit nicht. Eine Einwilligung kann nur für die geltende Fassung erfasst werden.",
     "target_member_unresolved": "Es konnte kein Ziel-Mitglied aus der Anfrage ermittelt werden.",
     "document_immutable": "Diesem Einwilligungsdokument haben bereits Mitglieder zugestimmt — Text, Titel, Art, Sprache, Version und Gültigkeitsbeginn können nicht mehr geändert werden. Stattdessen eine neue Version veröffentlichen."
   },
@@ -620,6 +633,7 @@
     "plan_infeasible": "Mit diesen Vorgaben ist kein Plan möglich. Meist übersteigt der Flächenbedarf die vorhandenen Beete, oder die Fruchtfolge lässt einer Familie keinen Platz.",
     "plan_solve_timed_out": "Der Solver hat im Zeitbudget keinen Plan gefunden. Zeitbudget in den Solver-Einstellungen erhöhen oder die Reihenabstands-Regel abschalten.",
     "placement_out_of_bounds": "Diese Platzierung läuft über das Ende der Fläche hinaus.",
+    "placement_batch_of_another_year": "Dieser Satz gehört zu einem anderen Jahr als der Plan und kann hier nicht platziert werden.",
     "batch_placed_twice": "Ein Satz kann nur einmal platziert werden — er belegt seine Zellen über die gesamte Standzeit.",
     "placement_overlaps": "Diese Platzierung überschneidet sich mit einer anderen Kultur in Raum und Zeit."
   },

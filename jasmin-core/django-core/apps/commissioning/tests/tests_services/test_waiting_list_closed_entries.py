@@ -370,11 +370,12 @@ class TestMemberRejection:
         assert rejected.admin_rejected_at == earlier
         assert rejected.admin_rejection_reason == "Earlier"
 
-    def test_an_entry_its_own_validation_refuses_is_rejected_too(
+    def test_an_entry_whose_station_day_closed_inside_its_term_is_rejected_too(
         self, api_client, variation
     ):
-        """The entry's station-day ends inside the entry's term, so saving the
-        entry refuses its term; the rejection still goes through."""
+        """The entry's station-day ends inside the entry's term: the entry
+        still saves as it is, a longer term is refused, and the rejection goes
+        through."""
         station_day = DeliveryStationDayFactory(
             delivery_day=SharesDeliveryDayFactory(day_number=2)
         )
@@ -382,8 +383,16 @@ class TestMemberRejection:
         DeliveryStationDay.objects.filter(pk=station_day.pk).update(
             valid_until=VALID_FROM + datetime.timedelta(days=6)
         )
+        Subscription.objects.get(pk=entry.pk).save()
+        longer = Subscription.objects.get(pk=entry.pk)
+        longer.valid_until = VALID_UNTIL + datetime.timedelta(days=7)
         with pytest.raises(SubscriptionDeliveryStationDayOutOfRange):
-            Subscription.objects.get(pk=entry.pk).save()
+            longer.save()
+        # Confirming builds its deliveries, so it is judged in full.
+        with pytest.raises(SubscriptionDeliveryStationDayOutOfRange):
+            Subscription.objects.get(pk=entry.pk).confirm(
+                JasminUserFactory(roles=["office"])
+            )
 
         resp = api_client.post(
             reverse("member-reject", kwargs={"pk": entry.member_id}),

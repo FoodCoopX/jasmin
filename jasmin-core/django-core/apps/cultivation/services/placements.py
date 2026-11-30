@@ -19,6 +19,7 @@ from ..constants import CELLS_PER_BED
 from ..errors import (
     BatchPlacedTwice,
     BedTypeMismatch,
+    PlacementBatchOfAnotherYear,
     PlacementOutOfBounds,
     PlacementOverlaps,
 )
@@ -185,6 +186,11 @@ def _resolve_placements(
         if batch is None:
             raise PlacementOutOfBounds(
                 f"Unknown batch {placement.batch_id}.", field="batch"
+            )
+        if batch.year != solution.year:
+            raise PlacementBatchOfAnotherYear(
+                f"Batch {batch.pk} is of {batch.year}, the plan of {solution.year}.",
+                field="batch",
             )
         # Same sizing rule as the solver (load_batches): a partial bed consumes
         # whole cells. amount_of_beds is nullable — treat "unset" as one cell.

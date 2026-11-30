@@ -2,6 +2,7 @@ import {
   useActiveStatusColumn,
   useCurrency,
   useDefaultTaxRates,
+  useParentPeriod,
   useTenant,
   useTimeBoundColumns,
 } from "@hooks/index";
@@ -40,6 +41,8 @@ interface ShareTypeVariationPriceModalProps {
   onClose: () => void;
   share_type_variation: string | null;
   share_type_variation_name: string;
+  /** The size's validity, which the pickers keep its prices in. */
+  sizeValidity?: { valid_from?: string | null; valid_until?: string | null } | null;
   onSave?: () => void;
 }
 
@@ -48,6 +51,7 @@ export default function ShareTypeVariationPriceModal({
   onClose,
   share_type_variation,
   share_type_variation_name,
+  sizeValidity,
   onSave,
 }: ShareTypeVariationPriceModalProps) {
   const { t } = useTranslation();
@@ -130,6 +134,7 @@ export default function ShareTypeVariationPriceModal({
   });
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns({
     overlapGroup: ["share_type_variation"],
+    withinPeriod: useParentPeriod(sizeValidity?.valid_from, sizeValidity?.valid_until),
   });
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(

@@ -35,6 +35,11 @@ import { useTimeBoundColumns } from "@hooks/columns/useTimeBoundColumns";
 import type { SepaMandateStatus } from "@shared/api/generated/models";
 import { useSharedAboColumns } from "./useSharedAboColumns";
 import { useVariationReferencePrices } from "../useVariationReferencePrices";
+import {
+  endWithinWindow,
+  outsideWindow,
+  type VariationWindow,
+} from "../../utils/variationWindow";
 
 type SubscriptionsData = ReturnType<typeof useAbosData>;
 type AdminConfirmation = ReturnType<typeof useAdminConfirmationModalAbos>;
@@ -98,6 +103,41 @@ function paymentCycleLock(
 ): (record: AboRecord) => boolean {
   return (record) =>
     isConfirmed(record) || (record.key !== -1 && cycleCount <= 1);
+}
+
+/**
+ * The date pickers' rules for keeping a subscription within the variation it's
+ * for: no start before it starts or after it ends, no end after it ends. Only
+ * NARROWS the other rules (never widens them).
+ */
+function useVariationWindowRules(
+  allShareTypeVariations: SubscriptionsData["allShareTypeVariations"],
+  disabledValidFromDate: (current: unknown) => boolean,
+  disabledValidUntilDate: EditableColumnConfig<AboRecord>["disabledDate"],
+) {
+  const windowById = useMemo(
+    () =>
+      new Map<string, VariationWindow>(
+        allShareTypeVariations.map((variation) => [String(variation.value), variation]),
+      ),
+    [allShareTypeVariations],
+  );
+  const disabledValidFromForRow = useCallback(
+    (current: unknown, record?: AboRecord): boolean =>
+      // Base rule (Monday + today + waiting period) first.
+      disabledValidFromDate(current) ||
+      outsideWindow(current as dayjs.Dayjs, windowById.get(String(record?.share_type_variation))),
+    [disabledValidFromDate, windowById],
+  );
+  const disabledValidUntilForRow = useCallback(
+    (current: unknown, record?: AboRecord): boolean =>
+      Boolean(disabledValidUntilDate?.(current as dayjs.Dayjs, record)) ||
+      outsideWindow(current as dayjs.Dayjs, {
+        valid_until: windowById.get(String(record?.share_type_variation))?.valid_until,
+      }),
+    [disabledValidUntilDate, windowById],
+  );
+  return { windowById, disabledValidFromForRow, disabledValidUntilForRow };
 }
 
 export function useAbosColumns({
@@ -186,6 +226,12 @@ export function useAbosColumns({
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns(
     SUBSCRIPTION_PERIOD_OPTIONS,
   );
+  const { windowById, disabledValidFromForRow, disabledValidUntilForRow } =
+    useVariationWindowRules(
+      allShareTypeVariations,
+      disabledValidFromDate,
+      validUntilColumn.disabledDate,
+    );
 
   // Lock the subscription's editable columns once the office has
   // admin-confirmed it. From that moment on, the only way to alter the
@@ -267,10 +313,10 @@ export function useAbosColumns({
       const validFromDate = parseDateLoose(validFromValue, dateFormat);
       if (!validFromDate) return undefined;
 
-      const validUntilDate = computeValidUntil(validFromDate, {
-        isTrial: isTrialNow === true,
-        cycle,
-      });
+      const validUntilDate = endWithinWindow(
+        computeValidUntil(validFromDate, { isTrial: isTrialNow === true, cycle }),
+        windowById.get(String(variationId)),
+      );
       if (!validUntilDate) return undefined;
 
       const patch = {
@@ -279,7 +325,7 @@ export function useAbosColumns({
       form.setFieldsValue(patch);
       return patch;
     },
-    [dateFormat, computeValidUntil, variationDeliveryCycleById],
+    [dateFormat, computeValidUntil, variationDeliveryCycleById, windowById],
   );
   // Variation id → whether it may be used for a trial subscription. Default
   // TRUE for an unknown variation (don't disable on missing data); only an
@@ -498,36 +544,6 @@ export function useAbosColumns({
     [members],
   );
 
-  // Variation id → its own valid_from, so the valid_from picker can ALSO block
-  // dates before a (future) variation starts — a subscription can't begin
-  // before the variation it's for exists. Only NARROWS the existing
-  // today+waiting_period rule (never widens it).
-  const variationValidFromById = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const variation of allShareTypeVariations) {
-      if (variation.valid_from) {
-        map.set(String(variation.value), variation.valid_from);
-      }
-    }
-    return map;
-  }, [allShareTypeVariations]);
-
-  const disabledValidFromForRow = useCallback(
-    (current: unknown, record?: AboRecord): boolean => {
-      // Base rule (Monday + today + waiting period) first.
-      if (disabledValidFromDate(current)) return true;
-      const date = current as dayjs.Dayjs;
-      const variationId = record?.share_type_variation as string | undefined;
-      const variationFrom = variationId
-        ? variationValidFromById.get(variationId)
-        : undefined;
-      return Boolean(
-        variationFrom && date && date.isBefore(dayjs(variationFrom), "day"),
-      );
-    },
-    [disabledValidFromDate, variationValidFromById],
-  );
-
   // On-off variations bill per opted-in delivery (not every period);
   // chip it so the office knows the subscription has per-delivery
   // semantics. Plain string otherwise (preserves the default display).
@@ -641,8 +657,8 @@ export function useAbosColumns({
       {
         ...validFromColumn,
         // Override the generic Monday-only rule with the subscription one:
-        // Monday AND not before the tenant's earliest start week AND (for a
-        // future variation) not before that variation's own valid_from.
+        // Monday AND not before the tenant's earliest start week AND within
+        // the variation's own validity.
         disabledDate: disabledValidFromForRow,
         disabled: aboIsConfirmed,
         onFieldChange: handleValidFromChange,
@@ -658,6 +674,7 @@ export function useAbosColumns({
         // ``handleValidFromChange`` whenever ``valid_from`` changes,
         // so non-trial rows pick it up automatically; the office
         // just retains the ability to type a different date.
+        disabledDate: disabledValidUntilForRow,
         disabled: aboIsConfirmed,
         sortable: true,
       },
@@ -902,6 +919,7 @@ export function useAbosColumns({
       handleIsTrialChange,
       aboIsConfirmed,
       disabledValidFromForRow,
+      disabledValidUntilForRow,
       formatDate,
       currencySymbol,
       getAdminStatus,

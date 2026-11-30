@@ -36,11 +36,18 @@ vi.mock("@hooks/index", () => ({
   // Column hooks return inert column stubs — their concrete shape is
   // irrelevant to this test, which only inspects the solidarity column.
   useActiveStatusColumn: () => ({ key: "active", dataIndex: "active" }),
-  useTimeBoundColumns: () => ({
-    validFromColumn: { key: "valid_from", dataIndex: "valid_from" },
-    validUntilColumn: { key: "valid_until", dataIndex: "valid_until" },
-  }),
+  useParentPeriod: (from?: string | null, until?: string | null) =>
+    from ? { from, until: until ?? null } : null,
+  useTimeBoundColumns: (options: { withinPeriod?: unknown }) => {
+    capturedWithinPeriod = options.withinPeriod;
+    return {
+      validFromColumn: { key: "valid_from", dataIndex: "valid_from" },
+      validUntilColumn: { key: "valid_until", dataIndex: "valid_until" },
+    };
+  },
 }));
+// The period the modal keeps the price dates in; read lazily by the mock.
+let capturedWithinPeriod: unknown = undefined;
 
 // Generated API fns referenced only as props on the shell — inert stubs.
 vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
@@ -91,6 +98,7 @@ function modal(onSave?: () => void): ReactElement {
       onSave={onSave}
       share_type_variation="stv-1"
       share_type_variation_name="Gemüse M"
+      sizeValidity={{ valid_from: "2026-03-02", valid_until: "2026-06-28" }}
     />
   );
 }
@@ -131,6 +139,14 @@ describe("ShareTypeVariationPriceModal — solidarity column gating", () => {
     expect(dataIndexes).not.toContain(SOLIDARITY_COL);
     // The reference price column survives the toggle being off.
     expect(dataIndexes).toContain("price_per_delivery");
+  });
+});
+
+describe("ShareTypeVariationPriceModal — dates", () => {
+  it("keeps the dates of a price within its size's validity", () => {
+    renderModal();
+
+    expect(capturedWithinPeriod).toEqual({ from: "2026-03-02", until: "2026-06-28" });
   });
 });
 

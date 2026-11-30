@@ -71,8 +71,7 @@ export function useTargetWeightColumn<T extends SizeRecord>(
       share_type_variation_name={
         selected ? getShareTypeVariationSizeLabel(selected.size ?? "") : ""
       }
-      sizeValidFrom={selected?.valid_from}
-      sizeValidUntil={selected?.valid_until}
+      sizeValidity={selected}
       onSave={onSave}
     />
   );

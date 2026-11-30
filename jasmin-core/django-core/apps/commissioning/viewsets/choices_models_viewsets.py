@@ -45,6 +45,7 @@ from ..serializers import (
     SharesDeliveryDaySerializer,
 )
 from ..services import SharesDeliveryDayService
+from ..services.delivery_day_windows import refuse_successor_this_week
 from ..services.onboarding_policy import onboarding_mode_enabled
 from ..utils.deletion_utils import can_delete_instance
 from ..utils.iso_week_utils import previous_monday
@@ -205,6 +206,7 @@ class SharesDeliveryDayViewSet(
                 "Cannot create delivery day with valid_from date in the past.",
                 field="valid_from",
             )
+        refuse_successor_this_week(SharesDeliveryDay, validated_data)
 
         existing_delivery_day = SharesDeliveryDay.handle_succession(validated_data)
 

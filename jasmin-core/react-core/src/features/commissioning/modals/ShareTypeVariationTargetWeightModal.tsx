@@ -1,4 +1,9 @@
-import { useActiveStatusColumn, useNumberFormat, useTimeBoundColumns } from "@hooks/index";
+import {
+  useActiveStatusColumn,
+  useNumberFormat,
+  useParentPeriod,
+  useTimeBoundColumns,
+} from "@hooks/index";
 import {
   commissioningShareTypeVariationTargetWeightsCreate,
   commissioningShareTypeVariationTargetWeightsDestroy,
@@ -8,7 +13,6 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { ShareTypeVariationTargetWeight } from "@shared/api/generated/models/shareTypeVariationTargetWeight";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
-import dayjs from "dayjs";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import TimeBoundEditorModal, { type TimeBoundModalApi } from "./TimeBoundEditorModal";
@@ -29,8 +33,7 @@ interface ShareTypeVariationTargetWeightModalProps {
   share_type_variation: string | null;
   share_type_variation_name: string;
   /** The size's validity, which the pickers keep its target weights in. */
-  sizeValidFrom?: string | null;
-  sizeValidUntil?: string | null;
+  sizeValidity?: { valid_from?: string | null; valid_until?: string | null } | null;
   onSave?: () => void;
 }
 
@@ -40,8 +43,7 @@ export default function ShareTypeVariationTargetWeightModal({
   onClose,
   share_type_variation,
   share_type_variation_name,
-  sizeValidFrom,
-  sizeValidUntil,
+  sizeValidity,
   onSave,
 }: ShareTypeVariationTargetWeightModalProps) {
   const { t } = useTranslation();
@@ -49,19 +51,9 @@ export default function ShareTypeVariationTargetWeightModal({
   const activeStatusColumn = useActiveStatusColumn({
     defaultSortOrder: "descend",
   });
-  const withinPeriod = useMemo(
-    () =>
-      sizeValidFrom
-        ? {
-            from: dayjs(sizeValidFrom),
-            until: sizeValidUntil ? dayjs(sizeValidUntil) : null,
-          }
-        : null,
-    [sizeValidFrom, sizeValidUntil],
-  );
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns({
     overlapGroup: ["share_type_variation"],
-    withinPeriod,
+    withinPeriod: useParentPeriod(sizeValidity?.valid_from, sizeValidity?.valid_until),
   });
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(

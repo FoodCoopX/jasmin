@@ -50,6 +50,7 @@ import {
   capacityWindowParams,
   termCapacity,
 } from "@features/abos/utils/stationCapacity";
+import { endWithinWindow, outsideWindow } from "@features/abos/utils/variationWindow";
 import { termWeekKeys } from "@shared/utils/weekRange";
 import { useDeliveryStationPicker } from "../hooks/useDeliveryStationPicker";
 import ShareTypeVariationPickerGrid from "../components/ShareTypeVariationPickerGrid";
@@ -388,13 +389,13 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
 
   useEffect(() => {
     if (!lockValidUntil || !validFrom) return;
-    const until = computeValidUntil(validFrom, {
-      isTrial: effectiveIsTrial,
-      cycle: variationCycle,
-    });
+    const until = endWithinWindow(
+      computeValidUntil(validFrom, { isTrial: effectiveIsTrial, cycle: variationCycle }),
+      selectedVariation,
+    );
     form.setFieldsValue({ valid_until: until ?? undefined });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dates keyed by their timestamps
-  }, [lockValidUntil, validFromMs, effectiveIsTrial, variationCycle]);
+  }, [lockValidUntil, validFromMs, effectiveIsTrial, variationCycle, selectedVariation]);
 
   // Trial end preview for the is_trial helper text.
   const trialEnd = useMemo(
@@ -753,24 +754,23 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
 
   // valid_from: Monday + not before the tenant's earliest start, except for the
   // office in onboarding mode (handled by ``disabledValidFromDate`` from the
-  // shared hook). valid_until: a Sunday on or after valid_from (dayjs: 0=Sun).
+  // shared hook). valid_until: a Sunday on or after valid_from (dayjs: 0=Sun),
+  // and not after the SELECTED variation ends.
   const disableValidUntil = useCallback(
     (d: Dayjs) =>
-      d.day() !== 0 || (!!validFrom && d.isBefore(validFrom, "day")),
-    [validFrom],
+      d.day() !== 0 ||
+      (!!validFrom && d.isBefore(validFrom, "day")) ||
+      outsideWindow(d, { valid_until: selectedVariation?.valid_until }),
+    [validFrom, selectedVariation],
   );
 
-  // valid_from also can't precede the SELECTED variation's own valid_from — a
-  // future variation can't be subscribed before it starts. Narrows the shared
-  // today+waiting_period rule; never widens it.
+  // valid_from also lies within the SELECTED variation — a future variation
+  // can't be subscribed before it starts, an ending one not after it ends.
+  // Narrows the shared today+waiting_period rule; never widens it.
   const disableValidFrom = useCallback(
-    (current: unknown): boolean => {
-      if (disabledValidFromDate(current)) return true;
-      const vFrom = selectedVariation?.valid_from;
-      return Boolean(
-        vFrom && (current as Dayjs)?.isBefore(dayjs(vFrom), "day"),
-      );
-    },
+    (current: unknown): boolean =>
+      disabledValidFromDate(current) ||
+      outsideWindow(current as Dayjs, selectedVariation),
     [disabledValidFromDate, selectedVariation],
   );
 

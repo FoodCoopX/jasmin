@@ -101,6 +101,7 @@ from ..services import (
     ShareDeliveryService,
     SharesDayChangeService,
 )
+from ..services.delivery_day_windows import refuse_delivery_outside_windows
 from ..services.planning_subscriber_counts import subscriber_counts_for_planning
 from ..services.share_delivery_service import JokerScope
 from ..services.target_weights import (
@@ -514,7 +515,7 @@ class _ShareDeliveryWriteChoreographyMixin:
         from ..services.recompute import recompute_shares
 
         with transaction.atomic():
-            self._assert_capacity_for_new_delivery(serializer)
+            self._assert_new_delivery_fits(serializer)
             instance = serializer.save()
             # Adding a delivery changes the billable set — without the notify
             # the new delivery under-bills until some other change happens to
@@ -538,19 +539,18 @@ class _ShareDeliveryWriteChoreographyMixin:
             recompute_shares([share_id])
 
     @staticmethod
-    def _assert_capacity_for_new_delivery(serializer) -> None:
-        """Block creating a (harvest) delivery onto a full station-day.
-
-        Resolves from ``validated_data`` (no instance yet); a fresh slot →
-        ``moving_delivery_id=None`` (incoming quantity 1). No-op without a
-        station-day, and the service skips additional share types;
-        ``select_for_update`` inside is race-safe.
-        """
+    def _assert_new_delivery_fits(serializer) -> None:
+        """Block creating a delivery outside its station-day's and its
+        subscription's windows, or (harvest) onto a full station-day: a fresh
+        slot, ``moving_delivery_id=None``; ``select_for_update`` inside is
+        race-safe."""
         from ..services import CapacityReservationService
 
-        share = serializer.validated_data["share"]
-        target_delivery_station_day = serializer.validated_data.get(
-            "delivery_station_day"
+        data = serializer.validated_data
+        share = data["share"]
+        target_delivery_station_day = data.get("delivery_station_day")
+        refuse_delivery_outside_windows(
+            target_delivery_station_day, share, data.get("subscription")
         )
         if target_delivery_station_day is not None:
             CapacityReservationService.assert_share_delivery_fits(
@@ -564,23 +564,19 @@ class _ShareDeliveryWriteChoreographyMixin:
             )
 
     @staticmethod
-    def _assert_capacity_for_delivery_move(
+    def _assert_delivery_move_fits(
         instance, target_delivery_station_day, target_share=None
     ) -> None:
-        """Block moving an existing delivery into a full station-day/week slot
-        (race-safe, harvest only).
+        """Block moving an existing delivery outside its station-day's and its
+        subscription's windows, or into a full station-day/week slot (race-safe,
+        harvest only).
 
-        A delivery occupies one slot of (station-day, year, week), and the
-        office grid can re-point either half: ``delivery_station_day`` moves it
-        to another station-day, ``share`` moves it to another week. Both land on
-        a different slot, so both have to clear the capacity gate — a re-point
-        to another week alone would otherwise walk straight into a full week.
-
-        ``target_share`` is the Share the save will write (``None`` → the row
-        keeps its current one). No-op when neither half changes or when the
-        station-day is unset. Call BEFORE ``serializer.save()`` — it reads the
-        pre-save instance.
-        """
+        The office grid can re-point either half of a delivery's slot of
+        (station-day, year, week): ``delivery_station_day`` or ``share`` (the
+        week), and either lands on a different slot. ``target_share`` is the
+        Share the save will write (``None`` → the current one). No-op when
+        neither half changes or the station-day is unset. Call BEFORE
+        ``serializer.save()`` — it reads the pre-save instance."""
         from ..services import CapacityReservationService
 
         if target_delivery_station_day is None:
@@ -596,6 +592,9 @@ class _ShareDeliveryWriteChoreographyMixin:
         )
         if not (station_day_changed or week_changed):
             return
+        refuse_delivery_outside_windows(
+            target_delivery_station_day, share, instance.subscription, week_changed
+        )
 
         CapacityReservationService.assert_share_delivery_fits(
             delivery_station_day_id=target_delivery_station_day.id,
@@ -1073,7 +1072,7 @@ class ShareDeliveryViewSet(
                 # into validated_data so the save persists the move, not the echo.
                 serializer.validated_data["share"] = target_share
 
-            self._assert_capacity_for_delivery_move(
+            self._assert_delivery_move_fits(
                 instance, target_delivery_station_day, target_share
             )
 
@@ -1820,7 +1819,7 @@ class ShareDeliveryOverviewViewSet(
             )
             serializer.validated_data["share"] = effective_share
         with transaction.atomic():
-            self._assert_capacity_for_delivery_move(
+            self._assert_delivery_move_fits(
                 instance, target_delivery_station_day, effective_share
             )
             instance = serializer.save()

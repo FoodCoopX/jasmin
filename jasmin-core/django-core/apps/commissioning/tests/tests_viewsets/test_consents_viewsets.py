@@ -34,6 +34,7 @@ import datetime
 from unittest.mock import patch
 
 import pytest
+import time_machine
 from django.core.files.base import ContentFile
 from django.urls import reverse
 from rest_framework import status
@@ -409,6 +410,26 @@ class TestConsentRecordCreate:
             format="json",
         )
         assert resp.status_code == status.HTTP_404_NOT_FOUND
+
+    @time_machine.travel(datetime.datetime(2026, 2, 2, 12, 0), tick=False)
+    def test_a_document_not_in_force_is_refused(self, member_client, tenant):
+        """Neither a superseded nor a future version was the text on show."""
+        superseded = _make_doc(version="v1", valid_from=datetime.date(2025, 1, 1))
+        ConsentDocument.objects.filter(pk=superseded.pk).update(
+            valid_until=datetime.date(2025, 12, 31)
+        )
+        future = _make_doc(version="v3", valid_from=datetime.date(2026, 6, 1))
+
+        for document in (superseded, future):
+            resp = member_client.post(
+                self.URL_LIST, {"document_id": document.pk}, format="json"
+            )
+
+            assert resp.status_code == status.HTTP_409_CONFLICT
+            assert resp.data["code"] == "consent.document_not_in_force"
+        assert not ConsentRecord.objects.filter(
+            document__in=[superseded, future]
+        ).exists()
 
 
 # --------------------------------------------------------------------------- #

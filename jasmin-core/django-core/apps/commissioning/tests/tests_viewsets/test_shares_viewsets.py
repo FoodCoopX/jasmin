@@ -808,6 +808,30 @@ class TestShareDayFieldsLockedOnUpdate:
 
         assert all(fields[name].read_only for name in SHARE_DAY_FIELDS)
 
+    def test_patch_keeps_the_shares_week_day_and_variation(self, api_client, tenant):
+        """Moving them would carry the share's contents and deliveries along."""
+        share = ShareFactory(year=2026, delivery_week=15)
+        other_day = SharesDeliveryDayFactory(day_number=4)
+
+        resp = api_client.patch(
+            reverse("share-detail", kwargs={"pk": share.pk}),
+            {
+                "year": 2027,
+                "delivery_week": 20,
+                "delivery_day": other_day.pk,
+                "share_type_variation": ShareTypeVariationFactory().pk,
+                "weight1": "2.500",
+            },
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        moved = Share.objects.get(pk=share.pk)
+        assert (moved.year, moved.delivery_week) == (2026, 15)
+        assert moved.delivery_day_id == share.delivery_day_id
+        assert moved.share_type_variation_id == share.share_type_variation_id
+        assert moved.weight1 == Decimal("2.500")
+
 
 # ---------------------------------------------------------------------------
 # ShareViewSet — bulk_update / export_csv @actions
