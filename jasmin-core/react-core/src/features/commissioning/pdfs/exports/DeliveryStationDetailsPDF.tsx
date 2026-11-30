@@ -36,20 +36,16 @@ export type { TenantInfo };
 
 const { colors } = pdfTheme;
 
-// Fixed pt widths; the member-name column takes the rest.
+// Fixed pt widths; the member-name column takes the rest. The tick column
+// leaves room for initials, not only a tick.
 const LETTER_WIDTH = 16;
-const TICK_WIDTH = 40;
+const TICK_WIDTH = 64;
 const NAME_MIN_WIDTH = 130;
 const FIXED_WIDTH = LETTER_WIDTH + TICK_WIDTH;
 // Below this a column shows the crate or basket without its word.
 const CHIP_LABEL_MIN_WIDTH = 50;
 
 const styles = StyleSheet.create({
-  table: {
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
-  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -331,7 +327,7 @@ function StationPage({
         />
       )}
 
-      <View style={styles.table}>
+      <View>
         {/* Both header rows repeat on every page the list runs over. */}
         <View style={styles.row} fixed>
           <View style={{ width: LETTER_WIDTH }} />
