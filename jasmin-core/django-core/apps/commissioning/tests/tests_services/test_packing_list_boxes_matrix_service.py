@@ -721,6 +721,45 @@ class TestGetStationMemberMatrix:
         key = result["columns"][0]["key"]
         assert all(row[key] == 1 for row in result["rows"])
 
+    @pytest.mark.parametrize(
+        "pickup_name, listed_as",
+        [
+            ("Rübe 7", "Rübe 7"),
+            (None, "Anna Müller"),
+            ("", "Anna Müller"),
+            ("   ", "Anna Müller"),
+        ],
+    )
+    def test_a_member_is_listed_under_their_pickup_name(
+        self, tenant, pickup_name, listed_as
+    ):
+        """The list hangs at the station, so a pseudonym replaces the name."""
+        delivery_day = SharesDeliveryDayFactory(day_number=_DAY)
+        station_day = DeliveryStationDayFactory(delivery_day=delivery_day)
+        base_var = _base_variation("M")
+        subscription = SubscriptionFactory(
+            member=MemberFactory(
+                first_name="Anna", last_name="Müller", pickup_name=pickup_name
+            ),
+            share_type_variation=base_var,
+            quantity=1,
+            default_delivery_station_day=station_day,
+        )
+        ShareDeliveryFactory(
+            share=_share(base_var, delivery_day),
+            delivery_station_day=station_day,
+            subscription=subscription,
+        )
+
+        result = PackingListBoxesMatrixService.get_station_member_matrix(
+            year=_YEAR,
+            delivery_week=_WEEK,
+            day_number=_DAY,
+            delivery_station=station_day.delivery_station_id,
+        )
+
+        assert [row["name"] for row in result["rows"]] == [listed_as]
+
 
 @pytest.mark.django_db
 class TestGetStationCombinationCounts:

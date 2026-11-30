@@ -141,7 +141,9 @@ class PackingListBoxesMatrixService:
         column per box combination, each cell the number of that member's boxes
         of that combination. Reuses the packing-matrix combination derivation
         (``_boxes_for_group`` + ``_build_columns``), so DeliveryStationDetails
-        renders the exact same combination columns as the packing list.
+        renders the exact same combination columns as the packing list. The
+        list hangs at the station, so a member who gave a pickup name
+        (pseudonym) is listed under it.
         """
         deliveries = cls._shippable_box_deliveries(
             year=year,
@@ -161,7 +163,9 @@ class PackingListBoxesMatrixService:
         member_names: dict[str, str] = {}
         for delivery in deliveries:
             member = delivery.subscription.member
-            member_names[member.id] = member.display_name or str(member)
+            member_names[member.id] = (
+                (member.pickup_name or "").strip() or member.display_name or str(member)
+            )
             member_lines[member.id].extend(
                 cls._boxlines_for_delivery(delivery, virtual_map, variation_by_id)
             )
