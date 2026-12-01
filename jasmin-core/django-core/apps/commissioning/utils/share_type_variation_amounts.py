@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections import defaultdict
 from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal
@@ -13,6 +14,7 @@ from ..models import (
     ShareTypeVariation,
     VirtualVariationComponent,
 )
+from .iso_week_utils import week_day_to_date
 
 
 def _demand_service():
@@ -57,56 +59,193 @@ def _to_id(obj: Any) -> str | None:
     return obj.id if hasattr(obj, "id") else obj
 
 
-def virtual_components_of(
-    physical_variation_ids: Iterable[Any],
-) -> dict[object, list[tuple[object, Decimal]]]:
-    """``virtual_variation_id -> [(physical_variation_id, quantity)]`` for the
-    given physical variations, in ONE query.
+_Part = tuple[ShareTypeVariation, Decimal]
+_Term = tuple[datetime.date, datetime.date | None]
 
-    Lets a single aggregated demand scan be resolved back into physical
-    variations (a virtual variation's count is distributed to its physical
-    components weighted by ``quantity``).
-    """
-    physical_ids = set(physical_variation_ids)
-    virtual_map: dict[object, list[tuple[object, Decimal]]] = defaultdict(list)
-    if not physical_ids:
-        return virtual_map
-    for virtual_component in VirtualVariationComponent.objects.filter(
-        physical_variation_id__in=physical_ids
-    ).select_related("virtual_variation"):
-        virtual_map[virtual_component.virtual_variation_id].append(
-            (virtual_component.physical_variation_id, virtual_component.quantity)
+
+def succession_chains(variation_ids: set[str]) -> dict[str, list[ShareTypeVariation]]:
+    """Every physical size in the succession chains of ``variation_ids``,
+    mapped to its chain: the physical sizes of one share type with one size,
+    oldest first, which succeed each other season by season."""
+    by_key: dict[tuple[str, str], list[ShareTypeVariation]] = defaultdict(list)
+    for variation in (
+        ShareTypeVariation.objects.filter(
+            variation_type=ShareTypeVariation.VariationType.PHYSICAL,
+            share_type_id__in=ShareTypeVariation.objects.filter(
+                id__in=variation_ids
+            ).values("share_type_id"),
         )
-    return virtual_map
+        # The packing boxes read each member's share type.
+        .select_related("share_type").order_by("valid_from")
+    ):
+        by_key[(variation.share_type_id, variation.size)].append(variation)
+    return {
+        member.id: chain
+        for chain in by_key.values()
+        if any(member.id in variation_ids for member in chain)
+        for member in chain
+    }
 
 
-def fold_virtual_ids_to_physical(variation_ids: Iterable[Any]) -> set:
-    """Replace each VIRTUAL variation id with its physical component ids, leaving
-    physical ids untouched.
+class VirtualComponents:
+    """The physical components of virtual sizes, followed along their
+    succession chains: in a week a virtual size packs as the member of each
+    chain running then, so it keeps its parts when a physical size is
+    succeeded for a new season. Of several components on one chain, the one
+    naming that member gives the quantity, else the newest naming an earlier
+    member, so each chain counts once. In a week no member runs, the virtual
+    size packs as the size the newest component started by then names."""
 
-    The FORWARD sibling of :func:`virtual_components_of`: given a demand-driven set of
-    variation ids (which may contain virtual variations), return the physical
-    component id set they actually pack as — the physical column set for the
-    delivery-stations overview. No-op (returns the input set) when none are
-    virtual."""
+    def __init__(
+        self,
+        components: dict[str, list[tuple[str, Decimal]]],
+        terms: dict[str, _Term],
+        chains: dict[str, list[ShareTypeVariation]],
+        within: set[str] | None = None,
+    ) -> None:
+        self._components = components
+        self._terms = terms
+        self._chains = chains
+        self._within = within
+
+    @classmethod
+    def of(cls, virtual_ids: Iterable[str]) -> VirtualComponents:
+        """The components of ``virtual_ids``."""
+        return cls._load({"virtual_variation_id__in": set(virtual_ids)}, None)
+
+    @classmethod
+    def feeding(cls, physical_ids: Iterable[str]) -> VirtualComponents:
+        """The components whose chain holds one of ``physical_ids``, resolved
+        onto those only."""
+        within = set(physical_ids)
+        chains = succession_chains(within) if within else {}
+        return cls._load({"physical_variation_id__in": list(chains)}, within, chains)
+
+    @classmethod
+    def _load(
+        cls,
+        lookup: dict[str, Any],
+        within: set[str] | None,
+        chains: dict[str, list[ShareTypeVariation]] | None = None,
+    ) -> VirtualComponents:
+        components: dict[str, list[tuple[str, Decimal]]] = defaultdict(list)
+        terms: dict[str, _Term] = {}
+        for (
+            virtual_id,
+            physical_id,
+            quantity,
+            valid_from,
+            valid_until,
+        ) in VirtualVariationComponent.objects.filter(**lookup).values_list(
+            "virtual_variation_id",
+            "physical_variation_id",
+            "quantity",
+            "virtual_variation__valid_from",
+            "virtual_variation__valid_until",
+        ):
+            components[virtual_id].append((physical_id, quantity))
+            terms[virtual_id] = (valid_from, valid_until)
+        if chains is None:
+            named = {
+                physical_id for parts in components.values() for physical_id, _ in parts
+            }
+            chains = succession_chains(named) if named else {}
+        return cls(components, terms, chains, within)
+
+    def virtual_ids(self) -> set[str]:
+        return set(self._components)
+
+    def in_week(
+        self, virtual_id: str, year: int | None, delivery_week: int | None
+    ) -> list[_Part]:
+        """``virtual_id``'s components in the week, one per chain, as
+        ``(physical size, quantity)``; without a week, the sizes the newest
+        components name."""
+        monday = (
+            week_day_to_date(year, delivery_week, 0) if year and delivery_week else None
+        )
+        parts: list[_Part] = []
+        for chain, named in self._named_by_chain(virtual_id):
+            running = next(
+                (size for size in chain if monday and size.is_active_at(monday)), None
+            )
+            part = (
+                _holding(monday, named)
+                if running is None
+                else (running, _holding(running.valid_from, named)[1])
+            )
+            if self._keeps(part[0]):
+                parts.append(part)
+        return parts
+
+    def week_map(
+        self, year: int | None, delivery_week: int | None
+    ) -> dict[str, list[_Part]]:
+        """:meth:`in_week` for every virtual size."""
+        return {
+            virtual_id: self.in_week(virtual_id, year, delivery_week)
+            for virtual_id in self._components
+        }
+
+    def over_term(self, virtual_id: str) -> list[_Part]:
+        """``virtual_id``'s components on each member of their chains that runs
+        while the virtual size does — for a count each member multiplies over
+        its own weeks."""
+        term_from, term_until = self._terms[virtual_id]
+        return [
+            (member, _holding(member.valid_from, named)[1])
+            for chain, named in self._named_by_chain(virtual_id)
+            for member in chain
+            if self._keeps(member)
+            and (term_until is None or member.valid_from <= term_until)
+            and (member.valid_until is None or member.valid_until >= term_from)
+        ]
+
+    def _named_by_chain(
+        self, virtual_id: str
+    ) -> list[tuple[list[ShareTypeVariation], list[_Part]]]:
+        """``virtual_id``'s components grouped by chain, each as the sizes they
+        name with their quantities, oldest first."""
+        by_chain: dict[
+            tuple[str, str], tuple[list[ShareTypeVariation], list[_Part]]
+        ] = {}
+        for physical_id, quantity in self._components.get(virtual_id, ()):
+            chain = self._chains.get(physical_id)
+            if not chain:
+                continue
+            named = next(size for size in chain if size.id == physical_id)
+            key = (named.share_type_id, named.size)
+            by_chain.setdefault(key, (chain, []))[1].append((named, quantity))
+        return [
+            (chain, sorted(named, key=lambda part: part[0].valid_from))
+            for chain, named in by_chain.values()
+        ]
+
+    def _keeps(self, member: ShareTypeVariation) -> bool:
+        return self._within is None or member.id in self._within
+
+
+def _holding(on: datetime.date | None, named: list[_Part]) -> _Part:
+    """Of a chain's components ``named``, oldest first, the one holding on
+    ``on``: the newest naming a member started by then, else the oldest;
+    without a date, the newest."""
+    started = [part for part in named if on is None or part[0].valid_from <= on]
+    return started[-1] if started else named[0]
+
+
+def fold_virtual_ids_to_physical(
+    variation_ids: Iterable[str], year: int, delivery_week: int
+) -> set[str]:
+    """``variation_ids`` with each virtual size replaced by the physical sizes it
+    packs as in the week — the physical column set of the delivery stations
+    overview."""
     ids = set(variation_ids)
     if not ids:
         return ids
-    virtual_ids = list(
-        ShareTypeVariation.objects.filter(
-            id__in=ids, variation_type=ShareTypeVariation.VariationType.VIRTUAL
-        ).values_list("id", flat=True)
-    )
-    if not virtual_ids:
-        return ids
-    components: dict[object, list[object]] = defaultdict(list)
-    for virtual_id, physical_id in VirtualVariationComponent.objects.filter(
-        virtual_variation_id__in=virtual_ids
-    ).values_list("virtual_variation_id", "physical_variation_id"):
-        components[virtual_id].append(physical_id)
-    folded = {var_id for var_id in ids if var_id not in components}
-    for virtual_id in virtual_ids:
-        folded.update(components.get(virtual_id, ()))
+    parts_by_virtual = VirtualComponents.of(ids).week_map(year, delivery_week)
+    folded = ids - set(parts_by_virtual)
+    for parts in parts_by_virtual.values():
+        folded.update(member.id for member, _ in parts)
     return folded
 
 
@@ -198,11 +337,12 @@ def get_physical_share_type_variation_totals(
 
     physical_ids = {physical_variation.id for physical_variation in physical_variations}
 
-    # ONE VirtualVariationComponent query + ONE demand-aggregation query for
-    # ALL variations at once, then aggregate per physical variation in Python.
-    # The day/tour/station filters are pushed into the single aggregation query.
-    virtual_map = virtual_components_of(physical_ids)
-    all_variation_ids = physical_ids | set(virtual_map.keys())
+    # The virtual components, then ONE demand-aggregation query for ALL
+    # variations at once, aggregated per physical variation in Python. The
+    # day/tour/station filters are pushed into the single aggregation query.
+    components = VirtualComponents.feeding(physical_ids)
+    parts_by_virtual = components.week_map(year, delivery_week)
+    all_variation_ids = physical_ids | components.virtual_ids()
 
     rows = _aggregated_rows(
         year=year,
@@ -221,8 +361,8 @@ def get_physical_share_type_variation_totals(
             totals[var_id] += count
         # Virtual variations distribute their count to physical components.
         # (No-op for the external CSV backend — it only emits physical rows.)
-        for physical_variation_id, qty in virtual_map.get(var_id, ()):
-            totals[physical_variation_id] += count * qty
+        for physical_variation, qty in parts_by_virtual.get(var_id, ()):
+            totals[physical_variation.id] += count * qty
 
     return [
         {
@@ -294,11 +434,12 @@ def get_variation_quantities_by_station_day(
     if not variation_ids:
         return {}
     physical_ids = set(variation_ids)
-    virtual_map = virtual_components_of(physical_ids)
+    components = VirtualComponents.feeding(physical_ids)
+    parts_by_virtual = components.week_map(year, delivery_week)
     rows = _demand_service().aggregated_rows(
         year=year,
         delivery_week=delivery_week,
-        variation_ids=list(physical_ids | set(virtual_map.keys())),
+        variation_ids=list(physical_ids | components.virtual_ids()),
         joker=False,
         donation_joker=False,
     )
@@ -309,8 +450,8 @@ def get_variation_quantities_by_station_day(
         count = row["count"]
         if variation_id in physical_ids:
             grid[(station_day_id, variation_id)] += count
-        for physical_id, quantity in virtual_map.get(variation_id, ()):
-            grid[(station_day_id, physical_id)] += int(count * quantity)
+        for physical, quantity in parts_by_virtual.get(variation_id, ()):
+            grid[(station_day_id, physical.id)] += int(count * quantity)
     return dict(grid)
 
 
@@ -320,7 +461,7 @@ def batch_get_physical_variation_totals_for_weeks(
     delivery_weeks: Iterable[int],
 ) -> dict[int, dict[str, dict[tuple, int]]]:
     """
-    Batch-compute all variation totals for MANY weeks in 2 queries total —
+    Batch-compute all variation totals for MANY weeks in three queries total —
     instead of 2-3 queries per week. This is the recompute hot path: a
     default-share-content save spans a whole season of weeks.
 
@@ -337,15 +478,17 @@ def batch_get_physical_variation_totals_for_weeks(
     if not physical_variation_ids or not weeks:
         return {}
 
-    # 1. Pre-fetch all virtual components for these physical variations (1 query)
-    virtual_map = virtual_components_of(physical_variation_ids)
+    # 1. Pre-fetch the virtual components feeding these physical variations,
+    #    resolved per week onto the member of their chain running then.
+    components = VirtualComponents.feeding(physical_variation_ids)
+    parts_by_week = {week: components.week_map(year, week) for week in weeks}
 
-    all_variation_ids = physical_variation_ids | set(virtual_map.keys())
+    all_variation_ids = physical_variation_ids | components.virtual_ids()
 
     # 2. Single aggregated query through ShareDemandService for ALL weeks.
     #    The subscription backend resolves variation_id to subscription's
     #    variation; the external CSV backend returns rows keyed by the
-    #    physical variation only (so virtual_map will be a no-op).
+    #    physical variation only (so no virtual row is folded).
     raw_rows = _demand_service().aggregated_rows(
         year=year,
         delivery_weeks=weeks,
@@ -379,9 +522,8 @@ def batch_get_physical_variation_totals_for_weeks(
         if var_id in physical_variation_ids:
             targets.append((var_id, Decimal(count)))
 
-        if var_id in virtual_map:
-            for physical_variation_id, qty in virtual_map[var_id]:
-                targets.append((physical_variation_id, Decimal(count) * qty))
+        for physical_variation, qty in parts_by_week[week].get(var_id, ()):
+            targets.append((physical_variation.id, Decimal(count) * qty))
 
         for physical_variation_id, weighted in targets:
             per_week_basic[week][(day_id, physical_variation_id)] += weighted

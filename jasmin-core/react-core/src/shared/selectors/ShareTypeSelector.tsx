@@ -8,7 +8,6 @@ interface ShareTypeSelectorProps {
   selectedShareType: string | null;
   /** Gets `null` once the list loads empty, so no stale share type stays picked. */
   setSelectedShareType: (value: string | null) => void;
-  onShareTypeChange?: ((value: string | null) => void) | null;
   include_null_option?: boolean;
   autoSelectFirst?: boolean;
   /**
@@ -32,7 +31,6 @@ interface ShareTypeSelectorProps {
 const ShareTypeSelector = ({
   selectedShareType,
   setSelectedShareType,
-  onShareTypeChange = null,
   include_null_option = false,
   autoSelectFirst = true,
   preserveSelection = true,
@@ -65,7 +63,6 @@ const ShareTypeSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedShareType}
       onValueChange={setSelectedShareType}
-      onChange={onShareTypeChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.share_type_selector")}

@@ -1,7 +1,7 @@
 """Tests for ``apps.accounts.tasks.alert_on_axes_bursts``.
 
-Each test mutates the module-level ``_last_alerted`` dedup state, so
-we clear it via an autouse fixture to keep the cases independent.
+The per-IP alert window lives in the cache, which the accounts conftest clears
+around every test.
 """
 
 from __future__ import annotations
@@ -11,16 +11,14 @@ from unittest.mock import patch
 
 import pytest
 from axes.models import AccessAttempt
+from django.core.cache import cache
 from django.utils import timezone
 
 from apps.accounts import tasks as axes_tasks
 
 
-@pytest.fixture(autouse=True)
-def _reset_dedup_state():
-    axes_tasks._last_alerted.clear()
-    yield
-    axes_tasks._last_alerted.clear()
+def _alerted(ip: str) -> bool:
+    return cache.get(f"ops-alert:axes.burst:{ip}") is not None
 
 
 def _attempt(
@@ -66,7 +64,7 @@ class TestAlertOnAxesBursts:
             axes_tasks.alert_on_axes_bursts.call_local()
 
         mock_mail.assert_not_called()
-        assert "1.2.3.4" not in axes_tasks._last_alerted
+        assert not _alerted("1.2.3.4")
 
     def test_a_changed_failure_limit_moves_the_threshold(self, tenant, settings):
         settings.AXES_FAILURE_LIMIT = 2
@@ -89,7 +87,7 @@ class TestAlertOnAxesBursts:
         assert "1 brute-force burst" in subject
         assert "1.2.3.4" in body
         assert str(axes_tasks.burst_threshold()) in body
-        assert "1.2.3.4" in axes_tasks._last_alerted
+        assert _alerted("1.2.3.4")
 
     def test_attempts_outside_window_are_ignored(self, tenant):
         # In-window failures stay below threshold; old failures are on a

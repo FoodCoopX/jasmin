@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, isValidElement } from "react";
+import { useState, useMemo, useCallback } from "react";
 import type { ReactNode } from "react";
 import { Modal, Button } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
@@ -9,6 +9,7 @@ import {
   downloadCsvBlob,
   resolveCsvDialect,
 } from "@shared/utils";
+import { nodeText } from "@shared/utils/nodeText";
 import { CheckboxMultiSelectList } from "@shared/ui";
 import { useTenant } from "@hooks/index";
 
@@ -31,32 +32,11 @@ interface CsvExportModalProps {
 // The grid's input types whose values are decimals. The API sends a decimal as
 // a string, so only the column's type tells it apart from text.
 const DECIMAL_INPUT_TYPES = new Set([
-  "number",
-  "decimal1",
   "decimal2",
   "decimal3",
   "positive_decimal2",
   "positive_decimal3",
-  "negative_decimal2",
-  "negative_decimal3",
-  "percentage",
 ]);
-
-function getColumnTitle(title: ReactNode): string {
-  if (typeof title === "string") return title;
-  if (typeof title === "number") return String(title);
-  if (isValidElement(title)) {
-    const children = (title.props as Record<string, unknown>).children;
-    if (typeof children === "string") return children;
-    if (Array.isArray(children)) {
-      return children
-        .map((child) => getColumnTitle(child as ReactNode))
-        .join("");
-    }
-    if (children) return getColumnTitle(children as ReactNode);
-  }
-  return "";
-}
 
 export default function ExportCsv({
   open,
@@ -121,7 +101,7 @@ export default function ExportCsv({
     () =>
       exportableColumns.map((col) => ({
         key: col.dataIndex as string,
-        label: getColumnTitle(col.title),
+        label: nodeText(col.title),
       })),
     [exportableColumns],
   );
@@ -131,7 +111,7 @@ export default function ExportCsv({
       selectedKeys.includes(col.dataIndex as string),
     );
 
-    const headers = selectedCols.map((col) => getColumnTitle(col.title));
+    const headers = selectedCols.map((col) => nodeText(col.title));
     const rows = data.map((row) =>
       selectedCols.map((col) => {
         const value = row[col.dataIndex as string];

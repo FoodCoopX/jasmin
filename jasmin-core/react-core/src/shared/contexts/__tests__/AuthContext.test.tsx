@@ -50,7 +50,7 @@ function Probe() {
       <span data-testid="auth-user">
         {probedAuth.user ? probedAuth.user.id : "anon"}
       </span>
-      <span data-testid="auth-token">{probedAuth.accessToken ?? "none"}</span>
+      <span data-testid="auth-token">{getAccessToken() ?? "none"}</span>
       <span data-testid="auth-notice">{probedAuth.sessionNotice ?? "none"}</span>
     </div>
   );
@@ -494,33 +494,6 @@ describe("AuthContext token sync + helpers", () => {
     );
   });
 
-  it("hasRole consults the live user", async () => {
-    performRefreshMock.mockRejectedValue(new Error("anon"));
-    axiosPostMock.mockResolvedValue({
-      data: {
-        access: "tok",
-        user: {
-          id: "u-1",
-          roles: ["office", "member"],
-        },
-      },
-    });
-
-    renderProvider();
-    await waitFor(() =>
-      expect(screen.getByTestId("auth-loading").textContent).toBe("false"),
-    );
-    await act(async () => {
-      await probedAuth!.login({ email: "user@example.com", password: "pw" });
-    });
-
-    expect(probedAuth!.hasRole("office")).toBe(true);
-    expect(probedAuth!.hasRole(["admin", "member"])).toBe(true);
-    expect(probedAuth!.hasRole("admin")).toBe(false);
-    // userRole prefers "admin" then first role.
-    expect(probedAuth!.userRole).toBe("office");
-  });
-
   it("updateUser merges new fields and persists to localStorage", async () => {
     performRefreshMock.mockRejectedValue(new Error("anon"));
     renderProvider();
@@ -543,25 +516,6 @@ describe("AuthContext token sync + helpers", () => {
     expect(stored.user.theme).toBe("dark");
   });
 
-  it("refreshAccessToken delegates to performRefresh and rethrows on failure", async () => {
-    performRefreshMock.mockRejectedValueOnce(new Error("boot"));
-    renderProvider();
-    await waitFor(() =>
-      expect(screen.getByTestId("auth-loading").textContent).toBe("false"),
-    );
-
-    performRefreshMock.mockResolvedValueOnce({ access: "rotated" });
-    await expect(probedAuth!.refreshAccessToken()).resolves.toBe("rotated");
-
-    performRefreshMock.mockRejectedValueOnce(new Error("rotation failed"));
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    setAccessToken("stale");
-    await expect(probedAuth!.refreshAccessToken()).rejects.toThrow(
-      "rotation failed",
-    );
-    expect(getAccessToken()).toBeNull();
-    errorSpy.mockRestore();
-  });
 });
 
 // Touch userEvent so the import is exercised even when individual cases

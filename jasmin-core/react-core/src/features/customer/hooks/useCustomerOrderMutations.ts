@@ -33,7 +33,24 @@ interface Params {
    * offer's tiers, so a customer's save carries no price.
    */
   setsPrice: boolean;
-  invalidateOrders: () => void;
+  /** Refetches the order; resolves once the fresh rows are in. */
+  invalidateOrders: () => Promise<unknown>;
+}
+
+/**
+ * Whether the amount typed for the row differs from the one saved. Compared
+ * unrounded: a fractional PU amount the office saved differs from every whole
+ * number typed.
+ */
+export function hasPendingChange(
+  row: CustomerOrderTableRow,
+  orderAmounts: Record<string, number>,
+): boolean {
+  const offerId = row.id as string;
+  return (
+    offerId in orderAmounts &&
+    orderAmounts[offerId] !== (row.ordered_amount_num ?? 0)
+  );
 }
 
 export function useCustomerOrderMutations({
@@ -48,10 +65,7 @@ export function useCustomerOrderMutations({
   const { t } = useTranslation();
   // Pending amounts the reseller has typed but not yet saved, keyed by offer id.
   const [orderAmounts, setOrderAmounts] = useState<Record<string, number>>({});
-  // The order-amount column is a single edit surface: ``editMode`` flips the
-  // whole column between read-only tags and inputs; ``saving`` covers the one
-  // bulk save that persists every touched row at once.
-  const [editMode, setEditMode] = useState(false);
+  // ``saving`` covers the one bulk save that persists every touched row at once.
   const [saving, setSaving] = useState(false);
   // Rows a save rejected for insufficient stock, keyed by offer id. Surfaced
   // inline (red input + a tiny tag) instead of as a toast, so the reseller
@@ -63,7 +77,6 @@ export function useCustomerOrderMutations({
   // Leaving the current reseller/week/day discards any in-progress edit — stale
   // pending amounts / errors must never carry across to a different order.
   useEffect(() => {
-    setEditMode(false);
     setSaving(false);
     setOrderAmounts({});
     setStockErrors({});
@@ -93,10 +106,7 @@ export function useCustomerOrderMutations({
     [],
   );
 
-  const enterEditMode = useCallback(() => setEditMode(true), []);
-
-  const cancelEditMode = useCallback(() => {
-    setEditMode(false);
+  const discardChanges = useCallback(() => {
     setOrderAmounts({});
     setStockErrors({});
   }, []);
@@ -158,39 +168,38 @@ export function useCustomerOrderMutations({
     ],
   );
 
-  // Bulk save: persist every row the reseller actually touched (finalized rows
-  // are frozen and skipped). All rows go in parallel; we only leave edit mode
-  // and clear pending state when the whole batch succeeded.
+  // Bulk save: persist every row whose typed amount differs from the saved one
+  // (finalized rows are frozen and skipped). All rows go in parallel; a row
+  // that failed keeps its typed amount so the reseller can correct it and save
+  // again, every other typed amount is settled.
   const handleSaveAll = useCallback(
     async (rows: CustomerOrderTableRow[]) => {
       const dirty = rows.filter(
-        (row) =>
-          (row.id as string) in orderAmounts && !row.order_is_finalized,
+        (row) => hasPendingChange(row, orderAmounts) && !row.order_is_finalized,
       );
       if (dirty.length === 0) {
-        setEditMode(false);
+        setOrderAmounts({});
         return;
       }
 
       setSaving(true);
       const results = await Promise.allSettled(dirty.map(persistRow));
-      setSaving(false);
 
       // ``allSettled`` keeps order, so results[i] pairs with dirty[i]. An
       // insufficient-stock rejection is surfaced INLINE (red input + tag) via
       // ``stockErrors`` rather than a toast; any other failure still toasts.
       const nextStockErrors = { ...stockErrors };
-      const nextAmounts = { ...orderAmounts };
+      const nextAmounts: Record<string, number> = {};
       let hadError = false;
 
       results.forEach((result, index) => {
         const offerId = dirty[index].id as string;
         if (result.status === "fulfilled") {
           delete nextStockErrors[offerId];
-          delete nextAmounts[offerId];
           return;
         }
         hadError = true;
+        nextAmounts[offerId] = orderAmounts[offerId];
         if (getErrorCode(result.reason) === "order_content.insufficient_stock") {
           const details = getErrorDetails(result.reason);
           nextStockErrors[offerId] = {
@@ -205,25 +214,26 @@ export function useCustomerOrderMutations({
         }
       });
 
-      setStockErrors(nextStockErrors);
-      setOrderAmounts(nextAmounts);
-      if (!hadError) {
-        notify.success(t("customer.order_success"));
-        setEditMode(false);
+      // The typed amounts give way only once the refetched order shows what
+      // was saved, so the inputs never fall back to the old amounts meanwhile.
+      try {
+        await invalidateOrders();
+      } finally {
+        setStockErrors(nextStockErrors);
+        setOrderAmounts(nextAmounts);
+        setSaving(false);
       }
-      invalidateOrders();
+      if (!hadError) notify.success(t("customer.order_success"));
     },
     [orderAmounts, stockErrors, persistRow, t, invalidateOrders],
   );
 
   return {
     orderAmounts,
-    editMode,
     saving,
     stockErrors,
     handleAmountChange,
-    enterEditMode,
-    cancelEditMode,
+    discardChanges,
     handleSaveAll,
     calculatePricePerUnit,
   };

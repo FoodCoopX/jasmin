@@ -53,6 +53,7 @@
     "solidarity_price_below_minimum": "The chosen price ({{chosen}}) is below the minimum price ({{minimum}}) for this share-type variation. Please choose a price of at least {{minimum}}.",
     "invalid_price": "The price per delivery must be a number of at least 0.",
     "delivery_station_day_out_of_range": "The selected delivery-station day doesn't cover the whole subscription term — it starts after the subscription begins or ends (with no successor day) before the subscription ends. Please choose a delivery-station day that covers the term.",
+    "outside_share_type_variation": "The subscription's term must lie within its size's validity: it can't start before the size or end after the size ends.",
     "bulk_renew": {
       "too_many_ids": "At most 500 subscriptions can be renewed per request.",
       "invalid_valid_until": "Invalid end date. Please choose a valid date."
@@ -105,6 +106,8 @@
       "effective_at_required": "An effective date is required."
     },
     "confirmed_immutable": "A confirmed member can't be deleted — end the membership via cancellation instead.",
+    "rejected_kept": "A rejected application is kept for the statistics and can't be deleted.",
+    "in_use": "This member is still in use (by subscriptions, consents, cooperative shares or a billing profile, say) and can't be deleted.",
     "exit_before_transfer": "The exit date is before a coop share transfer of this member ({{transfer_date}}). A member can't leave before their own transfer: if the exit really is earlier, the transfer was recorded wrongly.",
     "number_unknown": "No member has member number {{member_number}}."
   },
@@ -148,6 +151,7 @@
   "share_type": {
     "succession_has_active_variations": "Can't start a new share type while the current one still has variations active on or after this date. End those variations first, or choose a later start date.",
     "shortening_strands_variation": "Can't end this share type on the given date: some variations are open or end after it and would outlive their parent. End or shorten those variations first, or choose a later end date.",
+    "start_move_strands_variation": "The share type can't start on this date: some sizes start earlier. Move their start first, or choose an earlier date.",
     "invalid_share_option": "Invalid share option.",
     "in_use": "This share type is still in use (by variations or subscriptions, say) and can't be deleted.",
     "name_unknown": "No share type is named \"{{share_type}}\".",
@@ -155,6 +159,7 @@
   },
   "time_bound": {
     "succession_start_before_predecessor": "Can't start a new record before the existing open record it would succeed. Choose a start date on or after the existing record's, or close the existing record first.",
+    "successor_starts_this_week": "A successor can start next week at the earliest: the current week stays with the record it follows.",
     "valid_from_not_monday": "The start date must be a Monday.",
     "valid_until_not_sunday": "The end date must be a Sunday.",
     "invalid_range": "The end date must not be before the start date.",
@@ -166,10 +171,14 @@
     "outside_share_type_range": "A variation's validity must lie within its share type's validity — it can't start before the share type, nor end after it (or stay open once the share type has ended).",
     "succession_has_active_subscriptions": "A new variation for this share type and size can only start after the last subscription on the current one has ended. End those subscriptions first, or choose a later start date.",
     "shortening_strands_subscriptions": "Can't end this variation on the given date: some subscriptions are open or end after it and would outlive their variation. End those subscriptions first, or choose a later end date.",
+    "start_move_strands_subscriptions": "The size can't start on this date: some subscriptions start earlier, and their first weeks would be neither planned nor packed. Move those subscriptions' start first, or choose an earlier date.",
+    "gross_price_outside_variation": "A price must lie within its size's validity: it can't start before or after the size, nor end after the size ends. An open price ends with the size.",
+    "change_strands_imported_demand": "The size's validity can't change like this: demand is already imported for weeks outside it, which no size would pack then. Choose dates that include those weeks.",
     "missing_bulk": "One or more of the given share type variations do not exist.",
     "over_capacity": "This share type is sold out for the selected period.",
     "capacity_below_occupancy": "Capacity can't be lowered below what's already subscribed for a current or upcoming week.",
     "gross_price_in_use": "This price can't be deleted because the share type variation already has subscriptions.",
+    "in_use": "This share type variation is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
     "size_unknown": "Share type \"{{share_type}}\" has no variation of size \"{{size}}\" active on {{date}}.",
     "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} variations of size \"{{size}}\" active on {{date}}."
   },
@@ -222,6 +231,7 @@
     "over_capacity": "This delivery station is full for week {{week}}/{{year}} ({{occupied}}/{{capacity}}). Please pick another station.",
     "capacity_below_occupancy": "Capacity can't be set to {{capacity}} — {{peak}} share(s) are already booked for week {{week}}/{{year}}. Please choose at least {{peak}}.",
     "in_use": "This delivery station cannot be deleted while deliveries still reference its pickup days. Move or end those deliveries first.",
+    "referenced": "This delivery station still has pickup days or is used elsewhere, so it can't be deleted. Set it inactive if it's no longer served.",
     "not_found": "Delivery station does not exist.",
     "more_than_one_fee": "Only one fee applies: per box, per month or per year.",
     "name_required": "A delivery station needs an abbreviation or a company name."
@@ -232,7 +242,12 @@
   "delivery_exception": {
     "invalid_range": "The delivery-pause period is invalid — it must start on a Monday, end on a Sunday, and the start must not be after the end.",
     "overlap": "The period overlaps an existing delivery pause for this share-type variation.",
-    "locked": "This delivery pause has already started or lies in the past and can no longer be changed or deleted."
+    "locked": "This delivery pause has already started or lies in the past and can no longer be changed or deleted.",
+    "outside_variation": "The delivery pause must lie within its size's validity, or it pauses nothing."
+  },
+  "share_delivery": {
+    "station_day_not_running": "The chosen station-day doesn't run in this delivery's week. Choose a station-day that runs that week.",
+    "outside_subscription_term": "The delivery can't lie in a week outside its subscription's term: it would be packed there but never billed."
   },
   "invoice": {
     "not_found": "Invoice not found.",
@@ -287,7 +302,8 @@
     "already_linked": "This reseller is already linked to a different user.",
     "customer_role_required": "Reseller link is only available for the 'customer' role.",
     "email_missing": "This reseller has no billing email address configured.",
-    "invoice_email_disabled": "This reseller receives invoices on paper only — invoice email is turned off."
+    "invoice_email_disabled": "This reseller receives invoices on paper only — invoice email is turned off.",
+    "in_use": "This entry is still in use (by purchases, articles, organic certificates, a delivery station or documents, say) and can't be deleted."
   },
   "storage": {
     "not_found": "Storage not found.",
@@ -314,8 +330,14 @@
   "offer_group": {
     "not_found": "Offer group not found.",
     "cannot_delete_default": "The default offer group cannot be deleted.",
+    "in_use": "This offer group is still in use (by resellers or offers, say) and can't be deleted.",
     "name_unknown": "No offer group is named \"{{offer_group_name}}\".",
     "name_ambiguous": "More than one offer group is named \"{{offer_group_name}}\" — give them distinct names."
+  },
+  "label_template": {
+    "element_invalid": "A field on the label is invalid or incomplete. A free text and a QR code need content; check the fields marked red.",
+    "element_outside": "A field reaches beyond the label's edge. Move it or make it smaller.",
+    "sheet_too_large": "The labels don't fit on an A4 page with these margins and gaps ({{width_mm}} × {{height_mm}} mm needed)."
   },
   "export": {
     "invalid_dates": "Invalid date range for export — please check the start and end dates."
@@ -392,13 +414,16 @@
     "shortening_strands_children": "This delivery day can't end on that date: future station-days or shares would outlive it and be stranded. Create a successor instead (add a new delivery day), or pick a later end date.",
     "start_move_strands_children": "This delivery day can't start on that date: existing station-days or shares fall before it and would no longer be covered. Pick an earlier start date, or move them first.",
     "succession_coverage_gap": "Couldn't complete the delivery-day succession: a station has no station-day covering the affected week on the new day. Set up that station-day first, then retry.",
-    "in_use": "This delivery day cannot be deleted because shares already reference it. Once used, it can no longer be removed."
+    "in_use": "This delivery day cannot be deleted because shares already reference it. Once used, it can no longer be removed.",
+    "referenced": "This delivery day can't be deleted because subscriptions collect on its pickup days or it is used elsewhere."
   },
   "delivery_station_day": {
-    "shortening_strands_children": "This station-day can't end on that date: future deliveries or capacity reservations would outlive it and be stranded. Create a successor station-day (which migrates them), or pick a later end date.",
-    "start_move_strands_children": "This station-day can't start on that date: existing deliveries or capacity reservations fall before it and would no longer be covered. Pick an earlier start date, or move them first.",
+    "shortening_strands_children": "This station-day can't end on that date: later deliveries, capacity reservations, imported amounts or subscription terms (waiting-list ones included) would outlive it and be stranded. Create a successor station-day (which migrates them), or pick a later end date.",
+    "start_move_strands_children": "This station-day can't start on that date: earlier deliveries, capacity reservations, imported amounts or subscription terms (waiting-list ones included) fall before it and would no longer be covered. Pick an earlier start date, or move them first.",
     "starts_before_delivery_day": "A station-day cannot start before its delivery day. Move the delivery day's start first, or pick a start on or after it.",
+    "outlives_delivery_day": "A station-day can't run past the end of its delivery day. Choose an end up to the delivery day's end, or a delivery day that runs on.",
     "in_use": "This pickup day cannot be deleted while deliveries still reference it. Move or end those deliveries first.",
+    "referenced": "This pickup day is still in use (as a subscription's pickup day, with capacity reservations or imported demand, say) and can't be deleted.",
     "unknown": "No delivery station \"{{delivery_station}}\" is served on delivery day {{delivery_day}} on {{date}}.",
     "ambiguous": "{{matches}} delivery stations named \"{{delivery_station}}\" are served on delivery day {{delivery_day}} on {{date}} — give them distinct short names.",
     "tour_number_below_one": "Tours start at 1. Assign the station day to a tour in the tour planning.",
@@ -482,6 +507,7 @@
     "revoke_reason_reserved": "This reason is reserved for consents replaced by a new signature. Please enter a different reason.",
     "document_in_use": "This consent document is already in use and cannot be deleted — publish a new version instead.",
     "document_not_found": "Consent document not found.",
+    "document_not_in_force": "This consent document isn't in force. A consent can only be recorded for the version in force.",
     "target_member_unresolved": "No target member could be inferred from the request.",
     "document_immutable": "Members have already consented to this consent document — its text, title, kind, language, version and start date can no longer be changed. Publish a new version instead."
   },
@@ -558,6 +584,7 @@
   },
   "documentation": {
     "invalid_model": "Invalid documentation model.",
+    "past_day_additional_amount": "This day is in the past, so its additional amount can no longer be changed.",
     "week_mismatch": "This entry belongs to another week — please reload the page and try again."
   },
   "finalize": {
@@ -606,6 +633,7 @@
     "plan_infeasible": "No plan can satisfy every constraint. Usually demand exceeds the available beds, or crop rotation leaves a family nowhere to go.",
     "plan_solve_timed_out": "The solver found no plan within its time budget. Raise the budget in the solver settings, or switch off the row-spacing rule.",
     "placement_out_of_bounds": "This placement would run past the end of the plot.",
+    "placement_batch_of_another_year": "This batch belongs to a different year from the plan's and can't be placed here.",
     "batch_placed_twice": "A batch can only be placed once — it holds its cells for its whole growing period.",
     "placement_overlaps": "This placement collides with another crop in space and time."
   },

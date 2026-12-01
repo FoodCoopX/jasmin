@@ -175,11 +175,11 @@ export function usePlanningSummaryData({
     return calculateDayVariationCounts(data);
   }, [data, calculateDayVariationCounts]);
 
-  const averageWeightSubData = useMemo(() => {
+  const targetWeightSubData = useMemo(() => {
     const subData: Record<string, number> = {};
     activeCells.forEach(({ key, variation }) => {
-      const avgWeight = parseFloat(variation.average_weight ?? "");
-      if (avgWeight) subData[key] = avgWeight;
+      const targetWeight = parseFloat(variation.active_target_weight ?? "");
+      if (targetWeight) subData[key] = targetWeight;
     });
     return subData;
   }, [activeCells]);
@@ -214,7 +214,7 @@ export function usePlanningSummaryData({
         subLabel: t("commissioning.predetermined_value"),
         data: dayVariationSums,
         suffix: "kg",
-        subData: averageWeightSubData,
+        subData: targetWeightSubData,
         subSuffix: "kg",
         style: SUMMARY_ROW_STYLE,
       },
@@ -240,7 +240,7 @@ export function usePlanningSummaryData({
       summaryColumns,
       shareTypeVariationAmountsSummary,
       dayVariationSums,
-      averageWeightSubData,
+      targetWeightSubData,
       dayVariationCounts,
       priceSumArticlesSubData,
       historicalAverages,
@@ -253,7 +253,7 @@ export function usePlanningSummaryData({
     shareTypeVariationAmountsSummary,
     dayVariationSums,
     dayVariationCounts,
-    averageWeightSubData,
+    targetWeightSubData,
     priceSumArticlesSubData,
     summaryColumns,
     summaryRows,

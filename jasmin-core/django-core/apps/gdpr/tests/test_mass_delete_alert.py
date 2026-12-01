@@ -5,8 +5,8 @@ The task watches ``auditlog.LogEntry`` for DELETE actions on
 alerts when one actor exceeds the threshold within the rolling
 window.
 
-We mutate the module-level ``_last_mass_delete_alerted`` dedup state
-in some cases, so an autouse fixture clears it between tests.
+The per-actor alert window lives in the cache, so an autouse fixture clears it
+between tests.
 
 Tests insert ``LogEntry`` rows directly rather than driving real
 deletes through the ORM. django-auditlog needs middleware to set
@@ -26,6 +26,7 @@ from unittest.mock import patch
 import pytest
 from auditlog.models import LogEntry
 from django.contrib.contenttypes.models import ContentType
+from django.core.cache import cache
 from django.utils import timezone
 
 from apps.commissioning.models import Member
@@ -37,10 +38,16 @@ from apps.payments.models import BillingProfile
 
 
 @pytest.fixture(autouse=True)
-def _reset_mass_delete_dedup_state():
-    gdpr_tasks._last_mass_delete_alerted.clear()
+def _fresh_alert_windows():
+    cache.clear()
     yield
-    gdpr_tasks._last_mass_delete_alerted.clear()
+    cache.clear()
+
+
+def _alerted(schema_name: str, actor_id: str) -> bool:
+    return (
+        cache.get(f"ops-alert:audit.mass_delete:{schema_name}:{actor_id}") is not None
+    )
 
 
 def _log_delete(
@@ -81,7 +88,7 @@ class TestMassDeleteAlerts:
             gdpr_tasks.alert_on_mass_deletes.call_local()
 
         mock_mail.assert_not_called()
-        assert not gdpr_tasks._last_mass_delete_alerted
+        assert not _alerted(tenant.schema_name, str(actor.pk))
 
     def test_a_changed_setting_moves_the_threshold(self, tenant, settings):
         settings.MASS_DELETE_THRESHOLD = 2
@@ -116,11 +123,8 @@ class TestMassDeleteAlerts:
             f"WHERE actor_id = '{actor.pk}' AND action = {LogEntry.Action.DELETE}"
         ) in kwargs["message"]
         assert "/admin/" not in kwargs["message"]
-        # Dedup state recorded so the next run inside the cooldown
-        # window is suppressed.
-        assert (tenant.schema_name, str(actor.pk)) in (
-            gdpr_tasks._last_mass_delete_alerted
-        )
+        # The window is claimed, so the next run inside it is suppressed.
+        assert _alerted(tenant.schema_name, str(actor.pk))
 
     def test_alerts_aggregate_across_sensitive_models(self, tenant):
         """Two sensitive models, neither alone over threshold, but the

@@ -2,7 +2,7 @@
 # Managed by scripts/ruff_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/ruff_baseline.py freeze
-# 177 finding(s).
+# 175 finding(s).
 
 apps/accounts/backends.py: N806 Variable `UserModel` in function should be lowercase
 apps/accounts/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
@@ -105,9 +105,8 @@ apps/commissioning/services/shares_delivery_day_service.py: C901 `update_share_d
 apps/commissioning/services/snapshot_service.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/commissioning/services/snapshot_service.py: PLR0913 Too many arguments in function definition (8 > 5)
 apps/commissioning/services/theoretical_objects.py: C901 `_create_theoretical_movements` is too complex (16 > 10)
-apps/commissioning/services/theoretical_objects.py: C901 `create_theoretical_objects` is too complex (21 > 10)
+apps/commissioning/services/theoretical_objects.py: C901 `create_theoretical_objects` is too complex (17 > 10)
 apps/commissioning/services/theoretical_objects.py: PLR0913 Too many arguments in function definition (22 > 5)
-apps/commissioning/services/theoretical_objects.py: PLR0915 Too many statements (56 > 50)
 apps/commissioning/tasks.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/commissioning/tests/tests_lifecycle/test_lifecycle_multi_dn_invoice.py: N806 Variable `N_ORDERS_PER_RESELLER` in function should be lowercase
 apps/commissioning/tests/tests_lifecycle/test_lifecycle_multi_dn_invoice.py: N806 Variable `N_RESELLERS` in function should be lowercase
@@ -150,7 +149,7 @@ apps/commissioning/views/reseller_views.py: C901 `post` is too complex (12 > 10)
 apps/commissioning/views/stock_views.py: C901 `patch` is too complex (14 > 10)
 apps/commissioning/views/stock_views.py: PLR0915 Too many statements (54 > 50)
 apps/commissioning/viewsets/basics_viewsets.py: C901 `get_queryset` is too complex (11 > 10)
-apps/commissioning/viewsets/shares_viewsets.py: C901 `export_csv` is too complex (14 > 10)
+apps/commissioning/viewsets/shares_viewsets.py: C901 `export_csv` is too complex (13 > 10)
 apps/commissioning/viewsets/shares_viewsets.py: C901 `perform_update` is too complex (11 > 10)
 apps/cultivation/models/base.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/gdpr/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
@@ -172,7 +171,6 @@ apps/shared/query_params.py: C901 `coerce_param` is too complex (11 > 10)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (16 > 5)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (16 > 5)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (6 > 5)
-apps/shared/tenants/management/commands/run_periodic_tasks_now.py: C901 `handle` is too complex (11 > 10)
 apps/shared/tenants/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/shared/tenants/rate_limits.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/shared/tenants/services.py: PLR0913 Too many arguments in function definition (8 > 5)

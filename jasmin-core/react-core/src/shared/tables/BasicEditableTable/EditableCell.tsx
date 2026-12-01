@@ -6,7 +6,7 @@ import FormInput, { type FormInputRef } from "./FormInput";
 import { useTranslation } from "react-i18next";
 import type { EditableCellProps, EditableColumnConfig, TableRecord, SelectOption } from "./types";
 import { buildLiveRecord } from "./buildLiveRecord";
-import { nodeText } from "./nodeText";
+import { nodeText } from "@shared/utils/nodeText";
 import { getEditableFormItemProps } from "./formItemProps";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 
@@ -185,8 +185,7 @@ const EditingCell = <T extends TableRecord = TableRecord>({
         if (
           input instanceof HTMLInputElement &&
           inputType !== "select" &&
-          inputType !== "checkbox" &&
-          inputType !== "switch"
+          inputType !== "checkbox"
         ) {
           input.select();
         }

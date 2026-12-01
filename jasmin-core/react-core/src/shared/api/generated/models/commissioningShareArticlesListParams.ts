@@ -16,9 +16,6 @@ get_price_info?: boolean;
  * When true, the ``is_extra`` filter is bypassed and both regular and extra share articles are returned. Used by Orders / DeliveryNote / Invoice flows where the user picks from all articles.
  */
 include_extra?: boolean;
-/**
- * Filter by active status
- */
 is_active?: boolean;
 is_data_list?: boolean;
 is_extra?: boolean;

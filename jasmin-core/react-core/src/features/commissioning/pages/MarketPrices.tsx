@@ -116,16 +116,14 @@ export default function MarketPrices() {
       queryKey: getCommissioningMarketPricesListQueryKey(listParams),
     });
   }, [queryClient, listParams]);
-  const { onSaveSuccess, onDeleteSuccess } =
-    useInvalidateAfterTableMutation(invalidateData);
+  const { onDeleteSuccess } = useInvalidateAfterTableMutation(invalidateData);
   // A new price is fetched into the week's list, so it shows under its own
   // product groups only and "select all pages" reaches it.
   const handleSaveSuccess = useCallback(
-    (saved: TableRecord, action: "create" | "update") => {
+    (_saved: TableRecord, action: "create" | "update") => {
       if (action === "create") invalidateData();
-      onSaveSuccess(saved, action);
     },
-    [invalidateData, onSaveSuccess],
+    [invalidateData],
   );
 
   const { marketArticles } = useMarketArticles();

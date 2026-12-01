@@ -159,7 +159,7 @@ def get_active_share_type_variations(
     # the redistributed counts in ``get_variation_quantities_by_station_day``.
     from .share_type_variation_amounts import fold_virtual_ids_to_physical
 
-    variation_ids = fold_virtual_ids_to_physical(variation_ids)
+    variation_ids = fold_virtual_ids_to_physical(variation_ids, year, delivery_week)
 
     return (
         ShareTypeVariation.objects.filter(id__in=variation_ids)

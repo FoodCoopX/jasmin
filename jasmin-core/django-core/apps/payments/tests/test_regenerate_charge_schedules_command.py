@@ -11,6 +11,10 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 
+from apps.commissioning.tests.factories import (
+    ShareTypeFactory,
+    ShareTypeVariationFactory,
+)
 from apps.payments.constants import ChargeStatus
 from apps.payments.models import ChargeSchedule
 from apps.payments.tests.test_regenerate_all import _make_subscription
@@ -18,10 +22,16 @@ from apps.shared.tenants.models import Tenant
 
 
 def _subscription_for_2025():
-    # A MONTHLY subscription over a whole year: twelve planned charges.
+    # A MONTHLY subscription over a whole year: twelve planned charges, on a
+    # variation running then.
+    start = datetime.date(2025, 1, 6)
     return _make_subscription(
-        valid_from=datetime.date(2025, 1, 6),
+        valid_from=start,
         valid_until=datetime.date(2025, 12, 28),
+        share_type_variation=ShareTypeVariationFactory(
+            share_type=ShareTypeFactory(share_option="GRAIN_SHARE", valid_from=start),
+            valid_from=start,
+        ),
     )
 
 

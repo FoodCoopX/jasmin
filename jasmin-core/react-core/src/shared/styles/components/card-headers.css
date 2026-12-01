@@ -20,6 +20,45 @@
   border-color: var(--color-primary);
 }
 
+/* The sections of a member's or customer's page, the office's own sections
+   there included: a quiet border and a pale head with a small upper-case
+   title. ``.ant-card`` and ``> .ant-card-head`` outrank AntD's own card
+   rules. */
+.section-card.ant-card {
+  border-color: var(--color-border-subtle);
+}
+
+.section-card > .ant-card-head {
+  min-height: 48px;
+  background-color: var(--color-brand-hover-bg);
+}
+
+.section-card > .ant-card-head .ant-card-head-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.section-card > .ant-card-head .ant-card-extra {
+  font-size: 13px;
+}
+
+/* On a phone the head's title and its action don't fit on one line: the
+   action goes under the title. */
+@media (max-width: 768px) {
+  .section-card > .ant-card-head > .ant-card-head-wrapper {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 8px;
+    padding-block: 12px;
+  }
+  .section-card > .ant-card-head > .ant-card-head-wrapper > .ant-card-extra {
+    margin-inline-start: 0;
+  }
+}
+
 /* Reseller info chip used in commissioning views. */
 .reseller-card-header {
   display: flex;

@@ -8,9 +8,8 @@ description: How EditableTable keeps optimistic add/delete in sync with a parent
 ## Setup that causes them
 
 `staleTime: 0` + `refetchOnWindowFocus: true` (set globally in `app/App.tsx`)
-means a page's list query refetches constantly. When a page **owns its data**
-(passes `initialData={query.data}`, no `apiFunctions.list`), EditableTable
-mirrors that prop into internal state via a `useEffect` that fires on every
+means a page's list query refetches constantly. The page **owns its data**
+(passes `initialData={query.data}`), and EditableTable mirrors that prop into internal state via a `useEffect` that fires on every
 `initialData` reference change
 (`src/shared/tables/BasicEditableTable/EditableTable.tsx`).
 
@@ -44,7 +43,8 @@ Both are read inside the sync effect via a **ref** (`recentlyAddedIdsRef` /
 `recentlyDeletedIdsRef`), NOT via the effect's dependency array — otherwise
 updating them (right after the optimistic `setData`) would retrigger the
 effect with the still-stale `initialData` and reproduce the very race. The
-effect's deps stay `[initialData, setDataWithTransform, pinNewRowsToTop]`.
+effect's deps stay `[initialData, updatedRowsRef]`, and new rows are always
+pinned to the top.
 
 Neither set is cleared: ids are unique nanoids that never recur, so once the
 backend catches up the refetch naturally stops including a deleted id /
@@ -60,10 +60,7 @@ refetch that predates my backend write land and undo it?" If yes, it needs the
 same ref-guarded treatment in the `initialData`-sync effect. Don't put the
 tracking state in the effect's deps.
 
-## Data-ownership reminder (don't reintroduce a double fetch)
+## Data ownership
 
-A page either lets the table own its data (`apiFunctions.list` +
-`showSearchBar`, empty `initialData`) OR owns it itself (a `use*List` query →
-`initialData={data}`, and NO `list` in `apiFunctions`). Passing both makes the
-table auto-fetch the same endpoint a second time with two racing `setData`
-paths — see CLAUDE.md "EditableTable data ownership."
+The page owns the data (a `use*List` query → `initialData={data}`); the table
+has no fetch of its own — see CLAUDE.md "EditableTable".

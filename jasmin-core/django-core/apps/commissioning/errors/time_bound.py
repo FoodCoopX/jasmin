@@ -77,6 +77,15 @@ class TimeBoundOverlap(BadRequestError):
         )
 
 
+class SuccessorStartsThisWeek(ConflictError):
+    """A successor would start in the current week. It closes its predecessor
+    the day before, while the succession moves only the weeks after today, so
+    this week's shares and deliveries would stay on the closed predecessor.
+    ``field`` is ``valid_from``."""
+
+    code = "time_bound.successor_starts_this_week"
+
+
 class SuccessionStartBeforePredecessor(ConflictError):
     """A new time-bound record can't start *before* the open record it would
     succeed. ``TimeBoundMixin.handle_succession`` closes the predecessor at
@@ -147,6 +156,25 @@ class ShareTypeShorteningStrandsVariation(ConflictError):
         )
 
 
+class ShareTypeStartMoveStrandsVariation(ConflictError):
+    """Moving a share type's ``valid_from`` LATER would leave variations
+    starting before it: pickers that start from a running share type would miss
+    them. Move those variations' start first, or pick an earlier date."""
+
+    code = "share_type.start_move_strands_variation"
+
+    def __init__(self, *, share_type, new_valid_from, stranded_count) -> None:
+        super().__init__(
+            f"Cannot start share type '{share_type}' on {new_valid_from}: "
+            f"{stranded_count} variation(s) start before that date.",
+            details={
+                "share_type": share_type,
+                "new_valid_from": str(new_valid_from),
+                "stranded_count": stranded_count,
+            },
+        )
+
+
 class ShareTypeVariationSuccessionHasActiveSubscriptions(ConflictError):
     """A new share type variation can't take over a ``(share_type, size)``
     slot while the current one still has subscription groups active on or
@@ -194,6 +222,49 @@ class ShareTypeVariationShorteningStrandsSubscriptions(ConflictError):
                 "new_valid_until": str(new_valid_until),
                 "stranded_count": stranded_count,
             },
+        )
+
+
+class ShareTypeVariationStartMoveStrandsSubscriptions(ConflictError):
+    """Moving a share type variation's ``valid_from`` LATER would leave
+    subscriptions starting before it: their first weeks would be billed but
+    neither planned nor packed. Move those subscriptions' start first, or pick
+    an earlier date."""
+
+    code = "share_type_variation.start_move_strands_subscriptions"
+
+    def __init__(self, *, variation, new_valid_from, stranded_count) -> None:
+        super().__init__(
+            f"Cannot start variation '{variation}' on {new_valid_from}: "
+            f"{stranded_count} subscription(s) start before that date.",
+            details={
+                "variation": str(variation),
+                "new_valid_from": str(new_valid_from),
+                "stranded_count": stranded_count,
+            },
+        )
+
+
+class ShareTypeVariationGrossPriceOutsideVariation(BadRequestError):
+    """A gross price lies within its share type variation: it starts within it,
+    and once the variation ends it ends no later. An open price ends with the
+    variation. ``field`` is ``valid_from`` or ``valid_until``."""
+
+    code = "share_type_variation.gross_price_outside_variation"
+
+
+class ShareTypeVariationChangeStrandsImportedDemand(ConflictError):
+    """A share type variation's new start or end would leave weekly demand
+    imported for it outside it: that demand would be packed by no size. Pick
+    dates that keep those weeks."""
+
+    code = "share_type_variation.change_strands_imported_demand"
+
+    def __init__(self, *, variation, stranded_count) -> None:
+        super().__init__(
+            f"Cannot change the validity of variation '{variation}': "
+            f"{stranded_count} imported demand row(s) lie outside it.",
+            details={"variation": str(variation), "stranded_count": stranded_count},
         )
 
 
@@ -286,18 +357,19 @@ class SharesDeliveryDaySuccessionCoverageGap(ConflictError):
 
 class DeliveryStationDayShorteningStrandsChildren(ConflictError):
     """Shortening (or closing) a station-day's validity via a direct edit would
-    strand its future children past the new end — ShareDeliveries or
-    CapacityReservations whose delivery week falls after it. Create a successor
-    station-day instead (which migrates them), or pick a later end date."""
+    strand what lies past the new end — ShareDeliveries, CapacityReservations or
+    uploaded demand of a later week, or subscription terms (a waiting-list entry
+    among them) its chain would no longer cover. Create a successor station-day
+    instead (which migrates them), or pick a later end date."""
 
     code = "delivery_station_day.shortening_strands_children"
 
     def __init__(self, *, station_day, new_valid_until, stranded_count) -> None:
         super().__init__(
             f"Cannot end station-day '{station_day}' on {new_valid_until}: "
-            f"{stranded_count} future delivery/reservation(s) would outlive it. "
-            "Create a successor station-day (which migrates them) or pick a later "
-            "end date.",
+            f"{stranded_count} later delivery, reservation, imported amount or "
+            "subscription term would outlive it. Create a successor station-day "
+            "(which migrates them) or pick a later end date.",
             details={
                 "station_day": station_day,
                 "new_valid_until": str(new_valid_until),
@@ -307,9 +379,10 @@ class DeliveryStationDayShorteningStrandsChildren(ConflictError):
 
 
 class DeliveryStationDayStartMoveStrandsChildren(ConflictError):
-    """Moving a station-day's ``valid_from`` LATER would leave children before
-    the new start with no station-day covering them — ShareDeliveries or
-    CapacityReservations whose delivery week falls before it. They keep pointing
+    """Moving a station-day's ``valid_from`` LATER would leave what lies before
+    the new start with no station-day covering it — ShareDeliveries,
+    CapacityReservations or uploaded demand of an earlier week, or subscription
+    terms (a waiting-list entry among them) starting earlier. They keep pointing
     at this row, so nothing re-homes them; pick an earlier start date."""
 
     code = "delivery_station_day.start_move_strands_children"
@@ -317,13 +390,33 @@ class DeliveryStationDayStartMoveStrandsChildren(ConflictError):
     def __init__(self, *, station_day, new_valid_from, stranded_count) -> None:
         super().__init__(
             f"Cannot start station-day '{station_day}' on {new_valid_from}: "
-            f"{stranded_count} existing delivery/reservation(s) fall before that "
-            "date and would be left uncovered. Pick an earlier start date, or "
-            "move them first.",
+            f"{stranded_count} earlier delivery, reservation, imported amount or "
+            "subscription term would be left uncovered. Pick an earlier start "
+            "date, or move them first.",
             details={
                 "station_day": station_day,
                 "new_valid_from": str(new_valid_from),
                 "stranded_count": stranded_count,
+            },
+        )
+
+
+class DeliveryStationDayOutlivesDeliveryDay(ConflictError):
+    """A station-day would run past the end of the delivery day it hangs off:
+    it starts after the day ends, stays open, or ends later. Subscriptions on
+    it would then get no deliveries in those weeks, or deliveries on another
+    day than their shares."""
+
+    code = "delivery_station_day.outlives_delivery_day"
+
+    def __init__(self, *, station_day, delivery_day, delivery_day_valid_until) -> None:
+        super().__init__(
+            f"Station-day '{station_day}' would run past the end of its "
+            f"delivery day '{delivery_day}' ({delivery_day_valid_until}).",
+            details={
+                "station_day": station_day,
+                "delivery_day": delivery_day,
+                "delivery_day_valid_until": str(delivery_day_valid_until),
             },
         )
 

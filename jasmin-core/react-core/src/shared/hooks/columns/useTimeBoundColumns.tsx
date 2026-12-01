@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
 import ToolTipIcon from "@shared/ui/ToolTipIcon";
 import { isFieldDisabled } from "@shared/utils";
+import { outsideWindow, type ValidityWindow } from "@shared/utils/validityRange";
 import { useDateFormat } from "../configuration/useDateFormat";
 
 /** Where a saved row's start may move — see ``validFromEarlierMove``. */
@@ -69,6 +70,11 @@ interface TimeBoundColumnOptions {
     minDate?: Dayjs | null;
     blockAll?: boolean;
   };
+  /**
+   * The window every row lies in, its parent's validity: both pickers disable
+   * the dates outside it. Pass a stable object.
+   */
+  withinPeriod?: ValidityWindow | null;
 }
 
 export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
@@ -81,6 +87,7 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
     validFromEarlierMove,
     validFromLockedOnSave = false,
     validUntilFloor,
+    withinPeriod,
   } = options;
 
   const { t } = useTranslation();
@@ -121,9 +128,9 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
       if (validFromFutureOnly && day.isBefore(earliestValidFrom, "day")) {
         return true;
       }
-      return false;
+      return outsideWindow(day, withinPeriod);
     },
-    [validFromFutureOnly, earliestValidFrom, validFromEarlierMove],
+    [validFromFutureOnly, earliestValidFrom, validFromEarlierMove, withinPeriod],
   );
 
   // A saved row's start is locked when in use (or on every saved row with
@@ -156,9 +163,9 @@ export const useTimeBoundColumns = (options: TimeBoundColumnOptions) => {
         if (blockAll) return true;
         if (minDate && day.isBefore(minDate, "day")) return true;
       }
-      return false;
+      return outsideWindow(day, { valid_until: withinPeriod?.valid_until });
     },
-    [validUntilFloor],
+    [validUntilFloor, withinPeriod],
   );
 
   const validFromColumn = useMemo<EditableColumnConfig<TableRecord>>(

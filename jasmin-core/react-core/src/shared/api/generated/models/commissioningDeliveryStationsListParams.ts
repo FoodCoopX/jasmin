@@ -15,13 +15,7 @@ active_at_date?: string;
  * Only stations with a station-day running on this date or starting later; with delivery_day, one on that day.
  */
 active_at_date_or_future?: string;
-/**
- * sharesdeliveryday ID (Jasmin ID format)
- */
 delivery_day?: string;
-/**
- * Filter by active status
- */
 is_active?: boolean;
 /**
  * Member ID (Jasmin ID format)

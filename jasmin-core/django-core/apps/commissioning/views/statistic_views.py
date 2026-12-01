@@ -16,13 +16,7 @@ from apps.authz.permissions import IsOffice, IsStaff
 from core.serializers import ErrorResponseSerializer
 
 from ..errors import InvalidQueryParam
-from ..schemas import (
-    catalogue_param,
-    get_delivery_week_parameter,
-    get_end_date_parameter,
-    get_start_date_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     MemberDashboardStatisticsSerializer,
     MemberGrowthStatisticSerializer,
@@ -49,8 +43,9 @@ _MAX_REPORT_SPAN_DAYS = _MAX_REPORT_SPAN_YEARS * 366
 
 # What every weekly report documents about its range.
 _WEEKLY_REPORT_PARAMETERS = [
-    get_start_date_parameter(required=True),
-    get_end_date_parameter(
+    catalogue_param("start_date", required=True),
+    catalogue_param(
+        "end_date",
         required=True,
         description=(
             "Inclusive range end (YYYY-MM-DD). At most "
@@ -104,7 +99,7 @@ def _weekly_report_range(request: Request) -> tuple[date, date]:
             required=False,
             description="Optional: Start date filter (YYYY-MM-DD). Ignored if 'year' is provided.",
         ),
-        get_year_parameter(required=False),
+        catalogue_param("year", required=False),
     ],
     responses={
         200: MemberGrowthStatisticSerializer(many=True),
@@ -240,8 +235,8 @@ def member_dashboard_statistics(request: Request) -> Response:
     Useful for predicting future share contents based on historical patterns.
     """,
     parameters=[
-        get_year_parameter(required=True),
-        get_delivery_week_parameter(required=True),
+        catalogue_param("year", required=True),
+        catalogue_param("delivery_week", required=True),
         catalogue_param(
             "share_type_variation_ids",
             required=False,

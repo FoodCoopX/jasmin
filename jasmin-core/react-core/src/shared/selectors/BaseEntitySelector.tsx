@@ -15,8 +15,6 @@ export interface BaseEntitySelectorProps<V> {
   value: V | null | undefined;
   /** Update the selected value. */
   onValueChange: (value: V) => void;
-  /** Optional secondary callback fired after onValueChange. */
-  onChange?: ((value: V) => void) | null;
 
   options: SelectorOption<V>[];
   loading?: boolean;
@@ -28,13 +26,10 @@ export interface BaseEntitySelectorProps<V> {
   style?: CSSProperties;
   /** antd Select className. Defaults to "bold-select week-selector-select". */
   className?: string;
-  /** antd Select size. Defaults to "small". */
-  size?: "small" | "middle" | "large";
   disabled?: boolean;
 
-  /** Enable searchable dropdown. */
+  /** Enable searchable dropdown, matching the option labels. */
   showSearch?: boolean;
-  filterOption?: (input: string, option?: DefaultOptionType) => boolean;
   optionFilterProp?: string;
 
   /**
@@ -74,22 +69,19 @@ const matchesOptionLabel = (
 
 /**
  * Shared behavior for "fetch a list of entities, render an antd Select,
- * notify a setter + optional callback, optionally auto-select default".
+ * notify a setter, optionally auto-select default".
  */
 export default function BaseEntitySelector<V extends string | number | null>({
   value,
   onValueChange,
-  onChange = null,
   options,
   loading = false,
   placeholder,
   ariaLabel,
   style,
   className = "bold-select week-selector-select",
-  size = "small",
   disabled = false,
   showSearch = false,
-  filterOption,
   optionFilterProp,
   autoSelectFirst = false,
   preserveSelection = false,
@@ -144,22 +136,16 @@ export default function BaseEntitySelector<V extends string | number | null>({
       );
       if (!picked) return;
       onValueChange(picked.value);
-      onChange?.(picked.value);
     },
-    [options, onValueChange, onChange],
+    [options, onValueChange],
   );
-
-  const effectiveFilterOption = useMemo(() => {
-    if (!showSearch) return undefined;
-    return filterOption ?? matchesOptionLabel;
-  }, [showSearch, filterOption]);
 
   return (
     <Select<string | number>
       value={selectValue}
       style={style}
       className={className}
-      size={size}
+      size="small"
       onChange={handleChange}
       options={selectOptions}
       placeholder={placeholder}
@@ -167,7 +153,7 @@ export default function BaseEntitySelector<V extends string | number | null>({
       loading={loading}
       disabled={disabled}
       showSearch={showSearch}
-      filterOption={effectiveFilterOption}
+      filterOption={showSearch ? matchesOptionLabel : undefined}
       optionFilterProp={optionFilterProp}
     />
   );

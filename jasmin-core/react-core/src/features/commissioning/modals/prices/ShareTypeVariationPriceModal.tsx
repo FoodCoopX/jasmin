@@ -18,16 +18,17 @@ import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEdit
 import { ToolTipIcon } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
+import type { ValidityWindow } from "@shared/utils/validityRange";
 import { Checkbox } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import PriceEditorModal, { type PriceModalApi } from "./PriceEditorModal";
+import TimeBoundEditorModal, { type TimeBoundModalApi } from "../TimeBoundEditorModal";
 import { buildCurrencyPriceColumn, buildTaxRateColumn } from "./priceColumns";
 
 // Module-level so the editor's table keeps the same API functions across
 // renders. Each call reads the generated client only when it runs, so loading
 // this module never touches it.
-const SHARE_TYPE_VARIATION_PRICE_API: PriceModalApi<ShareTypeVariationGrossPrice> =
+const SHARE_TYPE_VARIATION_PRICE_API: TimeBoundModalApi<ShareTypeVariationGrossPrice> =
   {
     create: (price) => commissioningShareTypeVariationPriceCreate(price),
     partialUpdate: (id, price) =>
@@ -40,6 +41,8 @@ interface ShareTypeVariationPriceModalProps {
   onClose: () => void;
   share_type_variation: string | null;
   share_type_variation_name: string;
+  /** The size's validity, which the pickers keep its prices in. */
+  sizeValidity?: ValidityWindow | null;
   onSave?: () => void;
 }
 
@@ -48,12 +51,17 @@ export default function ShareTypeVariationPriceModal({
   onClose,
   share_type_variation,
   share_type_variation_name,
+  sizeValidity,
   onSave,
 }: ShareTypeVariationPriceModalProps) {
   const { t } = useTranslation();
   const { currencySymbol } = useCurrency();
   const { getSetting, refreshTenant } = useTenant();
   const { shares: defaultTaxRateShares } = useDefaultTaxRates();
+  const newRowDefaults = useMemo(
+    () => ({ tax_rate: defaultTaxRateShares }),
+    [defaultTaxRateShares],
+  );
 
   // ``allows_solidarity_pricing`` is a TENANT-WIDE setting, edited right here
   // so the office can flip it while setting a variation's prices. Local state
@@ -126,6 +134,7 @@ export default function ShareTypeVariationPriceModal({
   });
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns({
     overlapGroup: ["share_type_variation"],
+    withinPeriod: sizeValidity,
   });
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(
@@ -241,7 +250,7 @@ export default function ShareTypeVariationPriceModal({
   );
 
   return (
-    <PriceEditorModal<ShareTypeVariationGrossPrice>
+    <TimeBoundEditorModal<ShareTypeVariationGrossPrice>
       visible={visible}
       onClose={onClose}
       intro={
@@ -288,7 +297,7 @@ export default function ShareTypeVariationPriceModal({
       width={800}
       fkField="share_type_variation"
       fkValue={share_type_variation}
-      defaultTaxRate={defaultTaxRateShares}
+      newRowDefaults={newRowDefaults}
       columns={columns}
       listHook={useCommissioningShareTypeVariationPriceList}
       getListQueryKey={getCommissioningShareTypeVariationPriceListQueryKey}

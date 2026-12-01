@@ -9,6 +9,7 @@ import {
   type ShareArticle,
   type ShareType,
   type ShareTypeVariation,
+  type ShareTypeVariationTargetWeight,
   type UnitEnum,
 } from "@shared/api/generated/models";
 import {
@@ -27,15 +28,22 @@ const shareType = (option: ShareTypeEnum, fields: Partial<ShareType>): ShareType
 export const HARVEST_SHARE_TYPE = shareType(HARVEST, { needs_complex_planning: true });
 export const HONEY_SHARE_TYPE = shareType(HONEY, { needs_complex_planning: false, is_additional_share_type: true });
 
-// The two physical share sizes, their average weights and active subscribers.
+// The two physical share sizes, their target weights and active subscribers.
 // They run from the first week of ISO year 2026 on, so all the planned year.
 export const VARIATIONS: ShareTypeVariation[] = [
   makeShareTypeVariation({
-    id: "var-small", size: "S", average_weight: "2.00", share_type: "st-HARVEST_SHARE", valid_from: "2025-12-29",
+    id: "var-small", size: "S", share_type: "st-HARVEST_SHARE", valid_from: "2025-12-29",
   }),
   makeShareTypeVariation({
-    id: "var-large", size: "L", average_weight: "4.00", share_type: "st-HARVEST_SHARE", valid_from: "2025-12-29",
+    id: "var-large", size: "L", share_type: "st-HARVEST_SHARE", valid_from: "2025-12-29",
   }),
+];
+const targetWeight = (
+  id: string, variation: string, weight: string, valid_from = "2025-12-29", valid_until: string | null = null,
+): ShareTypeVariationTargetWeight => ({ id, share_type_variation: variation, target_weight: weight, valid_from, valid_until });
+export const TARGET_WEIGHTS: ShareTypeVariationTargetWeight[] = [
+  targetWeight("tw-small", "var-small", "2.000"),
+  targetWeight("tw-large", "var-large", "4.000"),
 ];
 export const SUBSCRIBERS: Record<string, number> = { "var-small": 20, "var-large": 10 };
 

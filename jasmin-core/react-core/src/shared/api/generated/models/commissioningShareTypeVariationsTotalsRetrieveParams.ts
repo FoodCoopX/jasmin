@@ -8,9 +8,6 @@
 import type { CommissioningShareTypeVariationsTotalsRetrieveShareOption } from './commissioningShareTypeVariationsTotalsRetrieveShareOption';
 
 export type CommissioningShareTypeVariationsTotalsRetrieveParams = {
-/**
- * sharesdeliveryday ID (Jasmin ID format)
- */
 delivery_day: string;
 /**
  * Delivery station ID (Jasmin ID format)

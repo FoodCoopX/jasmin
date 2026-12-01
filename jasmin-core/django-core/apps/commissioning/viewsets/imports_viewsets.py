@@ -24,7 +24,7 @@ from ..models import (
     ExternalShareDemand,
     ShareImportBatch,
 )
-from ..schemas import catalogue_param, get_delivery_week_parameter, get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers.imports_serializer import (
     ExternalCodeMappingSerializer,
     ExternalShareDemandSerializer,
@@ -289,8 +289,8 @@ class ExternalShareDemandViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelVie
     @extend_schema(
         parameters=[
             # Optional filters: the list is "all demands", narrowable by week.
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:

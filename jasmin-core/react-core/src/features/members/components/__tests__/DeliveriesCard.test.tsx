@@ -1,0 +1,158 @@
+/**
+ * The deliveries card shows this week's delivery with its contents, and the
+ * other weeks as rows: one per ordered share and week, the paused weeks among
+ * them, an edit button on the coming ones and the earlier ones on request.
+ */
+import React from "react";
+import { describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import dayjs from "dayjs";
+import type {
+  DeliveryExceptionGap,
+  ShareDelivery,
+} from "@shared/api/generated/models";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, fallback?: unknown) =>
+      typeof fallback === "string" ? fallback : key,
+    i18n: { language: "de", changeLanguage: () => Promise.resolve() },
+  }),
+  Trans: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  initReactI18next: { type: "3rdParty", init: () => {} },
+}));
+
+vi.mock("@hooks/index", async () => {
+  const { makeUseTenantMock } = await import("@/test/tenantMock");
+  const tenant = makeUseTenantMock();
+  return {
+    useTenant: () => tenant,
+    useDateFormat: () => ({
+      mobileDateFormat: "DD.MM.",
+      formatDate: (v: unknown, format?: string | null) =>
+        v ? dayjs(v as dayjs.ConfigType).format(format || "DD.MM.YYYY") : null,
+    }),
+    useShareTypeVariationSizeOptions: () => ({
+      getShareTypeVariationSizeLabel: (size: string) => size,
+    }),
+    useUnitOptions: () => ({ getUnitLabel: (unit: string) => unit }),
+    useTenantLanguageT: () => (key: string) => key,
+    useOrganicGate: () => ({ enabled: false }),
+    organicStatusLabel: () => "",
+    organicStatusTagColor: () => undefined,
+  };
+});
+
+import DeliveriesCard from "../DeliveriesCard";
+
+const delivery = (over: Partial<ShareDelivery>): ShareDelivery =>
+  ({
+    id: "d",
+    year: 2099,
+    delivery_week: 10,
+    delivery_day_number: 2,
+    delivery_station_name: "Church lane",
+    share_type_name: "Veg",
+    share_type_variation_size: "L",
+    share_type_variation_type: "physical",
+    ordered_share_type_name: "Veg",
+    ordered_variation_name: "L",
+    ordered_variation_type: "physical",
+    share_content: [],
+    requires_optin: false,
+    ...over,
+  }) as unknown as ShareDelivery;
+
+function renderCard(
+  shareDeliveries: ShareDelivery[],
+  exceptionGaps: DeliveryExceptionGap[] = [],
+  onEditDelivery = vi.fn(),
+) {
+  render(
+    <DeliveriesCard
+      shareDeliveries={shareDeliveries}
+      exceptionGaps={exceptionGaps}
+      currentYear={2099}
+      currentWeek={10}
+      onEditDelivery={onEditDelivery}
+      onToggleOptin={vi.fn()}
+      togglingOptinId={null}
+    />,
+  );
+  return onEditDelivery;
+}
+
+describe("DeliveriesCard", () => {
+  it("says so when the member has no deliveries", () => {
+    renderCard([]);
+    expect(screen.getByText("members.no_deliveries")).toBeInTheDocument();
+  });
+
+  it("shows this week's contents and lists only the other weeks as rows", () => {
+    renderCard([
+      delivery({
+        id: "now",
+        share_content: [
+          { share_article_name: "Leek", amount: "2", unit: "pcs", size: "M" },
+        ] as unknown as ShareDelivery["share_content"],
+      }),
+      delivery({ id: "next", delivery_week: 11 }),
+    ]);
+
+    expect(screen.getByText("members.this_week_heading")).toBeInTheDocument();
+    expect(screen.getByText("Leek")).toBeInTheDocument();
+    expect(screen.getByText("2 pcs")).toBeInTheDocument();
+    // Only next week is a row, and it can be edited.
+    expect(
+      screen.getAllByRole("button", { name: "members.edit_delivery" }),
+    ).toHaveLength(1);
+  });
+
+  it("counts the physical deliveries of one ordered share once and shows a paused week among them", () => {
+    renderCard(
+      [
+        delivery({ id: "a", delivery_week: 11, share_type_variation_size: "S" }),
+        delivery({ id: "b", delivery_week: 11, share_type_variation_size: "M" }),
+        delivery({ id: "c", delivery_week: 13 }),
+      ],
+      [
+        {
+          year: 2099,
+          delivery_week: 12,
+          share_type_name: "Veg",
+          share_type_variation_size: "L",
+          note: "Holidays",
+        } as unknown as DeliveryExceptionGap,
+      ],
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: "members.edit_delivery" }),
+    ).toHaveLength(2);
+    expect(screen.getByText("members.pause_tag")).toBeInTheDocument();
+    expect(screen.getByText(/Holidays/)).toBeInTheDocument();
+  });
+
+  it("shows earlier weeks on request, without an edit button", async () => {
+    renderCard([delivery({ id: "old", delivery_week: 8 })]);
+
+    expect(screen.queryByText(/commissioning\.KW 8/)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByText("members.show_earlier"));
+    expect(screen.getByText(/commissioning\.KW 8/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "members.edit_delivery" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("opens the edit for a coming week's delivery", async () => {
+    const onEdit = renderCard([delivery({ id: "next", delivery_week: 11 })]);
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "members.edit_delivery" }));
+    expect(onEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "next" }),
+    );
+  });
+});

@@ -10,7 +10,7 @@ import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
  * side. Keep optional on every field — the placeholder
  * ``key === -1`` row is mostly empty until the office types into it.
  */
-export interface AboRecord extends TableRecord {
+export interface SubscriptionRecord extends TableRecord {
   // Renewal-chain identity. ``subscription_number`` is shared across a renewal
   // chain, ``renewal_generation`` is the position in it (0 = original term);
   // ``renewal_display_id`` renders them as ``1`` / ``1a`` / ``1b``. Sort by the

@@ -27,14 +27,7 @@ from ..errors import (
 )
 from ..models import MovementShareArticle, ShareArticle, Storage
 from ..models.choices import MovementTypeOptions
-from ..schemas import (
-    catalogue_param,
-    get_day_number_parameter,
-    get_delivery_week_parameter,
-    get_share_article_parameter,
-    get_storage_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     InventoryEntrySerializer,
     InventoryMetadataSerializer,
@@ -92,10 +85,10 @@ class CurrentStockComparisonView(APIViewRolePermissionsMixin, APIView):
         Filters out entries where both theoretical and actual stock are zero/null.
         """,
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(),
-            get_storage_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("storage", required=False),
         ],
         responses={
             200: StockComparisonSerializer(many=True),
@@ -536,8 +529,8 @@ class StorageLoggingView(APIViewRolePermissionsMixin, APIView):
         Returned newest-first.
         """,
         parameters=[
-            get_storage_parameter(required=True),
-            get_share_article_parameter(required=False),
+            catalogue_param("storage", required=True),
+            catalogue_param("share_article", required=False),
             catalogue_param(
                 "start_date",
                 required=False,

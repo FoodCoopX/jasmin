@@ -22,6 +22,15 @@ class SubscriptionDeliveryStationDayOutOfRange(BadRequestError):
     code = "subscription.delivery_station_day_out_of_range"
 
 
+class SubscriptionOutsideShareTypeVariation(BadRequestError):
+    """The subscription's term doesn't lie within its share type variation: it
+    starts before the variation, or ends after a variation that ends. Its
+    deliveries in those weeks would be billed but neither planned nor packed.
+    ``field`` is ``valid_from`` or ``valid_until``."""
+
+    code = "subscription.outside_share_type_variation"
+
+
 # --------------------------------------------------------------------------- #
 # Trial members / subscriptions                                                #
 # --------------------------------------------------------------------------- #
@@ -112,6 +121,13 @@ class MemberConfirmedImmutable(ConflictError):
     action, which stamps ``cancelled_at``) instead of hard-deleting."""
 
     code = "member.confirmed_immutable"
+
+
+class MemberRejectedKept(ConflictError):
+    """Delete attempted on a rejected applicant. The row stays for the
+    membership statistics, with the rejection on record."""
+
+    code = "member.rejected_kept"
 
 
 class CoopShareConfirmedImmutable(ConflictError):

@@ -11,7 +11,7 @@ export interface AdminStatus {
 }
 
 /** The status-bearing fields the priority/sorter logic reads. Both
- *  ``MemberRecord`` and ``AboRecord`` already carry these. */
+ *  ``MemberRecord`` and ``SubscriptionRecord`` already carry these. */
 export interface AdminConfirmableRecord extends TableRecord {
   admin_confirmed?: boolean;
   admin_rejected_at?: string | null;

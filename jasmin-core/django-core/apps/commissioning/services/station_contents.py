@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
-from ..models import ShareArticle, SharesDeliveryDay, VirtualVariationComponent
+from ..models import ShareArticle, SharesDeliveryDay
 from ..utils.packing_queries import packing_share_contents
+from ..utils.share_type_variation_amounts import fold_virtual_ids_to_physical
 from .packing_list_service import PackingListService
 from .share_demand_service import ShareDemandService
 
@@ -122,8 +123,8 @@ def _collected_variation_ids(
 
     Read through the demand service, so a tenant that imports its weekly
     demand gets the same answer as one that derives it from subscriptions. A
-    virtual variation has no contents of its own and counts as its physical
-    components.
+    virtual variation has no contents of its own and counts as the physical
+    sizes it packs as that week.
     """
     demanded = {
         row["variation_id"]
@@ -137,15 +138,7 @@ def _collected_variation_ids(
         )
         if row["count"] > 0
     }
-    components: dict[str, set[str]] = {}
-    for virtual_id, physical_id in VirtualVariationComponent.objects.filter(
-        virtual_variation_id__in=demanded
-    ).values_list("virtual_variation_id", "physical_variation_id"):
-        components.setdefault(virtual_id, set()).add(physical_id)
-    collected: set[str] = set()
-    for variation_id in demanded:
-        collected |= components.get(variation_id, {variation_id})
-    return collected
+    return fold_virtual_ids_to_physical(demanded, year, delivery_week)
 
 
 def _note_and_seller_by_variation(

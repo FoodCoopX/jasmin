@@ -11,7 +11,7 @@ from apps.shared.request_utils import request_tenant
 from core.serializers import ErrorResponseSerializer
 
 from ..query_params import validate_query_params
-from ..schemas import get_week_parameter, get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import (
     AbsenceSyncResultSerializer,
     AbsenceWeekReplaceSerializer,
@@ -42,7 +42,10 @@ class AbsenceViewSet(RolePermissionsMixin, viewsets.ViewSet):
         return super().get_throttles()
 
     @extend_schema(
-        parameters=[get_year_parameter(), get_week_parameter()],
+        parameters=[
+            catalogue_param("year", required=True),
+            catalogue_param("week", required=True),
+        ],
         responses=AbsenceWeekSerializer,
     )
     @action(detail=False, methods=["get"], url_path="week")

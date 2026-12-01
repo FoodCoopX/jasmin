@@ -14,7 +14,7 @@ from apps.shared.request_utils import body
 from ..errors import NoBatchesToPlace, NoPlotsAvailable
 from ..models import CultivationPlanSolution
 from ..query_params import validate_query_params
-from ..schemas import get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import (
     CultivationPlanSolutionSerializer,
     CultivationPlanSolutionWithDetailsSerializer,
@@ -56,7 +56,7 @@ class CultivationPlanSolutionViewSet(
             return CultivationPlanSolutionWithDetailsSerializer
         return CultivationPlanSolutionSerializer
 
-    @extend_schema(parameters=[get_year_parameter(required=False)])
+    @extend_schema(parameters=[catalogue_param("year", required=False)])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 

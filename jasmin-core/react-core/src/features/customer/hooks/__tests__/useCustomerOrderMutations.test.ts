@@ -1,18 +1,17 @@
 /**
  * Tier-4 seam test for ``useCustomerOrderMutations``.
  *
- * The order-amount column is a single edit surface: one ``editMode`` flag
- * and one bulk ``handleSaveAll`` that persists every touched row at once.
- * Covered here:
+ * The typed amounts wait in ``orderAmounts`` until one bulk
+ * ``handleSaveAll`` persists every touched row at once. Covered here:
  *   - tier-based pricing (real ``pickTierPrice``)
- *   - edit-mode enter / cancel (cancel discards pending edits)
+ *   - discarding the pending amounts
  *   - bulk save routing: POST for a new offer, PATCH (no ``unit``) for an
  *     existing order, both in one batch
  *   - only the office's saves carry a price; the server prices a
  *     customer's lines itself
  *   - finalized / untouched rows are skipped
- *   - success clears state + leaves edit mode; a failure keeps edit mode
- *     and the typed amounts so the reseller can retry
+ *   - success clears the typed amounts; a failure keeps them so the
+ *     reseller can retry
  *
  * Boundary mocked: the generated commissioning API client (vi.mock).
  * We don't use MSW here — the hook is pure logic + HTTP calls; a boundary
@@ -60,7 +59,10 @@ vi.mock("@shared/utils", async (importOriginal) => {
   };
 });
 
-import { useCustomerOrderMutations } from "../useCustomerOrderMutations";
+import {
+  hasPendingChange,
+  useCustomerOrderMutations,
+} from "../useCustomerOrderMutations";
 import type {
   CustomerOrderRow,
   CustomerOrderTableRow,
@@ -166,26 +168,30 @@ describe("handleAmountChange", () => {
   });
 });
 
-// ── edit mode enter / cancel ────────────────────────────────────────────────
+// ── discardChanges ──────────────────────────────────────────────────────────
 
-describe("edit mode", () => {
-  it("enterEditMode flips editMode on", () => {
-    const { result } = renderHook(() => useCustomerOrderMutations(makeParams()));
-    act(() => result.current.enterEditMode());
-    expect(result.current.editMode).toBe(true);
-  });
-
-  it("cancelEditMode exits edit mode AND discards pending amounts", () => {
-    const { result } = renderHook(() => useCustomerOrderMutations(makeParams()));
-    act(() => {
-      result.current.enterEditMode();
-      result.current.handleAmountChange(OFFER_ID, 5);
+describe("discardChanges", () => {
+  it("drops the pending amounts and their stock errors", async () => {
+    createMock.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        data: {
+          code: "order_content.insufficient_stock",
+          message: "Not enough stock available.",
+          details: { offer_id: OFFER_ID, available: 2.0, requested: 16.0 },
+        },
+      },
     });
-    expect(result.current.orderAmounts[OFFER_ID]).toBe(5);
+    const { result } = renderHook(() => useCustomerOrderMutations(makeParams()));
+    act(() => result.current.handleAmountChange(OFFER_ID, 8));
+    await act(async () => {
+      await result.current.handleSaveAll([offer]);
+    });
+    expect(result.current.stockErrors[OFFER_ID]).toBeDefined();
 
-    act(() => result.current.cancelEditMode());
-    expect(result.current.editMode).toBe(false);
+    act(() => result.current.discardChanges());
     expect(result.current.orderAmounts).toEqual({});
+    expect(result.current.stockErrors).toEqual({});
   });
 });
 
@@ -317,48 +323,87 @@ describe("handleSaveAll — create + update routing", () => {
     expect(createMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
   });
+
+  it("saves no amount typed back to the saved one, and settles it", async () => {
+    const savedRow = makeRow({
+      id: OFFER_ID,
+      order_content_id: ORDER_CONTENT_ID,
+      amount_per_pu: "2",
+      ordered_amount_num: 6,
+    });
+    const params = makeParams();
+    const { result } = renderHook(() => useCustomerOrderMutations(params));
+
+    act(() => {
+      result.current.handleAmountChange(OFFER_ID, 6); // the saved amount
+      result.current.handleAmountChange("offer-new", 0); // typed, then cleared
+    });
+    await act(async () => {
+      await result.current.handleSaveAll([
+        savedRow,
+        makeRow({ id: "offer-new", amount_per_pu: "1", unit: "kg" }),
+      ]);
+    });
+
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(createMock).not.toHaveBeenCalled();
+    expect(result.current.orderAmounts).toEqual({});
+  });
+});
+
+describe("hasPendingChange", () => {
+  it("is true only for a typed amount that differs from the saved one", () => {
+    const savedRow = makeRow({
+      id: OFFER_ID,
+      order_content_id: ORDER_CONTENT_ID,
+      ordered_amount_num: 6,
+    });
+    expect(hasPendingChange(savedRow, {})).toBe(false);
+    expect(hasPendingChange(savedRow, { [OFFER_ID]: 6 })).toBe(false);
+    expect(hasPendingChange(savedRow, { [OFFER_ID]: 4 })).toBe(true);
+    expect(hasPendingChange(offer, { [OFFER_ID]: 0 })).toBe(false);
+    expect(hasPendingChange(offer, { [OFFER_ID]: 2 })).toBe(true);
+  });
+
+  it("counts a whole number typed over a fractional saved amount", () => {
+    // 5 kg on a 2 kg PU, shown rounded as 3: typing 3 saves 6 kg.
+    const fractional = makeRow({ id: OFFER_ID, ordered_amount_num: 2.5 });
+    expect(hasPendingChange(fractional, { [OFFER_ID]: 3 })).toBe(true);
+  });
 });
 
 // ── handleSaveAll — success / failure state ─────────────────────────────────
 
 describe("handleSaveAll — success + failure", () => {
-  it("on success: clears amounts, leaves edit mode, notifies + invalidates", async () => {
+  it("on success: clears amounts, notifies + invalidates", async () => {
     const params = makeParams();
     const { result } = renderHook(() => useCustomerOrderMutations(params));
 
-    act(() => {
-      result.current.enterEditMode();
-      result.current.handleAmountChange(OFFER_ID, 2);
-    });
+    act(() => result.current.handleAmountChange(OFFER_ID, 2));
     await act(async () => {
       await result.current.handleSaveAll([offer]);
     });
 
     expect(result.current.orderAmounts).toEqual({});
-    expect(result.current.editMode).toBe(false);
     expect(result.current.saving).toBe(false);
     expect(notifySuccessMock).toHaveBeenCalledTimes(1);
     expect(params.invalidateOrders).toHaveBeenCalledTimes(1);
   });
 
-  it("on a non-stock failure: toasts the error, keeps edit mode + typed amounts", async () => {
+  it("on a non-stock failure: toasts the error, keeps the typed amounts", async () => {
     createMock.mockRejectedValueOnce(new Error("boom"));
     const params = makeParams();
     const { result } = renderHook(() => useCustomerOrderMutations(params));
 
-    act(() => {
-      result.current.enterEditMode();
-      result.current.handleAmountChange(OFFER_ID, 1);
-    });
+    act(() => result.current.handleAmountChange(OFFER_ID, 1));
     await act(async () => {
       await result.current.handleSaveAll([offer]);
     });
 
     expect(notifyErrorMock).toHaveBeenCalledTimes(1);
     expect(notifySuccessMock).not.toHaveBeenCalled();
-    // amount + edit mode preserved so the reseller can retry
+    // the amount stays so the reseller can retry
     expect(result.current.orderAmounts[OFFER_ID]).toBe(1);
-    expect(result.current.editMode).toBe(true);
     expect(result.current.saving).toBe(false);
     expect(result.current.stockErrors).toEqual({});
     expect(params.invalidateOrders).toHaveBeenCalledTimes(1);
@@ -379,10 +424,7 @@ describe("handleSaveAll — success + failure", () => {
     const params = makeParams();
     const { result } = renderHook(() => useCustomerOrderMutations(params));
 
-    act(() => {
-      result.current.enterEditMode();
-      result.current.handleAmountChange(OFFER_ID, 8);
-    });
+    act(() => result.current.handleAmountChange(OFFER_ID, 8));
     await act(async () => {
       await result.current.handleSaveAll([offer]);
     });
@@ -394,13 +436,68 @@ describe("handleSaveAll — success + failure", () => {
       available: 2,
       requested: 16,
     });
-    // Stays editable with the over-order still typed in
-    expect(result.current.editMode).toBe(true);
+    // The over-order stays typed in
     expect(result.current.orderAmounts[OFFER_ID]).toBe(8);
     expect(params.invalidateOrders).toHaveBeenCalledTimes(1);
 
     // Editing the amount clears the inline error (red state goes away)
     act(() => result.current.handleAmountChange(OFFER_ID, 1));
     expect(result.current.stockErrors[OFFER_ID]).toBeUndefined();
+  });
+
+  it("in a mixed batch keeps only the failed row's amount and stock error", async () => {
+    createMock.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        data: {
+          code: "order_content.insufficient_stock",
+          message: "Not enough stock available.",
+          details: { available: 2.0, requested: 6.0 },
+        },
+      },
+    });
+    const otherNew = makeRow({ id: "offer-999", amount_per_pu: "1", unit: "kg" });
+    const params = makeParams();
+    const { result } = renderHook(() => useCustomerOrderMutations(params));
+
+    act(() => {
+      result.current.handleAmountChange(OFFER_ID, 6); // existing → PATCH, saved
+      result.current.handleAmountChange("offer-999", 6); // new → POST, refused
+    });
+    await act(async () => {
+      await result.current.handleSaveAll([orderedRow, otherNew]);
+    });
+
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(result.current.orderAmounts).toEqual({ "offer-999": 6 });
+    expect(Object.keys(result.current.stockErrors)).toEqual(["offer-999"]);
+    expect(notifySuccessMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the typed amounts until the refetched order is in", async () => {
+    let refetched: () => void = () => {};
+    const params = makeParams({
+      invalidateOrders: vi.fn(
+        () => new Promise<void>((resolve) => (refetched = resolve)),
+      ),
+    });
+    const { result } = renderHook(() => useCustomerOrderMutations(params));
+
+    act(() => result.current.handleAmountChange(OFFER_ID, 2));
+    let saved: Promise<void> = Promise.resolve();
+    await act(async () => {
+      saved = result.current.handleSaveAll([offer]);
+      await Promise.resolve();
+    });
+
+    expect(result.current.saving).toBe(true);
+    expect(result.current.orderAmounts).toEqual({ [OFFER_ID]: 2 });
+
+    await act(async () => {
+      refetched();
+      await saved;
+    });
+    expect(result.current.saving).toBe(false);
+    expect(result.current.orderAmounts).toEqual({});
   });
 });

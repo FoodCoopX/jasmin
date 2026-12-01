@@ -1,5 +1,6 @@
-import { Input, Space, Tag, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+import NumberInput from "@shared/ui/NumberInput";
 import type {
   CustomerOrderTableRow,
   StockError,
@@ -10,8 +11,8 @@ const { Text } = Typography;
 interface Props {
   record: CustomerOrderTableRow;
   orderAmounts: Record<string, number>;
-  editMode: boolean;
   saving: boolean;
+  /** The week is over, ordering has closed or the order is locked. */
   isReadOnly: boolean;
   /** Set when the last save rejected this row for insufficient stock. */
   stockError?: StockError;
@@ -22,7 +23,6 @@ interface Props {
 export default function OrderAmountCell({
   record,
   orderAmounts,
-  editMode,
   saving,
   isReadOnly,
   stockError,
@@ -37,59 +37,67 @@ export default function OrderAmountCell({
   const ordered = record.ordered_amount_num;
   const orderFinalized = record.order_is_finalized;
 
-  const amountTag = (color?: string) => (
-    <Tag color={color} className="order-amount-tag">
-      {Math.round(ordered ?? 0)} {t("commissioning.pu")}
-    </Tag>
-  );
-
-  // Frozen rows — the week is over/closed, or the order is finalized — are
-  // never editable, even while the rest of the column is in edit mode.
+  // Frozen rows — the week is over or closed, the order is locked, or this
+  // line is finalized — show the placed amount, or a dash.
   if (isReadOnly || (orderFinalized && orderContentId)) {
     if (ordered != null && ordered > 0) {
-      return amountTag(orderFinalized ? "green" : undefined);
+      return <span className="order-amount-value">{Math.round(ordered)}</span>;
     }
     return <Text type="secondary">-</Text>;
   }
 
-  // Edit mode: the whole column is inputs. Seed with the current ordered PU
-  // amount (empty for a not-yet-ordered offer); a pending edit wins. A row the
-  // last save rejected for stock goes red with a tiny ceiling tag until edited.
-  // An order takes no negative amount: a pasted one counts as 0.
-  if (editMode) {
-    const seeded = ordered != null ? Math.round(ordered) : "";
-    const value = offerId in orderAmounts ? orderAmounts[offerId] || "" : seeded;
-    const input = (
-      <Input
-        value={value}
-        status={stockError ? "error" : undefined}
-        onChange={(e) =>
-          onAmountChange(offerId, Math.max(0, Number(e.target.value) || 0))
-        }
-        onPressEnter={onSubmit}
-        disabled={saving}
-        className="order-amount-input"
-        suffix={t("commissioning.pu")}
-        aria-label={t("customer.order_amount")}
-      />
-    );
-    if (!stockError) return input;
-    // ``available`` is the VPE ceiling this row can be set to (remaining stock
-    // + this reseller's own already-ordered amount) — show it directly.
-    const maxPu = Math.floor(stockError.available);
-    return (
-      <Space direction="vertical" size={2} align="center">
-        {input}
-        <Tag color="red" className="order-stock-error-tag">
-          {t("customer.insufficient_stock_tag", { count: maxPu })}
-        </Tag>
-      </Space>
-    );
-  }
+  // The current ordered PU amount, unless an edit is pending. An order takes
+  // whole PUs and no negative amount.
+  const current =
+    offerId in orderAmounts
+      ? orderAmounts[offerId]
+      : Math.round(ordered ?? 0);
+  const article =
+    ("offer_share_article_name" in record
+      ? record.offer_share_article_name
+      : null) ?? record.share_article_name;
 
-  // View mode: read-only display of the placed amount (dash if nothing ordered).
-  if (orderContentId && ordered != null && ordered > 0) {
-    return amountTag();
-  }
-  return <Text type="secondary">-</Text>;
+  return (
+    <Space direction="vertical" size={2} align="center">
+      <Space.Compact className="order-amount-stepper">
+        <Button
+          onClick={() => onAmountChange(offerId, current - 1)}
+          disabled={saving || current <= 0}
+          aria-label={t("customer.amount_less", { article })}
+        >
+          −
+        </Button>
+        <NumberInput
+          value={current || null}
+          placeholder="0"
+          precision={0}
+          min={0}
+          controls={false}
+          status={stockError ? "error" : undefined}
+          onChange={(value) => onAmountChange(offerId, Math.max(0, value ?? 0))}
+          onPressEnter={onSubmit}
+          disabled={saving}
+          className="order-amount-input"
+          aria-label={t("customer.amount_of", { article })}
+        />
+        <Button
+          onClick={() => onAmountChange(offerId, current + 1)}
+          disabled={saving}
+          aria-label={t("customer.amount_more", { article })}
+        >
+          +
+        </Button>
+      </Space.Compact>
+      {/* ``available`` is the PU ceiling the row can be set to (the remaining
+          stock and the reseller's own ordered amount). The note stays until
+          the amount is edited. */}
+      {stockError && (
+        <Text type="danger" className="order-stock-error">
+          {t("customer.insufficient_stock_tag", {
+            count: Math.floor(stockError.available),
+          })}
+        </Text>
+      )}
+    </Space>
+  );
 }

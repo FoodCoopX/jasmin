@@ -22,6 +22,7 @@ test("a member edits their own contact details, sees their payment plan, and nob
   await expect(page).toHaveURL(MEMBER_PAGE);
 
   // The payment plan of the seeded subscription, next charge first.
+  await page.getByRole("button", { name: t("members.payment_plan_show") }).click();
   const nextCharge = page
     .getByRole("listitem")
     .filter({ hasText: t("members.next_payment") });

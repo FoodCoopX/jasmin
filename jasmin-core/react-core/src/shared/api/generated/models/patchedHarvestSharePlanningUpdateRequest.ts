@@ -32,5 +32,9 @@ export interface PatchedHarvestSharePlanningUpdateRequest {
    * @pattern ^-?\d{0,4}(?:\.\d{0,2})?$
    */
   price_per_unit?: string | null;
-  packing_station?: number;
+  /**
+   * @minimum 1
+   * @nullable
+   */
+  packing_station?: number | null;
 }

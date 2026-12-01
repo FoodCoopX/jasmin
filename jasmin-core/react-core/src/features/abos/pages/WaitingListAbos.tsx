@@ -48,7 +48,7 @@ import { useAdminConfirmationModalAbos } from "@features/abos/hooks/modals/useAd
 import { useSharedAboColumns } from "@features/abos/hooks/columns/useSharedAboColumns";
 import { notify, toApiDate } from "@shared/utils";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
-import type { AboRecord } from "./types";
+import type { SubscriptionRecord } from "./types";
 
 export default function WaitingListAbos() {
   const { t } = useTranslation();
@@ -122,7 +122,7 @@ export default function WaitingListAbos() {
   } = useTableRowSelection((record: TableRecord) => record.key === -1);
 
   const validateCancelledDate = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       if (!record.cancelled_effective_at) {
         return { isValid: true };
       }
@@ -197,7 +197,7 @@ export default function WaitingListAbos() {
 
   const customSave = useCallback(
     (transformedData: Record<string, unknown>) => {
-      const validation = validateCancelledDate(transformedData as AboRecord);
+      const validation = validateCancelledDate(transformedData as SubscriptionRecord);
       if (!validation.isValid) {
         notify.validationError(
           validation.message ?? t("common.validation_error"),
@@ -220,10 +220,10 @@ export default function WaitingListAbos() {
 
   const {
     isAdminConfirmationModalOpen,
-    selectedAboForConfirmation,
+    selectedSubscriptionForConfirmation,
     loading: adminModalLoading,
     handleCloseAdminConfirmationModal,
-    confirmAbo,
+    confirmSubscription,
   } = useAdminConfirmationModalAbos();
 
   const listParams = useMemo<CommissioningAbosListParams>(
@@ -234,7 +234,7 @@ export default function WaitingListAbos() {
   const { data: rawData, isLoading } = useCommissioningAbosList(listParams);
 
   const data = useMemo(
-    () => (rawData ?? []) as unknown as AboRecord[],
+    () => (rawData ?? []) as unknown as SubscriptionRecord[],
     [rawData],
   );
 
@@ -246,7 +246,7 @@ export default function WaitingListAbos() {
   const { onSaveSuccess, onDeleteSuccess } =
     useInvalidateAfterTableMutation(invalidateData);
 
-  const aboHasStarted = useCallback((record: AboRecord) => {
+  const subscriptionHasStarted = useCallback((record: SubscriptionRecord) => {
     if (record.key === -1) return false;
     if (record.valid_from) {
       const validFromDate = dayjs(record.valid_from);
@@ -259,7 +259,7 @@ export default function WaitingListAbos() {
   const handleShareTypeVariationChange = useCallback(
     (
       value: unknown,
-      _record: AboRecord,
+      _record: SubscriptionRecord,
       form: { setFieldsValue: (v: Record<string, unknown>) => void },
     ) => {
       if (!value) return {};
@@ -302,7 +302,7 @@ export default function WaitingListAbos() {
   }, [deliveryStationDays]);
 
   const rowAvailability = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       const from = parseDateLoose(record.valid_from, dateFormat);
       if (!from) {
         return { variationFull: false, stationFull: false, claimable: false };
@@ -341,7 +341,7 @@ export default function WaitingListAbos() {
 
   // The Notify button opens a "Review & send" modal (price adjustment) rather
   // than firing immediately.
-  const [offerRecord, setOfferRecord] = useState<AboRecord | null>(null);
+  const [offerRecord, setOfferRecord] = useState<SubscriptionRecord | null>(null);
   const offerSuggestedPrice = useMemo(() => {
     if (!offerRecord) return null;
     const variation = variationById.get(
@@ -352,7 +352,7 @@ export default function WaitingListAbos() {
   }, [offerRecord, variationById]);
 
   const handleOffer = useCallback(
-    (record: AboRecord, price: number | null) => {
+    (record: SubscriptionRecord, price: number | null) => {
       if (!record.id) return;
       offerMutation.mutate(
         {
@@ -382,7 +382,7 @@ export default function WaitingListAbos() {
     quantityColumn,
     deliveryStationDayColumn,
   } = useSharedAboColumns({
-    disabled: aboHasStarted,
+    disabled: subscriptionHasStarted,
     memberOptions: members,
     memberWidth: "18em",
     shareTypeVariationOptions: allShareTypeVariations,
@@ -392,7 +392,7 @@ export default function WaitingListAbos() {
     deliveryStationDayAlign: "center",
   });
 
-  const columns: EditableColumnConfig<AboRecord>[] = useMemo(
+  const columns: EditableColumnConfig<SubscriptionRecord>[] = useMemo(
     () => [
       {
         // FIFO queue position per station-day — informational; the office may
@@ -444,7 +444,7 @@ export default function WaitingListAbos() {
         readOnly: true,
         align: "left",
         width: "24em",
-        render: (_value: unknown, record: AboRecord) => {
+        render: (_value: unknown, record: SubscriptionRecord) => {
           if (record.key === -1) return null;
           if (record.waiting_list_status === "spot_available") {
             return (
@@ -491,7 +491,7 @@ export default function WaitingListAbos() {
         required: true,
         align: "center",
         width: "8em",
-        disabled: aboHasStarted,
+        disabled: subscriptionHasStarted,
         render: (value: unknown) => formatDate(value as string),
       },
       memberColumn,
@@ -501,7 +501,7 @@ export default function WaitingListAbos() {
     ],
     [
       t,
-      aboHasStarted,
+      subscriptionHasStarted,
       formatDate,
       memberColumn,
       shareTypeVariationColumn,
@@ -513,11 +513,8 @@ export default function WaitingListAbos() {
     ],
   );
 
-  // No ``list``: this page owns the data via ``useCommissioningAbosList``
-  // (passed as ``initialData``). Supplying ``list`` would make EditableTable
-  // double-fetch the same endpoint (it auto-fetches when ``showSearchBar`` +
-  // ``apiFunctions.list`` are both set). Search filters client-side; mutations
-  // refresh through the ``onSaveSuccess``/``onDeleteSuccess`` invalidation.
+  // Mutations refresh through the ``onSaveSuccess``/``onDeleteSuccess``
+  // invalidation.
   const apiFunctions = useMemo<ApiFunctions>(
     () =>
       wrapApiFunctions<Subscription & TableRecord>({
@@ -567,8 +564,8 @@ export default function WaitingListAbos() {
       <AdminConfirmationModalAbos
         isOpen={isAdminConfirmationModalOpen}
         onClose={handleCloseAdminConfirmationModal}
-        abo={selectedAboForConfirmation}
-        onConfirm={confirmAbo}
+        subscription={selectedSubscriptionForConfirmation}
+        onConfirm={confirmSubscription}
         loading={adminModalLoading}
       />
 

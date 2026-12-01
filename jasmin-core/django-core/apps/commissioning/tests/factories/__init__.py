@@ -70,6 +70,7 @@ from .shares import (
     ShareTypeFactory,
     ShareTypeVariationFactory,
     ShareTypeVariationGrossPriceFactory,
+    ShareTypeVariationTargetWeightFactory,
     VirtualVariationComponentFactory,
 )
 from .snapshots import CurrentStockBalanceFactory, StockSnapshotFactory

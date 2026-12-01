@@ -14,12 +14,7 @@ from rest_framework.views import APIView
 from apps.authz.permissions import APIViewRolePermissionsMixin, IsOffice
 
 from ..models import InvoiceReseller, Order
-from ..schemas import (
-    get_day_number_parameter,
-    get_delivery_week_parameter,
-    get_reseller_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers.order_overview_serializer import CombinedOrderOverviewSerializer
 from ..services.delivery_note_invoices import current_invoices_by_delivery_note
 from ..utils.iso_week_utils import week_day_to_date
@@ -44,10 +39,10 @@ class CombinedOrderOverviewView(APIViewRolePermissionsMixin, APIView):
         Results can be filtered by year, week, day_number, and reseller.
         """,
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=False),
-            get_day_number_parameter(required=False),
-            get_reseller_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("day_number", required=False),
+            catalogue_param("reseller", required=False),
         ],
         responses={
             200: CombinedOrderOverviewSerializer(many=True),

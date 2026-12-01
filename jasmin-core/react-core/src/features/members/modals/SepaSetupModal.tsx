@@ -29,7 +29,7 @@ import ConsentBlock, {
   ConsentDocumentKind,
 } from "@shared/consent/ConsentBlock";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
-import { notify, unwrapList } from "@shared/utils";
+import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { formatApiDate, todayApiDate } from "@shared/utils/apiDate";
 
@@ -151,7 +151,7 @@ export default function SepaSetupModal({
   );
   const existing = useMemo<BillingProfile | undefined>(() => {
     // Server filters to this member (one profile per member), so take the first.
-    return unwrapList<BillingProfile>(profiles)[0];
+    return profiles?.[0];
   }, [profiles]);
 
   useEffect(() => {

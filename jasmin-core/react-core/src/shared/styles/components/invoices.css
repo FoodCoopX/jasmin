@@ -41,19 +41,13 @@
   color: var(--color-primary);
 }
 
-/* A document's number after a download button's label (the customer's
-   documents card). It takes the button's own text colour, so it reads on the
-   primary fill and on a disabled button alike. */
+/* A document's number after its link's label (the customer's order card). It
+   takes the link's own text colour, so it reads on an enabled and a disabled
+   link alike. */
 .document-number-suffix {
   margin-left: 4px;
   font-size: 12px;
   opacity: 0.85;
-}
-
-/* The cancellation invoice's number after its download button's label. */
-.cancellation-invoice-number {
-  margin-left: 4px;
-  font-size: 12px;
 }
 
 /* Finalized (locked) notice banner shown at the top of the DeliveryNote and

@@ -32,9 +32,6 @@ is_past?: boolean;
  * Filter by short-term storage (preparation lists)
  */
 is_preparation_lists?: boolean;
-/**
- * Data model type
- */
 model: CommissioningDocumentationSummarySummaryRetrieveModel;
 /**
  * Seller ID (Jasmin ID format)

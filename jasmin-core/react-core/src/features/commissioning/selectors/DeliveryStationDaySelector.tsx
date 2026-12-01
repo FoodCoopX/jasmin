@@ -9,7 +9,6 @@ import BaseEntitySelector, {
 interface DeliveryStationDaySelectorProps {
   selectedDeliveryStationDay: string | null;
   setSelectedDeliveryStationDay: (value: string | null) => void;
-  onDeliveryStationDayChange?: ((value: string | null) => void) | null;
   /**
    * Filters forwarded to the delivery-station-day fetch (year, delivery_week,
    * delivery_station, delivery_day, …). Defaults to the current year/week
@@ -30,7 +29,6 @@ interface DeliveryStationDaySelectorProps {
 const DeliveryStationDaySelector = ({
   selectedDeliveryStationDay,
   setSelectedDeliveryStationDay,
-  onDeliveryStationDayChange = null,
   params = {},
   include_null_option = false,
   preserveSelection = false,
@@ -52,7 +50,6 @@ const DeliveryStationDaySelector = ({
     <BaseEntitySelector<string | null>
       value={selectedDeliveryStationDay}
       onValueChange={setSelectedDeliveryStationDay}
-      onChange={onDeliveryStationDayChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.delivery_station_day_selector")}

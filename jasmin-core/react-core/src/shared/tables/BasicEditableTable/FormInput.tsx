@@ -9,13 +9,13 @@ import type {
   KeyboardEventHandler,
   MouseEvent as ReactMouseEvent,
 } from "react";
-import { Input, Select, Checkbox, DatePicker, TimePicker, Switch } from "antd";
+import { Input, Select, Checkbox, DatePicker, TimePicker } from "antd";
 import type { InputProps, SelectProps } from "antd";
 import dayjs from "dayjs";
 import { toApiDate } from "@shared/utils/apiDate";
 import { useDateFormat, useTimeFormat } from "@hooks/index";
 import { toValidDayjs } from "@shared/utils/dayjsParse";
-import { nodeText } from "./nodeText";
+import { nodeText } from "@shared/utils/nodeText";
 import { withClearOption } from "./selectOptions";
 import type { FormInputProps, SelectOption } from "./types";
 
@@ -25,19 +25,14 @@ import type { FormInputProps, SelectOption } from "./types";
 const TEXT_LIKE_TYPES = new Set([
   "text",
   "date",
-  "number",
   "kw",
   "integer",
   "negative_integer",
   "positive_integer",
-  "decimal1",
   "decimal2",
   "decimal3",
   "positive_decimal2",
-  "negative_decimal2",
   "positive_decimal3",
-  "negative_decimal3",
-  "percentage",
 ]);
 
 /**
@@ -219,19 +214,9 @@ const FormInput = forwardRef<FormInputRef, FormInputProps>(
       if (type.includes("negative")) {
         constraints.max = 0;
       }
-      if (type.includes("percentage")) {
-        constraints.min = 0;
-        constraints.max = 400;
-        constraints.precision = 2;
-        constraints.step = 0;
-      }
       if (type.includes("decimal2")) {
         constraints.precision = 2;
         constraints.step = 0.01;
-      }
-      if (type.includes("decimal1")) {
-        constraints.precision = 1;
-        constraints.step = 0.1;
       }
       if (type.includes("decimal3")) {
         constraints.precision = 3;
@@ -282,23 +267,11 @@ const FormInput = forwardRef<FormInputRef, FormInputProps>(
         return;
       }
 
-      if (type.includes("percentage")) {
-        if (!/[0-9]/.test(key)) {
-          e.preventDefault();
-          return;
-        }
-        const numValue = parseFloat(resultingValue);
-        if (!isNaN(numValue) && numValue > 400) {
-          e.preventDefault();
-        }
-        return;
-      }
-
       // ``-`` is allowed at position 0 (and only when not already
        // present) for any type that isn't explicitly "positive". That
        // covers ``negative_*`` (negative-only) AND the plain signed
-       // variants (``integer`` / ``decimal2`` / ``decimal1`` /
-       // ``decimal3``). Plain ``decimal2`` is the canonical "signed
+       // variants (``integer`` / ``decimal2`` / ``decimal3``). Plain
+       // ``decimal2`` is the canonical "signed
        // money" input — see ``priceColumns.tsx`` (Gutschein/Pauschalen
        // Rabatt) and ``InvoiceModal.price_per_unit``.
        const allowMinus =
@@ -333,15 +306,12 @@ const FormInput = forwardRef<FormInputRef, FormInputProps>(
           return;
         }
         // Enforce max decimal places on the *resulting* value. Split on
-        // either separator so the check works in both locales. Check the
-        // most specific suffix first (decimal3 / decimal2 / decimal1).
+        // either separator so the check works in both locales.
         const maxDecimals = type.includes("decimal3")
           ? 3
           : type.includes("decimal2")
             ? 2
-            : type.includes("decimal1")
-              ? 1
-              : null;
+            : null;
         if (maxDecimals) {
           const decimalPart = resultingValue.split(/[.,]/)[1];
           if (decimalPart && decimalPart.length > maxDecimals) {
@@ -465,14 +435,10 @@ const FormInput = forwardRef<FormInputRef, FormInputProps>(
       case "integer":
       case "positive_integer":
       case "negative_integer":
-      case "decimal1":
       case "decimal2":
       case "decimal3":
       case "positive_decimal2":
-      case "negative_decimal2":
-      case "positive_decimal3":
-      case "negative_decimal3":
-      case "percentage": {
+      case "positive_decimal3": {
         const constraints = getNumberConstraints(inputType);
         return (
           <Input
@@ -494,16 +460,6 @@ const FormInput = forwardRef<FormInputRef, FormInputProps>(
           />
         );
       }
-
-      case "number":
-        return (
-          <Input
-            {...inputProps}
-            onKeyDown={onKeyDown as KeyboardEventHandler<HTMLInputElement> | undefined}
-            onFocus={handleFocus}
-            onMouseDown={handleMouseDown}
-          />
-        );
 
       case "kw":
         return (
@@ -609,32 +565,6 @@ const FormInput = forwardRef<FormInputRef, FormInputProps>(
                 }
               })
             }
-          />
-        );
-
-      case "switch":
-        return (
-          <Switch
-            size={isModal ? "default" : "small"}
-            disabled={disabled as boolean | undefined}
-            className={className}
-            checked={!!checked}
-            aria-label={ariaLabel}
-            aria-describedby={ariaDescribedBy}
-            aria-invalid={ariaInvalid}
-            // AntD Switch.onChange is (checked, event) — the boolean is the
-            // first arg, NOT e.target.checked (unlike Checkbox above).
-            onChange={(newValue: boolean) => {
-              if (onChange) {
-                onChange(newValue);
-              }
-              if (onFieldChange && record && form) {
-                const updates = onFieldChange(newValue, record, form);
-                if (updates && Object.keys(updates).length > 0) {
-                  form.setFieldsValue(updates);
-                }
-              }
-            }}
           />
         );
 

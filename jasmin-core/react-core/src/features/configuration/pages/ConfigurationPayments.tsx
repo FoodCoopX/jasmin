@@ -1,16 +1,76 @@
+import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import PaymentCyclesCard from "@features/configuration/components/PaymentCyclesCard";
 import SettingsPage from "@features/configuration/components/SettingsPage";
-import { SettingsCategory } from "@features/configuration/components/SettingsRenderer";
+import {
+  SettingConfig,
+  SettingsCategory,
+} from "@features/configuration/components/SettingsRenderer";
+import { useTenant } from "@hooks/index";
 import { checkBic, checkIban, formatIbanError } from "@shared/utils/iban";
+
+/** The farm's IBAN, for the direct debits and the resellers' invoices, or for
+ *  the invoices alone where there are no members to collect from. */
+const ibanSetting = (t: TFunction, invoicesOnly: boolean): SettingConfig => ({
+  key: "iban",
+  label: t("tenant.organization.iban"),
+  description: invoicesOnly
+    ? t("tenant.bank_account.iban_desc")
+    : t("tenant.organization.iban_desc"),
+  type: "input",
+  // ISO 13616 mod-97 + country-length check. Mirrors the backend
+  // ``IBANValidator`` so the office gets immediate feedback instead of seeing
+  // a save failure later. Empty values pass through (the field is
+  // ``blank=True`` on the model; "must be present" only applies at SEPA-export
+  // time and is checked there).
+  validate: (value: string) => {
+    const result = checkIban(value);
+    if (result.valid) return null;
+    return formatIbanError(result.reasons, t);
+  },
+});
+
+/** The BIC of the farm's bank (not the members'). The ``sepaxml`` library
+ *  requires it in its config even though pain.008.001.02 marks the field as
+ *  optional; the resellers' invoices print it with the IBAN. */
+const bicSetting = (t: TFunction, invoicesOnly: boolean): SettingConfig => ({
+  key: "sepa_creditor_bic",
+  label: t("tenant.organization.sepa_creditor_bic"),
+  description: invoicesOnly
+    ? t("tenant.bank_account.bic_desc")
+    : t("tenant.organization.sepa_creditor_bic_desc"),
+  type: "input",
+  maxLength: 11,
+  // Same XSD pattern the pain.008 export enforces — flags an invalid BIC at
+  // entry instead of failing the whole batch export later. Empty passes
+  // (checked at export, like IBAN).
+  validate: (value: string) =>
+    checkBic(value).valid
+      ? null
+      : t("tenant.organization.sepa_creditor_bic_invalid"),
+});
 
 export default function ConfigurationPayments() {
   const { t } = useTranslation();
+  // A farm that imports its weekly share amounts collects nothing from
+  // members; it reaches this page only for the bank account its resellers'
+  // invoices print.
+  const { getSetting } = useTenant();
+  const weeklyUpload = Boolean(getSetting("uploads_weekly_share_amount", false));
 
   const settingsConfig = useMemo<SettingsCategory[]>(
-    () => [
+    () =>
+      weeklyUpload
+        ? [
+            {
+              category: "bank_account",
+              title: t("tenant.bank_account.title"),
+              settings: [ibanSetting(t, true), bicSetting(t, true)],
+            },
+          ]
+        : [
       {
         category: "billing_strategy",
         title: t("settings.payments.strategy.title"),
@@ -81,23 +141,7 @@ export default function ConfigurationPayments() {
         title: t("tenant.sepa.title"),
         description: t("tenant.sepa.description"),
         settings: [
-          {
-            key: "iban",
-            label: t("tenant.organization.iban"),
-            description: t("tenant.organization.iban_desc"),
-            type: "input",
-            // ISO 13616 mod-97 + country-length check. Mirrors the
-            // backend ``IBANValidator`` so the office gets immediate
-            // feedback instead of seeing a save failure later. Empty
-            // values pass through (the field is ``blank=True`` on the
-            // model; "must be present" only applies at SEPA-export
-            // time and is checked there).
-            validate: (value: string) => {
-              const result = checkIban(value);
-              if (result.valid) return null;
-              return formatIbanError(result.reasons, t);
-            },
-          },
+          ibanSetting(t, false),
           {
             // Creditor identifier issued to the organization by the
             // member bank (one per Genossenschaft). Format is
@@ -120,25 +164,7 @@ export default function ConfigurationPayments() {
             type: "input",
             maxLength: 70,
           },
-          {
-            // BIC of the COOPERATIVE'S bank (not the members'). The
-            // ``sepaxml`` library requires this in its config even
-            // though pain.008.001.02 marks the field as optional.
-            // Bank tells the office this 8 or 11 character code when
-            // they set up SEPA Direct Debit.
-            key: "sepa_creditor_bic",
-            label: t("tenant.organization.sepa_creditor_bic"),
-            description: t("tenant.organization.sepa_creditor_bic_desc"),
-            type: "input",
-            maxLength: 11,
-            // Same XSD pattern the pain.008 export enforces — flags an
-            // invalid BIC at entry instead of failing the whole batch
-            // export later. Empty passes (checked at export, like IBAN).
-            validate: (value: string) =>
-              checkBic(value).valid
-                ? null
-                : t("tenant.organization.sepa_creditor_bic_invalid"),
-          },
+          bicSetting(t, false),
           {
             // Rendered into every pain.008 file's ``Ustrd`` — the text the
             // member sees on their bank statement. The custom editor
@@ -162,7 +188,7 @@ export default function ConfigurationPayments() {
         ],
       },
     ],
-    [t],
+    [t, weeklyUpload],
   );
 
   return (
@@ -171,7 +197,7 @@ export default function ConfigurationPayments() {
         title={t("configuration.payments")}
         settingsConfig={settingsConfig}
       />
-      <PaymentCyclesCard />
+      {!weeklyUpload && <PaymentCyclesCard />}
     </>
   );
 }

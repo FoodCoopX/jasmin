@@ -31,26 +31,13 @@ index 5cecf8f8..49fa9b03 100644
  
  # ── Helpers ────────────────────────────────────────────────────
  # The passphrase reaches gpg on a pipe, never on its command line, which ``ps``
-@@ -68,6 +75,7 @@ push_offsite() {
-     [ -n "$RCLONE_REMOTE" ] || return 0
-     if ! command -v rclone >/dev/null 2>&1; then
-         echo "[$(date)] WARN: RCLONE_REMOTE set but rclone not installed; skipping off-host push of $(basename "$1")" >&2
-+        OFFSITE_FAILED=1
-         return 0
-     fi
-     echo "[$(date)] Pushing $(basename "$1") → ${RCLONE_REMOTE}"
-@@ -77,11 +85,28 @@ push_offsite() {
+@@ -84,8 +91,25 @@ push_offsite() {
+     # loudly instead — provisioning + verifying the first real push is the
      # operator go-live step.
-     if [ -n "${RCLONE_CONFIG:-}" ]; then
-         rclone --config "$RCLONE_CONFIG" copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
--            || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
-+            || { echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2; OFFSITE_FAILED=1; }
-     else
-         rclone copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
--            || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
-+            || { echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2; OFFSITE_FAILED=1; }
-+    fi
-+}
+     rclone copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
+-        || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
++        || { echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2; OFFSITE_FAILED=1; }
+ }
 +
 +# Heartbeat to the Uptime Kuma push monitor: "up" after a verified backup
 +# whose off-host pushes all went through, "down" when one of them failed. A
@@ -64,13 +51,14 @@ index 5cecf8f8..49fa9b03 100644
 +        query="status=up&msg=OK"
 +    else
 +        query="status=down&msg=off-host%20push%20failed"
-     fi
++    fi
 +    wget -q -T 10 -O /dev/null "${KUMA_PUSH_BACKUP_URL%%\?*}?${query}" 2>/dev/null \
 +        || echo "[$(date)] WARN: heartbeat to the backup monitor failed" >&2
- }
++}
  
  # ── DB backup ──────────────────────────────────────────────────
-@@ -415,6 +440,7 @@ case "${1:-scheduled}" in
+ # Succeeds when the dump $1 decrypts with the current key, decompresses, and
+@@ -418,6 +442,7 @@ case "${1:-scheduled}" in
          do_backup
          do_media_backup
          export_gdpr_ledger || true
@@ -78,7 +66,7 @@ index 5cecf8f8..49fa9b03 100644
          ;;
      ledger)
          # Refresh the GDPR deletion ledger (cron, and restore.sh before it
-@@ -447,7 +473,9 @@ case "${1:-scheduled}" in
+@@ -450,7 +475,9 @@ case "${1:-scheduled}" in
              do_media_backup || ok=0
          fi
          export_gdpr_ledger || true

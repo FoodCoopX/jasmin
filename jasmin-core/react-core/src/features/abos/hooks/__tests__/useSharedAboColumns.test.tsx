@@ -34,14 +34,14 @@ vi.mock("@hooks/index", () => ({
   useVariationLabel: () => (value?: string | null) => value ?? "",
 }));
 
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 import { useSharedAboColumns } from "../columns/useSharedAboColumns";
 
 // What the backend annotates onto the row; the render falls back to it whenever
 // it cannot build a translated label.
 const ANNOTATED_STRING = "Mo - Station A";
 
-function aboRecord(overrides: Partial<AboRecord>): AboRecord {
+function aboRecord(overrides: Partial<SubscriptionRecord>): SubscriptionRecord {
   return {
     key: "abo-1",
     default_delivery_station_day_string: ANNOTATED_STRING,
@@ -50,7 +50,7 @@ function aboRecord(overrides: Partial<AboRecord>): AboRecord {
   };
 }
 
-function renderStationDayCell(record: AboRecord) {
+function renderStationDayCell(record: SubscriptionRecord) {
   const { result } = renderHook(() =>
     useSharedAboColumns({
       disabled: false,

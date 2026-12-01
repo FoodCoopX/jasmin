@@ -21,17 +21,9 @@ export interface Share {
    * @nullable
    * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$
    */
-  readonly share_type_variation_average_weight: string | null;
-  /**
-   * @minimum 0
-   * @maximum 32767
-   */
-  year: number;
-  /**
-   * @minimum 1
-   * @maximum 53
-   */
-  delivery_week: number;
+  readonly share_type_variation_target_weight: string | null;
+  readonly year: number;
+  readonly delivery_week: number;
   /** @nullable */
   readonly changed_day_number: ShareChangedDayNumber;
   /** @nullable */
@@ -64,6 +56,6 @@ export interface Share {
    * @pattern ^-?\d{0,7}(?:\.\d{0,3})?$
    */
   weight4?: string | null;
-  delivery_day: string;
-  share_type_variation: string;
+  readonly delivery_day: string;
+  readonly share_type_variation: string;
 }

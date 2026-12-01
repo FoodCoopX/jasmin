@@ -6,7 +6,6 @@ import BaseEntitySelector, { type SelectorOption } from "@shared/selectors/BaseE
 interface DeliveryStationSelectorProps {
   selectedDeliveryStation: string | null;
   setSelectedDeliveryStation: (value: string | null) => void;
-  onDeliveryStationChange?: ((value: string | null) => void) | null;
   delivery_day?: string | null;
   /** A date of the week whose stations to offer; the active ones without. */
   active_at_date?: string | null;
@@ -32,7 +31,6 @@ interface DeliveryStationSelectorProps {
 const DeliveryStationSelector = ({
   selectedDeliveryStation,
   setSelectedDeliveryStation,
-  onDeliveryStationChange = null,
   delivery_day = null,
   active_at_date = null,
   include_null_option = false,
@@ -63,7 +61,6 @@ const DeliveryStationSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedDeliveryStation}
       onValueChange={setSelectedDeliveryStation}
-      onChange={onDeliveryStationChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.delivery_station_selector")}

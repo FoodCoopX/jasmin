@@ -97,9 +97,7 @@ export const useAmountUnitSizeColumns = (config: AmountUnitSizeConfig = {}) => {
           ? 3
           : inputType.includes("decimal2")
             ? 2
-            : inputType.includes("decimal1")
-              ? 1
-              : 0;
+            : 0;
         merged.render = renderNumber(format, defaultDecimals);
       }
       defaultColumns.push(merged);

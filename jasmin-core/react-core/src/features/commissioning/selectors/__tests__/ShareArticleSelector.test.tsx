@@ -59,7 +59,6 @@ const LEEKS = shareArticle("sa-leeks", "Leeks");
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 let picked: string | null = null;
-const onShareArticleChange = vi.fn();
 
 type PageProps = { initialArticle?: string | null; includeAll?: boolean; preserveSelection?: boolean };
 
@@ -70,7 +69,6 @@ function Page({ initialArticle = null, includeAll, preserveSelection }: PageProp
     <ShareArticleSelector
       selectedShareArticle={selected}
       setSelectedShareArticle={setSelected}
-      onShareArticleChange={onShareArticleChange}
       include_null_option={includeAll}
       preserveSelection={preserveSelection}
     />
@@ -113,7 +111,6 @@ const settle = () => act(() => flushMicrotasks());
 
 beforeEach(() => {
   picked = null;
-  onShareArticleChange.mockReset();
   api.shareArticles.mockReset().mockResolvedValue([CARROTS, LEEKS]);
 });
 
@@ -145,7 +142,6 @@ describe("ShareArticleSelector picks", () => {
     await waitFor(() => expect(picked).toBe(CARROTS.id));
     expect(shownArticle()).toBe("Carrots");
     await settle();
-    expect(onShareArticleChange).not.toHaveBeenCalled();
   });
 
   it("keeps a listed pick and falls back to the first article when it goes", async () => {
@@ -198,7 +194,6 @@ describe("ShareArticleSelector picks", () => {
     await chooseArticle(ALL);
 
     expect(picked).toBeNull();
-    expect(onShareArticleChange).toHaveBeenCalledWith(null);
     expect(shownArticle()).toBe(ALL);
   });
 

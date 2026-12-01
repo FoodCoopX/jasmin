@@ -592,6 +592,38 @@ class TestSerializerValidation:
             serializer.is_valid(raise_exception=True)
 
     @time_machine.travel(datetime.date(2026, 7, 1), tick=False)
+    @pytest.mark.parametrize(
+        "variation_window, field",
+        [
+            # The pause ends a week after the variation does.
+            ({"valid_until": datetime.date(2026, 7, 19)}, "valid_until"),
+            # The pause starts a week before the variation does.
+            ({"valid_from": datetime.date(2026, 7, 20)}, "valid_from"),
+        ],
+    )
+    def test_a_pause_outside_its_variation_is_rejected(
+        self, tenant, variation_window, field
+    ):
+        from apps.commissioning.errors import DeliveryExceptionOutsideVariation
+
+        variation = ShareTypeVariationFactory(
+            share_type=ShareTypeFactory(share_option="HARVEST_SHARE"),
+            **variation_window,
+        )
+        serializer = DeliveryExceptionPeriodSerializer(
+            data={
+                "share_type_variation": str(variation.id),
+                "valid_from": "2026-07-13",
+                "valid_until": "2026-07-26",
+            }
+        )
+        with pytest.raises(DeliveryExceptionOutsideVariation) as refused:
+            serializer.is_valid(raise_exception=True)
+
+        assert refused.value.code == "delivery_exception.outside_variation"
+        assert refused.value.field == field
+
+    @time_machine.travel(datetime.date(2026, 7, 1), tick=False)
     def test_non_overlapping_period_validates(self, tenant):
         variation = _variation()
         DeliveryExceptionPeriod.objects.create(

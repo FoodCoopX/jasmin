@@ -130,26 +130,6 @@ class TestParseBodyIntFields:
             parse_body_int_fields(request, ["delivery_week"])
         assert excinfo.value.http_status == status.HTTP_400_BAD_REQUEST
 
-    def test_week_alias_also_validated(self):
-        request = _make_post_request({"week": 0})
-        with pytest.raises(InvalidQueryParam) as excinfo:
-            parse_body_int_fields(request, ["week"])
-        assert excinfo.value.http_status == status.HTTP_400_BAD_REQUEST
-
-    def test_custom_range_overrides_default(self):
-        request = _make_post_request({"year": 1950})
-        values = parse_body_int_fields(
-            request,
-            ["year"],
-            ranges={"year": (1900, 2200)},
-        )
-        assert values == [1950]
-
-    def test_field_without_range_passes_any_int(self):
-        request = _make_post_request({"custom_field": 999999})
-        values = parse_body_int_fields(request, ["custom_field"])
-        assert values == [999999]
-
     def test_boundary_values_accepted(self):
         request = _make_post_request({"year": 2000, "delivery_week": 1})
         values = parse_body_int_fields(request, ["year", "delivery_week"])

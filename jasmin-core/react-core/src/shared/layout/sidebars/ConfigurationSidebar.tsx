@@ -26,6 +26,14 @@ export default function ConfigurationSidebar({
   // With the share amounts imported, the logins kept by the host (as under
   // Tapir) and no resellers, jasmin sends no email at all.
   const sendsEmail = !weeklyUpload || offersUserAccounts || sellsToResellers;
+  const paymentsItem = {
+    key: "configuration-payments",
+    requireRole: "isAdmin",
+    icon: <SettingOutlined />,
+    label: (
+      <Link to="/configuration/payments">{t("configuration.payments")}</Link>
+    ),
+  };
 
   const items = [
     {
@@ -121,16 +129,7 @@ export default function ConfigurationSidebar({
                   </Link>
                 ),
               },
-              {
-                key: "configuration-payments",
-                requireRole: "isAdmin",
-                icon: <SettingOutlined />,
-                label: (
-                  <Link to="/configuration/payments">
-                    {t("configuration.payments")}
-                  </Link>
-                ),
-              },
+              paymentsItem,
               {
                 key: "configuration-gdpr",
                 requireRole: "isAdmin",
@@ -170,16 +169,6 @@ export default function ConfigurationSidebar({
       label: t("configuration.group.commissioning"),
       children: [
         {
-          key: "configuration-commissioning",
-          requireRole: "isAdmin",
-          icon: <SettingOutlined />,
-          label: (
-            <Link to="/configuration/commissioning">
-              {t("configuration.commissioning")}
-            </Link>
-          ),
-        },
-        {
           key: "configuration-share-type-variations",
           requireRole: "isAdmin",
           icon: <SettingOutlined />,
@@ -189,6 +178,17 @@ export default function ConfigurationSidebar({
             </Link>
           ),
         },
+        {
+          key: "configuration-commissioning",
+          requireRole: "isAdmin",
+          icon: <SettingOutlined />,
+          label: (
+            <Link to="/configuration/commissioning">
+              {t("configuration.commissioning")}
+            </Link>
+          ),
+        },
+
         {
           key: "configuration-time-management",
           requireRole: "isAdmin",
@@ -215,41 +215,13 @@ export default function ConfigurationSidebar({
                 ),
               },
             ]),
-        {
-          key: "configuration-crates",
-          requireRole: "isAdmin",
-          icon: <SettingOutlined />,
-          label: (
-            <Link to="/configuration/crates">
-              {t("commissioning.list_crates")}
-            </Link>
-          ),
-        },
-        {
-          key: "configuration-storages",
-          requireRole: "isAdmin",
-          icon: <SettingOutlined />,
-          label: (
-            <Link to="/configuration/storages">
-              {t("commissioning.list_storages")}
-            </Link>
-          ),
-        },
-        {
-          key: "configuration-plots",
-          requireRole: "isAdmin",
-          icon: <SettingOutlined />,
-          label: (
-            <Link to="/configuration/plots">
-              {t("commissioning.list_plots")}
-            </Link>
-          ),
-        },
 
         // Offers, delivery notes and invoices, and the emails they go out
-        // with, are for resellers only.
+        // with, are for resellers only. Without members the payments page
+        // holds only the bank account those invoices print, so it sits here.
         ...(sellsToResellers
           ? [
+              ...(weeklyUpload ? [paymentsItem] : []),
               {
                 key: "configuration-reseller-documents",
                 requireRole: "isAdmin",
@@ -257,6 +229,16 @@ export default function ConfigurationSidebar({
                 label: (
                   <Link to="/configuration/reseller-documents">
                     {t("configuration.reseller_documents")}
+                  </Link>
+                ),
+              },
+              {
+                key: "configuration-labels",
+                requireRole: "isAdmin",
+                icon: <SettingOutlined />,
+                label: (
+                  <Link to="/configuration/labels">
+                    {t("commissioning.labels.template_title")}
                   </Link>
                 ),
               },

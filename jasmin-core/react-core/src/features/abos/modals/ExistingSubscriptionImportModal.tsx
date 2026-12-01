@@ -33,88 +33,87 @@ export default function ExistingSubscriptionImportModal({
 }: ExistingSubscriptionImportModalProps) {
   const { t } = useTranslation();
 
-  // Columns for the subscription CSV template (drives the 3-row download +
-  // the upload's ``model_name``). Natural keys — never DB ids.
+  // Columns for the subscription CSV template (drives the 3-row download, the
+  // help table and the upload's ``model_name``). Natural keys — never DB ids.
   const subscriptionColumns = [
     {
       dataIndex: "member_number",
       title: t("onboarding.sub_col.member_number"),
       inputType: "integer",
+      required: true,
+      help: t("onboarding.sub_help.member_number"),
     },
     {
       dataIndex: "share_type",
       title: t("onboarding.sub_col.share_type"),
       inputType: "text",
+      required: true,
+      help: t("onboarding.sub_help.share_type"),
     },
     {
       dataIndex: "size",
       title: t("onboarding.sub_col.size"),
       inputType: "text",
+      required: true,
+      help: t("onboarding.sub_help.size"),
     },
     {
       dataIndex: "payment_cycle",
       title: t("onboarding.sub_col.payment_cycle"),
       inputType: "text",
+      required: true,
+      help: t("onboarding.sub_help.payment_cycle"),
     },
     {
       dataIndex: "delivery_station",
       title: t("onboarding.sub_col.delivery_station"),
       inputType: "text",
+      help: t("onboarding.sub_help.delivery_station"),
     },
     {
       dataIndex: "delivery_day",
       title: t("onboarding.sub_col.delivery_day"),
       inputType: "integer",
+      help: t("onboarding.sub_help.delivery_day"),
     },
     {
       dataIndex: "valid_from",
       title: t("onboarding.sub_col.valid_from"),
       inputType: "date",
+      required: true,
+      help: t("onboarding.sub_help.valid_from"),
     },
     {
       dataIndex: "valid_until",
       title: t("onboarding.sub_col.valid_until"),
       inputType: "date",
+      required: true,
+      help: t("onboarding.sub_help.valid_until"),
     },
     {
       dataIndex: "quantity",
       title: t("onboarding.sub_col.quantity"),
       inputType: "integer",
+      help: t("onboarding.sub_help.quantity"),
     },
     {
       dataIndex: "price_per_delivery",
       title: t("onboarding.sub_col.price_per_delivery"),
       inputType: "decimal2",
+      help: t("onboarding.sub_help.price_per_delivery"),
     },
     {
       dataIndex: "is_trial",
       title: t("onboarding.sub_col.is_trial"),
       inputType: "checkbox",
+      help: t("onboarding.sub_help.is_trial"),
     },
     {
       dataIndex: "subscription_number",
       title: t("onboarding.sub_col.subscription_number"),
       inputType: "integer",
+      help: t("onboarding.sub_help.subscription_number"),
     },
-  ];
-
-  // ``key`` is the i18n lookup; ``field`` is the ACTUAL CSV header the
-  // importer expects. They differ where the help text uses a short name, so
-  // the table must print ``field`` — printing ``key`` documented columns that
-  // do not exist and every row of a hand-built CSV failed.
-  const columnDocRows = [
-    { key: "member_number", field: "member_number", req: true },
-    { key: "share_type", field: "share_type", req: true },
-    { key: "size", field: "size", req: true },
-    { key: "payment_cycle", field: "payment_cycle", req: true },
-    { key: "delivery_station", field: "delivery_station", req: false },
-    { key: "delivery_day", field: "delivery_day", req: false },
-    { key: "valid_from", field: "valid_from", req: true },
-    { key: "valid_until", field: "valid_until", req: true },
-    { key: "quantity", field: "quantity", req: false },
-    { key: "price_per_delivery", field: "price_per_delivery", req: false },
-    { key: "is_trial", field: "is_trial", req: false },
-    { key: "subscription_number", field: "subscription_number", req: false },
   ];
 
   return (
@@ -171,20 +170,13 @@ export default function ExistingSubscriptionImportModal({
                   message={t("onboarding.stage3.drafts_notice")}
                 />
                 <Card size="small" title={t("onboarding.columns_title")}>
-                  <CsvColumnsTable
-                    rows={columnDocRows.map(({ key, field, req }) => ({
-                      field,
-                      required: req,
-                      meaning: t(`onboarding.sub_help.${key}`),
-                    }))}
-                  />
+                  <CsvColumnsTable columns={subscriptionColumns} />
                   <div className="mt-12">
                     {uploadAllowed ? (
                       <DownloadCsvTemplateButton
                         columns={subscriptionColumns}
                         filename="subscriptions_template.csv"
                         modelName="subscription"
-                        allowDryRun
                         onUploadSuccess={onUploadSuccess}
                         onImported={onClose}
                       />

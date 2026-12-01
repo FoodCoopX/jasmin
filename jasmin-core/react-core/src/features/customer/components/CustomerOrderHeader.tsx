@@ -1,11 +1,9 @@
-import { MailOutlined, PhoneOutlined } from "@ant-design/icons";
-import { Card, Col, Row, Space, Typography } from "antd";
+import { useTranslation } from "react-i18next";
 import type { Reseller } from "@shared/api/generated/models";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useLogoShape } from "@hooks/index";
-import { TenantHeaderLogo } from "@shared/ui";
-
-const { Title, Text } = Typography;
+import { ProfileHeader, TenantHeaderLogo } from "@shared/ui";
+import type { ProfileHeaderFact } from "@shared/ui";
 
 interface Props {
   reseller: Reseller | undefined;
@@ -13,8 +11,8 @@ interface Props {
 }
 
 /**
- * Customer-page header card. Mirrors ``MemberDetail``'s header: logo
- * on the left, "name + email + phone" in the middle.
+ * The customer page's header: whose page it is, how to reach them, and their
+ * customer number and payment terms.
  *
  * Falls back to the authenticated ``JasminUser`` fields when the linked
  * ``ContactEntity`` hasn't been filled in yet (true for seed-fixture
@@ -24,6 +22,7 @@ interface Props {
  * page-local edit button.
  */
 export default function CustomerOrderHeader({ reseller, logoUrl }: Props) {
+  const { t } = useTranslation();
   const { logoShape, logoAspectRatio } = useLogoShape(logoUrl);
   const { user } = useAuth();
   const currentUser = user as {
@@ -32,9 +31,12 @@ export default function CustomerOrderHeader({ reseller, logoUrl }: Props) {
     email?: string;
   } | null;
 
+  const personName = [reseller?.first_name, reseller?.last_name]
+    .filter(Boolean)
+    .join(" ");
   const displayName =
     reseller?.company_name ||
-    [reseller?.first_name, reseller?.last_name].filter(Boolean).join(" ") ||
+    personName ||
     [currentUser?.first_name, currentUser?.last_name]
       .filter(Boolean)
       .join(" ") ||
@@ -48,37 +50,40 @@ export default function CustomerOrderHeader({ reseller, logoUrl }: Props) {
     reseller?.linked_user_info as { email?: string | null } | null | undefined
   )?.email;
   const displayEmail = reseller?.email || linkedUserEmail || undefined;
-  const displayPhone = reseller?.phone;
+
+  const facts: ProfileHeaderFact[] = [];
+  if (reseller?.customer_number != null) {
+    facts.push({
+      label: t("customer.customer_number"),
+      value: reseller.customer_number,
+    });
+  }
+  if (reseller?.payment_terms_in_days != null) {
+    facts.push({
+      label: t("customer.payment_terms"),
+      value: t("customer.payment_terms_days", {
+        count: reseller.payment_terms_in_days,
+      }),
+    });
+  }
 
   return (
-    <Card
-      className="profile-header-card"
-      styles={{ body: { padding: "16px" } }}
-    >
-      <Row align="middle" gutter={24}>
-        <Col>
-          <TenantHeaderLogo
-            logoUrl={logoUrl}
-            logoShape={logoShape}
-            logoAspectRatio={logoAspectRatio}
-          />
-        </Col>
-        <Col flex="auto">
-          <h1 className="profile-header-card__name">{displayName}</h1>
-          <Space size="large">
-            {displayEmail && (
-              <Text className="profile-header-card__detail">
-                <MailOutlined /> {displayEmail}
-              </Text>
-            )}
-            {displayPhone && (
-              <Text className="profile-header-card__detail">
-                <PhoneOutlined /> {displayPhone}
-              </Text>
-            )}
-          </Space>
-        </Col>
-      </Row>
-    </Card>
+    <ProfileHeader
+      logo={
+        <TenantHeaderLogo
+          logoUrl={logoUrl}
+          logoShape={logoShape}
+          logoAspectRatio={logoAspectRatio}
+        />
+      }
+      title={displayName}
+      // The contact person, when the company's name is the title.
+      details={[
+        reseller?.company_name ? personName : null,
+        displayEmail,
+        reseller?.phone,
+      ]}
+      facts={facts}
+    />
   );
 }

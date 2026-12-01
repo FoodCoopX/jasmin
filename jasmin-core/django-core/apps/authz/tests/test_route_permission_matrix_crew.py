@@ -213,6 +213,12 @@ CREW_MATRIX: list[tuple[str, str, str, str]] = [
     ("/api/commissioning/organic_certificates/", "post", "staff", "deny"),
     ("/api/commissioning/organic_certificates/", "post", "gardener", "deny"),
     ("/api/commissioning/organic_certificates/", "post", "office", "4xx"),
+    # Written by an admin only: the office prints from it but doesn't edit it.
+    ("/api/commissioning/label_templates/", "get", "staff", "ok"),
+    ("/api/commissioning/label_templates/", "get", "gardener", "ok"),
+    ("/api/commissioning/label_templates/", "post", "staff", "deny"),
+    ("/api/commissioning/label_templates/", "post", "gardener", "deny"),
+    ("/api/commissioning/label_templates/", "post", "office", "deny"),
     # ------- Resellers (StaffOrCustomer read, OfficeOrCustomer write) -------
     ("/api/commissioning/resellers/", "get", "staff", "ok"),
     ("/api/commissioning/resellers/", "get", "gardener", "ok"),
@@ -311,6 +317,32 @@ CREW_MATRIX: list[tuple[str, str, str, str]] = [
     ("/api/commissioning/share_type_variation_price/", "post", "staff", "deny"),
     ("/api/commissioning/share_type_variation_price/", "post", "gardener", "deny"),
     ("/api/commissioning/share_type_variation_price/", "post", "office", "4xx"),
+    # ------- Share size target weights (Staff read, Office write) -------
+    ("/api/commissioning/share_type_variation_target_weights/", "get", "staff", "ok"),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "get",
+        "gardener",
+        "ok",
+    ),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "post",
+        "staff",
+        "deny",
+    ),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "post",
+        "gardener",
+        "deny",
+    ),
+    (
+        "/api/commissioning/share_type_variation_target_weights/",
+        "post",
+        "office",
+        "4xx",
+    ),
     # ------- Virtual size components (Staff read, Office write) -------
     ("/api/commissioning/virtual_variation_components/", "get", "staff", "ok"),
     ("/api/commissioning/virtual_variation_components/", "get", "gardener", "ok"),

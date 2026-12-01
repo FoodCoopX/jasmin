@@ -100,6 +100,56 @@ class TestShareContentGranularityView:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data["tours_ok"] is True
 
+    def test_a_slot_planned_at_some_stations_only_holds_more_than_one_amount(
+        self, api_client, tenant
+    ):
+        day = SharesDeliveryDayFactory(day_number=1)
+        planned = DeliveryStationDayFactory(delivery_day=day, tour_number=1)
+        DeliveryStationDayFactory(delivery_day=day, tour_number=1)
+        share = ShareFactory(
+            year=2026,
+            delivery_week=15,
+            share_type_variation=ShareTypeVariationFactory(),
+            delivery_day=day,
+        )
+        ShareContentFactory(
+            share=share,
+            delivery_station=planned.delivery_station,
+            amount=6,
+            unit="PCS",
+            size="M",
+        )
+
+        resp = api_client.get(URL_GRANULARITY, {"year": 2026, "delivery_week": 15})
+
+        assert resp.data["days_ok"] is False
+        assert resp.data["tours_ok"] is False
+
+    def test_tells_an_articles_slots_apart_by_unit_on_a_tour(self, api_client, tenant):
+        day = SharesDeliveryDayFactory(day_number=1)
+        station_day = DeliveryStationDayFactory(delivery_day=day, tour_number=1)
+        share = ShareFactory(
+            year=2026,
+            delivery_week=15,
+            share_type_variation=ShareTypeVariationFactory(),
+            delivery_day=day,
+        )
+        article = ShareArticleFactory()
+        for unit, amount in (("PCS", 6), ("KG", 2)):
+            ShareContentFactory(
+                share=share,
+                share_article=article,
+                delivery_station=station_day.delivery_station,
+                amount=amount,
+                unit=unit,
+                size="M",
+            )
+
+        resp = api_client.get(URL_GRANULARITY, {"year": 2026, "delivery_week": 15})
+
+        assert resp.data["days_ok"] is True
+        assert resp.data["tours_ok"] is True
+
     def test_day_number_scopes_to_one_delivery_day(self, api_client, tenant):
         # day_number scopes the consistency check to a single delivery day: a day
         # whose stations agree reads days_ok=True even when ANOTHER delivery day

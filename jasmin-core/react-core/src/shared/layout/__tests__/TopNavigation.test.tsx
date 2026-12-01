@@ -19,12 +19,16 @@
  */
 
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROLES } from "@shared/auth/roles";
 import type { RoleFlags } from "@shared/auth/useRoles";
-import { NavigationProvider } from "@shared/contexts/NavigationContext";
+import {
+  NavigationProvider,
+  useNavigation,
+} from "@shared/contexts/NavigationContext";
 
 import DoubleTopNavigation from "../TopNavigation";
 
@@ -47,11 +51,22 @@ const settings = vi.hoisted(() => ({
   weeklyUpload: undefined as boolean | undefined,
   showMembers: undefined as boolean | undefined,
   showAbos: undefined as boolean | undefined,
+  showConfiguration: undefined as boolean | undefined,
 }));
 
 // What the deployment offers; a name left out is offered, as with a payload
 // that carries no capabilities.
 const capabilities = vi.hoisted(() => ({}) as Record<string, boolean>);
+
+beforeEach(() => {
+  for (const name of Object.keys(capabilities)) delete capabilities[name];
+  window.history.replaceState(null, "", "/");
+});
+
+// The navigation context reads the capabilities through this module directly.
+vi.mock("@shared/hooks/configuration/useCapability", () => ({
+  useCapability: (name: string) => capabilities[name] ?? true,
+}));
 
 vi.mock("@hooks/index", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
@@ -63,6 +78,8 @@ vi.mock("@hooks/index", async () => {
         return settings.showMembers ?? defaultValue;
       if (key === "navigation.show_abos")
         return settings.showAbos ?? defaultValue;
+      if (key === "navigation.show_configuration")
+        return settings.showConfiguration ?? defaultValue;
       return defaultValue;
     },
   });
@@ -121,14 +138,13 @@ vi.mock("../UserMenu", () => ({
 const MEMBERS_ROUTE = "/members/dashboard";
 const ABOS_ROUTE = "/abos/dashboard";
 
-/** The seven sections the flag must never touch, label and route. */
+/** The sections the flag must never touch, label and route. */
 const untouchedSections = [
   ["nav.commissioning", "/commissioning/dashboard"],
   ["nav.staff", "/staff/dashboard"],
   ["nav.warehouse", "/warehouse/dashboard"],
   ["nav.economics", "/economics/dashboard"],
   ["nav.cultivation", "/cultivation/dashboard"],
-  ["nav.configuration", "/configuration/dashboard"],
 ];
 
 function renderNavigation() {
@@ -266,6 +282,223 @@ describe("TopNavigation section bar", () => {
       expect(screen.getByText(label)).toBeInTheDocument();
       expect(linkTo(route), `${route} must be linked`).not.toBeNull();
     }
+  });
+});
+
+const DATA_ROUTE = "/commissioning/list-harvest-share-articles";
+
+/** Where the app is, which section is active, and a way to follow a link
+ *  that isn't in the section bar. */
+function Probe() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <div data-testid="location">{useLocation().pathname}</div>
+      <div data-testid="section">{useNavigation().activeSection}</div>
+      <button type="button" onClick={() => navigate("/commissioning/forecast")}>
+        go to the forecast
+      </button>
+      <button type="button" onClick={() => navigate("/configuration/app")}>
+        go to the app settings
+      </button>
+      <button type="button" onClick={() => navigate("/commissioning/list-plots")}>
+        go to the plots
+      </button>
+    </>
+  );
+}
+
+/** The provider takes its first section from the browser's address, so the
+ *  window goes to the same path as the router. */
+function renderNavigationAt(path: string) {
+  window.history.replaceState(null, "", path);
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <NavigationProvider>
+        <DoubleTopNavigation />
+        <Probe />
+      </NavigationProvider>
+    </MemoryRouter>,
+  );
+}
+
+const sectionOf = (route: string) => linkTo(route)?.closest("li");
+/** The gear among the top bar's icon buttons. */
+const configurationIcon = () =>
+  screen.queryByRole("button", { name: "nav.configuration" });
+
+describe("TopNavigation configuration and data sections", () => {
+  beforeEach(() => {
+    settings.showConfiguration = undefined;
+    roleOverrides.value = {};
+  });
+
+  it.each([
+    ["where commissioning's data lists are a group of its sidebar", true],
+    ["where they are a section of their own", false],
+  ])("shows the configuration as an icon of the top bar, not a section, %s", (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
+    renderNavigation();
+
+    expect(screen.queryByText("nav.configuration")).not.toBeInTheDocument();
+    expect(linkTo("/configuration/dashboard")).toBeNull();
+    expect(configurationIcon()).toHaveClass("ant-btn", "configuration-button");
+  });
+
+  it("keeps the data lists in commissioning where they are a group of its sidebar", () => {
+    renderNavigationAt("/commissioning/list-resellers");
+
+    expect(linkTo(DATA_ROUTE), "no data section").toBeNull();
+    expect(screen.getByTestId("section")).toHaveTextContent(/^commissioning$/);
+  });
+
+  it("makes the data lists a section of their own elsewhere", () => {
+    capabilities.commissioning_data_group = false;
+    renderNavigation();
+
+    expect(screen.getByText("commissioning.data")).toBeInTheDocument();
+    expect(linkTo(DATA_ROUTE)).not.toBeNull();
+  });
+
+  it("opens the configuration with its sidebar from the icon", async () => {
+    renderNavigationAt("/commissioning/dashboard");
+
+    await userEvent.click(configurationIcon() as HTMLElement);
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/configuration/dashboard",
+    );
+    expect(screen.getByTestId("section")).toHaveTextContent("configuration");
+  });
+
+  it("offers the icon to admins only", () => {
+    roleOverrides.value = { admin: false, isAdmin: false };
+    renderNavigation();
+
+    expect(configurationIcon()).toBeNull();
+  });
+
+  it("leaves the icon out where the tenant's navigation hides the configuration", () => {
+    settings.showConfiguration = false;
+    renderNavigation();
+
+    expect(configurationIcon()).toBeNull();
+  });
+
+  it("selects the data section on a data list, though it lives under commissioning", () => {
+    capabilities.commissioning_data_group = false;
+    renderNavigationAt("/commissioning/list-resellers");
+
+    expect(screen.getByTestId("section")).toHaveTextContent("commissioning-data");
+    expect(sectionOf(DATA_ROUTE)).toHaveClass("ant-menu-item-selected");
+    expect(sectionOf("/commissioning/dashboard")).not.toHaveClass(
+      "ant-menu-item-selected",
+    );
+  });
+
+  it("goes back to commissioning when a link leaves the data lists", async () => {
+    capabilities.commissioning_data_group = false;
+    renderNavigationAt("/commissioning/list-resellers");
+
+    await userEvent.click(screen.getByRole("button", { name: "go to the forecast" }));
+
+    expect(screen.getByTestId("section")).toHaveTextContent(/^commissioning$/);
+    expect(sectionOf("/commissioning/dashboard")).toHaveClass(
+      "ant-menu-item-selected",
+    );
+  });
+
+  const cratesStoragesAndPlots = [
+    "/commissioning/list-crates",
+    "/commissioning/list-storages",
+    "/commissioning/list-plots",
+  ];
+
+  it("keeps the crates, storages and plots in commissioning where the data lists are a group of its sidebar", () => {
+    for (const path of cratesStoragesAndPlots) {
+      const { unmount } = renderNavigationAt(path);
+      expect(screen.getByTestId("section"), path).toHaveTextContent(
+        /^commissioning$/,
+      );
+      unmount();
+    }
+  });
+
+  it("selects the data section on the crates, storages and plots elsewhere", () => {
+    capabilities.commissioning_data_group = false;
+
+    for (const path of cratesStoragesAndPlots) {
+      const { unmount } = renderNavigationAt(path);
+      expect(screen.getByTestId("section"), path).toHaveTextContent(
+        "commissioning-data",
+      );
+      expect(sectionOf(DATA_ROUTE), path).toHaveClass("ant-menu-item-selected");
+      unmount();
+    }
+  });
+
+  it.each([
+    ["in commissioning where the data lists are a group of its sidebar", true, /^commissioning$/],
+    ["in the data section elsewhere", false, /^commissioning-data$/],
+  ])("lands an old configuration address of the plots %s", async (_, dataInCommissioning, section) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
+    renderNavigationAt("/configuration/plots");
+    expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
+
+    // The route forwards to the list's own address.
+    await userEvent.click(screen.getByRole("button", { name: "go to the plots" }));
+
+    expect(screen.getByTestId("section")).toHaveTextContent(section);
+  });
+
+  it.each([
+    ["where the data lists are a group of its sidebar", true],
+    ["where they are a section of their own", false],
+  ])("returns to commissioning when a link leaves the configuration for it, %s", async (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
+    renderNavigationAt("/configuration/app");
+    expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
+
+    await userEvent.click(screen.getByRole("button", { name: "go to the forecast" }));
+
+    expect(screen.getByTestId("section")).toHaveTextContent(/^commissioning$/);
+    expect(sectionOf("/commissioning/dashboard")).toHaveClass(
+      "ant-menu-item-selected",
+    );
+  });
+
+  it.each([
+    ["where the data lists are a group of its sidebar", true],
+    ["where they are a section of their own", false],
+  ])("goes to the configuration when a link leaves commissioning for it, %s", async (_, dataInCommissioning) => {
+    capabilities.commissioning_data_group = dataInCommissioning;
+    renderNavigationAt("/commissioning/dashboard");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "go to the app settings" }),
+    );
+
+    expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
+  });
+
+  it.each([
+    "/configuration/members",
+    "/configuration/email-templates/members",
+  ])("opens %s in the configuration on a reload, though its address names the members", (path) => {
+    renderNavigationAt(path);
+
+    expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
+  });
+
+  it("goes back to the configuration when a link leaves the data lists for it", async () => {
+    capabilities.commissioning_data_group = false;
+    renderNavigationAt("/commissioning/list-plots");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "go to the app settings" }),
+    );
+
+    expect(screen.getByTestId("section")).toHaveTextContent(/^configuration$/);
   });
 });
 

@@ -184,11 +184,6 @@ export default function DefaultShareArticlesInShare() {
 
   const apiFunctions = useMemo<ApiFunctions>(
     () => ({
-      // No ``list``: the page owns the data (``pivotedRows`` →
-      // ``initialData``). A local ``list`` returning the captured rows would
-      // make EditableTable double-fetch (auto-fetch fires when
-      // ``showSearchBar`` + ``apiFunctions.list`` are both set) against a
-      // stale closure. Search still works client-side over ``initialData``.
       update: async (id, data) => {
         // Only the cells that differ from what is stored: a cell the office
         // didn't touch must not overwrite, or clear, an amount on the server.

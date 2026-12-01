@@ -378,7 +378,6 @@ export function useOrdersData() {
     () =>
       wrapApiFunctions<
         CrateOrderContentCreateRequest & TableRecord,
-        Record<string, string>,
         CommissioningCrateContentsDestroyParams
       >({
         create: async (payload) => {

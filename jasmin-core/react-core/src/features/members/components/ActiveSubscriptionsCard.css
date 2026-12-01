@@ -1,52 +1,43 @@
-/* A member's subscriptions, grouped under small dividers, one row each. */
-.member-card.active-subscriptions-card > .ant-card-body {
-  padding: 12px 16px;
+/* A member's subscriptions, one row each: state, share, term, jokers. AntD's
+   own card rules are injected after this stylesheet, so this carries one
+   class more than theirs. */
+.section-card.active-subscriptions-card > .ant-card-body {
+  padding: 4px 20px;
 }
 
-.active-subscriptions-card__row {
+.subscription-row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--color-bg-subtle);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-light);
   cursor: pointer;
 }
 
-.active-subscriptions-card__tag.ant-tag {
+.subscription-row:last-of-type {
+  border-bottom: 0;
+}
+
+.subscription-row:hover {
+  background-color: var(--color-bg-elevated);
+}
+
+.subscription-row__status .ant-tag {
   margin: 0;
 }
 
-.active-subscriptions-card__tag--quantity.ant-tag {
-  font-weight: 600;
+.subscription-row__share {
+  flex: 1 1 200px;
+  min-width: 0;
 }
 
-.active-subscriptions-card__waiting.ant-space {
-  align-items: center;
+.subscription-row__term {
+  white-space: nowrap;
 }
 
-.active-subscriptions-card__jokers.ant-typography {
-  color: var(--color-joker);
-  font-size: 12px;
-}
-
-.active-subscriptions-card__group-label.ant-typography {
-  font-size: 12px;
-}
-
-/* AntD's own divider and button rules are injected after this stylesheet,
-   so these carry one class more than theirs. */
-.active-subscriptions-card .ant-divider.active-subscriptions-card__divider {
-  margin: 12px 0 4px;
-}
-
-.active-subscriptions-card .ant-divider.active-subscriptions-card__divider--first {
-  margin-top: 0;
-}
-
-.active-subscriptions-card__past {
-  margin-top: 12px;
-}
-
-.active-subscriptions-card .ant-btn.active-subscriptions-card__past-button {
-  padding-left: 0;
+.subscription-row__jokers {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
 }

@@ -30,7 +30,9 @@ from ..utils import (
     split_forecast_amount_by_weight,
 )
 from ..utils.iso_week_utils import saturday_of_iso_week
+from .past_days import not_yet_past
 from .recompute import recompute_shares
+from .target_weights import target_weights_in_week
 
 logger = logging.getLogger(__name__)
 
@@ -206,7 +208,8 @@ class ForecastService:
         # We deliberately do NOT delete the harvest theoreticals here. The
         # recompute (``recompute_for_shares``) owns that: it captures each
         # share's existing ``MovementShareArticle`` rows as ``old_movements``,
-        # deletes ALL theoreticals + movements, rebuilds from the new forecast
+        # deletes the theoreticals from today on + their movements, rebuilds
+        # from the new forecast
         # state, then cascades those old movements through the stock snapshots.
         # Pre-deleting the harvest theoreticals (and their cascade-deleted
         # movements) here would strand the snapshots — the recompute would find
@@ -760,6 +763,7 @@ class ForecastService:
                                 amount=amount,
                                 unit=unit,
                                 size=size,
+                                packing_station=share_article.default_packing_station,
                             )
                         )
 
@@ -775,21 +779,24 @@ class ForecastService:
         """Per-variation weighted forecast amount, or ``{}`` when the tenant
         hasn't opted in / there is nothing to split.
 
-        Weights are each variation's ``average_weight``; counts are the physical
-        variation demand for the week (``get_physical_share_type_variation_totals``
-        — the same totals used everywhere, folding virtual demand into physical).
-        The split is floored to 0.10 by ``split_forecast_amount_by_weight``.
+        Weights are each variation's target weight in the week; counts are the
+        physical variation demand for the week
+        (``get_physical_share_type_variation_totals`` — the same totals used
+        everywhere, folding virtual demand into physical). The split is floored
+        to 0.10 by ``split_forecast_amount_by_weight``.
         """
         if not ForecastService._distribute_forecast_by_weight_enabled():
             return {}
         if not forecast.amount:
             return {}
-        weights = {
-            variation.share_type_variation_id: (
-                variation.share_type_variation.average_weight
-            )
-            for variation in forecast_share_type_variations
-        }
+        weights = target_weights_in_week(
+            (
+                variation.share_type_variation_id
+                for variation in forecast_share_type_variations
+            ),
+            year,
+            delivery_week,
+        )
         counts = {
             row["share__share_type_variation_id"]: row["total_quantity"]
             for row in get_physical_share_type_variation_totals(
@@ -894,10 +901,13 @@ class ForecastService:
             # ``TheoreticalCleanAmount`` link via ``share_content`` only,
             # so the bulk_update on ShareContent above already brings
             # them in line implicitly.
-            TheoreticalHarvest.objects.filter(
-                share_content_id__in=[
-                    share_content.id for share_content in share_contents_to_update
-                ]
+            # A harvest of a day before today keeps its forecast as it was.
+            not_yet_past(
+                TheoreticalHarvest.objects.filter(
+                    share_content_id__in=[
+                        share_content.id for share_content in share_contents_to_update
+                    ]
+                )
             ).update(forecast=forecast)
 
         # Recompute does NOT run here — the two callers own that decision

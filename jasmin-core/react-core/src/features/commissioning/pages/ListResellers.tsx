@@ -463,7 +463,6 @@ export default function ListResellers() {
         onDeleteSuccess={list.onDeleteSuccess}
         customSave={customSave}
         customEdit={customEdit}
-        deleteContext={"resellers"}
         permissions={list.permissions}
         pagination={true}
         showSearchBar={true}

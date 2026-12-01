@@ -13,6 +13,7 @@ from apps.commissioning.models import (
     ShareType,
     ShareTypeVariation,
     ShareTypeVariationGrossPrice,
+    ShareTypeVariationTargetWeight,
     VirtualVariationComponent,
 )
 from apps.commissioning.models.choices import ShareTypeVariationSizeOptions
@@ -82,6 +83,15 @@ class ShareTypeVariationGrossPriceFactory(factory.django.DjangoModelFactory):
     valid_from = factory.LazyFunction(lambda: datetime.date(2026, 1, 5))
     price_per_delivery = Decimal("10.00")
     tax_rate = Decimal("7.00")
+
+
+class ShareTypeVariationTargetWeightFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ShareTypeVariationTargetWeight
+
+    share_type_variation = factory.SubFactory(ShareTypeVariationFactory)
+    valid_from = factory.LazyFunction(lambda: datetime.date(2026, 1, 5))
+    target_weight = Decimal("2.500")
 
 
 class ShareFactory(factory.django.DjangoModelFactory):

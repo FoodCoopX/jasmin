@@ -10,7 +10,7 @@ from apps.authz.permissions import IsOffice, IsStaff, RolePermissionsMixin
 from core.serializers import ErrorResponseSerializer
 
 from ..query_params import validate_query_params
-from ..schemas import get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import SaturdayShiftSetSerializer, SaturdayShiftYearSerializer
 from ..services import build_saturday_year, set_saturday_shift
 
@@ -24,7 +24,7 @@ class SaturdayShiftViewSet(RolePermissionsMixin, viewsets.ViewSet):
     read_actions = frozenset({"year"})
 
     @extend_schema(
-        parameters=[get_year_parameter()],
+        parameters=[catalogue_param("year", required=True)],
         responses=SaturdayShiftYearSerializer,
     )
     @action(detail=False, methods=["get"], url_path="year")

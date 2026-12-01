@@ -5,8 +5,9 @@ import {
 } from "@ant-design/icons";
 import { Button, Popconfirm, Space, Spin, Tag } from "antd";
 import type { Key, ReactNode } from "react";
-import { Fragment, isValidElement, useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { nodeText } from "@shared/utils/nodeText";
 import "./MobileCardList.css";
 import { canDeleteRow, canEditRow } from "./rowPermissions";
 import type {
@@ -89,23 +90,12 @@ function resolveDisplay<T extends TableRecord>(
   }
 
   // Boolean / checkbox
-  if (col.inputType === "checkbox" || col.inputType === "switch") {
+  if (col.inputType === "checkbox") {
     return raw ? "✓" : "";
   }
 
   if (raw === null || raw === undefined || raw === "") return EMPTY_DISPLAY;
   return String(raw);
-}
-
-/** Extract a short title string from a ReactNode. */
-function titleText(node: ReactNode): string {
-  if (typeof node === "string") return node;
-  if (typeof node === "number") return String(node);
-  if (isValidElement(node)) {
-    const { children } = node.props as { children?: ReactNode };
-    if (children) return titleText(children);
-  }
-  return "";
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -161,7 +151,6 @@ function MobileCardList<T extends TableRecord>({
         (c) =>
           !isTagColumn(c.dataIndex) &&
           c.inputType !== "checkbox" &&
-          c.inputType !== "switch" &&
           !c.hidden &&
           !c.hideInModal,
       ),
@@ -278,7 +267,7 @@ function MobileCardList<T extends TableRecord>({
                     return (
                       <span key={col.dataIndex} className="mobile-card-detail">
                         <span className="mobile-card-detail-label">
-                          {titleText(col.title)}:
+                          {nodeText(col.title)}:
                         </span>{" "}
                         {val}
                       </span>
@@ -291,7 +280,7 @@ function MobileCardList<T extends TableRecord>({
                   <div className="mobile-card-tags">
                     {activeTags.map((c) => (
                       <Tag key={c.dataIndex} className="mobile-card-tag">
-                        {titleText(c.title)}
+                        {nodeText(c.title)}
                       </Tag>
                     ))}
                   </div>

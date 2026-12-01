@@ -18,7 +18,14 @@ from apps.shared.query_params import validate_query_params as _validate
 
 CULTIVATION_PARAM_CATALOGUE: dict[str, ParamSpec] = {
     "year": YEAR_PARAM,
-    "is_greenhouse": ParamSpec("bool"),
+    "is_greenhouse": ParamSpec(
+        "bool",
+        description=(
+            "Filter by protected cultivation. The indoor and outdoor batch pages "
+            "each show one side; the placement optimizer only ever plans the "
+            "outdoor ones."
+        ),
+    ),
 }
 
 

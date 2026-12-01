@@ -31,10 +31,10 @@ vi.mock("@hooks/configuration/useTenant", async () => {
 
 import { RequireMembersAndSubscriptions } from "../RequireMembersAndSubscriptions";
 
-function renderGuarded() {
+function renderGuarded({ alsoForResellers = false } = {}) {
   return render(
     <MemoryRouter>
-      <RequireMembersAndSubscriptions>
+      <RequireMembersAndSubscriptions alsoForResellers={alsoForResellers}>
         <p>members page</p>
       </RequireMembersAndSubscriptions>
     </MemoryRouter>,
@@ -61,6 +61,25 @@ describe("RequireMembersAndSubscriptions", () => {
     expect(
       screen.getByText("auth.not_authorized.unavailable_with_imported_shares"),
     ).toBeInTheDocument();
+  });
+
+  it("lets a page that also serves resellers through while the farm sells to them", () => {
+    tenantState.settings = { uploads_weekly_share_amount: true };
+
+    renderGuarded({ alsoForResellers: true });
+
+    expect(screen.getByText("members page")).toBeInTheDocument();
+  });
+
+  it("keeps such a page closed while the farm sells to no reseller", () => {
+    tenantState.settings = {
+      uploads_weekly_share_amount: true,
+      sells_to_resellers: false,
+    };
+
+    renderGuarded({ alsoForResellers: true });
+
+    expect(screen.queryByText("members page")).not.toBeInTheDocument();
   });
 
   it("renders nothing until the settings have arrived, so the page can't call its API yet", () => {

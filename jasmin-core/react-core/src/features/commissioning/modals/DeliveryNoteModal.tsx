@@ -222,7 +222,6 @@ export default function DeliveryNoteModal({
     () =>
       wrapApiFunctions<
         CrateDeliveryNoteContentWriteRequest & TableRecord,
-        Record<string, string>,
         CommissioningCrateContentsDeliveryNoteDestroyParams
       >({
         create: (data) => commissioningCrateContentsDeliveryNoteCreate(data),

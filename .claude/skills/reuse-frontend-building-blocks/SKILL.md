@@ -16,9 +16,8 @@ defect. This is the catalogue; reference page: `src/features/commissioning/pages
   read-only. Read-only report: pass `permissions={READ_ONLY_PERMISSION}` and
   `initialData` (no `apiFunctions`). Columns are `EditableColumnConfig<TableRecord>[]`
   with `render`. Rows need a `key` (and usually `id`).
-- **Data ownership (CLAUDE.md):** either the table owns data (`apiFunctions.list`
-  - `showSearchBar`, no `initialData`) OR the page owns it (a `use*List` query →
-    `initialData`, no `list`). Never both (double fetch).
+- **Data ownership (CLAUDE.md):** the page owns the data (a `use*List` query →
+  `initialData`); the table saves through `apiFunctions`.
 - **`loading` prop:** `isFetching` for filter-driven tables (year/week/range),
   `isLoading` for plain lists, `isPending` for mutations.
 - Per-row edit/delete gating: `permissions.canEditRecord` / `canDeleteRecord`

@@ -96,11 +96,11 @@ afterEach(() => {
 describe("ModalProvider edit mode", () => {
   it("keeps the toggled mode on the stored user without asking the server", async () => {
     renderProvider();
-    await waitFor(() => expect(probed?.editMode).toBe("inline"));
+    await waitFor(() => expect(probed?.isModalMode).toBe(false));
 
     act(() => probed!.toggleEditMode());
 
-    expect(probed?.editMode).toBe("modal");
+    expect(probed?.isModalMode).toBe(true);
     expect(storedUser()).toEqual({ id: "u1", edit_mode: "modal" });
     expect(profileUpdate).not.toHaveBeenCalled();
     expect(apiPost).not.toHaveBeenCalled();
@@ -109,7 +109,7 @@ describe("ModalProvider edit mode", () => {
 
   it("opens in the stored mode after a reload", async () => {
     const first = renderProvider();
-    await waitFor(() => expect(probed?.editMode).toBe("inline"));
+    await waitFor(() => expect(probed?.isModalMode).toBe(false));
     act(() => probed!.toggleEditMode());
     first.unmount();
 
@@ -120,14 +120,14 @@ describe("ModalProvider edit mode", () => {
 
   it("switches for the session and says so when the browser refuses to store it", async () => {
     renderProvider();
-    await waitFor(() => expect(probed?.editMode).toBe("inline"));
+    await waitFor(() => expect(probed?.isModalMode).toBe(false));
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
     });
 
     act(() => probed!.toggleEditMode());
 
-    expect(probed?.editMode).toBe("modal");
+    expect(probed?.isModalMode).toBe(true);
     expect(notify.error).toHaveBeenCalledWith("profile.preferences_save_error");
     expect(profileUpdate).not.toHaveBeenCalled();
   });
@@ -136,11 +136,11 @@ describe("ModalProvider edit mode", () => {
 describe("ModalProvider edit mode inside a host application", () => {
   it("keeps the toggled mode in this browser, not on the host's stored user", async () => {
     renderInHost();
-    await waitFor(() => expect(probed?.editMode).toBe("inline"));
+    await waitFor(() => expect(probed?.isModalMode).toBe(false));
 
     act(() => probed!.toggleEditMode());
 
-    expect(probed?.editMode).toBe("modal");
+    expect(probed?.isModalMode).toBe(true);
     expect(localStorage.getItem("editMode")).toBe("modal");
     expect(storedUser()).toEqual({ id: "u1" });
     expect(notify.error).not.toHaveBeenCalled();
@@ -148,7 +148,7 @@ describe("ModalProvider edit mode inside a host application", () => {
 
   it("keeps the mode when the host writes its user afresh on the next visit", async () => {
     const first = renderInHost();
-    await waitFor(() => expect(probed?.editMode).toBe("inline"));
+    await waitFor(() => expect(probed?.isModalMode).toBe(false));
     act(() => probed!.toggleEditMode());
     first.unmount();
     localStorage.setItem("auth", JSON.stringify({ user: { id: "u1" } }));

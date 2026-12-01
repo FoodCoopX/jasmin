@@ -36,11 +36,6 @@ def _sunday_before_iso_week(year: int, week: int) -> datetime.date:
     return Week(year, week).monday() - datetime.timedelta(days=1)
 
 
-def _sunday_of_iso_week(year: int, week: int) -> datetime.date:
-    """The Sunday (last day) of ISO ``week`` in ``year``."""
-    return Week(year, week).sunday()
-
-
 def compute_term_valid_until(
     valid_from: datetime.date,
     *,
@@ -64,14 +59,12 @@ def compute_term_valid_until(
         and 1 <= int(season_start_week) <= 53
     ):
         season_week = int(season_start_week)
-        # Joined in / after this year's season -> end just before NEXT year's
-        # season opens. For a normal renewal ``valid_from`` IS the season Monday
-        # (predecessor ended the day before), so this is the branch taken.
-        if iso_week >= season_week:
-            return _sunday_before_iso_week(iso_year + 1, season_week)
-        # Late join in the prior season's window -> end on this year's season
-        # Sunday. Mirrors the frontend's ``validFromWeek < seasonStartWeek`` case.
-        return _sunday_of_iso_week(iso_year, season_week)
+        # Every term ends the day before a season opens: next year's when it
+        # starts in or after this year's season week (a renewal starts on the
+        # season Monday itself), this year's when it starts before it — a late
+        # join into the running season, which then renews with everyone else.
+        end_year = iso_year + 1 if iso_week >= season_week else iso_year
+        return _sunday_before_iso_week(end_year, season_week)
 
     if end_after_one_year:
         # Same ISO week, next ISO year, minus a day.

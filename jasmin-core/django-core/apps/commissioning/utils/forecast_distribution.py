@@ -1,7 +1,7 @@
 """Weighted forecast split for harvest-share content.
 
 Distributes a forecast total across physical ``ShareTypeVariation``s
-proportional to each size's ``average_weight``, weighted by the physical
+proportional to each size's target weight in the week, weighted by the physical
 variation counts (the same demand totals used everywhere), floored to 0.10 so
 the split never over-allocates.
 
@@ -35,7 +35,7 @@ def split_forecast_amount_by_weight(
     variation_counts: dict[Any, int],
 ) -> dict[Any, Decimal]:
     """Split ``forecast_amount`` across variations proportional to each
-    variation's ``average_weight``, weighted by its physical count.
+    variation's target weight, weighted by its physical count.
 
     Per-share amount for variation ``v``::
 
@@ -55,7 +55,7 @@ def split_forecast_amount_by_weight(
     empty dict when there is nothing to distribute:
 
     * ``forecast_amount`` is falsy / ≤ 0, or
-    * every variation has a missing/≤ 0 ``average_weight`` (such variations are
+    * every variation has a missing/≤ 0 target weight (such variations are
       skipped: no amount, and they don't consume any forecast), or
     * the weighted denominator ``Σ count_v · weight_v`` is 0 (e.g. all counts 0).
 

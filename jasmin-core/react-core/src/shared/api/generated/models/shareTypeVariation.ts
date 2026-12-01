@@ -45,6 +45,11 @@ export interface ShareTypeVariation {
    * @pattern ^-?\d{0,6}(?:\.\d{0,2})?$
    */
   readonly active_solidarity_min_price_per_delivery_if_trial: string | null;
+  /**
+   * @nullable
+   * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$
+   */
+  readonly active_target_weight: string | null;
   /** @nullable */
   readonly capacity_by_week: ShareTypeVariationCapacityByWeek;
   /** @nullable */
@@ -59,11 +64,6 @@ export interface ShareTypeVariation {
   picture?: string | null;
   /** @nullable */
   description?: string | null;
-  /**
-   * @nullable
-   * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$
-   */
-  average_weight?: string | null;
   /**
    * @minimum -2147483648
    * @maximum 2147483647

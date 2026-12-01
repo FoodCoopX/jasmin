@@ -13,12 +13,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { toApiDate } from "@shared/utils";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState, type Key } from "react";
 import {
   getCommissioningAbosListQueryKey,
   useCommissioningAbosList,
 } from "@shared/api/generated/commissioning/commissioning";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
+import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import {
   capacityWindowParams,
   stationDayTermCapacity,
@@ -106,7 +107,7 @@ export function useAbosData() {
   });
 
   const data = useMemo(
-    () => (abosData ?? []) as unknown as AboRecord[],
+    () => (abosData ?? []) as unknown as SubscriptionRecord[],
     [abosData],
   );
 
@@ -115,8 +116,36 @@ export function useAbosData() {
       queryKey: getCommissioningAbosListQueryKey(),
     });
   }, [queryClient]);
-  const { onSaveSuccess, onDeleteSuccess, recentlyAddedIds } =
+  const { onDeleteSuccess: invalidateOnDelete } =
     useInvalidateAfterTableMutation(invalidateData);
+
+  // The subscriptions created on this visit. The admin-status column sorts
+  // them to the top: Ant Design's column sorter reorders the rows on every
+  // render, overriding the pin EditableTable keeps itself.
+  const [recentlyAddedIds, setRecentlyAddedIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const onSaveSuccess = useCallback(
+    (record: TableRecord, action: "create" | "update") => {
+      if (action !== "create" || record.id == null) return;
+      const id = String(record.id);
+      setRecentlyAddedIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+    },
+    [],
+  );
+  const onDeleteSuccess = useCallback(
+    (key: Key) => {
+      const id = String(key);
+      setRecentlyAddedIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      invalidateOnDelete();
+    },
+    [invalidateOnDelete],
+  );
 
   // Parse the station days' validity windows once per change of
   // ``allDeliveryStationDays`` rather than per row, per render: the list
@@ -151,7 +180,7 @@ export function useAbosData() {
   }, [allDeliveryStationDays]);
 
   const getDeliveryStationDaysForRow = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       if (!record.valid_from) return allDeliveryStationDays;
 
       const rowDate = parseDateLoose(record.valid_from, dateFormat);
@@ -214,7 +243,7 @@ export function useAbosData() {
   // overview all read (one source of truth). Sold-out variations are marked
   // ``disabled``; the shared column un-greys + tags them "sold out".
   const getShareTypeVariationsForRow = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       // Default to a "subscribe now, run a year" window when the row has no
       // term yet (a fresh add-row) so fullness shows BEFORE valid_from is set.
       const parsedFrom = parseDateLoose(record.valid_from, dateFormat);

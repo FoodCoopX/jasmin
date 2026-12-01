@@ -88,6 +88,7 @@ export function makeShareTypeVariation(
     active_solidarity_min_price_per_delivery: null,
     active_price_per_delivery_if_trial: null,
     active_solidarity_min_price_per_delivery_if_trial: null,
+    active_target_weight: null,
     capacity_by_week: null,
     subscriptions_valid_until_max: null,
     has_open_ended_subscription: false,
@@ -157,7 +158,7 @@ export function makeShare(
   return {
     share_type_name: "",
     share_type_variation_size: "",
-    share_type_variation_average_weight: null,
+    share_type_variation_target_weight: null,
     changed_day_number: null,
     harvesting_day: null,
     packing_day: null,

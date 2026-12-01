@@ -33,7 +33,7 @@
   "api_key_set": "API-Schlüssel ist gesetzt. Leer lassen, um den aktuellen beizubehalten.",
   "rate_limit_title": "Ratenbegrenzung",
   "max_per_hour": "Maximale E-Mails pro Stunde",
-  "max_per_hour_description": "Das Limit des E-Mail-Anbieters. Was in einer Stunde darüber hinausgeht, verschickt Jasmin nicht; im E-Mail-Protokoll steht es als „Stundenlimit erreicht“.",
+  "max_per_hour_description": "Wie viele E-Mails lässt der E-Mail-Anbieter pro Stunde zu? Diese Zahl hier eintragen (Vorgabe: 1000). Jasmin zählt die in der letzten Stunde verschickten E-Mails; was darüber hinausgeht, wird nicht verschickt und auch nicht nachgeholt, sondern steht im E-Mail-Protokoll als „Stundenlimit erreicht“ und muss später erneut gesendet werden. Das schützt das Konto beim Anbieter vor einer Sperre wegen zu vieler E-Mails.",
   "invoice_settings_title": "Rechnungseinstellungen",
   "test_title": "Test-E-Mail senden",
   "test_recipient": "Empfänger",

@@ -36,11 +36,6 @@ const overCapacityCode = (error: unknown): string | null => {
  * mode is on: the office is then entering subscriptions that already run, so
  * the capacity error shows instead of the row silently becoming a waiting-list
  * entry.
- *
- * No ``list``: the page owns the data via ``useCommissioningAbosList`` (passed
- * as ``initialData``). Supplying ``list`` would make EditableTable double-fetch
- * the same endpoint (it auto-fetches when ``showSearchBar`` +
- * ``apiFunctions.list`` are both set).
  */
 export function useAbosApiFunctions({
   invalidateData,

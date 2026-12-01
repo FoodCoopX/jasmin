@@ -40,18 +40,11 @@
 
 export interface UseTenantMockShape {
   tenant: unknown;
-  currentTenant: unknown;
   loading: boolean;
   error: unknown;
-  tenantSlug: string | undefined;
   tenantName: string | undefined;
-  tenantDescription: string | undefined;
   logoUrl: string | null;
-  faviconUrl: string | null;
   getSetting: (key: string, defaultValue?: unknown) => unknown;
-  getCurrentSetting: (key: string, defaultValue?: unknown) => unknown;
-  getCurrency: () => unknown;
-  getTimezone: () => unknown;
   refreshTenant: () => Promise<void>;
 }
 
@@ -62,21 +55,14 @@ export function makeUseTenantMock(
 ): UseTenantMockShape {
   return {
     tenant: null,
-    currentTenant: null,
     loading: false,
     error: null,
-    tenantSlug: undefined,
     tenantName: undefined,
-    tenantDescription: undefined,
     logoUrl: null,
-    faviconUrl: null,
     // Passthrough: ``getSetting("uses_jokers", true)`` returns ``true``
     // — matches production defaults, so feature gates fall through
     // permissively in tests that don't care about them.
     getSetting: (_key: string, defaultValue?: unknown) => defaultValue,
-    getCurrentSetting: (_key: string, defaultValue?: unknown) => defaultValue,
-    getCurrency: () => "EUR",
-    getTimezone: () => "UTC",
     refreshTenant: async () => {},
     ...overrides,
   };

@@ -70,7 +70,7 @@ shares. Most PII concentrates here.
 |---|---|---|---|---|---|
 | `member_number` | Identification | Stable human-readable ID; appears on every invoice | Contract / Legal obligation | Forever (audit trail) | Unique sequence; the same number is referenced from `ChargeSchedule`, `Invoice`, etc. |
 | `company_name`, `first_name`, `last_name` | Identification | Display, invoice header, salutation | Contract | Membership + 10y | Composite index on `(last_name, first_name)` for search |
-| `pickup_name` | Identification (third party) | Person collecting the share on behalf of the member | Contract | Membership + 10y | Free-text |
+| `pickup_name` | Identification (pseudonym) | The name the member is listed under on the pickup list displayed at the delivery station, in place of the real name | Contract | Membership + 10y | Free-text; the UI labels it "Pseudonym - Abholname" |
 | `address`, `zip_code`, `city`, `country` | Contact | Delivery routing, invoice address | Contract | Membership + 10y | |
 | `email`, `email_2`, `email_3` | Contact | Notifications, invoice delivery | Contract (primary); Consent (secondary) | Membership + 10y | Not unique: two members may share an inbox. Only the office edits them. The Art. 15 export and Art. 17 erasure find email-log and login records by one only while no other record holds it |
 | `iban` | Financial | SEPA Direct Debit | Contract | Membership + 10y | **Encrypted at rest** (Fernet via `django-encrypted-model-fields`) |

@@ -19,8 +19,6 @@ from ..models import (
     ShareDelivery,
     ShareType,
     ShareTypeVariation,
-    ShareTypeVariationGrossPrice,
-    Subscription,
 )
 from ..services.packing_mode import apply_packing_mode
 from ..services.shares_day_change_service import SHARE_DAY_FIELDS
@@ -114,6 +112,12 @@ class ShareTypeVariationSerializer(
     DeletableMixin, NameFieldMixin, serializers.ModelSerializer
 ):
     NAME_FIELDS = ["share_type_name"]
+    # A virtual size's own components go with it; being part of one still counts.
+    # Its target weights go with it too.
+    deletable_exclude = (
+        "VirtualVariationComponent.virtual_variation",
+        "ShareTypeVariationTargetWeight",
+    )
 
     active_price_per_delivery = serializers.DecimalField(
         max_digits=8, decimal_places=2, read_only=True, allow_null=True
@@ -137,6 +141,11 @@ class ShareTypeVariationSerializer(
     # floors a trial price against THIS when present (else the trial reference).
     active_solidarity_min_price_per_delivery_if_trial = serializers.DecimalField(
         max_digits=8, decimal_places=2, read_only=True, allow_null=True
+    )
+    # The target weight in kg on the list's date, as the active prices are; null
+    # where the size has none then.
+    active_target_weight = serializers.DecimalField(
+        max_digits=5, decimal_places=3, read_only=True, allow_null=True
     )
     # Per-ISO-week production-cap occupancy — the term-aware source of truth the
     # frontend's ``termCapacity`` evaluator reads (same
@@ -579,18 +588,24 @@ class ShareSerializer(serializers.ModelSerializer):
     delivery_day_number = serializers.IntegerField(read_only=True)
     share_type_name = serializers.CharField(read_only=True)
     share_type_variation_size = serializers.CharField(read_only=True)
-    share_type_variation_average_weight = serializers.DecimalField(
+    # The size's target weight in kg in the share's week.
+    share_type_variation_target_weight = serializers.DecimalField(
         max_digits=5, decimal_places=3, read_only=True, allow_null=True
     )
 
     class Meta:
         model = Share
         fields = "__all__"
-        # The weekday columns belong to ``SharesDayChangeService`` (past-week
-        # guard plus the theoretical / movement rebuild), reached through
-        # ``/shares/bulk_update/``. A plain PATCH would move a day without
-        # either, and the API creates no shares, so they are never written here.
-        read_only_fields = SHARE_DAY_FIELDS
+        # The weekday columns belong to ``SharesDayChangeService`` (via
+        # ``/shares/bulk_update/``), and moving a share's week, day or variation
+        # would carry its contents and deliveries along unchecked.
+        read_only_fields = (
+            *SHARE_DAY_FIELDS,
+            "year",
+            "delivery_week",
+            "delivery_day",
+            "share_type_variation",
+        )
 
 
 class _ShareDayNumberField(serializers.IntegerField):
@@ -655,32 +670,6 @@ class ShareDayPlanningRowSerializer(serializers.Serializer):
     cleaning_day_changed = serializers.BooleanField()
     get_current_stock_day = serializers.IntegerField(allow_null=True)
     get_current_stock_day_changed = serializers.BooleanField()
-
-
-class ShareTypeVariationGrossPriceSerializer(
-    DeletableMixin, serializers.ModelSerializer
-):
-    share_type_variation_size = serializers.CharField(read_only=True)
-
-    class Meta:
-        model = ShareTypeVariationGrossPrice
-        fields = "__all__"
-
-    def get_can_be_deleted(self, obj: ShareTypeVariationGrossPrice) -> bool:
-        # Base reverse-relation deletability (DeletableMixin) first.
-        if not super().get_can_be_deleted(obj):
-            return False
-        # A price whose variation any member has subscribed to must not be
-        # deletable: the subscription references the variation (not this price
-        # row), so the PROTECT FK doesn't cover it, but the price is part of
-        # that variation's billable history. The list endpoint precomputes the
-        # set in one query (via context); retrieve falls back to one exists().
-        variation_ids = self.context.get("variation_ids_with_subscriptions")
-        if variation_ids is not None:
-            return obj.share_type_variation_id not in variation_ids
-        return not Subscription.objects.filter(
-            share_type_variation_id=obj.share_type_variation_id
-        ).exists()
 
 
 # --- Default Share Content ---
@@ -821,7 +810,10 @@ class HarvestSharePlanningCreateRequestSerializer(_DayVariationAmountSerializer)
     price_per_unit = serializers.DecimalField(
         max_digits=6, decimal_places=2, required=False, allow_null=True
     )
-    packing_station = serializers.IntegerField(required=False, default=1)
+    # Left out, the row goes to the article's own packing station.
+    packing_station = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1
+    )
 
     def validate(self, attrs: dict) -> dict:
         _refuse_washing_and_cleaning_together(attrs)
@@ -844,7 +836,11 @@ class HarvestSharePlanningUpdateRequestSerializer(_DayVariationAmountSerializer)
     price_per_unit = serializers.DecimalField(
         max_digits=6, decimal_places=2, required=False, allow_null=True
     )
-    packing_station = serializers.IntegerField(required=False, default=1)
+    # Left out, a PUT sends the row to the article's own packing station and a
+    # PATCH keeps the stored one.
+    packing_station = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1
+    )
 
     def validate(self, attrs: dict) -> dict:
         _refuse_washing_and_cleaning_together(attrs)
@@ -876,6 +872,9 @@ class HarvestSharePlanningRowSerializer(serializers.Serializer):
       * ``day_<day_id>_variation_<variation_id>_tour_<n>`` (per-tour)
       * ``backup_day_<day_id>_variation_<variation_id>`` (backup amount cells)
       * ``day_<day_id>_planned_amount`` (per-day planned totals)
+      * ``day_<day_id>_available_stock`` (the article's stock before the day's
+        shares are packed, on every row for every delivery day of its week
+        from the day before packing on)
 
     ``variations`` / ``basic_variations`` / ``tour_variations`` /
     ``backup_variations`` appear as nested empty objects only on synthesized

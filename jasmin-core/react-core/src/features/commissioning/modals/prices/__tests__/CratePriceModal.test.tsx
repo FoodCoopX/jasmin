@@ -1,6 +1,6 @@
 /**
  * CratePriceModal: the net price history of one crate (the reusable-box
- * deposit), edited inline. Rendered through the real PriceEditorModal,
+ * deposit), edited inline. Rendered through the real TimeBoundEditorModal,
  * EditableTable, money / VAT column builders and time-bound column hooks; the
  * generated crate-price client is the mocking boundary, with the list hook a
  * real TanStack query around a spy that answers from an in-memory server.

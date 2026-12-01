@@ -311,19 +311,6 @@ index a9406d5e..60a09a27 100755
  if [ -n "$dirt" ]; then
      echo "❌ Unexpected local changes on the server — resolve before updating:" >&2
      echo "$dirt" >&2
-diff --git a/scripts/validate_gateway_config.sh b/scripts/validate_gateway_config.sh
-index ef2bf71c..f3a08d92 100755
---- a/scripts/validate_gateway_config.sh
-+++ b/scripts/validate_gateway_config.sh
-@@ -43,7 +43,7 @@ docker run --rm \
-     -v "$REPO_ROOT/nginx/nginx.conf.template:/etc/nginx/templates/nginx.conf.template:ro" \
-     -v "$REPO_ROOT/nginx/render_config.sh:/etc/nginx/render_config.sh:ro" \
-     -v "$REPO_ROOT/nginx/bunny_edges:/etc/nginx/bunny_edges:ro" \
--    -v "$REPO_ROOT/nginx/super_admin_allowed_ips.conf:/etc/nginx/super_admin_allowed_ips.conf:ro" \
-+    -v "$REPO_ROOT/nginx/super_admin_allowlist:/etc/nginx/super_admin_allowlist:ro" \
-     -v "$REPO_ROOT/nginx/security_headers.conf:/etc/nginx/security_headers.conf:ro" \
-     -v "$REPO_ROOT/nginx/security_headers_admin.conf:/etc/nginx/security_headers_admin.conf:ro" \
-     -v "${PROJECT}_certbot_conf:/etc/letsencrypt:ro" \
 diff --git a/scripts/verify_super_admin_allowlist.sh b/scripts/verify_super_admin_allowlist.sh
 index 39bfd424..ff1f309d 100755
 --- a/scripts/verify_super_admin_allowlist.sh

@@ -7,7 +7,7 @@
  * total.
  *
  * KEEP IN SYNC with the Python source: the floor step (0.10 by default), the
- * 99.99 cap, and the "skip missing / ≤ 0 average_weight" rule are duplicated
+ * 99.99 cap, and the "skip missing / ≤ 0 target weight" rule are duplicated
  * here. The split only seeds an EDITABLE suggestion (the office adjusts, then
  * saves; the backend recomputes needed_amount authoritatively), so a sub-0.10
  * divergence from the Python Decimal path is acceptable — but the RULES
@@ -19,7 +19,7 @@
 export interface VariationWeightCount {
   variationId: string;
   /** kg (or the row's unit) per single share of this size; null → skipped. */
-  averageWeight: number | null;
+  targetWeight: number | null;
   /** physical shares of this size delivered per week (subscriber snapshot). */
   subscriberCount: number;
   /** The planned weeks this size runs in; all of them when left out. A size
@@ -86,7 +86,7 @@ export function deliveryWeekNumbers(
 
 /**
  * Suggest a per-share amount for each size that distributes ``targetTotal``
- * across the whole planning window, proportional to ``averageWeight`` and
+ * across the whole planning window, proportional to ``targetWeight`` and
  * weighted by ``subscriberCount`` and the weeks the size runs in.
  *
  * The inverse of ``needed_amount = Σ (count × amount × weeks)``:
@@ -117,16 +117,16 @@ export function suggestPerShareAmounts(
 
   const weeksOf = (v: VariationWeightCount) => v.weeks ?? numFilteredWeeks;
 
-  // Eligible = sizes with a positive average_weight (mirrors the Python skip;
+  // Eligible = sizes with a positive target weight (mirrors the Python skip;
   // a size with no weight can't be weighted, so it gets no suggestion), and
   // that run in one of the weeks at all.
   const eligible = variations.filter(
-    (v): v is VariationWeightCount & { averageWeight: number } =>
-      v.averageWeight != null && v.averageWeight > 0 && weeksOf(v) > 0,
+    (v): v is VariationWeightCount & { targetWeight: number } =>
+      v.targetWeight != null && v.targetWeight > 0 && weeksOf(v) > 0,
   );
 
   const denominator = eligible.reduce(
-    (sum, v) => sum + (v.subscriberCount || 0) * v.averageWeight * weeksOf(v),
+    (sum, v) => sum + (v.subscriberCount || 0) * v.targetWeight * weeksOf(v),
     0,
   );
   if (!(denominator > 0)) return empty;
@@ -136,7 +136,7 @@ export function suggestPerShareAmounts(
   const amountsByVariation: Record<string, number> = {};
   let actualTotal = 0;
   for (const v of eligible) {
-    let amount = floorToStep(v.averageWeight * perWeightUnit, floorStep);
+    let amount = floorToStep(v.targetWeight * perWeightUnit, floorStep);
     if (amount > capThreshold) amount = cap;
     amountsByVariation[v.variationId] = amount;
     actualTotal += (v.subscriberCount || 0) * amount * weeksOf(v);

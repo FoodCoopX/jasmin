@@ -314,19 +314,6 @@ e2e-ui:
 	$(COMPOSE_DEV) exec -T backend python manage.py seed_e2e
 	cd $(E2E_DIR) && npx playwright test --ui $(E2E_ARGS)
 
-# --- Inventory drift (runs on the host) --------------------------------------
-# Sweeps the code for module-level numeric constants and reports them. Where a
-# curated numeric-constants inventory is present it also reports the drift both
-# ways: constants the page does not name, and names it lists that no longer
-# exist. That page is a local, gitignored artifact, so on a checkout without it
-# you get the plain census and no comparison. A report, not a gate — it exits 0
-# on drift unless you pass TUNABLES_ARGS=--strict, and it is deliberately not
-# part of `check`. Host-run because it reads outside the backend container's
-# mounts.
-.PHONY: tunables
-tunables:
-	cd $(DJANGO_DIR) && $(PYTHON) scripts/tunables.py $(TUNABLES_ARGS)
-
 # --- The rest of what CI checks ----------------------------------------------
 # $(call poetry-in-sync,<command prefix>,<which venv>,<fix>): fails, listing the
 # pending changes, when that venv differs from poetry.lock.

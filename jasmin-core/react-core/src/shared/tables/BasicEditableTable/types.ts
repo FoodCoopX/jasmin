@@ -7,22 +7,16 @@ export type InputType =
   | "text"
   | "select"
   | "checkbox"
-  | "switch"
   | "date"
   | "datepicker"
   | "time"
-  | "number"
   | "integer"
   | "positive_integer"
   | "negative_integer"
   | "positive_decimal2"
-  | "negative_decimal2"
   | "positive_decimal3"
-  | "negative_decimal3"
-  | "decimal1"
   | "decimal2"
   | "decimal3"
-  | "percentage"
   | "kw"
   | "optional";
 
@@ -135,15 +129,7 @@ export interface EditableColumnPdfConfig {
   tickBox?: boolean;
 }
 
-// ─── API Endpoints ──────────────────────────────────────────────────────────
-export interface ApiEndpoints {
-  list?: string;
-  create?: string;
-  update?: string;
-  delete?: string;
-}
-
-// ─── API Functions (generated client alternative) ───────────────────────────
+// ─── API Functions ──────────────────────────────────────────────────────────
 /**
  * The adapted endpoint set EditableTable consumes. Kept deliberately LOOSE
  * (envelopes of `unknown`): the table feeds raw form values in and a few call
@@ -154,7 +140,6 @@ export interface ApiEndpoints {
  * already-generic `EditableColumnConfig<T>` + `initialData: T[]`.
  */
 export interface ApiFunctions {
-  list?: (params?: Record<string, string>) => Promise<{ data: unknown }>;
   create?: (data: Record<string, unknown>) => Promise<{ data: unknown }>;
   update?: (id: string, data: Record<string, unknown>) => Promise<{ data: unknown }>;
   delete?: (id: string, data?: Record<string, unknown>) => Promise<unknown>;
@@ -219,20 +204,12 @@ export interface CustomSaveResult extends Record<string, unknown> {
 // ─── EditableTable Props ────────────────────────────────────────────────────
 export interface EditableTableProps<T extends TableRecord = TableRecord> {
   columns: EditableColumnConfig<T>[];
-  apiEndpoints?: ApiEndpoints;
   apiFunctions?: ApiFunctions;
-  // Accepts any plain-object shape so call sites can pass their Orval-generated
-  // *ListParams types directly without an `as unknown as Record<string,
-  // string | number>` cast. Falsy / non-primitive values are filtered when
-  // the table builds its internal query string.
-  baseParams?: Record<string, unknown>;
+  /** The rows, from the page's own query. */
   initialData?: T[];
   /**
-   * External data-fetch loading flag, shown as the grid's spinner overlay
-   * (OR-ed with the table's own save/delete loading). When the parent owns
-   * the data (passes `initialData` from its own query instead of letting the
-   * table auto-fetch via `showSearchBar` + `apiFunctions.list`), pass the
-   * query's loading state here.
+   * The page query's loading flag, shown as the grid's spinner overlay
+   * (OR-ed with the table's own save/delete loading).
    *
    * Pass `isFetching` for filter-driven tables (a spinner on every
    * week/year/filter change, even when the new key is cached) or `isLoading`
@@ -243,7 +220,6 @@ export interface EditableTableProps<T extends TableRecord = TableRecord> {
   loading?: boolean;
   onDataChange?: (data: T[]) => void;
   permissions?: TablePermissions<T>;
-  showActions?: boolean;
   size?: "small" | "middle" | "large";
   customSave?: ((data: Record<string, unknown>, record: T) => CustomSaveResult | null) | null;
   customEdit?: ((record: T, form: FormInstance) => T) | null;
@@ -258,7 +234,6 @@ export interface EditableTableProps<T extends TableRecord = TableRecord> {
   summaryPosition?: "top" | "bottom";
   pagination?: boolean;
   showSearchBar?: boolean;
-  deleteContext?: Record<string, unknown> | string | null;
   forceInlineMode?: boolean;
   uniqueCheck?: string | string[] | null;
   uniqueCheckMessage?: string | null;
@@ -285,20 +260,11 @@ export interface EditableTableProps<T extends TableRecord = TableRecord> {
    * Ignored while focus is inside an input, textarea, contenteditable element, or while a modal is open.
    */
   keyboardAddShortcut?: boolean;
-  /**
-   * If true (default), automatically computes `scroll.x` from the column widths
-   * via `calculateTableScrollWidth`. Set to false to disable, or pass an
-   * explicit `scroll.x` to override.
-   */
-  autoScrollX?: boolean;
-  /**
-   * If true (default), rows created during this mount are pinned to the top of
-   * the table across refetches so a freshly-saved row stays visible instead of
-   * sliding to an alphabetically-distant page. Set to false on tables where
-   * server order is meaningful (e.g. manually sorted, position-based).
-   */
-  pinNewRowsToTop?: boolean;
   className?: string;
+  /**
+   * Overrides the scroll width the table computes from its column widths
+   * (`calculateTableScrollWidth`).
+   */
   scroll?: { x?: string | number; y?: string | number };
   /**
    * AntD ``Table`` pass-through props, forwarded via the internal prop spread.
@@ -314,7 +280,6 @@ export interface EditableTableProps<T extends TableRecord = TableRecord> {
 
 // ─── useEditableTable Options ───────────────────────────────────────────────
 export interface UseEditableTableOptions<T extends TableRecord = TableRecord> {
-  apiEndpoints?: ApiEndpoints;
   apiFunctions?: ApiFunctions;
   onDataChange?: (data: T[]) => void;
   focusIndex?: string;
@@ -323,11 +288,9 @@ export interface UseEditableTableOptions<T extends TableRecord = TableRecord> {
   customEdit?: EditableTableProps<T>["customEdit"];
   customDelete?: EditableTableProps<T>["customDelete"];
   customUpdate?: EditableTableProps<T>["customUpdate"];
-  deleteContext?: Record<string, unknown> | string | null;
   uniqueCheck?: string | string[] | null;
   uniqueCheckMessage?: string | null;
   uniqueCheckRows?: T[];
-  autoHandleDates?: boolean;
   onSaveSuccess?: EditableTableProps<T>["onSaveSuccess"];
   onDeleteSuccess?: EditableTableProps<T>["onDeleteSuccess"];
   /** Called with the row as the table holds it after a successful update. */

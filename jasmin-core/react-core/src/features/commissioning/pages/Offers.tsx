@@ -296,7 +296,6 @@ export default function Offers() {
       <OfferGroupSelector
         selectedOfferGroup={selectedOfferGroup}
         setSelectedOfferGroup={setSelectedOfferGroup}
-        onOfferGroupChange={setSelectedOfferGroup}
       />
       <div className="mt-1em">
         <strong>{t("commissioning.reseller_in_this_offer_group")}</strong>{" "}
@@ -332,10 +331,6 @@ export default function Offers() {
         keyboardAddShortcut={true}
         onSaveSuccess={onSaveSuccess}
         onDeleteSuccess={onDeleteSuccess}
-        deleteContext={{
-          selectedYear,
-          selectedWeek,
-        }}
         permissions={permissions}
         rowSelection={rowSelectionConfig}
         onSelectedRowsChange={handleRowSelectionChange}

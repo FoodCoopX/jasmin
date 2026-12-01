@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import logging
-from collections import defaultdict
 from collections.abc import Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from django.db.models import QuerySet
+
+    from ..models import Share
 
 logger = logging.getLogger(__name__)
 
@@ -13,8 +17,8 @@ def _expand_to_dependent_physical_shares(share_ids: set) -> set:
     Share in it.
 
     A Share on a virtual variation has no ShareContent of its own; the demand a
-    virtual delivery contributes is distributed onto its physical component
-    variations (``VirtualVariationComponent.quantity``), so the ShareContent
+    virtual delivery contributes is distributed onto the physical sizes its
+    components pack as that week (``VirtualComponents``), so the ShareContent
     whose theoreticals/SHARECONTENT movements actually change lives on the
     PHYSICAL-variation Shares for the same (year, week, delivery_day). Recompute
     callers only pass the directly-edited share id (the virtual one), so without
@@ -24,7 +28,8 @@ def _expand_to_dependent_physical_shares(share_ids: set) -> set:
     """
     from django.db.models import Q
 
-    from ..models import Share, VirtualVariationComponent
+    from ..models import Share
+    from ..utils.share_type_variation_amounts import VirtualComponents
 
     virtual_shares = list(
         Share.objects.filter(
@@ -34,22 +39,20 @@ def _expand_to_dependent_physical_shares(share_ids: set) -> set:
     if not virtual_shares:
         return share_ids
 
-    virtual_variation_ids = {s["share_type_variation_id"] for s in virtual_shares}
-    physical_by_virtual: dict = defaultdict(set)
-    for component in VirtualVariationComponent.objects.filter(
-        virtual_variation_id__in=virtual_variation_ids
-    ).values("virtual_variation_id", "physical_variation_id"):
-        physical_by_virtual[component["virtual_variation_id"]].add(
-            component["physical_variation_id"]
-        )
-    if not physical_by_virtual:
-        return share_ids
+    components = VirtualComponents.of(
+        {s["share_type_variation_id"] for s in virtual_shares}
+    )
 
     # Match the dependent physical Shares at the SAME (year, week, day) as each
-    # virtual share, for that virtual variation's component physical variations.
+    # virtual share, for the physical sizes its components pack as that week.
     match = Q()
     for s in virtual_shares:
-        physical_ids = physical_by_virtual.get(s["share_type_variation_id"])
+        physical_ids = {
+            physical.id
+            for physical, _ in components.in_week(
+                s["share_type_variation_id"], s["year"], s["delivery_week"]
+            )
+        }
         if not physical_ids:
             continue
         match |= Q(
@@ -116,6 +119,47 @@ def recompute_shares(
             sorted(str(s) for s in ids),
         )
         raise
+
+
+def writable_chain_shares(physical_variation_ids: Iterable[str]) -> QuerySet[Share]:
+    """The shares, in the weeks not yet read-only, of every physical size in
+    the succession chains of ``physical_variation_ids``: a virtual size's
+    demand lands on the member of a chain running in the week, so it moves
+    between them when a component or a member's window changes."""
+    from apps.shared.iso_week_filters import iso_week_bound
+
+    from ..models import Share
+    from ..utils.read_only_week import first_writable_week
+    from ..utils.share_type_variation_amounts import succession_chains
+
+    first_week = first_writable_week()
+    return Share.objects.filter(
+        iso_week_bound((first_week.year, first_week.week), "gte"),
+        share_type_variation_id__in=list(
+            succession_chains(set(physical_variation_ids))
+        ),
+    )
+
+
+def recompute_chain_shares(physical_variation_ids: Iterable[str]) -> None:
+    """Rebuild the :func:`writable_chain_shares`. A read-only week's stock
+    ledger keeps its figures."""
+    ids = set(physical_variation_ids)
+    if ids:
+        recompute_shares(list(writable_chain_shares(ids).values_list("id", flat=True)))
+
+
+def recompute_chains_with_virtual_demand(physical_variation_ids: Iterable[str]) -> None:
+    """:func:`recompute_chain_shares` where a virtual size has a component on
+    one of the chains, for a size created, moved or deleted on it."""
+    from ..models import VirtualVariationComponent
+    from ..utils.share_type_variation_amounts import succession_chains
+
+    chain_ids = list(succession_chains(set(physical_variation_ids)))
+    if VirtualVariationComponent.objects.filter(
+        physical_variation_id__in=chain_ids
+    ).exists():
+        recompute_chain_shares(chain_ids)
 
 
 def recompute_order_contents(order_content_ids: Iterable[Any]) -> None:

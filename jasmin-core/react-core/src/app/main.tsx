@@ -2,7 +2,6 @@
 // Must stay first so no lazily-loaded chunk can mount a date widget before
 // its required plugin (isoWeek / customParseFormat / …) is available.
 import "@shared/utils/dayjsSetup";
-import { Buffer } from "buffer";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import * as Sentry from "@sentry/react";
@@ -26,15 +25,6 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   });
 }
 
-// @react-pdf/renderer's internal image loader references Node's `Buffer`
-// when fetching remote images. Expose the polyfill as a browser global
-// so PDF generation works outside Node.
-const globalScope = globalThis as typeof globalThis & {
-  Buffer?: typeof Buffer;
-};
-if (typeof globalScope.Buffer === "undefined") {
-  globalScope.Buffer = Buffer;
-}
 // Variable Inter font — one woff2 covers every weight (100-900) via
 // the OpenType variations table.
 // PDF generation uses @fontsource/roboto static weights (see

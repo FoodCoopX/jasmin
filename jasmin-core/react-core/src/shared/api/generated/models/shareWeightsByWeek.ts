@@ -9,9 +9,9 @@
 /**
  * One (ISO week, share type variation) point for the weight statistics:
 the average weight of the variation's shares weighed that week against its
-target weight, both in kg as 3dp strings. ``average_weight`` is null for a
-week in which no share of the variation was weighed, ``target_weight`` for
-a variation without one.
+target weight in that week, both in kg as 3dp strings. ``average_weight`` is
+null for a week in which no share of the variation was weighed,
+``target_weight`` for a week in which the variation has no target.
  */
 export interface ShareWeightsByWeek {
   year: number;

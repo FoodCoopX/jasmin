@@ -5,9 +5,11 @@ The scheduled tasks are normally fired by the ``huey`` consumer process
 crontab(minute="*/15") just to know if a new task works — this command
 lets you trigger them all on demand.
 
-Each task is invoked via Huey's ``call_local()`` helper, which runs the
-underlying function in-process with full Django app context. No worker
-needed, no Redis broker hit, no scheduler poke.
+The tasks are found the way the consumer finds them, in every installed app's
+``tasks`` module, so a new periodic task needs no registration here. Each is
+invoked via Huey's ``call_local()`` helper, which runs the underlying function
+in-process with full Django app context. No worker needed, no Redis broker hit,
+no scheduler poke.
 
 Usage::
 
@@ -34,60 +36,35 @@ import traceback
 from importlib import import_module
 from typing import Any
 
+from django.apps import apps
 from django.core.management.base import BaseCommand
+from django.utils.module_loading import module_has_submodule
+from huey.api import PeriodicTask, TaskWrapper
 
-# Module-path : list of task callables to invoke. New periodic tasks
-# should be registered here so this command can find + run them.
-# ``test_periodic_task_registry_complete`` fails the build if a
-# ``@db_periodic_task`` / ``@periodic_task`` is added without registering it
-# here (or allow-listing it in _INFRA_ONLY_PERIODIC_TASKS), so this can't drift.
-TASK_REGISTRY: dict[str, list[str]] = {
-    "apps.accounts.tasks": [
-        "alert_on_axes_bursts",
-        "clear_expired_sessions",
-    ],
-    "apps.authz.tasks": [
-        "flush_expired_jwt_tokens",
-    ],
-    "apps.notifications.tasks": [
-        "cleanup_stale_email_logs",
-        "reconcile_stale_background_jobs",
-        "prune_old_background_jobs",
-    ],
-    "apps.commissioning.tasks": [
-        "nightly_invoice_hash_check",
-        "cleanup_stale_import_batches",
-        "cleanup_expired_capacity_reservations",
-        "daily_subscription_renewals",
-        "expire_stale_waiting_list_offers",
-    ],
-    "apps.shared.tenants.tasks": [
-        "weekly_tenant_health_report",
-        "prune_old_backups",
-        "alert_on_stale_backups",
-        "alert_on_low_disk_space",
-        "prune_old_action_rate_log",
-    ],
-    "apps.shared.super_admin.tasks": [
-        "email_overdue_ops_items",
-    ],
-    "apps.shared.support.tasks": [
-        "prune_orphan_support_tickets_task",
-    ],
-    "apps.payments.tasks": [
-        "settle_collected_direct_debits",
-    ],
-    "apps.gdpr.tasks": [
-        "anonymise_long_cancelled_members",
-        "alert_on_mass_deletes",
-        "alert_on_deletion_endpoint_bursts",
-    ],
-}
-
-# Periodic tasks that are pure infra (not business jobs a dev/QA run should
-# "exercise") and are therefore intentionally NOT in TASK_REGISTRY. The
-# registry-completeness test excludes exactly these.
+# Periodic tasks that are pure infra, not business jobs a dev/QA run should
+# exercise.
 _INFRA_ONLY_PERIODIC_TASKS: frozenset[str] = frozenset({"huey_heartbeat"})
+
+
+def periodic_tasks() -> list[tuple[str, TaskWrapper]]:
+    """``(dotted name, task)`` for every periodic task defined in an installed
+    app's ``tasks`` module, the modules the Huey consumer imports, except the
+    infra ones."""
+    found: list[tuple[str, TaskWrapper]] = []
+    for app_config in apps.get_app_configs():
+        if not module_has_submodule(app_config.module, "tasks"):
+            continue
+        module = import_module(f"{app_config.name}.tasks")
+        for name, value in vars(module).items():
+            if (
+                isinstance(value, TaskWrapper)
+                and issubclass(value.task_class, PeriodicTask)
+                # A task imported from another module is listed under its own.
+                and value.task_class.__module__ == module.__name__
+                and name not in _INFRA_ONLY_PERIODIC_TASKS
+            ):
+                found.append((f"{module.__name__}.{name}", value))
+    return found
 
 
 def _format_summary(result: Any) -> str:
@@ -142,55 +119,36 @@ class Command(BaseCommand):
 
         ran = 0
         failed = 0
-        for module_path, task_names in TASK_REGISTRY.items():
+        for dotted_name, task in periodic_tasks():
+            name = dotted_name.rsplit(".", 1)[1]
+            if only and name not in only:
+                continue
+            if name in skip:
+                self.stdout.write(f"  [skip] {dotted_name}")
+                continue
+
+            started = time.monotonic()
             try:
-                module = import_module(module_path)
-            except (ImportError, AttributeError) as exc:
+                # ``call_local()`` is Huey's in-process invocation — runs the
+                # underlying function directly with full Django context. No
+                # worker, no broker.
+                result = task.call_local()
+            except Exception:
+                elapsed_ms = int((time.monotonic() - started) * 1000)
                 self.stderr.write(
-                    self.style.ERROR(f"Could not import {module_path}: {exc}")
+                    self.style.ERROR(f"  [FAIL] {dotted_name} ({elapsed_ms} ms)")
                 )
+                self.stderr.write(traceback.format_exc())
                 failed += 1
                 continue
 
-            for name in task_names:
-                if only and name not in only:
-                    continue
-                if name in skip:
-                    self.stdout.write(f"  [skip] {module_path}.{name}")
-                    continue
-
-                task = getattr(module, name, None)
-                if task is None:
-                    self.stderr.write(
-                        self.style.ERROR(f"  [miss] {module_path}.{name} not found")
-                    )
-                    failed += 1
-                    continue
-
-                started = time.monotonic()
-                try:
-                    # ``call_local()`` is Huey's in-process invocation —
-                    # runs the underlying function directly with full
-                    # Django context. No worker, no broker.
-                    result = task.call_local()
-                except Exception:
-                    elapsed_ms = int((time.monotonic() - started) * 1000)
-                    self.stderr.write(
-                        self.style.ERROR(
-                            f"  [FAIL] {module_path}.{name} " f"({elapsed_ms} ms)"
-                        )
-                    )
-                    self.stderr.write(traceback.format_exc())
-                    failed += 1
-                    continue
-
-                elapsed_ms = int((time.monotonic() - started) * 1000)
-                summary = _format_summary(result)
-                line = f"  [ok]   {module_path}.{name} ({elapsed_ms} ms)"
-                if summary:
-                    line += f"  → {summary}"
-                self.stdout.write(self.style.SUCCESS(line))
-                ran += 1
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            summary = _format_summary(result)
+            line = f"  [ok]   {dotted_name} ({elapsed_ms} ms)"
+            if summary:
+                line += f"  → {summary}"
+            self.stdout.write(self.style.SUCCESS(line))
+            ran += 1
 
         self.stdout.write("")
         summary = f"Ran {ran} task(s); {failed} failed."

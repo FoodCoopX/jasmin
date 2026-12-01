@@ -15,14 +15,7 @@ from ..models import (
     DeliveryStationDay,
     ShareTypeVariation,
 )
-from ..schemas import (
-    get_day_number_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_end_date_parameter,
-    get_start_date_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     DeliveryStationFeesSerializer,
     DeliveryStationsToursOverviewResponseSerializer,
@@ -57,9 +50,9 @@ class DeliveryStationsToursOverviewView(APIViewRolePermissionsMixin, APIView):
         - Metadata about available share-type variations
         """,
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
         ],
         responses={
             200: DeliveryStationsToursOverviewResponseSerializer,
@@ -287,9 +280,9 @@ class DeliveryStationFeesView(APIViewRolePermissionsMixin, APIView):
             "delivery_station to scope to one."
         ),
         parameters=[
-            get_start_date_parameter(required=True),
-            get_end_date_parameter(required=True),
-            get_delivery_station_parameter(required=False),
+            catalogue_param("start_date", required=True),
+            catalogue_param("end_date", required=True),
+            catalogue_param("delivery_station", required=False),
         ],
         responses={
             200: DeliveryStationFeesSerializer(many=True),

@@ -131,7 +131,7 @@ function renderModal(overrides: Record<string, unknown> = {}) {
       isOpen
       onClose={onClose}
       onCancelled={onCancelled}
-      abo={abo as never}
+      subscription={abo as never}
       {...overrides}
     />,
   );
@@ -186,7 +186,7 @@ describe("CancelSubscriptionModal", () => {
   it("blocks a date after valid_until (would extend the term) without calling the API", async () => {
     // Term ends at the soonest valid Sunday; pick the Sunday after that.
     renderModal({
-      abo: {
+      subscription: {
         ...abo,
         valid_until: nextSunday.format("YYYY-MM-DD"),
       } as never,
@@ -206,7 +206,7 @@ describe("CancelSubscriptionModal", () => {
     // Subscription starts a week after the next-Sunday floor; picking the
     // floor itself is a valid Sunday >= today but before the term begins.
     renderModal({
-      abo: {
+      subscription: {
         ...abo,
         valid_from: nextSunday.add(7, "day").format("YYYY-MM-DD"),
       } as never,

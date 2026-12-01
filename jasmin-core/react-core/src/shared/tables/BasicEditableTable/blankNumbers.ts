@@ -1,18 +1,13 @@
 import type { EditableColumnConfig, InputType } from "./types";
 
 const NUMBER_INPUT_TYPES: ReadonlySet<InputType> = new Set<InputType>([
-  "number",
   "integer",
   "positive_integer",
   "negative_integer",
-  "decimal1",
   "decimal2",
   "decimal3",
   "positive_decimal2",
-  "negative_decimal2",
   "positive_decimal3",
-  "negative_decimal3",
-  "percentage",
   "kw",
 ]);
 

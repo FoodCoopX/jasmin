@@ -1,5 +1,5 @@
 import { getErrorMessage } from "@shared/utils/apiError";
-import { nodeText } from "./nodeText";
+import { nodeText } from "@shared/utils/nodeText";
 import type { EditableColumnConfig, TableRecord } from "./types";
 
 /** The keys under which a refusal speaks about the row as a whole rather than

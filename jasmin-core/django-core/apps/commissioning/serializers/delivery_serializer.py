@@ -1,5 +1,6 @@
 from datetime import date
 
+from django.db import DatabaseError
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -16,14 +17,18 @@ from ..errors import (
     PictureInvalid,
     TourNumberBelowOne,
 )
-from ..models import DeliveryExceptionPeriod, DeliveryStation, DeliveryStationDay
+from ..models import (
+    DeliveryExceptionPeriod,
+    DeliveryStation,
+    DeliveryStationDay,
+    SharesDeliveryDay,
+)
 from ..utils.capacity_window import build_capacity_by_week, parse_capacity_window
 from ..utils.deletion_utils import bulk_deletable_pks, can_delete_instance
 from .box_matrix_columns_serializer import PackingBoxesMatrixColumnSerializer
 from .serializers_mixin import (
     DeletableMixin,
     DynamicContactFieldsMixin,
-    DynamicDeliveryDayFieldsMixin,
     DynamicPrefixPassthroughMixin,
     ShareTypeVariationStringMixin,
     mask_capacity_for_anonymous,
@@ -121,7 +126,6 @@ class DeliveryStationListSerializer(serializers.ListSerializer):
 
 class DeliveryStationSerializer(
     DynamicContactFieldsMixin,
-    DynamicDeliveryDayFieldsMixin,
     serializers.ModelSerializer,
 ):
     """Serializer for DeliveryStation with dynamic contact and day fields."""
@@ -152,10 +156,7 @@ class DeliveryStationSerializer(
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._add_contact_fields(
-            strict_required=False,
-            handle_conflicts=True,
-        )
+        self._add_contact_fields(required_from_model=False)
         self._add_day_fields()
 
     class Meta:
@@ -164,6 +165,42 @@ class DeliveryStationSerializer(
         # List path bulk-precomputes both deletability flags (one batch per
         # reverse relation) instead of running ``can_delete_instance`` per row.
         list_serializer_class = DeliveryStationListSerializer
+
+    def _add_day_fields(self):
+        """
+        Add dynamic day fields for current and future delivery days.
+
+        Field names are the delivery day IDs, values are booleans.
+
+        Defensive against being instantiated outside of a tenant context
+        (e.g. during drf-spectacular schema generation, which runs on the
+        public schema where tenant tables don't exist). When the
+        SharesDeliveryDay table is unreachable we simply skip the dynamic
+        fields — mirrors the pattern in ``StorageFieldsMixin``.
+        """
+        now = timezone.localdate()
+
+        try:
+            current_shares_delivery_days = list(
+                SharesDeliveryDay.current.active_at_date(now)
+            )
+            future_shares_delivery_days = list(
+                SharesDeliveryDay.objects.filter(valid_until__isnull=True).exclude(
+                    id__in=current_shares_delivery_days
+                )
+            )
+        except DatabaseError:
+            return
+
+        all_delivery_days = current_shares_delivery_days + future_shares_delivery_days
+
+        # Add a boolean field for each delivery day
+        for day in all_delivery_days:
+            field_name = str(day.id)
+            self.fields[field_name] = serializers.BooleanField(
+                read_only=True,
+                required=False,
+            )
 
     FEE_FIELDS = ("fee_per_box_net", "fee_per_month_net", "fee_per_year_net")
     NAME_FIELDS = ("short_name", "company_name")
@@ -751,6 +788,16 @@ class DeliveryExceptionPeriodSerializer(
             )
 
         if variation and valid_from and valid_until:
+            if self.instance is None or (variation, valid_from, valid_until) != (
+                self.instance.share_type_variation,
+                self.instance.valid_from,
+                self.instance.valid_until,
+            ):
+                from ..services.variation_windows import (
+                    refuse_pause_outside_variation,
+                )
+
+                refuse_pause_outside_variation(variation, valid_from, valid_until)
             overlapping = DeliveryExceptionPeriod.objects.filter(
                 share_type_variation=variation,
                 valid_from__lte=valid_until,

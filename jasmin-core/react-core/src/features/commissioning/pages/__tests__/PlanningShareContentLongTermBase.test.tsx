@@ -44,8 +44,38 @@ import {
   savedSlot,
   SELLERS,
   SUBSCRIBERS,
+  TARGET_WEIGHTS,
   VARIATIONS,
 } from "./planningShareContentLongTerm.fixtures";
+import {
+  ADD_ARTICLE,
+  ADD_ROW,
+  ARTICLE,
+  bodyRows,
+  button,
+  deleteRow,
+  editingRow,
+  field,
+  FROM,
+  isSpinning,
+  LARGE,
+  loaded,
+  MODE_TOTAL,
+  ONLY_EVEN,
+  ONLY_ODD,
+  pickArticle,
+  pickOption,
+  rowOf,
+  rowShows,
+  save,
+  SELLER,
+  SMALL,
+  tableBody,
+  TARGET,
+  timelineBlocks,
+  typeInto,
+  UNTIL,
+} from "./planningShareContentLongTerm.helpers";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -82,7 +112,8 @@ vi.mock("@shared/contexts/ModalContext", () => ({
 
 const api = vi.hoisted(() => ({
   shareTypes: vi.fn(), variations: vi.fn(), shareArticles: vi.fn(), sellers: vi.fn(),
-  planList: vi.fn(), subscriberCounts: vi.fn(), create: vi.fn(), update: vi.fn(), destroy: vi.fn(),
+  planList: vi.fn(), subscriberCounts: vi.fn(), targetWeights: vi.fn(), create: vi.fn(),
+  update: vi.fn(), destroy: vi.fn(),
 }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
@@ -120,6 +151,8 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
       useListQuery("default_share_contents/bulk_list", params, api.planList),
     useCommissioningDefaultShareContentsSubscriberCountsRetrieve: (params: unknown, options?: Options) =>
       useListQuery("default_share_contents/subscriber_counts", params, api.subscriberCounts, options),
+    useCommissioningShareTypeVariationTargetWeightsList: (params: unknown, options?: Options) =>
+      useListQuery("share_type_variation_target_weights", params, api.targetWeights, options),
     commissioningDefaultShareContentsBulkCreateCreate: (payload: unknown) => api.create(payload),
     commissioningDefaultShareContentsBulkUpdatePartialUpdate: (id: string, payload: unknown) =>
       api.update(id, payload),
@@ -172,19 +205,6 @@ const serverError = (message: string) =>
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
-const ARTICLE = /commissioning\.vegetables_and_fruits/;
-const SMALL = "commissioning.S";
-const LARGE = "commissioning.L";
-const FROM = "commissioning.from";
-const UNTIL = "commissioning.until";
-const ONLY_ODD = "commissioning.only_odd_weeks";
-const ONLY_EVEN = "commissioning.only_even_weeks";
-const SELLER = "commissioning.seller";
-const TARGET = "commissioning.planning_long_term.target_total";
-const MODE_TOTAL = "commissioning.planning_long_term.mode_total";
-const ADD_ROW = /table\.add_record/;
-const ADD_ARTICLE = /commissioning\.add_share_article/;
-
 function renderPlanner({
   slug = "harvest-shares",
   mode = "long-term",
@@ -207,72 +227,6 @@ function renderPlanner({
   return { profiler };
 }
 
-function tableBody(): HTMLElement {
-  const body = document.querySelector<HTMLElement>(".ant-table-tbody");
-  if (!body) throw new Error("The planning table is not rendered");
-  return body;
-}
-
-function rowOf(articleName: string): HTMLElement {
-  const row = within(tableBody()).getByText(articleName).closest("tr");
-  if (!row) throw new Error(`No planning row shows ${articleName}`);
-  return row;
-}
-
-function editingRow(): HTMLElement {
-  const row = screen.getByRole("button", { name: "table.save" }).closest("tr");
-  if (!row) throw new Error("No row is being edited");
-  return row;
-}
-
-const bodyRows = () => Array.from(tableBody().querySelectorAll<HTMLElement>("tr.ant-table-row"));
-
-/** The blocks the row's timeline draws, one per delivery week. */
-const timelineBlocks = (row: HTMLElement) =>
-  Array.from(row.querySelectorAll<HTMLElement>("div")).filter(
-    (block) => block.style.position === "absolute" && block.style.left !== "",
-  );
-
-const field = (label: string) => within(editingRow()).getByLabelText(label);
-// AntD's Spin turns itself off in an effect, a render after the rows arrive,
-// so a test waits for it to go.
-const isSpinning = () => document.querySelector(".ant-table-wrapper .ant-spin-spinning") !== null;
-const button = (name: string | RegExp) => screen.getByRole("button", { name });
-
-async function pickOption(combobox: HTMLElement, label: string) {
-  await userEvent.click(combobox);
-  const option = await waitFor(() => {
-    const match = Array.from(
-      document.querySelectorAll<HTMLElement>(
-        ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option",
-      ),
-    ).find((item) => item.getAttribute("title") === label);
-    if (!match) throw new Error(`No option ${label} is offered`);
-    return match;
-  });
-  await userEvent.click(option);
-}
-
-async function pickArticle(name: string) {
-  await pickOption(within(editingRow()).getByRole("combobox", { name: ARTICLE }), name);
-}
-
-async function typeInto(label: string, text: string) {
-  await userEvent.clear(field(label));
-  await userEvent.type(field(label), text);
-}
-
-const save = () => userEvent.click(button("table.save"));
-
-async function deleteRow(articleName: string) {
-  await userEvent.click(within(rowOf(articleName)).getByRole("button", { name: "table.delete" }));
-  await userEvent.click(await screen.findByRole("button", { name: "table.yes" }));
-}
-
-async function loaded() {
-  await within(await screen.findByRole("table")).findByText("Carrots");
-}
-
 /** Opens the planner on 2026 and starts a new row. */
 async function plannerWithNewRow() {
   renderPlanner();
@@ -293,10 +247,6 @@ async function targetTotalRow(name: string) {
   await typeInto(FROM, "20");
   await typeInto(UNTIL, "29");
 }
-
-/** Waits until the row of ``articleName`` shows ``text``. */
-const rowShows = (articleName: string, text: string) =>
-  waitFor(() => expect(within(rowOf(articleName)).getByText(text)).toBeInTheDocument());
 
 const lastPayload = (spy: typeof api.create) =>
   spy.mock.calls[spy.mock.calls.length - 1].at(-1) as Record<string, unknown>;
@@ -334,6 +284,7 @@ beforeEach(() => {
   api.subscriberCounts.mockReset().mockResolvedValue(
     Object.fromEntries(Object.entries(SUBSCRIBERS).map(([id, count]) => [id, String(count)])),
   );
+  api.targetWeights.mockReset().mockResolvedValue(TARGET_WEIGHTS);
   api.create.mockReset().mockImplementation(async (payload: Record<string, unknown>) =>
     saveSlot(null, payload),
   );
@@ -916,6 +867,25 @@ describe("PlanningShareContentLongTermBase target total", () => {
     expect(field(`${SMALL} commissioning.KW 1–26`)).toHaveValue("2");
     expect(field(LARGE)).toHaveValue("4");
     expect(within(editingRow()).getByText("680 commissioning.units.kg")).toBeInTheDocument();
+  });
+
+  it("weighs a size by its mean target weight over the row's weeks", async () => {
+    // The small share's target rises from 2 to 3 kg in week 25, halfway
+    // through weeks 20 to 29: it weighs 2.5 kg on average there.
+    api.targetWeights.mockResolvedValue([
+      { ...TARGET_WEIGHTS[0], valid_until: "2026-06-14" },
+      { ...TARGET_WEIGHTS[0], id: "tw-small-summer", target_weight: "3.000", valid_from: "2026-06-15" },
+      TARGET_WEIGHTS[1],
+    ]);
+    await targetTotalRow("Beetroot");
+
+    await typeInto(TARGET, "999");
+
+    // 999 kg over 20 × 2.5 kg × 10 weeks + 10 × 4 kg × 10 weeks = 900 kg of
+    // weight, floored to 100 g a share: 2.7 and 4.4 kg, 980 kg handed out.
+    expect(field(SMALL)).toHaveValue("2,7");
+    expect(field(LARGE)).toHaveValue("4,4");
+    expect(within(editingRow()).getByText("980 commissioning.units.kg")).toBeInTheDocument();
   });
 
   it("splits the target again when the week pattern changes", async () => {

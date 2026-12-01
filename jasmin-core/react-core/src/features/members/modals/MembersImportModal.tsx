@@ -56,7 +56,6 @@ export default function MembersImportModal({
                 modelName="member"
                 onUploadSuccess={onUploadSuccess}
                 onImported={onClose}
-                allowDryRun
               />
             </div>
           ) : (

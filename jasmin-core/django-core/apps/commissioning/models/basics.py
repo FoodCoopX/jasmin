@@ -280,7 +280,10 @@ class ShareArticle(JasminModel, PricingMixin):
     )
     default_bunches_per_pu_purchase = models.IntegerField(blank=True, null=True)
 
-    default_packing_station = models.PositiveSmallIntegerField(blank=True, null=True)
+    # The station a new share content of the article is packed at.
+    default_packing_station = models.PositiveSmallIntegerField(
+        default=1, db_default=1, validators=[MinValueValidator(1)]
+    )
     percentage_added_to_bulk_packing_list = models.PositiveSmallIntegerField(
         blank=True, null=True
     )

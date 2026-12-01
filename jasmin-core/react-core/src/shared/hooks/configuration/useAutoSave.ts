@@ -94,17 +94,23 @@ export function useAutoSave(opts: UseAutoSaveOptions): UseAutoSaveReturn {
   // re-arm every render when the caller passes an inline arrow.
   const saveRef = useRef(save);
   saveRef.current = save;
+  // The changes made so far, readable inside an async save: a change made
+  // while a save is in flight isn't in that save's payload.
+  const changeCountRef = useRef(0);
 
   const flush = useCallback(async () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    const changesSaved = changeCountRef.current;
     setSaving(true);
     try {
       await saveRef.current();
-      // Clear dirty ONLY after the save actually resolved.
-      setHasChanges(false);
+      // Clear dirty ONLY after the save actually resolved, and only when no
+      // change came in meanwhile: one that did keeps the form dirty, so the
+      // autosave re-arms for it once ``saving`` drops.
+      if (changeCountRef.current === changesSaved) setHasChanges(false);
       setSaveError(false);
     } catch (err) {
       // The save handler rejected (and is expected to have surfaced the
@@ -123,6 +129,7 @@ export function useAutoSave(opts: UseAutoSaveOptions): UseAutoSaveReturn {
 
   const markChanged = useCallback(
     (fieldType?: string) => {
+      changeCountRef.current += 1;
       setHasChanges(true);
       // A fresh edit clears any prior failure and re-arms the autosave.
       setSaveError(false);

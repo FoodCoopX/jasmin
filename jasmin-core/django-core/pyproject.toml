@@ -13,8 +13,6 @@ include = [
 [tool.poetry.dependencies]
 python = "^3.14"
 django = "^6.0.7"
-django-admin-interface = "^0.32.0"
-django-colorfield = "^0.14.0"
 django-cors-headers = "^4.4.0"
 django-filter = "^26.2"
 djangorestframework = "^3.18.2"
@@ -33,13 +31,11 @@ weasyprint = "^70.0"
 
 django-tenants = ">=3.10,<5.0"
 drf-spectacular = ">=0.29,<0.31"
-django-localflavor = "^5.0"
 redis = "^8.1.0"
 django-encrypted-model-fields = "^0.6.5"
 django-axes = ">=8.3.1,<10.0.0"
 django-zxcvbn-password-validator = "^1.6.0"
 django-auditlog = "^3.4.1"
-jwcrypto = ">=1.5.7"
 # Transitive (pulled in by djangorestframework-simplejwt + redis[jwt]).
 # Pinned to the security floor that fixes CVE-2026-101918 present on 2.14.0
 # (2.13 already fixed PYSEC-2026-{175,177,178,179} on 2.12.x).
@@ -100,6 +96,8 @@ factur-x = ">=6.6,<8.0"
 # reachable via the reseller invoice upload path
 # (``apps/commissioning/viewsets/resellers_viewsets.py::_embed_facturx_or_fallback``).
 pypdf = ">=6.21.4"
+# IBAN well-formedness check (``apps/shared/iban_validator.py``).
+python-stdnum = "^2.2"
 
 [tool.poetry.group.dev.dependencies]
 pytest = "^9.0.3"
@@ -127,7 +125,6 @@ filelock = ">=4.2.1"
 # still own regression-prevention in CI — this is the "spot it while
 # writing new code" complement.
 django-querycount = "^0.8"
-vulture = "^2.16"
 mypy = "^2.3.1"
 django-stubs = "^6.1.0"
 djangorestframework-stubs = "^3.18.1"
@@ -307,19 +304,6 @@ ignore = [
 # left as `try / except Exception: logger.exception(); raise` (which
 # BLE001 exempts via its re-raise rule). No remaining `# noqa: BLE001`
 # lines in production code.
-
-[tool.vulture]
-min_confidence = 80
-ignore_decorators = ["@action", "@api_view", "@receiver", "@admin.register", "@cached_property", "@property", "@staticmethod", "@classmethod"]
-exclude = ["*/migrations/*", "*/tests/*"]
-paths = ["apps"]
-# API-shape parameter names that callers pass by keyword. The ``_``-prefix
-# convention works for positionals but BREAKS keyword-dispatched callers
-# (Django signal receivers are called as ``receiver(sender=..., **named)``
-# so the parameter MUST be named ``sender``).
-#   - sender: every @receiver function on every signal
-#   - perm:   ``has_perm(perm, obj)`` auth-backend hook
-ignore_names = ["sender", "perm"]
 
 # ---------------------------------------------------------------------------
 # mypy — static type checking (BASELINE, deliberately lenient)

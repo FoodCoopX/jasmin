@@ -900,28 +900,13 @@ class Subscription(
     def clean(self) -> None:
         super().clean()
 
-        # Once a subscription is admin-confirmed its Shares / ShareDeliveries are
-        # materialised and keyed by ``share_type_variation``; changing it would
-        # orphan that data (deliveries still reference the OLD variation). Lock
-        # it after confirmation — an unconfirmed draft (incl. an auto-renewal the
-        # office is still reviewing) may still be re-pointed.
-        if not self._state.adding and self.admin_confirmed:
-            old_variation_id = (
-                Subscription.objects.filter(pk=self.pk)
-                .values_list("share_type_variation_id", flat=True)
-                .first()
-            )
-            if (
-                old_variation_id is not None
-                and old_variation_id != self.share_type_variation_id
-            ):
-                from apps.commissioning.errors import SubscriptionVariationLocked
+        # The confirmed variation lock and the term's windows, judged against
+        # the stored row.
+        from apps.commissioning.services.subscription_change_checks import (
+            refuse_invalid_change,
+        )
 
-                raise SubscriptionVariationLocked(
-                    "Cannot change a confirmed subscription's "
-                    "share_type_variation; create a new subscription instead.",
-                    field="share_type_variation",
-                )
+        refuse_invalid_change(self)
 
         # A cancellation can't take effect after the term ends. NULL-tolerant:
         # only enforced when both ``cancelled_effective_at`` and ``valid_until``
@@ -946,18 +931,6 @@ class Subscription(
                     )
                 }
             )
-
-        # DSD validity-window check lives in the service so bulk paths can
-        # reuse the same logic.
-        from apps.commissioning.services.subscription_service import (
-            SubscriptionService,
-        )
-
-        SubscriptionService.assert_delivery_station_day_covers_subscription(
-            delivery_station_day=self.default_delivery_station_day,
-            valid_from=self.valid_from,
-            valid_until=self.valid_until,
-        )
 
     def _post_confirm(self, *, admin_user) -> None:
         """Materialise Shares + ShareDeliveries + ChargeSchedule on confirm.

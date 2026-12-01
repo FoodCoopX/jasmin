@@ -24,7 +24,6 @@ import { consentKindTagColor } from "@shared/consent/consentKindColors";
 import { downloadConsentPdf } from "@shared/consent/downloadConsentPdf";
 import { DateRangeStatusLegend, ExplainerText, ToolTipIcon } from "@shared/ui";
 import { useActiveStatusColumn, useDateFormat, useTenant } from "@hooks/index";
-import { unwrapList } from "@shared/utils";
 import {
   ConsentDocumentModal,
   type ConsentDocumentModalMode,
@@ -51,7 +50,7 @@ export default function ConfigurationConsents() {
     locale: tenantLanguage as never,
   });
   const data = useMemo<TableRecord[]>(
-    () => unwrapList<ConsentDocument>(rawData) as unknown as TableRecord[],
+    () => (rawData ?? []) as unknown as TableRecord[],
     [rawData],
   );
 

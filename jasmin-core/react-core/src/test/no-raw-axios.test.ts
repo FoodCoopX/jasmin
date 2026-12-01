@@ -71,18 +71,6 @@ const ALLOWED: ReadonlyArray<{ path: string; why: string }> = [
     path: "src/features/commissioning/pdfs/forResellers/generateInvoicePDF.tsx",
     why: "Multipart PDF upload after the React-PDF render.",
   },
-  // Generic reusable components whose API target is supplied by the
-  // parent. The whole point of these is that the caller passes a URL
-  // string + method choice in props; rewriting them to take generated
-  // hooks would invert the abstraction.
-  {
-    path: "src/shared/tables/BasicEditableTable/EditableTable.tsx",
-    why: "Generic table: caller passes ``apiEndpoints`` so it can target any list endpoint.",
-  },
-  {
-    path: "src/shared/tables/BasicEditableTable/useEditableTable.ts",
-    why: "Generic table CRUD hook — same ``apiEndpoints`` contract as EditableTable.",
-  },
   // Super-admin app — still on the pre-generated-client pattern; the
   // super-admin URLs don't fully flow through orval yet.
   {

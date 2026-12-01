@@ -42,6 +42,7 @@ from ..errors import (
     ConsentDocumentImmutable,
     ConsentDocumentInUse,
     ConsentDocumentNotFound,
+    ConsentDocumentNotInForce,
     ConsentTargetMemberUnresolved,
     MemberNotFound,
 )
@@ -332,6 +333,8 @@ class ConsentRecordViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             # ``ConsentDocumentNotFound`` / ``MemberNotFound`` — collection
             # POST, no auto-404.
             404: ErrorResponseSerializer,
+            # ``ConsentDocumentNotInForce`` — a superseded or future document.
+            409: ErrorResponseSerializer,
         },
     )
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -343,6 +346,17 @@ class ConsentRecordViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             "Consent document",
             error_cls=ConsentDocumentNotFound,
         )
+        # The trail records the text the member was shown, so only a document
+        # in force today; a superseded or a future one wasn't on show.
+        if (
+            not ConsentService.documents_in_force(document.kind)
+            .filter(pk=document.pk)
+            .exists()
+        ):
+            raise ConsentDocumentNotInForce(
+                "This consent document is not in force.",
+                details={"document_id": str(document.pk)},
+            )
 
         # Determine which Member this consent is for: either the
         # caller (member-role) or an explicit ``member`` override
