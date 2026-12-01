@@ -1,5 +1,5 @@
 import { CheckOutlined, SendOutlined } from "@ant-design/icons";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -331,25 +331,29 @@ export default function DeliveryNotes() {
                     // email is an opt-in advance-notice). Backend
                     // rejects with 400 if the reseller has no
                     // invoice_email configured.
-                    <Button
-                      type="primary"
-                      size="small"
-                      icon={<SendOutlined />}
-                      loading={
-                        sendingDeliveryNoteId === record.delivery_note_id
-                      }
-                      disabled={
-                        sendingDeliveryNoteId !== null &&
-                        sendingDeliveryNoteId !== record.delivery_note_id
-                      }
-                      onClick={() =>
-                        handleSendDeliveryNoteToReseller(
-                          record.delivery_note_id,
-                        )
-                      }
+                    <Tooltip
+                      title={t("tooltip.send_delivery_note_to_reseller")}
                     >
-                      {t("commissioning.send_delivery_note_to_reseller")}
-                    </Button>
+                      <Button
+                        type="primary"
+                        size="small"
+                        icon={<SendOutlined />}
+                        loading={
+                          sendingDeliveryNoteId === record.delivery_note_id
+                        }
+                        disabled={
+                          sendingDeliveryNoteId !== null &&
+                          sendingDeliveryNoteId !== record.delivery_note_id
+                        }
+                        onClick={() =>
+                          handleSendDeliveryNoteToReseller(
+                            record.delivery_note_id,
+                          )
+                        }
+                      >
+                        {t("commissioning.send_delivery_note_to_reseller")}
+                      </Button>
+                    </Tooltip>
                   )}
                 {!record.has_delivery_note && (
                   <BulkActionButton

@@ -31,7 +31,7 @@ import {
   useTenantsEmailConfigSavePartialUpdate,
   useTenantsEmailConfigTestCreate,
 } from "@shared/api/generated/tenants/tenants";
-import { AutoSaveIndicator, LabeledSwitch } from "@shared/ui";
+import { AutoSaveIndicator, ExplainerText, LabeledSwitch } from "@shared/ui";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAutoSave, useTenant } from "@hooks/index";
 import { notify } from "@shared/utils";
@@ -312,6 +312,7 @@ export default function ConfigurationEmail() {
           {
             key: "accounting_email",
             label: t("email_config.accounting_email"),
+            description: t("email_config.accounting_email_desc"),
             type: "input",
             defaultValue: t("email_config.accounting_email_placeholder"),
           },
@@ -411,6 +412,9 @@ export default function ConfigurationEmail() {
               </>
             }
           />
+          <Text type="secondary" className="text-12 d-block mt-4">
+            {t("email_config.status_description")}
+          </Text>
         </Card>
         {/* Test email — disabled until the config is saved (autosave settled), so
           the test always runs against what's actually persisted. */}
@@ -518,6 +522,9 @@ export default function ConfigurationEmail() {
         allowedEmails={allowedTestRecipients}
         defaultEmail={(tenant?.email as string) || allowedTestRecipients[0]}
       />
+      <ExplainerText title={t("common.info")}>
+        {t("explainers.configuration_email")}
+      </ExplainerText>
     </div>
   );
 }

@@ -139,6 +139,7 @@ export const AdminConfirmationModalAbos: FC<
   const subscriptionStatus = getAdminConfirmationStatus(subscription, t);
   const deliveries = calculateDeliveryDays(subscription);
   const isRejected = !!subscription.admin_rejected_at;
+  const isTerminal = subscription.admin_confirmed || isRejected;
 
   return (
     <Modal
@@ -150,7 +151,7 @@ export const AdminConfirmationModalAbos: FC<
       open={isOpen}
       onCancel={onClose}
       footer={adminConfirmationFooter({
-        isTerminal: subscription.admin_confirmed || isRejected,
+        isTerminal,
         onClose,
         onConfirm,
         confirmLabel: t("members.confirm_abo"),
@@ -170,9 +171,12 @@ export const AdminConfirmationModalAbos: FC<
             reason={subscription.admin_rejection_reason}
           />
         )}
+        {!isTerminal && (
+          <p className="modal-intro">{t("members.confirm_abo_intro")}</p>
+        )}
         {/* The subscription confirm admits a not-yet-confirmed member with
             today's date; only the member confirm takes a manual date. */}
-        {onboardingMode && !subscription.admin_confirmed && !isRejected && (
+        {onboardingMode && !isTerminal && (
           <Alert
             type="info"
             showIcon

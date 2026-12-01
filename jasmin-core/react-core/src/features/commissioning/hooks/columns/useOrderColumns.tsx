@@ -23,6 +23,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { ToolTipIcon } from "@shared/ui";
 import {
   activeAtDateForWeek,
   decimalsForUnit,
@@ -335,7 +336,12 @@ export function useOrderColumns({ params, dataCrates }: UseOrderColumnsParams) {
       },
     },
     {
-      title: <>{t("commissioning.ordered_amount_pu")}</>,
+      title: (
+        <>
+          {t("commissioning.ordered_amount_pu")}
+          <ToolTipIcon title={t("tooltip.ordered_amount_pu")} />
+        </>
+      ),
       dataIndex: "ordered_amount",
       key: "ordered_amount",
       inputType: "positive_decimal2",

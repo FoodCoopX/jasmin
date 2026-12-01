@@ -142,7 +142,12 @@ function useOrderDayColumns(
             disabled: isFieldDisabled,
           },
           {
-            title: t("configuration.default_last_possible_ordering_day"),
+            title: (
+              <>
+                {t("configuration.default_last_possible_ordering_day")}
+                <ToolTipIcon title={t("tooltip.ordering_deadline_day")} />
+              </>
+            ),
             key: "ordering_day",
             dataIndex: "ordering_day",
             align: "center",
@@ -351,6 +356,7 @@ export default function ConfigurationDeliveryDays() {
             title: (
               <div className="checkbox-column-title">
                 {t("configuration.in_use")}
+                <ToolTipIcon title={t("tooltip.delivery_day_in_use")} />
               </div>
             ),
             dataIndex: "can_be_deleted",
@@ -519,7 +525,13 @@ export default function ConfigurationDeliveryDays() {
         </>
       )}
       <ExplainerText title={t("common.info")}>
-        {t("explainers.configuration_time_management")}
+        {t(
+          offersDeliveryStations
+            ? "explainers.configuration_time_management"
+            : "explainers.configuration_time_management_synced",
+        )}
+        {sellsToResellers &&
+          `\n\n${t("explainers.configuration_time_management_orders")}`}
       </ExplainerText>
     </div>
   );

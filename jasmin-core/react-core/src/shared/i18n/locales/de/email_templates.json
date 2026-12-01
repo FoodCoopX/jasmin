@@ -3,7 +3,7 @@
   "page_title_general": "E-Mail-Vorlagen – Allgemein",
   "page_title_resellers": "E-Mail-Vorlagen – Wiederverkäufer",
   "page_title_members": "E-Mail-Vorlagen – Mitglieder",
-  "page_intro": "Passe Wortlaut und Layout sämtlicher E-Mails an.",
+  "page_intro": "Jede E-Mail hat eine Standardvorlage, die hier angepasst werden kann. Eine Anpassung gilt für die Sprache der App; wer eine andere Sprache eingestellt hat, bekommt etwa Einladungen und Passwort-Links in der Standardvorlage seiner Sprache.",
   "empty": "Keine Vorlagen konfiguriert.",
   "col_label": "Vorlage",
   "col_status": "Status",
@@ -66,13 +66,13 @@
     "commissioning_trial_converted": "Wird gesendet, sobald ein Probemitglied seinen ersten Geschäftsanteil erworben hat und damit Genossenschafts-Mitglied wird.",
     "commissioning_consent_withdrawn_office": "Geht an das Büro, wenn ein Mitglied seine Einwilligung in die Datenschutzerklärung oder die Widerrufsbelehrung widerruft. Nennt keine Angaben zur Person, nur einen Link zum Mitglied.",
     "commissioning_member_cancelled": "Wird gesendet, nachdem das Büro einen Austritt aus der Genossenschaft eingetragen hat (GenG §65 Kündigung). Bestätigt das Austrittsdatum und nennt die Mitgliedsnummer für die Akte.",
-    "commissioning_offer": "Wird an Wiederverkäufer:innen gesendet, sobald ein neues Bestellformular freigegeben ist.",
+    "commissioning_offer": "Wird an die Wiederverkäufer einer Angebotsgruppe gesendet, wenn das Büro die finalisierten Angebote der Woche verschickt.",
     "commissioning_invoice": "Wird mit der Rechnung an Wiederverkäufer:innen gesendet.",
     "commissioning_delivery_note": "Wird manuell vom Büro gesendet, wenn der Lieferschein als PDF vorab oder zur Abgleichung gewünscht ist.",
-    "commissioning_invoice_reminder": "",
+    "commissioning_invoice_reminder": "Wird gesendet, wenn das Büro eine Zahlungserinnerung verschickt: eine E-Mail je Wiederverkäufer mit allen ausgewählten offenen Rechnungen.",
     "gdpr_deletion_confirm": "Wird gesendet, nachdem jemand seine Daten löschen möchte. Enthält den 24-h-Bestätigungslink, der die Löschung dann tatsächlich auslöst.",
     "gdpr_deletion_approved": "Wird gesendet, nachdem das Büro die Löschanfrage freigegeben und die Anonymisierung ausgeführt wurde.",
     "gdpr_deletion_rejected": "Wird gesendet, wenn das Büro die Löschanfrage ablehnt — z. B. wegen offener gesetzlicher Pflichten. Enthält die vom Büro angegebene Begründung.",
-    "tenants_smtp_test": "Wird bei 'Test-Versand' aus der E-Mail-Konfiguration (Einstellungen → SMTP) gesendet. Inhaltlich nur eine Bestätigung, dass die SMTP-Anbindung funktioniert. Wenn ihr den Text anpasst, gilt das nur für eure eigenen Test-Mails — er erscheint nirgendwo sonst."
+    "tenants_smtp_test": "Wird beim Klick auf „Test-E-Mail senden“ unter Konfiguration → E-Mail verschickt und bestätigt nur, dass der Versand klappt."
   }
 }

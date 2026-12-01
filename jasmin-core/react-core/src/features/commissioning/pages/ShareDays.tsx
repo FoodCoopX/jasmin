@@ -237,7 +237,7 @@ export default function ShareDays() {
 
   return (
     <div>
-      <h1>{t("configuration.time_management_title")}</h1>
+      <h1>{t("commissioning.share_delivery_days")}</h1>
       <WeekSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

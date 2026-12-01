@@ -192,7 +192,7 @@ export default function DashboardAbos() {
           title={t("statistics.chart_active_subscriptions_by_variation")}
         >
           <Text type="secondary">
-            {t("statistics.chart_active_subscriptions_by_variation")}
+            {t("statistics.chart_active_subscriptions_by_variation_hint")}
           </Text>
           <StatsAreaChart
             data={chartData}
@@ -222,7 +222,6 @@ export default function DashboardAbos() {
           className="dark-green-border mt-1em"
           title={t("statistics.chart_income_by_month")}
         >
-          <Text type="secondary">{t("statistics.chart_income_by_month")}</Text>
           <StatsAreaChart
             data={income.data}
             series={income.series}

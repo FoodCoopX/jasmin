@@ -49,7 +49,7 @@
   "confirm_page_text": "Die Löschung deiner personenbezogenen Daten wurde beantragt. Bitte den Antrag bestätigen – danach prüft die Verwaltung ihn und führt die Löschung durch.",
   "confirm_page_button": "Löschung bestätigen",
   "confirm_page_confirmed_title": "Bestätigung erhalten",
-  "confirm_page_confirmed_text": "Die Verwaltung prüft den Antrag und führt die Löschung in Kürze durch.",
+  "confirm_page_confirmed_text": "Die Verwaltung prüft den Antrag und schickt dir ihre Entscheidung per E-Mail. Solange noch ein Abo läuft, Genossenschaftsanteile nicht zurückgezahlt oder Zahlungen offen sind, kann noch nicht gelöscht werden.",
   "confirm_page_failed_title": "Bestätigung nicht möglich",
   "confirm_page_failed_text": "Der Antrag konnte nicht bestätigt werden. Bitte später erneut versuchen.",
   "deletion_warning": "Diese Aktion ist unwiderruflich!",
@@ -72,6 +72,7 @@
   "pending_deletions": "Offene Löschanträge",
   "pending_deletions_description": "Löschanträge, über die das Büro noch entscheiden muss.",
   "privacy_policy_card_title": "Datenschutzerklärung",
+  "privacy_policy_card_description": "Was steht auf der öffentlichen Seite Datenschutz, die jede Anmeldeseite verlinkt? Ohne eigene Fassung zeigt sie den Standardtext mit Name, Anschrift, E-Mail und Telefon aus Konfiguration → Allgemein. Die Datenschutz-Einwilligung bei der Anmeldung ist ein eigener Text unter Einwilligungsdokumente.",
   "privacy_policy_edit_button": "Datenschutzerklärung bearbeiten",
   "privacy_policy_preview_default": "Standardtext (keine Anpassung).",
   "privacy_policy_preview_title": "Vorschau der Datenschutzerklärung",
@@ -84,7 +85,7 @@
   "ready": "Bereit",
   "reject": "Ablehnen",
   "reject_reason_placeholder": "Optional — Begründung für die Ablehnung",
-  "reject_reason_prompt": "Bitte gib eine Begründung an, warum dieser Antrag abgelehnt wird.",
+  "reject_reason_prompt": "Bitte eine Begründung angeben, warum dieser Antrag abgelehnt wird.",
   "reject_title": "Löschantrag ablehnen",
   "rejected": "Löschantrag abgelehnt",
   "rejection_reason": "Ablehnungsgrund",
@@ -128,6 +129,16 @@
     "letter": "Brief",
     "phone": "Telefon",
     "in_person": "Persönlich"
+  },
+  "blocker": {
+    "open_coop_shares_one": "{{count}} Einlage noch nicht gekündigt oder noch nicht zurückgezahlt (GenG)",
+    "open_coop_shares_other": "{{count}} Einlagen noch nicht gekündigt oder noch nicht zurückgezahlt (GenG)",
+    "active_subscriptions_one": "{{count}} laufendes Abo",
+    "active_subscriptions_other": "{{count}} laufende Abos",
+    "open_charges_one": "{{count}} offene Zahlung (geplant, ausgestellt oder teilweise bezahlt; HGB § 257)",
+    "open_charges_other": "{{count}} offene Zahlungen (geplant, ausgestellt oder teilweise bezahlt; HGB § 257)",
+    "unpaid_invoices_one": "{{count}} unbezahlte finalisierte Rechnung (UStG § 14b)",
+    "unpaid_invoices_other": "{{count}} unbezahlte finalisierte Rechnungen (UStG § 14b)"
   },
   "office_actions": {
     "title": "Datenschutz",

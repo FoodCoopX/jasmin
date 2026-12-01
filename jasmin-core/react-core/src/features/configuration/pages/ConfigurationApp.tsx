@@ -68,6 +68,7 @@ export default function ConfigurationApp() {
         {
           category: "navigation",
           title: t("settings.navigation.title"),
+          description: t("settings.navigation.description"),
           settings: [
             {
               key: "navigation.show_commissioning",
@@ -184,6 +185,7 @@ export default function ConfigurationApp() {
               // the consent documents' language.
               key: "tenant_language",
               label: t("tenant.organization.tenant_language"),
+              description: t("tenant.organization.tenant_language_desc"),
               type: "select",
               options: TENANT_LANGUAGE_OPTIONS,
               defaultValue: "de",

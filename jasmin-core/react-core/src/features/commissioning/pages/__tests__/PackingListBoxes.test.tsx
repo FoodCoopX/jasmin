@@ -544,6 +544,7 @@ describe("PackingListBoxes for a farm that uploads its weekly share amounts", ()
     await screen.findByText("Lettuce");
 
     expect(lastMemberAmountsRequest()).toMatchObject({ is_packed_bulk: false });
+    expect(screen.getByText("explainers.packing_list_boxes_imported")).toBeInTheDocument();
   });
 
   it("prints the amounts without a box-count row", async () => {

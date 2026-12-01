@@ -33,7 +33,12 @@ import {
 import { useRoles } from "@shared/auth";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { ReadOnlyReportTable } from "@shared/tables";
-import { ExplainerText, MobileStack, PastWarningMessage } from "@shared/ui";
+import {
+  ExplainerText,
+  MobileStack,
+  PastWarningMessage,
+  ToolTipIcon,
+} from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
 import {
   dateForWeekDayNumber,
@@ -320,6 +325,7 @@ export default function LabelsResellers() {
               value={startPosition}
               onChange={(value) => setStartPosition(value ?? 1)}
             />
+            <ToolTipIcon title={t("commissioning.labels.start_position_hint")} />
           </label>
         )}
         <span className="text-bold">

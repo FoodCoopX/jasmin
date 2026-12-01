@@ -49,7 +49,7 @@
   "confirm_page_text": "You asked for your personal data to be deleted. Please confirm the request — the office then reviews it and carries out the deletion.",
   "confirm_page_button": "Confirm deletion",
   "confirm_page_confirmed_title": "Confirmation received",
-  "confirm_page_confirmed_text": "The office will review your request and complete the deletion shortly.",
+  "confirm_page_confirmed_text": "The office reviews the request and emails you its decision. While a subscription is still running, cooperative shares haven't been repaid or payments are open, the data can't be deleted yet.",
   "confirm_page_failed_title": "The request couldn't be confirmed",
   "confirm_page_failed_text": "The request couldn't be confirmed. Please try again later.",
   "deletion_warning": "This action is irreversible!",
@@ -72,6 +72,7 @@
   "pending_deletions": "Pending deletion requests",
   "pending_deletions_description": "Deletion requests still awaiting an office decision.",
   "privacy_policy_card_title": "Privacy policy",
+  "privacy_policy_card_description": "What does the public privacy page, linked from every sign-in page, say? Without your own version it shows the default text with name, address, email and phone from Configuration → General. The privacy consent at registration is a separate text under Consent documents.",
   "privacy_policy_edit_button": "Edit privacy policy",
   "privacy_policy_preview_default": "Default text (no customization).",
   "privacy_policy_preview_title": "Privacy policy preview",
@@ -128,6 +129,16 @@
     "letter": "Letter",
     "phone": "Phone",
     "in_person": "In person"
+  },
+  "blocker": {
+    "open_coop_shares_one": "{{count}} cooperative share entry not yet cancelled or paid back (GenG)",
+    "open_coop_shares_other": "{{count}} cooperative share entries not yet cancelled or paid back (GenG)",
+    "active_subscriptions_one": "{{count}} running subscription",
+    "active_subscriptions_other": "{{count}} running subscriptions",
+    "open_charges_one": "{{count}} open charge (planned, issued or partially paid; HGB § 257)",
+    "open_charges_other": "{{count}} open charges (planned, issued or partially paid; HGB § 257)",
+    "unpaid_invoices_one": "{{count}} unpaid finalized invoice (UStG § 14b)",
+    "unpaid_invoices_other": "{{count}} unpaid finalized invoices (UStG § 14b)"
   },
   "office_actions": {
     "title": "Data protection",

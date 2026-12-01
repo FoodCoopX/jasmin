@@ -780,22 +780,25 @@ describe("DocumentationHarvest bulk actions", () => {
     expect(within(rowOf("Lettuce")).getByText("commissioning.not_finalized")).toBeInTheDocument();
   });
 
-  it("records the expected harvest of the short-term storage as harvested", async () => {
+  it.each([
+    ["the expected harvest", null, 40],
+    ["the expected harvest with its manual correction, so the correction stays in stock,", -2.5, 37.5],
+  ])("records %s of the short-term storage as harvested", async (_what, correction, amount) => {
+    replaceHarvest(LETTUCE_ROW.id, { additional_theoretical_harvest_amount: correction });
     renderPage();
     await screen.findByText("Lettuce");
     const setAsExpected = screen.getByRole("button", { name: SET_AS_EXPECTED });
     expect(setAsExpected).toBeDisabled();
-
     await select("Lettuce");
     await userEvent.click(setAsExpected);
 
-    const expected = { theoretical_harvest_amount: "40", theoretical_harvest_unit: "PCS", theoretical_harvest_size: "L" };
+    const expected = { theoretical_harvest_amount: amount.toFixed(2), theoretical_harvest_unit: "PCS", theoretical_harvest_size: "L" };
     await waitFor(() =>
       expect(api.setAsExpected).toHaveBeenCalledWith({
         selectedData: [{ ...TUESDAY_IN_COLD_STORE, id: LETTUCE.id, ...expected }],
       }),
     );
-    await waitFor(() => expect(cellOf("Lettuce", ACTUAL)).toHaveTextContent(amountText(40)));
+    await waitFor(() => expect(cellOf("Lettuce", ACTUAL)).toHaveTextContent(amountText(amount)));
   });
 
   it("won't set the expected harvest over an actual one or where none is expected", async () => {

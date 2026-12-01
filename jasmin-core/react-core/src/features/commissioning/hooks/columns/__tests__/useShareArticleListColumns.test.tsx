@@ -80,7 +80,6 @@ describe("useShareArticleListColumns column set", () => {
       "harvest_share",
       "harvest_share_fruit",
       "is_sold_to_resellers",
-      "for_markets",
       "kg_per_piece_S",
       "kg_per_piece_M",
       "kg_per_piece_L",
@@ -164,21 +163,20 @@ describe("useShareArticleListColumns column set", () => {
     ).toBe(false);
   });
 
-  it("hides the reseller and market flags on a farm without them", () => {
-    const columns = buildColumns({
-      sells_to_resellers: false,
-      has_markets: false,
-    });
+  it("hides the reseller flag on a farm without resellers", () => {
+    const columns = buildColumns({ sells_to_resellers: false });
 
     expect(findColumn(columns, "is_sold_to_resellers").hidden).toBe(true);
-    expect(findColumn(columns, "for_markets").hidden).toBe(true);
   });
 
-  it("shows the reseller and market flags on a farm with them", () => {
+  it("shows the reseller flag on a farm with resellers", () => {
     const columns = buildColumns();
 
     expect(findColumn(columns, "is_sold_to_resellers").hidden).toBe(false);
-    expect(findColumn(columns, "for_markets").hidden).toBe(false);
+  });
+
+  it("offers no market flag, which nothing reads", () => {
+    expect(hasColumn(buildColumns(), "for_markets")).toBe(false);
   });
 
   const saleColumns = [

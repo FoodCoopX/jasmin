@@ -266,6 +266,9 @@ export const ResellerInvoiceSettingsModal: FC<
       <Divider className="mt-8 mb-0" />
 
       {sectionTitle("resellers.invoice_section_payment")}
+      <Paragraph type="secondary" className="text-12">
+        {t("resellers.invoice_payment_conditions_help")}
+      </Paragraph>
       <Row gutter={12}>
         <Col span={8}>
           <Form.Item

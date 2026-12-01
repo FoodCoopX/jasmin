@@ -22,7 +22,7 @@
   },
   "admin": {
     "title": "Consent documents",
-    "subtitle": "Manage versioned policy / mandate / terms text. Rows are append-only — to revise a document, publish a new version with a later effective date.",
+    "subtitle": "The texts members agree to — privacy policy, withdrawal terms, SEPA mandate, cooperative-share contract and subscription contract — each in versions.",
     "filter_kind": "Kind",
     "new_version": "New version",
     "publish": "Publish",
@@ -36,8 +36,7 @@
     "col_hash": "SHA-256",
     "title_placeholder": "Display title (optional)",
     "body_label": "Body (verbatim text shown to members)",
-    "append_only_notice": "Publishing this version automatically closes the previous active one from the chosen date onward. Earlier versions stay unchanged and auditable.",
-    "append_only_explainer": "Consent documents are append-only. To change a text, publish a new version with a later effective date. The previous version is closed automatically — already-given consents stay linked to the original version."
+    "append_only_notice": "Publishing this version automatically closes the previous active one from the chosen date onward. Earlier versions stay unchanged and auditable."
   },
   "block": {
     "missing_document_title": "Consent text not available",

@@ -56,6 +56,7 @@ export default function StornoInvoiceModal({
           <Text strong>{invoiceLabel}</Text>
         </Text>
       </div>
+      <p className="modal-intro">{t("commissioning.storno_intro")}</p>
       <div>
         <Text>{t("commissioning.correction_reason")} *</Text>
         <Input.TextArea

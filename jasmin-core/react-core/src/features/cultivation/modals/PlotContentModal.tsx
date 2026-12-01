@@ -26,6 +26,7 @@ import type {
   SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { ExplainerText } from "@shared/ui";
 import BedTypeModal from "./BedTypeModal";
 
 type PlotContentRow = PlotContent & TableRecord;
@@ -205,6 +206,7 @@ const PlotContentModal: FC<PlotContentModalProps> = ({
             </Button>
           </Flex>
         )}
+        <ExplainerText>{t("explainers.list_plot_contents")}</ExplainerText>
       </Modal>
 
       <BedTypeModal

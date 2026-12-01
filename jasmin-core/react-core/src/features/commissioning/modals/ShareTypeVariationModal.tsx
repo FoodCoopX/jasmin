@@ -840,6 +840,7 @@ export default function ShareTypeVariationModal({
           </div>
         ) : (
           <>
+            <p className="modal-intro">{t("commissioning.sizes_intro")}</p>
             <EditableTable
               columns={columns}
               apiFunctions={apiFunctions}

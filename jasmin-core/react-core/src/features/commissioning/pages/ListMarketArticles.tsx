@@ -21,7 +21,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import { ExplainerText, HideInactiveSwitch, ToolTipIcon } from "@shared/ui";
 import {
   useAmountUnitSizeColumns,
   useIsActiveColumn,
@@ -127,7 +127,12 @@ export default function ListMarketArticles() {
         sortable: true,
       },
       {
-        title: <>{t("commissioning.market_label")}</>,
+        title: (
+          <>
+            {t("commissioning.market_label")}
+            <ToolTipIcon title={t("tooltip.market_label")} />
+          </>
+        ),
         dataIndex: "name",
         key: "name",
         inputType: "text",
@@ -185,14 +190,24 @@ export default function ListMarketArticles() {
         },
       },
       {
-        title: <>{t("commissioning.allows_price_override")}</>,
+        title: (
+          <>
+            {t("commissioning.allows_price_override")}
+            <ToolTipIcon title={t("tooltip.allows_price_override")} />
+          </>
+        ),
         dataIndex: "allows_price_override",
         key: "allows_price_override",
         inputType: "checkbox",
         required: false,
       },
       {
-        title: <>{t("commissioning.allows_discount_price")}</>,
+        title: (
+          <>
+            {t("commissioning.allows_discount_price")}
+            <ToolTipIcon title={t("tooltip.allows_discount_price")} />
+          </>
+        ),
         dataIndex: "allows_discount_price",
         key: "allows_discount_price",
         inputType: "checkbox",

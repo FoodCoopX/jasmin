@@ -206,6 +206,9 @@ export default function WaitingListOfferPage() {
           {t("abos.offer_page.accept")}
         </Button>
       </Space>
+      <Paragraph type="secondary" className="mt-16 mb-0">
+        {t("abos.offer_page.decline_note")}
+      </Paragraph>
     </PublicCard>
   );
 }

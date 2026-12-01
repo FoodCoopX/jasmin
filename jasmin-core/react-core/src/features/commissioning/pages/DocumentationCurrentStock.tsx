@@ -78,7 +78,10 @@ export default function DocumentationCurrentStock() {
   const isMobile = useIsMobile();
   const { format } = useNumberFormat();
 
-  const { finalColumn } = useFinalColumn();
+  // Finalized here, a count is fixed: the stock ledger builds on it.
+  const { finalColumn } = useFinalColumn({
+    tooltipTitle: t("tooltip.final_column_current_stock"),
+  });
   const { noteColumn } = useNoteColumn();
 
   const { shareArticleColumn } = useShareArticleColumn({
@@ -377,7 +380,7 @@ export default function DocumentationCurrentStock() {
             onSuccess={invalidateData}
           />
           <ToolTipIcon
-            title={t("tooltip.finalize")}
+            title={t("tooltip.finalize_current_stock")}
             className="tooltip-icon-bulk-action"
           />
 

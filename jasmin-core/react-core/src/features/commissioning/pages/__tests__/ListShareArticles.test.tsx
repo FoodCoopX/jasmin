@@ -338,7 +338,7 @@ describe("ListShareArticles loading and layout", () => {
     expect(screen.getByText("commissioning.share_articles_description")).toBeInTheDocument();
     // The price buttons' column has no title; the titles after it, all under "commissioning.":
     const titlesAfterPrices = `${UNIT} ${PURCHASED} ${DESCRIPTION} ${VEG_SHARE} ${HONEY_SHARE} for_resellers
-      for_markets kg_per_piece_S kg_per_piece_M kg_per_piece_L pieces_per_kg_S pieces_per_kg_M pieces_per_kg_L
+      kg_per_piece_S kg_per_piece_M kg_per_piece_L pieces_per_kg_S pieces_per_kg_M pieces_per_kg_L
       packing_station percentage_added_to_commissioning_list_packing default_kg_per_pu_harvest
       default_pieces_per_pu_harvest default_bunches_per_pu_harvest default_crate_harvest default_commissioning_unit
       default_kg_per_pu_reseller default_pieces_per_pu_reseller default_bunches_per_pu_reseller
@@ -348,7 +348,11 @@ describe("ListShareArticles loading and layout", () => {
     expect(columnTitles()).toEqual([
       "table.actions", "commissioning.is_active", "commissioning.article_number", NAME, "", ...titlesAfterPrices,
     ]);
-    expect(screen.getByText("explainers.list_share_articles")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "explainers.list_share_articles explainers.list_share_articles_resellers explainers.list_share_articles_purchased",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows a hint instead of rows when the farm has no articles", async () => {
@@ -427,11 +431,9 @@ describe("ListShareArticles rows", () => {
     expect(flag(carrots, VEG_SHARE)).toBeChecked();
     expect(flag(carrots, HONEY_SHARE)).not.toBeChecked();
     expect(flag(carrots, "commissioning.for_resellers")).toBeChecked();
-    expect(flag(carrots, "commissioning.for_markets")).toBeChecked();
     const honey = rowOf("Forest honey");
     expect(flag(honey, VEG_SHARE)).not.toBeChecked();
     expect(flag(honey, HONEY_SHARE)).toBeChecked();
-    expect(flag(honey, "commissioning.for_markets")).not.toBeChecked();
     expect(flag(rowOf(LEMONS_NAME), PURCHASED)).toBeChecked();
   });
 
@@ -512,7 +514,7 @@ describe("ListShareArticles new article", () => {
     await createdOnce();
     expect(created()).toMatchObject({
       name: "Kohlrabi", default_movement_unit: "PCS", is_active: true, is_purchased: false,
-      is_sold_to_resellers: true, for_markets: false, share_option_list: ["HARVEST_SHARE"],
+      is_sold_to_resellers: true, share_option_list: ["HARVEST_SHARE"],
     });
     const kohlrabi = await waitFor(() => rowOf("Kohlrabi"));
     expect(cellOf(kohlrabi, UNIT)).toHaveTextContent(PIECES);
@@ -601,7 +603,7 @@ describe("ListShareArticles new article", () => {
     await user.click(addButton()!);
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(2);
     expect(api.createArticle).not.toHaveBeenCalled();
   });
@@ -810,13 +812,15 @@ describe("ListShareArticles organic status", () => {
 });
 
 describe("ListShareArticles tenant settings", () => {
-  it("leaves out the reseller and market flags when the farm sells to neither", async () => {
-    tenantState.settings = { has_markets: false, sells_to_resellers: false };
+  it("leaves out the reseller flag when the farm doesn't sell to resellers", async () => {
+    tenantState.settings = { sells_to_resellers: false };
     await renderLoaded();
 
     expect(columnTitles()).not.toContain("commissioning.for_resellers");
-    expect(columnTitles()).not.toContain("commissioning.for_markets");
     expect(columnTitles()).toContain(HONEY_SHARE);
+    expect(
+      screen.getByText("explainers.list_share_articles explainers.list_share_articles_purchased"),
+    ).toBeInTheDocument();
   });
 
   it("keeps only the medium weight and count, named without the size, where the farm shows no sizes", async () => {

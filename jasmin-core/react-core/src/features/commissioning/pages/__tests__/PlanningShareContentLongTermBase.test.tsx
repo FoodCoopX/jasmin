@@ -683,7 +683,7 @@ describe("PlanningShareContentLongTermBase new row", () => {
     await save();
 
     expect(
-      await screen.findByText("table.save_failed_generic — table.save_failed_hint"),
+      await screen.findByText("table.required_missing — table.save_failed_hint"),
     ).toBeInTheDocument();
     expect(field(FROM)).toHaveAttribute("aria-invalid", "true");
     expect(field(UNTIL)).toHaveAttribute("aria-invalid", "true");

@@ -207,6 +207,9 @@ export default function ConfigurationCommissioning() {
             label: t(
               "settings.commissioning.show_summary_in_harvest_share_planning_on_top",
             ),
+            description: t(
+              "settings.commissioning.show_summary_in_harvest_share_planning_on_top_desc",
+            ),
             type: "checkbox",
             defaultValue: true,
           },
@@ -258,6 +261,9 @@ export default function ConfigurationCommissioning() {
                 {
                   key: "show_seller_name_of_share_article_in_share_for_member_on_page",
                   label: t("settings.commissioning.show_seller_name_in_share"),
+                  description: t(
+                    "settings.commissioning.show_seller_name_in_share_desc",
+                  ),
                   type: "checkbox",
                   defaultValue: true,
                 },

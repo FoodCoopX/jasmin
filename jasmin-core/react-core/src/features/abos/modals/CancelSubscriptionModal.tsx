@@ -188,6 +188,7 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
               <li>
                 {t("members.cancel_abo_warning_charges")}
               </li>
+              <li>{t("members.cancel_abo_warning_no_email")}</li>
             </ul>
           }
         />

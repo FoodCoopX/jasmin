@@ -7,9 +7,6 @@ import {
 } from "@shared/auth";
 import type { AppRoute } from "../types";
 
-const DashboardConfiguration = lazy(
-  () => import("@features/configuration/pages/DashboardConfiguration"),
-);
 const ConfigurationGeneral = lazy(
   () => import("@features/configuration/pages/ConfigurationGeneral"),
 );
@@ -94,13 +91,11 @@ export const configurationRoutes: AppRoute[] = [
       </RequireMembersAndSubscriptions>
     ),
   },
+  // Bookmarks may still hold this address; it opens the configuration's first
+  // page.
   {
     path: "/configuration/dashboard",
-    element: (
-      <RequireRole flag="isAdmin">
-        <DashboardConfiguration />
-      </RequireRole>
-    ),
+    element: <Navigate to="/configuration/app" replace />,
   },
   {
     path: "/configuration/reseller-documents",

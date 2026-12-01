@@ -23,7 +23,7 @@ import {
   useCrudListPage,
 } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import { ExplainerText, HideInactiveSwitch, ToolTipIcon } from "@shared/ui";
 import { useNoteColumn, useTenant } from "@hooks/index";
 import {
   useIsActiveColumn,
@@ -102,7 +102,12 @@ export default function ListCrates() {
         sortable: true,
       },
       {
-        title: <>{t("resellers.short_name")}</>,
+        title: (
+          <>
+            {t("resellers.short_name")}
+            <ToolTipIcon title={t("tooltip.crate_short_name")} />
+          </>
+        ),
         dataIndex: "short_name",
         key: "short_name",
         inputType: "text",

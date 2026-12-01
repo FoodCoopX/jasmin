@@ -593,7 +593,7 @@ describe("DocumentationWaste recording waste", () => {
     await startNewRow();
     await save();
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeInTheDocument();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeInTheDocument();
     for (const title of [ARTICLE, UNIT, AMOUNT]) {
       expect(within(cellIn(editingRow(), title)).getByText("table.required")).toBeInTheDocument();
     }

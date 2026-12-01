@@ -224,6 +224,9 @@ export default function VirtualComponentModal({
         </div>
       ) : (
         <div>
+          <p className="modal-intro">
+            {t("commissioning.virtual_components_intro")}
+          </p>
           {availableVariations.length === 0 ? (
             <Text type="warning">
               {t("commissioning.no_other_variations")}

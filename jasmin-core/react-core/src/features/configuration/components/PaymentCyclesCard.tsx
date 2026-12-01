@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, Checkbox, Col, Row, Spin } from "antd";
+import { Card, Checkbox, Col, Row, Spin, Typography } from "antd";
 import {
   commissioningPaymentCyclesPartialUpdate,
   getCommissioningPaymentCyclesListQueryKey,
@@ -58,6 +58,11 @@ export default function PaymentCyclesCard() {
       className="settings-card-header page-narrow"
       styles={{ body: { padding: "16px" } }}
     >
+      <div className="mb-12">
+        <Typography.Text type="secondary">
+          {t("configuration.payment_cycles_description")}
+        </Typography.Text>
+      </div>
       {loading ? (
         <Spin size="small" />
       ) : (

@@ -297,7 +297,7 @@ describe("ListWeeklyPlanCategory", () => {
     await addCategory(user, { sortOrder: "4" });
 
     expect(
-      await screen.findByText("table.save_failed_generic — table.save_failed_hint"),
+      await screen.findByText("table.required_missing — table.save_failed_hint"),
     ).toBeInTheDocument();
     expect(editedInputs().name).toHaveAttribute("aria-invalid", "true");
     expect(editedInputs().maxLines).toHaveAttribute("aria-invalid", "true");

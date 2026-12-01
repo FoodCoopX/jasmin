@@ -21,7 +21,9 @@
     "organic_control_number": "Organic control number",
     "organic_control_number_desc": "Is the farm certified organic? Then enter the control number here as the certificate shows it, e.g. \"DE-ÖKO-006\". Only with it do articles get an organic status (conventional, in conversion, organic) and suppliers their control number and certificates; offers, delivery notes and invoices mark organic produce with * and produce in conversion with ** and name the number, and so do labels and the legal notice. Leave it empty while there is no certificate.",
     "fiscal_year_start_month": "Start of fiscal year",
+    "fiscal_year_start_month_desc": "In which month does the fiscal year start? Dashboards and statistics open on the current fiscal year.",
     "tenant_language": "Language",
+    "tenant_language_desc": "Which language does the farm work in? It is the default for emails and new user accounts; customized email templates and consent documents apply to this language and have to be set up again after a switch.",
     "iban": "IBAN",
     "iban_desc": "Which account do members and resellers pay into? Enter the farm's IBAN here. Members' direct debits are collected into this account (the pain.008 SEPA file), and it is printed on the invoices to resellers, with a QR code for paying, and in their invoice emails.",
     "sepa_creditor_id": "SEPA creditor ID",
@@ -33,7 +35,8 @@
     "sepa_creditor_bic_invalid": "Invalid BIC. A BIC is 8 or 11 characters and starts with 6 letters (e.g. \"COBADEFFXXX\").",
     "sepa_remittance_template": "Payment reference (template)",
     "sepa_remittance_template_desc": "What should members read on their bank statement for a debit? The template is filled in for every direct debit: {creditor} is the creditor name, {member} the account holder, {month} the month and year (in German), {period} the period, {amount} the amount. Left empty, it is \"{creditor} - {month}\", e.g. \"Marillenhof - Juni 2026\"; at most 140 characters.",
-    "uid": "VAT ID number"
+    "uid": "VAT ID number",
+    "uid_desc": "Does the farm have a VAT ID? It appears on documents to resellers, in e-invoice data and in the legal notice."
   },
   "legal_notice": {
     "title": "Legal notice / Imprint",
@@ -83,6 +86,8 @@
     "app_icon_saved": "App icon saved"
   },
   "email": "Email",
+  "email_desc": "Which address reaches the farm? It appears in the legal notice, the privacy policy and on offers, delivery notes and invoices, and the office notices go to it, e.g. when a member cancels, withdraws a consent, asks for data deletion or subscriptions couldn't be renewed. Left empty, those notices are lost.",
   "email_for_orders": "Email for orders",
+  "email_for_orders_desc": "Should offers, delivery notes and invoices to resellers show a separate address for orders? Enter it here; it replaces the email above on them.",
   "phone_number": "Phone"
 }

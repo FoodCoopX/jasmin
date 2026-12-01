@@ -7,8 +7,9 @@ import {
   useWeekStationSlots,
 } from "@features/commissioning/hooks";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
-import { useYearWeekState } from "@hooks/index";
+import { useCapability, useYearWeekState } from "@hooks/index";
 import { DaySelector, WeekSelector } from "@shared/selectors";
+import { ExplainerText } from "@shared/ui";
 import { activeAtDateForWeek } from "@shared/utils";
 
 /**
@@ -27,6 +28,7 @@ export default function StationNotices() {
   const [selectedDeliveryStation, setSelectedDeliveryStation] = useState<
     string | null
   >(null);
+  const offersDeliveryStations = useCapability("delivery_stations");
 
   const shareDeliveryDaysFilters = useMemo(
     () => ({
@@ -108,6 +110,13 @@ export default function StationNotices() {
         weekSlots={weekSlots}
         showWeek={dayNumbers.length > 1}
       />
+      {/* A host that keeps the delivery stations also keeps their box counts
+          and pickup lists; the notices are all this app prints for them. */}
+      {!offersDeliveryStations && (
+        <ExplainerText title={t("common.info")}>
+          {t("explainers.station_lists_in_tapir")}
+        </ExplainerText>
+      )}
     </div>
   );
 }

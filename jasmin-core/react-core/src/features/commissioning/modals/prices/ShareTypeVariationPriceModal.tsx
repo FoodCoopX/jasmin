@@ -255,6 +255,7 @@ export default function ShareTypeVariationPriceModal({
       onClose={onClose}
       intro={
         <div className="mb-1em">
+          <p className="modal-intro">{t("commissioning.prices_intro")}</p>
           <div>
             <Checkbox
               checked={allowsSolidarity}

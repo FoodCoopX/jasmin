@@ -264,7 +264,7 @@ export default function Orders() {
               type="info"
               showIcon
               className="mt-1em"
-              message={t("commissioning.no_offers_for_week")}
+              message={t("commissioning.no_released_offers_for_reseller")}
             />
           ) : (
             <div>
@@ -474,6 +474,7 @@ export default function Orders() {
           orderId={orderState.orderId}
           onDayChange={handleDayChange}
           loading={loading}
+          tooltip={t("tooltip.order_days")}
         />
       )}
 

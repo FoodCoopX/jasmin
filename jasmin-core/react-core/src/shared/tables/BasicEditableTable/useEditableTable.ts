@@ -547,11 +547,7 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
         return true;
       } catch (error) {
         console.error("Save operation failed:", error);
-        const failure = describeSaveFailure(
-          error,
-          columns,
-          t("table.save_failed_generic"),
-        );
+        const failure = describeSaveFailure(error, columns, t);
         setFormErrors(failure.fieldErrors);
         setSaveErrorMessage(failure.message);
         return false;

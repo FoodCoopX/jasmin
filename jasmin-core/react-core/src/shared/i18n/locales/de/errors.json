@@ -52,7 +52,7 @@
     "no_active_price": "Für diese Anteilsvariante gibt es zum gewählten Startdatum keinen gültigen Preis. Bitte wähle ein anderes Startdatum oder eine andere Variante.",
     "solidarity_price_below_minimum": "Der gewählte Preis ({{chosen}}) liegt unter dem Mindestpreis ({{minimum}}) für diese Anteilsvariante. Bitte einen Preis von mindestens {{minimum}} wählen.",
     "invalid_price": "Der Preis pro Lieferung muss eine Zahl von mindestens 0 sein.",
-    "delivery_station_day_out_of_range": "Der gewählte Lieferstationstag deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolge-Tag) vor dem Aboende. Bitte einen Lieferstationstag wählen, der den gesamten Zeitraum abdeckt.",
+    "delivery_station_day_out_of_range": "Der gewählte Stationstag deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolge-Tag) vor dem Aboende. Bitte einen Stationstag wählen, der den gesamten Zeitraum abdeckt.",
     "outside_share_type_variation": "Die Laufzeit des Abos muss innerhalb der Gültigkeit seiner Größe liegen, also weder vor der Größe beginnen noch nach ihrem Ende enden.",
     "bulk_renew": {
       "too_many_ids": "Es können höchstens 500 Abos pro Anfrage verlängert werden.",
@@ -167,7 +167,7 @@
     "overlap_open": "Der Zeitraum überschneidet sich mit einem bestehenden Eintrag, der ab dem {{existing_valid_from}} ohne Enddatum gilt. Wähle Daten, die sich mit keinem anderen Eintrag überschneiden."
   },
   "share_type_variation": {
-    "not_found": "Anteilsvariation nicht gefunden.",
+    "not_found": "Größe nicht gefunden.",
     "outside_share_type_range": "Die Gültigkeit der Variante muss innerhalb der Gültigkeit ihres Anteilstyps liegen – sie darf nicht vor dem Anteilstyp beginnen und nicht nach ihm enden bzw. offen bleiben, wenn der Anteilstyp endet.",
     "succession_has_active_subscriptions": "Eine neue Variante für diese Kombination aus Anteilstyp und Größe kann erst beginnen, nachdem das letzte Abo der aktuellen Variante geendet hat. Beende zuerst diese Abos oder wähle ein späteres Startdatum.",
     "shortening_strands_subscriptions": "Die Variante kann nicht zu diesem Datum beendet werden: Es gibt Abos, die offen sind oder danach enden und damit ihre Variante überdauern würden. Beende zuerst diese Abos oder wähle ein späteres Enddatum.",
@@ -177,8 +177,8 @@
     "missing_bulk": "Mindestens eine der angegebenen Anteilsvarianten existiert nicht.",
     "over_capacity": "Diese Anteilsart ist für den gewählten Zeitraum ausverkauft.",
     "capacity_below_occupancy": "Die Kapazität kann nicht unter die bereits gebuchte Auslastung einer aktuellen oder kommenden Woche gesenkt werden.",
-    "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese Anteilsvariation bereits Abos bestehen.",
-    "in_use": "Diese Anteilsvariation wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten Größe) und kann nicht gelöscht werden.",
+    "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese Größe bereits Abos bestehen.",
+    "in_use": "Diese Größe wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten Größe) und kann nicht gelöscht werden.",
     "size_unknown": "Der Anteilstyp „{{share_type}}“ hat am {{date}} keine aktive Variante der Größe „{{size}}“.",
     "size_ambiguous": "Der Anteilstyp „{{share_type}}“ hat am {{date}} {{matches}} aktive Varianten der Größe „{{size}}“."
   },
@@ -247,7 +247,15 @@
   },
   "share_delivery": {
     "station_day_not_running": "Der gewählte Stationstag läuft in der Woche dieser Lieferung nicht. Wähle einen Stationstag, der in dieser Woche läuft.",
-    "outside_subscription_term": "Die Lieferung kann nicht in einer Woche außerhalb der Laufzeit ihres Abos liegen: Dort würde sie gepackt, aber nie abgerechnet."
+    "outside_subscription_term": "Die Lieferung kann nicht in einer Woche außerhalb der Laufzeit ihres Abos liegen: Dort würde sie gepackt, aber nie abgerechnet.",
+    "member_change_deadline_passed": "Änderungen an dieser Lieferung waren bis {{deadline}} möglich. Jetzt geht das nur noch über das Büro.",
+    "member_change_deadline_passed_unknown": "Diese Lieferung lässt sich hier nicht ändern. Bitte ans Büro wenden.",
+    "member_station_change_not_allowed": "Die Verteilstation einer Lieferung lässt sich hier nicht ändern. Für einen Wechsel bitte ans Büro wenden.",
+    "member_station_inactive": "Diese Verteilstation nimmt gerade keine Lieferungen an. Bitte eine andere wählen.",
+    "jokers_not_available": "Für diese Lieferung gibt es keine Joker. Soll sie ausfallen, bitte ans Büro wenden.",
+    "donation_jokers_not_available": "Für diese Lieferung gibt es keine Spenden-Joker. Soll sie gespendet werden, bitte ans Büro wenden.",
+    "joker_allowance_used_up": "Die Joker dieses Abos sind aufgebraucht: {{taken}} von {{allowed}} genommen. Wird ein Joker bei einer anderen kommenden Lieferung zurückgenommen, ist er wieder frei.",
+    "donation_joker_allowance_used_up": "Die Spenden-Joker dieses Abos sind aufgebraucht: {{taken}} von {{allowed}} genommen. Wird einer bei einer anderen kommenden Lieferung zurückgenommen, ist er wieder frei."
   },
   "invoice": {
     "not_found": "Rechnung nicht gefunden.",
@@ -281,7 +289,7 @@
     "insufficient_stock": "Nicht genügend Bestand verfügbar — verfügbar: {{available}}.",
     "offer_required": "Du kannst nur Angebote bestellen.",
     "offer_not_in_offer_group": "Dieses Angebot gehört nicht zu deiner Angebotsgruppe.",
-    "offer_not_finalized": "Dieses Angebot ist noch nicht freigegeben.",
+    "offer_not_finalized": "Dieses Angebot ist noch nicht finalisiert.",
     "offer_week_mismatch": "Dieses Angebot gilt für eine andere Woche als die Bestellung.",
     "item_change_forbidden": "Das Angebot einer Bestellposition lässt sich nicht ändern, den Artikel nur das Büro.",
     "offer_change_refused": "Das Angebot einer Bestellposition lässt sich nicht ändern: die Position löschen und mit dem anderen Angebot neu anlegen.",
@@ -647,6 +655,7 @@
     "weekly_plan_category_in_use": "Diese Wochenplan-Kategorie kann nicht gelöscht werden, weil sie im Wochenplan verwendet wird. Stattdessen deaktivieren.",
     "absence_category_in_use": "Diese Abwesenheits-Kategorie kann nicht gelöscht werden, weil noch Abwesenheiten auf sie verweisen. Stattdessen deaktivieren.",
     "weekly_plan_category_shrink_blocked": "Die Zeilenzahl kann nicht verringert werden, weil in den wegfallenden Zeilen noch Einträge stehen. Bitte diese Einträge zuerst entfernen.",
+    "weekly_plan_category_deactivation_blocked": "Die Kategorie kann nicht deaktiviert werden, solange sie in dieser oder einer späteren Woche noch Einträge hat (KW {{week_list}}). Bitte diese Einträge zuerst in andere Kategorien verschieben oder entfernen.",
     "weekly_plan_copy_source_rows_out_of_range": "Die Quellwoche enthält Einträge in Zeilen, die es in der Kategorie nicht mehr gibt, weil deren Zeilenzahl inzwischen verringert wurde. Kopiert würden diese Einträge unsichtbar mitwandern und beim nächsten Speichern der Zielwoche gelöscht. Bitte die Zeilenzahl der Kategorie wieder erhöhen oder die betroffenen Einträge in der Quellwoche entfernen.",
     "weekly_plan_copy_source_category_inactive": "Die Quellwoche enthält Einträge in Kategorien, die deaktiviert sind. Der Wochenplan zeigt nur aktive Kategorien; kopiert würden diese Einträge unsichtbar mitwandern und beim nächsten Speichern der Zielwoche gelöscht. Bitte die Kategorie wieder aktivieren oder die betroffenen Einträge in der Quellwoche entfernen.",
     "employee_short_name_taken": "Eine andere MitarbeiterIn hat bereits diesen Namen für den Wochenplan, auch wenn sie deaktiviert ist.",

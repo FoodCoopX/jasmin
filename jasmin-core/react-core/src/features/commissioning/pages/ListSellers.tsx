@@ -209,7 +209,11 @@ export default function ListSellers() {
     <>
       <CrudListPage<ResellerRow>
         titleKey="resellers.list_sellers"
-        explainerKey="explainers.list_sellers"
+        explainerKey={
+          tenantHasOrganicNumber
+            ? "explainers.list_sellers_organic"
+            : "explainers.list_sellers"
+        }
         resource={sellersResource}
         permissions={permissions}
         listParams={SELLER_LIST_PARAMS}

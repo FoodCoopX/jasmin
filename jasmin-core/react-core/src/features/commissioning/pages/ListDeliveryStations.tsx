@@ -36,6 +36,7 @@ import {
   ExplainerText,
   HideInactiveSwitch,
   IconActionButton,
+  ToolTipIcon,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
 import { useRoles } from "@shared/auth";
@@ -71,7 +72,11 @@ export default function ListDeliveryStations() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const { getSetting } = useTenant();
-  const isActiveColumn = useIsActiveColumn();
+  const isActiveOptions = useMemo(
+    () => ({ tooltipTitle: t("tooltip.is_active_delivery_stations") }),
+    [t],
+  );
+  const isActiveColumn = useIsActiveColumn(isActiveOptions);
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
     [isOffice],
@@ -169,7 +174,12 @@ export default function ListDeliveryStations() {
       ...(sellsToResellers
         ? [
             {
-              title: <>{t("delivery_stations.is_also_reseller")}</>,
+              title: (
+                <>
+                  {t("delivery_stations.is_also_reseller")}
+                  <ToolTipIcon title={t("tooltip.station_is_also_reseller")} />
+                </>
+              ),
               dataIndex: "is_also_reseller",
               key: "is_also_reseller",
               inputType: "checkbox",

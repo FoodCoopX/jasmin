@@ -122,6 +122,9 @@ export const AdminConfirmationModalMembers: FC<
             reason={member.admin_rejection_reason}
           />
         )}
+        {!isTerminal && !onboardingMode && (
+          <p className="modal-intro">{t("members.confirm_member_intro")}</p>
+        )}
 
         <Descriptions
           column={1}

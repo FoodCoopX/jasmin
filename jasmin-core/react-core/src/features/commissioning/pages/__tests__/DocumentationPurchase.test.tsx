@@ -588,7 +588,7 @@ describe("DocumentationPurchase recording a purchase", () => {
     await listed();
     await startNewPurchase();
     await save();
-    const banner = "table.save_failed_generic — table.save_failed_hint";
+    const banner = "table.required_missing — table.save_failed_hint";
     expect(await screen.findByText(banner)).toBeInTheDocument();
     for (const title of [ARTICLE, UNIT, SELLER]) {
       expect(within(cellOf(editingRow(), title)).getByText("table.required")).toBeInTheDocument();
@@ -848,7 +848,16 @@ describe("DocumentationPurchase organic status", () => {
 });
 
 describe("DocumentationPurchase taking over expected purchases", () => {
-  it("records the expected amount as bought for the selected rows", async () => {
+  it.each([
+    ["the planned amount", 20, null, "20.00"],
+    ["the planned amount with its manual correction, so the correction stays in stock,", 20, 2.5, "22.50"],
+    ["an amount expected only through a manual correction", 0, 5, "5.00"],
+  ])("records %s as bought for the selected rows", async (_what, plan, correction, amount) => {
+    changeRows(41, (row) =>
+      row.id === ONIONS_EXPECTED.id
+        ? { ...row, theoretical_purchase_amount: plan, additional_theoretical_purchase_amount: correction }
+        : undefined,
+    );
     renderPage();
     await listed();
     expect(screen.getByText("commissioning.for_selected")).toBeInTheDocument();
@@ -860,12 +869,12 @@ describe("DocumentationPurchase taking over expected purchases", () => {
     await waitFor(() => expect(api.setAsExpected).toHaveBeenCalledTimes(1));
     expect(api.setAsExpected).toHaveBeenCalledWith({
       selectedData: [{
-        id: ONIONS.id, theoretical_purchase_amount: "20", theoretical_purchase_unit: "KG",
+        id: ONIONS.id, theoretical_purchase_amount: amount, theoretical_purchase_unit: "KG",
         theoretical_purchase_size: "M", year: 2026, delivery_week: 41, storage: COLD_STORE.id,
         seller: null,
       }],
     });
-    await waitFor(() => expect(cellOf(rowOf("Onions"), ACTUAL)).toHaveTextContent("20,00"));
+    await waitFor(() => expect(cellOf(rowOf("Onions"), ACTUAL)).toHaveTextContent(amount.replace(".", ",")));
     expect(takeOverButton()).toBeDisabled();
   });
 

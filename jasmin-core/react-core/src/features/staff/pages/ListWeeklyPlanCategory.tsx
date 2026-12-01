@@ -35,7 +35,11 @@ export default function ListWeeklyPlanCategory() {
   // Writes here are office-only on the backend (WeeklyPlanCategoryViewSet,
   // IsOffice); `canEdit` would offer gardener/staff a save the API refuses.
   const { isOffice } = useRoles();
-  const isActiveColumn = useIsActiveColumn();
+  const isActiveOptions = useMemo(
+    () => ({ tooltipTitle: t("tooltip.is_active_weekly_plan_categories") }),
+    [t],
+  );
+  const isActiveColumn = useIsActiveColumn(isActiveOptions);
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
     [isOffice],

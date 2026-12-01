@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Pagination, Space, Tag } from "antd";
+import { Button, Pagination, Popconfirm, Space, Tag } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -14,7 +14,7 @@ import type {
   PaymentsChargeSchedulesListParams,
 } from "@shared/api/generated/models";
 import { MemberSelector, MonthSelector, YearSelector } from "@shared/selectors";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, ToolTipIcon } from "@shared/ui";
 import { useCurrency, useDateFormat } from "@hooks/index";
 import { notify } from "@shared/utils";
 import {
@@ -313,13 +313,17 @@ export default function ChargesAbos() {
         include_null_option
       />
       <div className="charges-regenerate">
-        <Button
-          type="primary"
-          loading={regenerating}
-          onClick={handleRegenerate}
+        <Popconfirm
+          title={t("abos.charges_regenerate_confirm")}
+          onConfirm={handleRegenerate}
+          okText={t("common.yes")}
+          cancelText={t("common.no")}
         >
-          {t("abos.charges_regenerate")}
-        </Button>
+          <Button type="primary" loading={regenerating}>
+            {t("abos.charges_regenerate")}
+          </Button>
+        </Popconfirm>
+        <ToolTipIcon title={t("abos.charges_regenerate_tooltip")} />
       </div>
 
       {statusTotals.length > 0 && (

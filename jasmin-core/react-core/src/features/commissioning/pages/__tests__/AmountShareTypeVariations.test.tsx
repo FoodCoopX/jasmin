@@ -441,7 +441,8 @@ describe("AmountShareTypeVariations counts", () => {
     await waitFor(() => expect(rows()).toEqual([["commissioning.weekdays.1", "980", shown]]));
   });
 
-  it("shows a column per share size for a farm that imports its weekly shares", async () => {
+  it("shows a column per share size, explained as imported amounts, for a farm that imports its weekly shares", async () => {
+    tenantSettings.values = { uploads_weekly_share_amount: true };
     const shareSize = (shareType: string, shortName: string, size: string, sortOrder: number, sortIndex: number) =>
       ({
         ...box(null, [], 0),
@@ -473,6 +474,8 @@ describe("AmountShareTypeVariations counts", () => {
       ["commissioning.weekdays.1", "14", "33", "6"],
       ["commissioning.weekdays.4", "9", "", ""],
     ]);
+    expect(screen.getByText("explainers.amount_share_type_variations_imported")).toBeInTheDocument();
+    expect(screen.queryByText(EXPLAINER)).not.toBeInTheDocument();
   });
 });
 

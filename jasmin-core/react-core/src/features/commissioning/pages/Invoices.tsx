@@ -471,7 +471,12 @@ export default function Invoices() {
         render: (_: unknown, record) => <InvoiceNumberCell row={record} />,
       },
       {
-        title: t("commissioning.invoice_total_amount_netto"),
+        title: (
+          <>
+            {t("commissioning.invoice_total_amount_netto")}
+            <ToolTipIcon title={t("tooltip.invoice_total_amount_netto")} />
+          </>
+        ),
         dataIndex: "sum_netto",
         key: "sum_netto",
         width: "8em",

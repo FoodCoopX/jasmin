@@ -125,7 +125,7 @@ export default function DeliveryNoteModal({
   const { amountUnitSizeColumns } = useAmountUnitSizeColumns({
     overrides: {
       amount: {
-        title: t("commissioning.ordered_amount"),
+        title: t("commissioning.delivered_amount"),
         width: "6em",
         inputType: "positive_decimal3",
         render: (value: unknown, record: DeliveryNoteContentRecord) => {

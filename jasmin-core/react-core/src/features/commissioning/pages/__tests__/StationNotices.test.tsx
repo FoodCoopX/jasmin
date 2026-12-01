@@ -52,6 +52,14 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   return { useTenant: () => tenant };
 });
 
+// What the deployment offers; a name left out is offered.
+const capabilities = vi.hoisted(() => ({
+  values: {} as Record<string, boolean>,
+}));
+vi.mock("@hooks/configuration/useCapability", () => ({
+  useCapability: (name: string) => capabilities.values[name] ?? true,
+}));
+
 const session = vi.hoisted(() => ({ roles: [] as string[] }));
 vi.mock("@shared/contexts/AuthContext", () => ({
   useAuth: () => ({
@@ -203,6 +211,7 @@ const settle = () => act(() => flushMicrotasks());
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
+  capabilities.values = {};
   vi.setSystemTime(NOW);
   session.roles = ["office"];
   printed.documents = [];
@@ -272,6 +281,19 @@ describe("StationNotices", () => {
       "download.station_contents_week",
     ]);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("explainers.station_lists_in_tapir"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says where the box counts and pickup lists are when the host keeps the delivery stations", async () => {
+    capabilities.values = { delivery_stations: false };
+    renderPage();
+    await waitFor(() => expect(download(STATION_NOTICE)).toBeEnabled());
+
+    expect(
+      screen.getByText("explainers.station_lists_in_tapir"),
+    ).toBeInTheDocument();
   });
 
   it("prints the station's notice, named after the week, day and station", async () => {

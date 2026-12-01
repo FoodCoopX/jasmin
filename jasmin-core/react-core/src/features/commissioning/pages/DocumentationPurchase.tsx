@@ -71,13 +71,21 @@ const carriesPlan = (row: DocumentationSummaryRecord) =>
   !!row.theoretical_purchase_amount ||
   !!row.additional_theoretical_purchase_amount;
 
-/** "Set as expected" books a row's plan as bought: only while nothing of the
- *  item is bought in this storage yet, or it would book the plan on top. */
+/** The amount the plan expects to be bought: the planned amount plus its
+ *  manual correction. */
+const expectedPurchase = (row: DocumentationSummaryRecord) =>
+  (row.theoretical_purchase_amount ?? 0) +
+  (row.additional_theoretical_purchase_amount ?? 0);
+
+/** "Set as expected" books a row's expected amount as bought: only while
+ *  nothing of the item is bought in this storage yet, or it would book the
+ *  plan on top. */
 const canTakeOver = (
   row: DocumentationSummaryRecord | undefined,
   rows: DocumentationSummaryRecord[],
 ) =>
-  !!row?.theoretical_purchase_amount &&
+  !!row &&
+  expectedPurchase(row) > 0 &&
   !rows.some(
     (other) => isSameItem(row, other) && Number(other.purchase_amount) > 0,
   );
@@ -251,14 +259,11 @@ export default function DocumentationPurchase() {
         align: "center",
         disabled: true,
         readOnly: true,
-        render: (_: unknown, record: Record<string, unknown>) => {
-          const theoretical_amount =
-            (record.theoretical_purchase_amount as number) || 0;
-          const additional_amount =
-            (record.additional_theoretical_purchase_amount as number) || 0;
-          const totalAmount = theoretical_amount + additional_amount;
+        render: (_: unknown, record: TableRecord) => {
+          const row = record as DocumentationSummaryRecord;
+          const totalAmount = expectedPurchase(row);
           return totalAmount > 0
-            ? formatAmountForUnit(totalAmount, record.unit as string, format)
+            ? formatAmountForUnit(totalAmount, row.unit, format)
             : "";
         },
       },
@@ -357,22 +362,26 @@ export default function DocumentationPurchase() {
             apiFunction={(payload) => {
               const selectedData: PurchaseBulkSetAsExpectedItemRequest[] = (
                 payload.ids as string[]
-              ).map((id) => {
+              ).flatMap((id) => {
+                // The button is enabled only for rows that can be taken over.
                 const row = data.find((item) => item.id === id);
-                const rowData = row as Record<string, unknown> | undefined;
-                return {
-                  id: rowData?.share_article as string,
-                  theoretical_purchase_amount: String(
-                    rowData?.theoretical_purchase_amount,
-                  ),
-                  theoretical_purchase_unit: rowData?.unit as string,
-                  theoretical_purchase_size: rowData?.size as string,
-                  year: selectedYear,
-                  delivery_week: selectedWeek,
-                  storage: selectedStorage,
-                  seller:
-                    (rowData?.seller as string | null | undefined) ?? null,
-                };
+                if (!row?.share_article) return [];
+                return [
+                  {
+                    id: row.share_article,
+                    // The bought amount replaces the day's whole plan, its
+                    // manual correction included: booking the plan alone
+                    // would take the correction back out of stock.
+                    theoretical_purchase_amount:
+                      expectedPurchase(row).toFixed(2),
+                    theoretical_purchase_unit: row.unit,
+                    theoretical_purchase_size: row.size,
+                    year: selectedYear,
+                    delivery_week: selectedWeek,
+                    storage: selectedStorage,
+                    seller: row.seller,
+                  },
+                ];
               });
               return commissioningPurchaseBulkSetAsExpectedCreate({
                 selectedData,

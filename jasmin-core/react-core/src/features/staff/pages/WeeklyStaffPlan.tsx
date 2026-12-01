@@ -17,6 +17,7 @@ import { WeekSelector } from "@shared/selectors";
 import {
   AutoSaveIndicator,
   DndGrid,
+  ExplainerText,
   usePastelColorMap,
 } from "@shared/ui";
 import type { DndDragPayload, GridPos } from "@shared/ui";
@@ -501,6 +502,9 @@ export default function WeeklyStaffPlan() {
           )}
         </div>
       </DndGrid>
+      <ExplainerText title={t("common.info")}>
+        {t("explainers.weekly_plan")}
+      </ExplainerText>
     </>
   );
 }

@@ -100,6 +100,9 @@ export default function PrivacyPolicyEditorCard() {
         title={t("gdpr.privacy_policy_card_title")}
       >
         <Space direction="vertical" size="middle" className="w-full">
+          <Text type="secondary" className="text-12">
+            {t("gdpr.privacy_policy_card_description")}
+          </Text>
           <Space>
             <Text strong>{t("gdpr.privacy_policy_status")}:</Text>
             {hasCustomPolicy ? (

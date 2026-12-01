@@ -46,6 +46,7 @@
   "no_subscription_data": "Noch keine Abo-Daten",
   "stat_total": "Gesamt",
   "chart_active_subscriptions_by_variation": "Aktive Abos im Zeitverlauf",
+  "chart_active_subscriptions_by_variation_hint": "Je Monat die Anteile freigegebener Abos, nach Größe.",
   "abos_stats_subtitle": "Abos pro Anteilsart auf einen Blick",
   "commissioning_title": "Kommissionierungs-Dashboard",
   "commissioning_subtitle": "Was dieses Jahr geerntet und eingekauft wurde.",
@@ -60,5 +61,5 @@
   "chart_income_by_month": "Fakturierte Einnahmen im Zeitverlauf",
   "income": "Einnahmen",
   "no_income_data": "Noch keine Einnahmedaten",
-  "income_hint": "Summe der fälligen Beträge pro Monat."
+  "income_hint": "Summe der Zahlungen je Fälligkeitsmonat: geplant, ausgestellt, teilweise und ganz bezahlt; erlassene und zurückgewiesene zählen nicht."
 }

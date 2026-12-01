@@ -30,7 +30,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, ToolTipIcon } from "@shared/ui";
+import { DateRangeStatusLegend, ExplainerText, ToolTipIcon } from "@shared/ui";
 import {
   useActiveShareOptions,
   useActiveStatusColumn,
@@ -356,7 +356,13 @@ export default function ConfigurationShareTypeVariations() {
           title: (
             <>
               {t("commissioning.name")}
-              <ToolTipIcon title={t("tooltip.name_share_type")} />
+              <ToolTipIcon
+                title={t(
+                  offersShareTypes
+                    ? "tooltip.name_share_type"
+                    : "tooltip.name_share_type_synced",
+                )}
+              />
             </>
           ),
           dataIndex: "name",
@@ -368,7 +374,12 @@ export default function ConfigurationShareTypeVariations() {
           disabled: !offersShareTypes,
         },
         {
-          title: t("commissioning.delivery_cycle"),
+          title: (
+            <>
+              {t("commissioning.delivery_cycle")}
+              <ToolTipIcon title={t("tooltip.delivery_cycle")} />
+            </>
+          ),
           dataIndex: "delivery_cycle",
           key: "delivery_cycle",
           inputType: "select",
@@ -427,6 +438,7 @@ export default function ConfigurationShareTypeVariations() {
                 title: (
                   <div className="checkbox-column-title">
                     {t("commissioning.amount_of_jokers")}
+                    <ToolTipIcon title={t("tooltip.amount_of_jokers")} />
                   </div>
                 ),
                 dataIndex: "amount_of_jokers",
@@ -615,6 +627,13 @@ export default function ConfigurationShareTypeVariations() {
         onClose={closeShareTypeVariationModal}
         onSave={handleSaveShareTypeVariations}
       />
+      <ExplainerText title={t("common.info")}>
+        {t(
+          offersShareTypes
+            ? "explainers.share_type_variations"
+            : "explainers.share_type_variations_synced",
+        )}
+      </ExplainerText>
     </div>
   );
 }

@@ -612,7 +612,7 @@ describe("ListResellers new reseller", () => {
     await typeInto(user, "resellers.company_name", "Gasthaus Linde");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(3);
     expect(api.createReseller).not.toHaveBeenCalled();
   });

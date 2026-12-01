@@ -24,7 +24,11 @@ export const useMarketPricesColumns = ({
   const { t } = useTranslation();
   const { currencySymbol, formatCurrency } = useCurrency();
   const { getUnitLabel } = useUnitOptions();
-  const isActiveColumn = useIsActiveColumn();
+  const isActiveOptions = useMemo(
+    () => ({ tooltipTitle: t("tooltip.is_active_market_prices") }),
+    [t],
+  );
+  const isActiveColumn = useIsActiveColumn(isActiveOptions);
 
   return useMemo<EditableColumnConfig<TableRecord>[]>(
     () => [

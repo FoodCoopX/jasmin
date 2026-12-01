@@ -21,7 +21,7 @@ import type {
   TourOverview,
 } from "@shared/api/generated/models";
 import { DaySelector, WeekSelector } from "@shared/selectors";
-import { EmptyHint, ExplainerText, PastWarningMessage } from "@shared/ui";
+import { EmptyHint, ExplainerText } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import {
   activeAtDateForWeek,
@@ -350,9 +350,7 @@ export default function DeliveryStationsOverview() {
         ))}
 
       {showTours && tours.length === 0 && (
-        <PastWarningMessage>
-          {t("commissioning.packing_list_no_columns")}
-        </PastWarningMessage>
+        <EmptyHint>{t("commissioning.packing_list_no_columns")}</EmptyHint>
       )}
 
       {weekHasNoDays && (

@@ -168,6 +168,7 @@ export default function ConfigurationGeneral() {
           {
             key: "email",
             label: t("tenant.email"),
+            description: t("tenant.email_desc"),
             type: "input",
             defaultValue: "",
           },
@@ -176,6 +177,7 @@ export default function ConfigurationGeneral() {
                 {
                   key: "email_for_orders",
                   label: t("tenant.email_for_orders"),
+                  description: t("tenant.email_for_orders_desc"),
                   type: "input" as const,
                   defaultValue: "",
                 },
@@ -196,6 +198,7 @@ export default function ConfigurationGeneral() {
           {
             key: "fiscal_year_start_month",
             label: t("tenant.organization.fiscal_year_start_month"),
+            description: t("tenant.organization.fiscal_year_start_month_desc"),
             type: "select",
             options: monthOptions(t),
             defaultValue: 1,
@@ -205,6 +208,7 @@ export default function ConfigurationGeneral() {
                 {
                   key: "uid",
                   label: t("tenant.organization.uid"),
+                  description: t("tenant.organization.uid_desc"),
                   type: "input" as const,
                 },
               ]

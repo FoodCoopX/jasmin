@@ -21,7 +21,7 @@
   "phone2": "Phone 2",
   "settings": "Settings",
   "member_info_title": "Member info",
-  "member_info_intro": "This information is shown to members for their delivery station (pickup instructions, access, contact). Coordinates are used for the map.",
+  "member_info_intro": "This information is shown to members for their delivery station (pickup instructions, access, contact). Coordinates are used for the map. \"Self-service\" is for reference only here; members don't see it.",
   "info": "Pickup instructions",
   "picture": "Photo",
   "picture_saved": "Photo saved",

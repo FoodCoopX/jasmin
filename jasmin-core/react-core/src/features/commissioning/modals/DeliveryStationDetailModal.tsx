@@ -517,6 +517,7 @@ const DeliveryStationDetailModal: FC<DeliveryStationDetailModalProps> = ({
           </div>
         ) : (
           <>
+            <p className="modal-intro">{t("delivery.station_days_intro")}</p>
             <EditableTable
               columns={columns}
               apiFunctions={apiFunctions}

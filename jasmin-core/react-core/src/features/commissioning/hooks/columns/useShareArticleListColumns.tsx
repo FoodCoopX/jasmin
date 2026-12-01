@@ -52,6 +52,9 @@ function sizeColumns(
         title: (
           <span className="text-sm">
             {t(named ? `commissioning.${field}_${size}` : `commissioning.${field}`)}
+            {show_size_column && size === "S" && (
+              <ToolTipIcon title={t("tooltip.weight_per_vegetable_size")} />
+            )}
           </span>
         ),
         dataIndex: `${field}_${size}`,
@@ -88,7 +91,6 @@ interface UseShareArticleListColumnsArgs {
   activeFilter: string;
   /** Without resellers, their flag, the offer unit and the sale PU columns go. */
   sells_to_resellers: boolean;
-  has_markets: boolean;
   /** Without purchases, the purchased flag and the purchase PU columns go. */
   has_purchases: boolean;
   /** Without sizes, only the medium weight and count stay, named without it. */
@@ -112,7 +114,6 @@ export function useShareArticleListColumns({
   visibleShareOptions,
   activeFilter,
   sells_to_resellers,
-  has_markets,
   has_purchases,
   show_size_column,
   number_packing_stations,
@@ -230,20 +231,12 @@ export function useShareArticleListColumns({
           className: "column-group-start",
           sortable: true,
         },
-        {
-          title: <>{t("commissioning.for_markets")}</>,
-          dataIndex: "for_markets",
-          key: "for_markets",
-          inputType: "checkbox",
-          required: false,
-          hidden: !has_markets,
-          sortable: true,
-        },
         ...sizeColumns(t, format, show_size_column),
         {
           title: (
             <div className="checkbox-column-title">
               {t("commissioning.packing_station")}
+              <ToolTipIcon title={t("tooltip.default_packing_station")} />
             </div>
           ),
           dataIndex: "default_packing_station",
@@ -310,6 +303,7 @@ export function useShareArticleListColumns({
           title: (
             <span className="text-sm">
               {t("commissioning.default_kg_per_pu_harvest")}
+              <ToolTipIcon title={t("tooltip.amount_per_pu_harvest")} />
             </span>
           ),
           dataIndex: "default_kg_per_pu_harvest",
@@ -522,7 +516,6 @@ export function useShareArticleListColumns({
       activeFilter,
       crates,
       format,
-      has_markets,
       isActiveColumn,
       number_packing_stations,
       organicStatusColumn,

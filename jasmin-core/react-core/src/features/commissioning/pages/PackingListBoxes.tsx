@@ -19,8 +19,7 @@ import {
   DeliveryStationSelector,
   TourSelector,
 } from "@features/commissioning/selectors";
-import { ExplainerText } from "@shared/ui";
-import { MobileStack } from "@shared/ui";
+import { EmptyHint, MobileStack } from "@shared/ui";
 import {
   EditableTable,
   READ_ONLY_PERMISSION,
@@ -33,7 +32,6 @@ import type {
   SummaryRow,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { PastWarningMessage } from "@shared/ui";
 import {
   useBoxCombinationColumns,
   useDeliveryStationOfDay,
@@ -47,6 +45,7 @@ import {
   PackingListBoxesMobileCard,
 } from "@features/commissioning/components/mobileCards";
 import ShareWeightsSection from "@features/commissioning/components/ShareWeightsSection";
+import PackingListBoxesExplainer from "@features/commissioning/components/PackingListBoxesExplainer";
 import { PackingBoxesMatrixPDFGenerator } from "@features/commissioning/pdfs";
 import {
   useIsMobile,
@@ -444,9 +443,7 @@ export default function PackingListBoxes() {
       )}
 
       {noColumns ? (
-        <PastWarningMessage>
-          {t("commissioning.packing_list_no_columns")}
-        </PastWarningMessage>
+        <EmptyHint>{t("commissioning.packing_list_no_columns")}</EmptyHint>
       ) : (
         <EditableTable
           key={`${selectedYear}-${selectedWeek}-${selectedDeliveryDay}-${selectedDeliveryStation}-${effectiveTour}`}
@@ -470,9 +467,7 @@ export default function PackingListBoxes() {
         />
       )}
       {!isMobile && (
-        <ExplainerText title={t("common.info")}>
-          {t("explainers.packing_list_boxes")}
-        </ExplainerText>
+        <PackingListBoxesExplainer importsShareAmounts={usesExternalDemand} />
       )}
       <ShareWeightsSection
         year={selectedYear}

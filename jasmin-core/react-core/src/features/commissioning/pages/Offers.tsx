@@ -43,7 +43,12 @@ import type {
   ApiFunctions,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage, ToolTipIcon } from "@shared/ui";
+import {
+  EmptyHint,
+  ExplainerText,
+  PastWarningMessage,
+  ToolTipIcon,
+} from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
   useTableRowSelection,
@@ -297,6 +302,9 @@ export default function Offers() {
         selectedOfferGroup={selectedOfferGroup}
         setSelectedOfferGroup={setSelectedOfferGroup}
       />
+      {!selectedOfferGroup && (
+        <EmptyHint>{t("commissioning.pick_offer_group_hint")}</EmptyHint>
+      )}
       <div className="mt-1em">
         <strong>{t("commissioning.reseller_in_this_offer_group")}</strong>{" "}
         <br />
@@ -378,6 +386,7 @@ export default function Offers() {
             onChange={(e) => handlePricesPerPUChange(e.target.checked)}
           />
           <span>{t("settings.reseller.offer_prices_are_per_pu")}</span>
+          <ToolTipIcon title={t("tooltip.offer_prices_are_per_pu")} />
         </Flex>
         <Flex align="center" gap="8px" component="label">
           <Checkbox

@@ -221,6 +221,12 @@ export default function PaymentsResellers() {
         },
         {
           ...noteColumn,
+          title: (
+            <>
+              {t("commissioning.note")}
+              <ToolTipIcon title={t("tooltip.payment_resellers_note")} />
+            </>
+          ),
           inputType: "optional",
           width: "25em",
         },

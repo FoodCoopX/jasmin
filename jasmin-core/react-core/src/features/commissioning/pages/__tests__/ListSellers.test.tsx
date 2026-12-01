@@ -551,7 +551,7 @@ describe("ListSellers new seller", () => {
     await typeInto(user, COMPANY, "Gärtnerei Lindner");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(3);
     expect(api.createReseller).not.toHaveBeenCalled();
   });
@@ -674,7 +674,7 @@ describe("ListSellers editing and deleting", () => {
     await user.clear(within(editingRow()).getByLabelText("resellers.city"));
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(1);
     expect(api.updateReseller).not.toHaveBeenCalled();
   });
@@ -728,6 +728,8 @@ describe("ListSellers organic certificates", () => {
     ]);
     expect(cellOf(rowOf("Gemüsebau Gruber"), CONTROL_NUMBER)).toHaveTextContent("AT-BIO-301");
     expect(cellOf(rowOf("Hofkäserei Berger"), CONTROL_NUMBER)).toHaveTextContent("");
+    expect(screen.getByText("explainers.list_sellers_organic")).toBeInTheDocument();
+    expect(screen.queryByText("explainers.list_sellers")).not.toBeInTheDocument();
   });
 
   it("marks whether a certified seller has a certificate valid today, and offers none to a seller without a control number", async () => {

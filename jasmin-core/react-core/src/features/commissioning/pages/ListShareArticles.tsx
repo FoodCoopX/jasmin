@@ -102,7 +102,6 @@ export default function ListShareArticles() {
     listParams: SHARE_ARTICLE_LIST_PARAMS,
   });
 
-  const has_markets = getSetting("has_markets", true) as boolean;
   const sells_to_resellers = getSetting("sells_to_resellers", true) as boolean;
   const has_purchases = getSetting("has_purchases", true) as boolean;
   const show_size_column = getSetting("show_size_column", true) as boolean;
@@ -247,7 +246,6 @@ export default function ListShareArticles() {
     visibleShareOptions,
     activeFilter,
     sells_to_resellers,
-    has_markets,
     has_purchases,
     show_size_column,
     number_packing_stations,
@@ -340,6 +338,9 @@ export default function ListShareArticles() {
       />
       <ExplainerText title={t("common.info")}>
         {t("explainers.list_share_articles")}
+        {sells_to_resellers &&
+          ` ${t("explainers.list_share_articles_resellers")}`}
+        {has_purchases && ` ${t("explainers.list_share_articles_purchased")}`}
       </ExplainerText>
 
       <CsvImportButton

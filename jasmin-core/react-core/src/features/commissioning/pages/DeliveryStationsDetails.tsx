@@ -21,7 +21,7 @@ import type { StationPageData } from "@features/commissioning/pdfs/exports/Deliv
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage, ToolTipIcon } from "@shared/ui";
+import { EmptyHint, ExplainerText, ToolTipIcon } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useTenant, useYearWeekState } from "@hooks/index";
 import {
@@ -417,9 +417,7 @@ export default function DeliveryStationsDetails() {
       !loading &&
       !matrixFailed &&
       matrixColumns.length === 0 ? (
-        <PastWarningMessage>
-          {t("commissioning.packing_list_no_columns")}
-        </PastWarningMessage>
+        <EmptyHint>{t("commissioning.packing_list_no_columns")}</EmptyHint>
       ) : (
         <ReadOnlyReportTable
           columns={columns}

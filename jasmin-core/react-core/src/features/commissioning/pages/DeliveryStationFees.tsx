@@ -194,6 +194,7 @@ export default function DeliveryStationFees() {
   return (
     <div>
       <h1>{t("commissioning.station_fees")}</h1>
+      <p className="page-subtitle">{t("commissioning.station_fees_subtitle")}</p>
 
       <div className="mb-1em">
         <WeekSelector
