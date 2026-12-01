@@ -1,7 +1,7 @@
-import { SearchOutlined } from "@ant-design/icons";
 import { Input } from "antd";
 import type { ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { SearchIcon } from "@shared/icons";
 
 /** The search box above an editable table, on a desktop or a phone. */
 export default function TableSearchInput({
@@ -22,7 +22,7 @@ export default function TableSearchInput({
       value={value}
       allowClear
       onChange={onChange}
-      prefix={<SearchOutlined />}
+      prefix={<SearchIcon />}
       size={mobile ? "middle" : "small"}
       className={mobile ? "table-search-input table-search-input--mobile" : "table-search-input"}
     />

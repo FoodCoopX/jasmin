@@ -1,8 +1,8 @@
-import { SettingOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useNavigation } from "@shared/contexts/NavigationContext";
+import { SettingsIcon } from "@shared/icons";
 import { ToolTipIcon } from "../ui";
 
 /**
@@ -19,7 +19,7 @@ export default function ConfigurationButton() {
       <Button
         type="text"
         className="configuration-button"
-        icon={<SettingOutlined />}
+        icon={<SettingsIcon />}
         aria-label={t("nav.configuration")}
         onClick={() => {
           switchSection(NAVIGATION_SECTIONS.CONFIGURATION);

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Tooltip } from "antd";
-import { InfoCircleOutlined } from "@ant-design/icons";
+import { InfoIcon } from "@shared/icons";
 
 interface ToolTipIconProps {
   title?: string;
@@ -19,20 +19,25 @@ const ToolTipIcon = ({
 
   return (
     // ``trigger`` includes "focus" + the icon is focusable (tabIndex 0) so a
-    // keyboard-only user can open the tooltip; ``aria-label`` gives the icon a
-    // meaningful name instead of AntD's default "info-circle".
+    // keyboard-only user can open the tooltip; ``aria-label`` names the icon by
+    // the tooltip's text. A span carries the tooltip, as with Ant Design's own
+    // icons: the tooltip measures its trigger's box, which an svg element does
+    // not offer everywhere.
     <Tooltip
       title={label}
       trigger={["hover", "focus"]}
       classNames={{ root: "custom-tooltip" }}
     >
-      <InfoCircleOutlined
+      <span
         className={className ? `tooltip-icon ${className}` : "tooltip-icon"}
         style={style}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the tooltip opens on focus, so keyboard users reach the hint it holds
         tabIndex={0}
         role="img"
         aria-label={label}
-      />
+      >
+        <InfoIcon />
+      </span>
     </Tooltip>
   );
 };

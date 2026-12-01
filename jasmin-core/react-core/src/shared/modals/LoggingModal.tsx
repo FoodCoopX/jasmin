@@ -1,18 +1,19 @@
 import type { FC, ReactNode } from "react";
 import { Modal, Descriptions, Tag } from "antd";
 import ModalCloseFooter from "./ModalCloseFooter";
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
-  EditOutlined,
-  MailOutlined,
-  DollarOutlined,
-  StopOutlined,
-} from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import dayjs from "dayjs";
 import { useDateFormat, useTimeFormat } from "@hooks/index";
+import {
+  AddIcon,
+  CancelledIcon,
+  EditIcon,
+  EmailIcon,
+  ExpiresIcon,
+  FailedIcon,
+  PaidIcon,
+  SuccessIcon,
+} from "@shared/icons";
 
 interface LoggingRecord {
   created_at?: string | null;
@@ -70,27 +71,27 @@ const LoggingModal: FC<LoggingModalProps> = ({
       label: t("logging.created"),
       date: record.created_at,
       by: record.created_by_name,
-      icon: <CheckCircleOutlined />,
+      icon: <AddIcon />,
       color: "green",
     },
     {
       label: t("logging.updated"),
       date: record.updated_at,
       by: record.updated_by_name,
-      icon: <EditOutlined />,
+      icon: <EditIcon />,
       color: "blue",
     },
     {
       label: t("logging.invited"),
       date: record.invited_by_name ? record.created_at : undefined,
       by: record.invited_by_name,
-      icon: <MailOutlined />,
+      icon: <EmailIcon />,
       color: "purple",
     },
     {
       label: t("logging.accepted"),
       date: record.accepted_at,
-      icon: <CheckCircleOutlined />,
+      icon: <SuccessIcon />,
       color: "cyan",
     },
     {
@@ -100,14 +101,14 @@ const LoggingModal: FC<LoggingModalProps> = ({
       label: t("logging.admin_confirmed"),
       date: record.admin_confirmed_at,
       by: record.admin_confirmed_by_name,
-      icon: <CheckCircleOutlined />,
+      icon: <SuccessIcon />,
       color: "green",
     },
     {
       label: t("logging.admin_rejected"),
       date: record.admin_rejected_at,
       by: record.admin_confirmed_by_name,
-      icon: <CloseCircleOutlined />,
+      icon: <FailedIcon />,
       color: "red",
       extra: record.admin_rejection_reason
         ? `${t("logging.reason")}: ${record.admin_rejection_reason}`
@@ -116,14 +117,14 @@ const LoggingModal: FC<LoggingModalProps> = ({
     {
       label: t("logging.paid"),
       date: record.paid_at,
-      icon: <DollarOutlined />,
+      icon: <PaidIcon />,
       color: "gold",
     },
     {
       label: t("logging.cancelled"),
       date: record.cancelled_at,
       by: record.cancelled_by_name,
-      icon: <StopOutlined />,
+      icon: <CancelledIcon />,
       color: "red",
       // Stitch "effective on …" and "reason: …" into one extra line so
       // both bits of context show up next to the cancellation event.
@@ -144,7 +145,7 @@ const LoggingModal: FC<LoggingModalProps> = ({
     {
       label: t("logging.expires"),
       date: record.expires_at,
-      icon: <ClockCircleOutlined />,
+      icon: <ExpiresIcon />,
       color: "orange",
     },
   ];

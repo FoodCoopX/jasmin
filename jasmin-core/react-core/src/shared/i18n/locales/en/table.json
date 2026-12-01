@@ -32,5 +32,7 @@
   "bulk_partial_skipped": "{{skipped}} of {{total}} row(s) skipped: {{reason}}",
   "bulk_select_at_least_one": "Please select at least one row.",
   "select_all_pages": "Select all pages",
-  "select_none": "Clear selection"
+  "select_none": "Clear selection",
+  "validity": "Validity",
+  "original_value": "Original value"
 }

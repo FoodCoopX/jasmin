@@ -5,7 +5,7 @@
  * take up the rejection rather than leave it unhandled, which Vitest reports
  * as an error of the run. The locale context is the mocking boundary.
  */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -67,6 +67,7 @@ vi.mock("@hooks/index", () => ({
 }));
 vi.mock("../UserProfileModal", () => ({ default: () => null }));
 
+import { ThemeSystemIcon } from "@shared/icons";
 import UserMenu from "../UserMenu";
 
 beforeEach(() => {
@@ -193,7 +194,10 @@ describe("UserMenu inside a host that owns the logins and the data protection", 
     expect(screen.getByRole("button", { name: "profile.menu_language" })).toBeInTheDocument();
     // The theme button shows the theme picked: the device's.
     const themeButton = screen.getByRole("button", { name: "profile.menu_theme" });
-    expect(within(themeButton).getByRole("img", { name: "desktop" })).toBeInTheDocument();
+    const { container: deviceTheme } = render(<ThemeSystemIcon />);
+    expect(themeButton.querySelector("svg")?.innerHTML).toBe(
+      deviceTheme.querySelector("svg")?.innerHTML,
+    );
   });
 
   it("catches a language save the context refused", async () => {

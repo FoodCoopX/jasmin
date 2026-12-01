@@ -41,12 +41,14 @@ describe("LanguageMenuItemLabel", () => {
 
   it("marks the language in effect, and only that one", () => {
     const current = renderEntry(true);
-    expect(current).toHaveTextContent("✓");
+    expect(current.querySelector(".language-menu-item__check")).toBeInTheDocument();
     // The check mark is for the eye; the name stays the entry's whole name.
     expect(current).toHaveAccessibleName("Deutsch");
   });
 
   it("shows no check mark for another language", () => {
-    expect(renderEntry(false)).not.toHaveTextContent("✓");
+    expect(
+      renderEntry(false).querySelector(".language-menu-item__check"),
+    ).not.toBeInTheDocument();
   });
 });

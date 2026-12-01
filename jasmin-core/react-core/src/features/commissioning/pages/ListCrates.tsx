@@ -1,4 +1,3 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button, Flex } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +10,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { Crate } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { DownloadIcon } from "@shared/icons";
 import {
   CratePriceModal,
   ExportCsv,
@@ -135,7 +135,7 @@ export default function ListCrates() {
           {sellsToResellers && (
             <Button
               className="download-button"
-              icon={<DownloadOutlined />}
+              icon={<DownloadIcon />}
               onClick={() => setPriceExportVisible(true)}
             >
               {t("commissioning.export_prices")}
@@ -143,7 +143,7 @@ export default function ListCrates() {
           )}
           <Button
             className="download-button"
-            icon={<DownloadOutlined />}
+            icon={<DownloadIcon />}
             onClick={() => setCsvModalVisible(true)}
           >
             {t("commissioning.csv_export_crates")}

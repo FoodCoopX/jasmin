@@ -1,16 +1,16 @@
-import {
-  CalendarOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  DownOutlined,
-  UpOutlined,
-  WalletOutlined,
-} from "@ant-design/icons";
 import { Button, Divider, Space, Tag, Timeline, Typography } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ChargeSchedule } from "@shared/api/generated/models";
+import {
+  DueDateIcon,
+  PaymentBatchIcon,
+  PendingIcon,
+  ShowEarlierIcon,
+  ShowLaterIcon,
+  SuccessIcon,
+} from "@shared/icons";
 import { useCurrency, useDateFormat } from "@hooks/index";
 import type { PaymentGroup } from "../utils/paymentGroups";
 import { groupChargesByDueDate } from "../utils/paymentGroups";
@@ -178,11 +178,11 @@ export default function PaymentPlan({
       key,
       color: isNext ? "green" : group.isPast ? "gray" : "blue",
       dot: isNext ? (
-        <CalendarOutlined />
+        <DueDateIcon />
       ) : group.isPast ? (
-        <CheckCircleOutlined />
+        <SuccessIcon />
       ) : (
-        <ClockCircleOutlined />
+        <PendingIcon />
       ),
       children: (
         <div>
@@ -231,7 +231,7 @@ export default function PaymentPlan({
       return {
         key: `batch-${windowIndex}`,
         color: isNextBatch ? "green" : "gray",
-        dot: <WalletOutlined />,
+        dot: <PaymentBatchIcon />,
         children: (
           <div className="payment-batch-subtotal">
             <Space size={6} wrap>
@@ -290,7 +290,7 @@ export default function PaymentPlan({
         <div className="text-center mb-8">
           <Button
             type="link"
-            icon={<UpOutlined />}
+            icon={<ShowEarlierIcon />}
             onClick={() => setPastCount((c) => c + PAGE_SIZE)}
           >
             {t("common.load_more")}
@@ -302,7 +302,7 @@ export default function PaymentPlan({
         <div className="text-center">
           <Button
             type="link"
-            icon={<DownOutlined />}
+            icon={<ShowLaterIcon />}
             onClick={() => setFutureCount((c) => c + PAGE_SIZE)}
           >
             {t("common.load_more")}

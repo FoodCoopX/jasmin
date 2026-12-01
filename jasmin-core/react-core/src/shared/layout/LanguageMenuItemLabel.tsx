@@ -1,5 +1,6 @@
 import { Space } from "antd";
 import type { SupportedLanguage } from "@shared/i18n/languages";
+import { SelectedIcon } from "@shared/icons";
 
 interface LanguageMenuItemLabelProps {
   language: SupportedLanguage;
@@ -27,11 +28,7 @@ export default function LanguageMenuItemLabel({
           {language.name}
         </span>
       </span>
-      {isCurrent && (
-        <span aria-hidden className="language-menu-item__check">
-          ✓
-        </span>
-      )}
+      {isCurrent && <SelectedIcon className="language-menu-item__check" />}
     </Space>
   );
 }

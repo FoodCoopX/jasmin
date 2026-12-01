@@ -302,7 +302,8 @@ const flag = (row: HTMLElement, columnTitle: string) =>
 
 const shownCompanies = () => bodyRows().map((row) => cellOf(row, COMPANY).textContent);
 
-const rowButton = (text: string, name: string) => within(rowOf(text)).getByRole("button", { name });
+const rowButton = (text: string, name: string | RegExp) =>
+  within(rowOf(text)).getByRole("button", { name });
 const addButton = () => screen.queryByRole("button", { name: /table\.add_record/ });
 // AntD's Spin turns itself off in an effect, a render after the rows arrive,
 // so a test waits for it to go.
@@ -345,7 +346,10 @@ const MEMBER_PAGE_NAME = "resellers.name_for_member_pages";
 const COMPANY = "resellers.company_name";
 const CONTROL_NUMBER = "resellers.organic_control_number";
 const CERTIFICATES = "resellers.organic_certificates";
-const MANAGE_CERTIFICATES = "resellers.manage_organic_certificates";
+// The certificates button names whether a certificate is valid today.
+const MANAGE_CERTIFICATES = /^resellers\.organic_certificates_button\./;
+const CERTIFICATE_VALID = "resellers.organic_certificates_button.valid";
+const CERTIFICATE_MISSING = "resellers.organic_certificates_button.missing";
 const CONTACT_TITLES = [
   "resellers.first_name", "resellers.last_name", "resellers.address", "resellers.zip_code",
   "resellers.city", "resellers.email", "resellers.phone", "resellers.phone2",
@@ -736,8 +740,8 @@ describe("ListSellers organic certificates", () => {
     certifyFarm();
     await renderLoaded();
 
-    expect(rowButton("Gemüsebau Gruber", MANAGE_CERTIFICATES)).toHaveClass("has-certificate");
-    expect(rowButton("Obsthof Maier", MANAGE_CERTIFICATES)).toHaveClass("missing-certificate");
+    expect(rowButton("Gemüsebau Gruber", CERTIFICATE_VALID)).toHaveClass("has-certificate");
+    expect(rowButton("Obsthof Maier", CERTIFICATE_MISSING)).toHaveClass("missing-certificate");
     expect(
       within(rowOf("Hofkäserei Berger")).queryByRole("button", { name: MANAGE_CERTIFICATES }),
     ).not.toBeInTheDocument();
@@ -801,7 +805,7 @@ describe("ListSellers organic certificates", () => {
       "res-berger",
       expect.objectContaining({ organic_control_number: "AT-BIO-777" }),
     );
-    const button = await waitFor(() => rowButton("Hofkäserei Berger", MANAGE_CERTIFICATES));
+    const button = await waitFor(() => rowButton("Hofkäserei Berger", CERTIFICATE_MISSING));
     expect(button).toHaveClass("missing-certificate");
     await user.click(button);
     expect(screen.getByRole("dialog", { name: "Organic certificates" })).toHaveTextContent(

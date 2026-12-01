@@ -1,8 +1,3 @@
-import {
-  LogoutOutlined,
-  IdcardOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
 import { Button, Dropdown } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useRoles } from "@shared/auth/useRoles";
 import { useIsMobile } from "@hooks/index";
+import { LogoutIcon, MemberPageIcon, UserIcon } from "@shared/icons";
 import UserProfileModal from "./UserProfileModal";
 
 export default function LoginButton() {
@@ -31,7 +27,7 @@ export default function LoginButton() {
   const items = [
     {
       key: "profile",
-      icon: <UserOutlined />,
+      icon: <UserIcon />,
       label: t("profile.title"),
       onClick: () => setProfileOpen(true),
     },
@@ -39,7 +35,7 @@ export default function LoginButton() {
       ? [
           {
             key: "member-page",
-            icon: <IdcardOutlined />,
+            icon: <MemberPageIcon />,
             label: t("profile.my_member_page"),
             onClick: () => navigate(`/members/members/${memberId}`),
           },
@@ -47,7 +43,7 @@ export default function LoginButton() {
       : []),
     {
       key: "logout",
-      icon: <LogoutOutlined />,
+      icon: <LogoutIcon />,
       label: t("common.logout"),
       onClick: logout,
       danger: true,
@@ -64,7 +60,8 @@ export default function LoginButton() {
               ? { width: "32px", height: "32px", padding: 0 }
               : { width: "auto", minWidth: "fit-content" }
           }
-          icon={isMobile ? <UserOutlined /> : undefined}
+          icon={isMobile ? <UserIcon /> : undefined}
+          aria-label={isMobile ? t("profile.menu_aria") : undefined}
         >
           {!isMobile && displayName}
         </Button>

@@ -14,10 +14,14 @@ vi.mock("react-i18next", () => ({
 import DashboardWarehouse from "../DashboardWarehouse";
 
 describe("DashboardWarehouse", () => {
-  it("shows a heart icon and says the section is still being built", () => {
-    render(<DashboardWarehouse />);
+  it("shows a placeholder mark hidden from screen readers and says the section is still being built", () => {
+    const { container } = render(<DashboardWarehouse />);
 
-    expect(screen.getByRole("img", { name: "heart" })).toBeInTheDocument();
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText("explainers.dashboard_warehouse")).toBeInTheDocument();
   });
 });

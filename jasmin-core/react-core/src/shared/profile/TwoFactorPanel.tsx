@@ -5,12 +5,6 @@
 // generated directory name.
 
 import {
-  CheckCircleOutlined,
-  CopyOutlined,
-  LockOutlined,
-  SafetyOutlined,
-} from "@ant-design/icons";
-import {
   Alert,
   Button,
   Card,
@@ -31,6 +25,7 @@ import {
   authTwoFactorRecoveryCodesRegenerateCreate,
   useAuthTwoFactorStatusRetrieve,
 } from "@shared/api/generated/auth-—-two-factor/auth-—-two-factor";
+import { CopyIcon, SuccessIcon, TwoFactorIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
 import "./TwoFactorPanel.css";
@@ -178,14 +173,14 @@ export default function TwoFactorPanel() {
       <Card>
         <Space direction="vertical" size="middle" className="w-full">
           <Space>
-            <SafetyOutlined className="two-factor-panel__status-icon" />
+            <TwoFactorIcon className="two-factor-panel__status-icon" />
             <Text strong>{t("profile.two_factor.status_off")}</Text>
           </Space>
           <Paragraph>{t("profile.two_factor.intro")}</Paragraph>
           <Paragraph type="secondary" className="two-factor-panel__hint">
             {t("profile.two_factor.recommended_apps")}
           </Paragraph>
-          <Button type="primary" icon={<LockOutlined />} onClick={startEnrolment}>
+          <Button type="primary" icon={<TwoFactorIcon />} onClick={startEnrolment}>
             {t("profile.two_factor.enable")}
           </Button>
         </Space>
@@ -226,7 +221,7 @@ export default function TwoFactorPanel() {
                 <Button
                   type="text"
                   size="small"
-                  icon={<CopyOutlined />}
+                  icon={<CopyIcon />}
                   aria-label={t("common.copy")}
                   onClick={() => copyToClipboard(secret)}
                 />
@@ -279,7 +274,7 @@ export default function TwoFactorPanel() {
             <Alert
               type="success"
               showIcon
-              icon={<CheckCircleOutlined />}
+              icon={<SuccessIcon />}
               message={t("profile.two_factor.activated")}
             />
             <Paragraph strong>
@@ -293,7 +288,7 @@ export default function TwoFactorPanel() {
             </Card>
             <Space>
               <Button
-                icon={<CopyOutlined />}
+                icon={<CopyIcon />}
                 onClick={() => copyToClipboard(recoveryCodes.join("\n"))}
               >
                 {t("profile.two_factor.copy_codes")}
@@ -341,7 +336,7 @@ export default function TwoFactorPanel() {
           </pre>
           <Button
             className="two-factor-panel__copy-codes"
-            icon={<CopyOutlined />}
+            icon={<CopyIcon />}
             onClick={() => copyToClipboard(recoveryCodes.join("\n"))}
           >
             {t("profile.two_factor.copy_codes")}

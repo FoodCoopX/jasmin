@@ -11,9 +11,9 @@ import {
   Tag,
   Upload,
 } from "antd";
-import { InboxOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd/es/upload/interface";
 
+import { UploadFileIcon } from "@shared/icons";
 import { WeekSelector } from "@shared/selectors";
 import { useYearWeekState } from "@hooks/useYearWeekState";
 import {
@@ -310,7 +310,7 @@ export default function ImportShares() {
         style={{ width: "30%", marginTop: 16 }}
       >
         <p className="ant-upload-drag-icon">
-          <InboxOutlined />
+          <UploadFileIcon className="import-shares__drop-icon" />
         </p>
         <p className="ant-upload-text">{t("import_shares.drop_hint")}</p>
       </Upload.Dragger>

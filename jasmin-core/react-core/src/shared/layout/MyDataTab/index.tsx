@@ -1,11 +1,11 @@
-import {
-  DeleteOutlined,
-  DownloadOutlined,
-  SafetyOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Divider, Space, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+import {
+  DataProtectionIcon,
+  DeleteIcon,
+  DownloadIcon,
+} from "@shared/icons";
 import { downloadBlob } from "@shared/utils";
 import {
   getCommissioningMyCustomerDataRetrieveQueryKey,
@@ -96,7 +96,7 @@ export default function MyDataTab({ onRequestDeletion }: MyDataTabProps) {
         description={t("gdpr.info_description")}
         type="info"
         showIcon
-        icon={<SafetyOutlined />}
+        icon={<DataProtectionIcon />}
       />
 
       <AdvancedRightsFooter onRequestDeletion={onRequestDeletion} />
@@ -196,13 +196,13 @@ function AdvancedRightsFooter({
     <Space direction="vertical" size="middle" className="w-full">
       {renderStatusBanner()}
       <Space wrap>
-        <Button size="small" icon={<DownloadOutlined />} onClick={handleExport}>
+        <Button size="small" icon={<DownloadIcon />} onClick={handleExport}>
           {t("gdpr.export_json")}
         </Button>
         <Button
           size="small"
           danger
-          icon={<DeleteOutlined />}
+          icon={<DeleteIcon />}
           onClick={onRequestDeletion}
           disabled={isStaff}
         >

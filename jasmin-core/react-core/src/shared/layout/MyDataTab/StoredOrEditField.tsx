@@ -1,7 +1,7 @@
-import { EditOutlined } from "@ant-design/icons";
 import { Button, Form, Input, Space, Tag } from "antd";
 import type { FormItemProps } from "antd";
 import { useTranslation } from "react-i18next";
+import { EditIcon } from "@shared/icons";
 
 /**
  * Form-row helper for fields that are stored encrypted in the database
@@ -53,7 +53,7 @@ export default function StoredOrEditField({
           ) : (
             <Tag>{t("profile.not_stored")}</Tag>
           )}
-          <Button size="small" icon={<EditOutlined />} onClick={onStartEdit}>
+          <Button size="small" icon={<EditIcon />} onClick={onStartEdit}>
             {stored
               ? t("profile.change_value")
               : t("profile.set_value")}

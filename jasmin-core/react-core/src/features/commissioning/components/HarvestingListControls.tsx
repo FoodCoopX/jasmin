@@ -6,9 +6,10 @@
  * the office may change, so it is left out for every other role.
  */
 
-import { AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { Button, Checkbox, Space } from "antd";
 import { useTranslation } from "react-i18next";
+
+import { GridViewIcon, ListViewIcon } from "@shared/icons";
 
 export default function HarvestingListControls({
   isMobile,
@@ -50,14 +51,14 @@ export default function HarvestingListControls({
       <Space.Compact>
         <Button
           type={isGardenerView ? "default" : "primary"}
-          icon={<UnorderedListOutlined />}
+          icon={<ListViewIcon />}
           onClick={() => onViewChange(false)}
         >
           {t("commissioning.office_view")}
         </Button>
         <Button
           type={isGardenerView ? "primary" : "default"}
-          icon={<AppstoreOutlined />}
+          icon={<GridViewIcon />}
           onClick={() => onViewChange(true)}
         >
           {t("commissioning.gardener_view")}

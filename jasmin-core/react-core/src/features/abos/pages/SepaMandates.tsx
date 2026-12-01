@@ -1,4 +1,3 @@
-import { EditOutlined } from "@ant-design/icons";
 import { Button, DatePicker, Modal, Popconfirm, Space, Typography } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -9,6 +8,7 @@ import {
 } from "@shared/api/generated/payments-—-billing-profiles/payments-—-billing-profiles";
 import type { BillingProfile } from "@shared/api/generated/models";
 import { PaymentMethodEnum } from "@shared/api/generated/models";
+import { EditIcon } from "@shared/icons";
 import { ExplainerText, SepaMandateStatusTag } from "@shared/ui";
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
 import type {
@@ -176,7 +176,7 @@ export default function SepaMandates() {
               <Button
                 type="text"
                 size="small"
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 aria-label={t("sepa.edit_paper_received")}
                 onClick={() => {
                   setPaperRow(record);

@@ -1,14 +1,13 @@
 import { EmptyHint } from "@/shared/ui";
-import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  SearchOutlined,
-  UndoOutlined,
-} from "@ant-design/icons";
 import { useIsMobile, useNumberFormat } from "@hooks/index";
 import { useModal } from "@shared/contexts/ModalContext";
+import {
+  AddIcon,
+  CloseIcon,
+  DeleteIcon,
+  EditIcon,
+  SaveIcon,
+} from "@shared/icons";
 import {
   calculateTableScrollWidth,
   createBooleanSorter,
@@ -649,7 +648,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
             <Space>
               <Button
                 size="small"
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 onClick={() => handleModalEdit(record)}
                 disabled={!canEditThisRow}
                 aria-label={t("table.edit")}
@@ -664,7 +663,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                 >
                   <Button
                     size="small"
-                    icon={<DeleteOutlined />}
+                    icon={<DeleteIcon />}
                     aria-label={t("table.delete")}
                   />
                 </Popconfirm>
@@ -677,7 +676,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
           <Space>
             <Button
               size="small"
-              icon={<SaveOutlined />}
+              icon={<SaveIcon />}
               onClick={() => save(record.key)}
               aria-label={t("table.save")}
             />
@@ -690,7 +689,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
             >
               <Button
                 size="small"
-                icon={<UndoOutlined />}
+                icon={<CloseIcon />}
                 aria-label={t("table.cancel")}
               />
             </Popconfirm>
@@ -699,7 +698,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
           <Space>
             <Button
               size="small"
-              icon={<EditOutlined />}
+              icon={<EditIcon />}
               onClick={() => handleCellClick(record, columns[0]?.dataIndex)}
               disabled={!canEditThisRow}
               aria-label={t("table.edit")}
@@ -714,7 +713,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
               >
                 <Button
                   size="small"
-                  icon={<DeleteOutlined />}
+                  icon={<DeleteIcon />}
                   aria-label={t("table.delete")}
                 />
               </Popconfirm>
@@ -895,7 +894,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
               {permissions.canAdd && (
                 <Button
                   size="small"
-                  icon={<PlusOutlined aria-hidden />}
+                  icon={<AddIcon />}
                   aria-label={t("table.add_record")}
                   title={t("table.add_record")}
                   onClick={handleAddClick}

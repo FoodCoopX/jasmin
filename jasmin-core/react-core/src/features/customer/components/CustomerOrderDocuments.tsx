@@ -1,10 +1,10 @@
-import { FilePdfOutlined } from "@ant-design/icons";
 import { Button, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import {
   useCommissioningDeliveryNotesRetrieve,
   useCommissioningInvoicesRetrieve,
 } from "@shared/api/generated/commissioning/commissioning";
+import { DocumentIcon } from "@shared/icons";
 import { openStoredPdf } from "@shared/utils";
 import type { OrderDocuments } from "@features/customer/utils/orderDocuments";
 
@@ -21,7 +21,7 @@ function DocumentLink({ label, number, file }: DocumentLinkProps) {
   return (
     <Button
       type="link"
-      icon={<FilePdfOutlined />}
+      icon={<DocumentIcon />}
       disabled={!file}
       onClick={() => file && openStoredPdf(file)}
       className="customer-order-document"

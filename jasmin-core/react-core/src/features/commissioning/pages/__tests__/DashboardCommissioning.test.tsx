@@ -1,6 +1,6 @@
 /**
  * DashboardCommissioning: the commissioning dashboard is a placeholder with a
- * heart icon and an info box that points to the menu.
+ * decorative placeholder mark and an info box that points to the menu.
  */
 
 import { render, screen } from "@testing-library/react";
@@ -19,10 +19,11 @@ vi.mock("react-i18next", () => ({
 import DashboardCommissioning from "../DashboardCommissioning";
 
 describe("DashboardCommissioning", () => {
-  it("shows the heart icon and points to the week's work in the menu", () => {
-    render(<DashboardCommissioning />);
+  it("shows a placeholder mark hidden from screen readers and points to the week's work in the menu", () => {
+    const { container } = render(<DashboardCommissioning />);
 
-    expect(screen.getByRole("img", { name: "heart" })).toBeInTheDocument();
+    expect(container.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText("explainers.dashboard_commissioning")).toBeInTheDocument();
   });
 });

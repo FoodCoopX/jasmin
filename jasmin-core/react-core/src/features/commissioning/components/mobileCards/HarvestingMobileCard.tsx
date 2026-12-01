@@ -1,7 +1,7 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { useVegetableSizeOptions } from "@hooks/index";
+import { ApproveIcon } from "@shared/icons";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import {
   MobileCard,
@@ -165,7 +165,7 @@ export function HarvestingMobileCard({
                   ? "harvest-confirm-button is-confirmed"
                   : "harvest-confirm-button"
               }
-              icon={<CheckOutlined />}
+              icon={<ApproveIcon />}
               title={t("commissioning.actual_harvest")}
               aria-label={t("commissioning.actual_harvest")}
             />

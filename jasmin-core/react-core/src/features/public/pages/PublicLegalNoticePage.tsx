@@ -1,9 +1,9 @@
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Button, Card, Divider, Typography } from "antd";
 import DOMPurify from "dompurify";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useTenant } from "@hooks/index";
+import { BackIcon } from "@shared/icons";
 import { organicControlNumberOf } from "@shared/utils/organicControlNumber";
 import { safeExternalHref } from "@shared/utils/safeUrl";
 
@@ -53,7 +53,7 @@ export default function PublicLegalNoticePage() {
       <Card className="public-legal-card">
         <Button
           type="link"
-          icon={<ArrowLeftOutlined />}
+          icon={<BackIcon />}
           onClick={() => navigate(-1)}
           className="p-0 mb-16"
         >

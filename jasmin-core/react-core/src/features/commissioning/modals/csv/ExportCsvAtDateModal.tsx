@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { Modal, DatePicker, Button, Spin } from "antd";
 import { EmptyHint } from "@shared/ui";
-import { DownloadOutlined } from "@ant-design/icons";
+import { DownloadIcon } from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import dayjs, { Dayjs } from "dayjs";
 import {
@@ -121,7 +121,7 @@ export default function ExportCsvAtDateModal({
           key="export"
           type="primary"
           className="download-button"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           disabled={!rows || rows.length === 0}
           onClick={handleExport}
         >

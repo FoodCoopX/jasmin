@@ -1,9 +1,4 @@
 import {
-  CheckCircleFilled,
-  CloseCircleFilled,
-  LoadingOutlined,
-} from "@ant-design/icons";
-import {
   Alert,
   Button,
   Drawer,
@@ -17,6 +12,7 @@ import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useJob } from "@hooks/useJob";
+import { FailedIcon, LoadingIcon, SuccessIcon } from "@shared/icons";
 import ReadOnlyReportTable from "@shared/tables/ReadOnlyReportTable";
 
 const { Title, Paragraph, Text } = Typography;
@@ -105,18 +101,21 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
       return <Tag>{t("job_progress.queued")}</Tag>;
     if (job.status === "running")
       return (
-        <Tag color="processing" icon={<LoadingOutlined />}>
+        <Tag
+          color="processing"
+          icon={<LoadingIcon className="app-icon--spin" />}
+        >
           {t("job_progress.running")}
         </Tag>
       );
     if (job.status === "done")
       return (
-        <Tag color="success" icon={<CheckCircleFilled />}>
+        <Tag color="success" icon={<SuccessIcon />}>
           {t("job_progress.done")}
         </Tag>
       );
     return (
-      <Tag color="error" icon={<CloseCircleFilled />}>
+      <Tag color="error" icon={<FailedIcon />}>
         {t("job_progress.failed")}
       </Tag>
     );
@@ -226,16 +225,13 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
                       }
                       if (row.success) {
                         return (
-                          <Tag
-                            color="success"
-                            icon={<CheckCircleFilled />}
-                          >
+                          <Tag color="success" icon={<SuccessIcon />}>
                             {t("job_progress.success")}
                           </Tag>
                         );
                       }
                       return (
-                        <Tag color="error" icon={<CloseCircleFilled />}>
+                        <Tag color="error" icon={<FailedIcon />}>
                           {t("job_progress.failure")}
                         </Tag>
                       );

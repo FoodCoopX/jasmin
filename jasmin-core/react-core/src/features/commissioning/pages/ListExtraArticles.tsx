@@ -1,4 +1,3 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button, Flex } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +13,7 @@ import type {
   ShareArticle,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { DownloadIcon } from "@shared/icons";
 import {
   ExportCsv,
   ExportCsvPricesShareArticle,
@@ -195,14 +195,14 @@ export default function ListExtraArticles() {
         <Flex gap={8}>
           <Button
             className="download-button"
-            icon={<DownloadOutlined />}
+            icon={<DownloadIcon />}
             onClick={() => setPriceExportVisible(true)}
           >
             {t("commissioning.export_prices")}
           </Button>
           <Button
             className="download-button"
-            icon={<DownloadOutlined />}
+            icon={<DownloadIcon />}
             onClick={() => setCsvModalVisible(true)}
           >
             {t("commissioning.csv_export_extra_articles")}

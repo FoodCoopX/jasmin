@@ -1,8 +1,8 @@
-import { EditOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { EditIcon } from "@shared/icons";
 import type {
   EditableColumnConfig,
   TableRecord,
@@ -328,7 +328,12 @@ export function usePlanningHarvestSharesColumns(
               <Button
                 size="small"
                 type="text"
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
+                aria-label={
+                  hasBackup
+                    ? t("commissioning.backup_button.present")
+                    : t("commissioning.backup_button.absent")
+                }
                 onClick={(e) => {
                   e.stopPropagation();
                   setIsBackupModalOpen(true);

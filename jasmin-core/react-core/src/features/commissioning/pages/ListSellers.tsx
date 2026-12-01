@@ -1,4 +1,3 @@
-import { EditOutlined } from "@ant-design/icons";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -13,6 +12,7 @@ import type {
   Reseller,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { CertificateIcon } from "@shared/icons";
 import {
   CrudListPage,
   type CrudResource,
@@ -171,11 +171,14 @@ export default function ListSellers() {
               render: (_value: unknown, record: ResellerRow) =>
                 record.organic_control_number ? (
                   <IconActionButton
-                    icon={<EditOutlined />}
-                    label={t("resellers.manage_organic_certificates")}
+                    icon={<CertificateIcon />}
+                    label={
+                      record.has_active_organic_certificate
+                        ? t("resellers.organic_certificates_button.valid")
+                        : t("resellers.organic_certificates_button.missing")
+                    }
                     // Dark green when a certificate is valid TODAY, red when the
                     // seller has an organic number but no currently-valid cert.
-
                     className={
                       record.has_active_organic_certificate
                         ? "has-certificate"

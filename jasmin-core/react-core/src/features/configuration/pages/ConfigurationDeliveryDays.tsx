@@ -1,4 +1,3 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -25,6 +24,7 @@ import type {
   SharesDeliveryDay,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { SelectedIcon } from "@shared/icons";
 import {
   EditableTable,
   gatedByPermissionOnlyEdit,
@@ -368,7 +368,11 @@ export default function ConfigurationDeliveryDays() {
             readOnly: true,
             render: (_: unknown, record: TableRecord) => {
               return record.can_be_deleted === false ? (
-                <CheckOutlined className="icon-check-success" />
+                <SelectedIcon
+                  className="icon-check-success"
+                  role="img"
+                  aria-label={t("configuration.in_use")}
+                />
               ) : null;
             },
           },

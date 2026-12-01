@@ -32,13 +32,12 @@
 }
 
 /* A consent's status icon in the member's consents card: green while the
-   consent is active, grey once it isn't. ``.anticon`` outranks AntD's own
-   ``.anticon`` colour, which is injected at runtime after this stylesheet. */
-.anticon.consent-status-icon {
+   consent is active, grey once it isn't. */
+.consent-status-icon {
   font-size: 20px;
   color: var(--color-success);
 }
 
-.anticon.consent-status-icon--inactive {
+.consent-status-icon--inactive {
   color: var(--color-text-tertiary);
 }

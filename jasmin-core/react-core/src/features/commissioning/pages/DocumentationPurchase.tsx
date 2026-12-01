@@ -15,6 +15,7 @@ import type {
 import { OrganicStatusEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
 import { ExportCsvPurchase } from "@features/commissioning/modals";
+import { DownloadIcon } from "@shared/icons";
 import { WeekSelector } from "@shared/selectors";
 import { StorageSelector } from "@features/commissioning/selectors";
 import {
@@ -441,6 +442,7 @@ export default function DocumentationPurchase() {
         <Button
           onClick={() => setCsvExportVisible(true)}
           className="download-button"
+          icon={<DownloadIcon />}
         >
           {t("commissioning.csv_export_purchase")}
         </Button>

@@ -1,5 +1,5 @@
-import { EditOutlined } from "@ant-design/icons";
 import { Button, Card, Space, Tag, Typography } from "antd";
+import { EditIcon } from "@shared/icons";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -128,7 +128,7 @@ export default function ConfigurationEmailTemplates({
       render: (_: unknown, row: EmailTemplateListItem) => (
         <Button
           size="small"
-          icon={<EditOutlined />}
+          icon={<EditIcon />}
           onClick={() => setEditingSlug(row.slug)}
         >
           {t("common.edit")}

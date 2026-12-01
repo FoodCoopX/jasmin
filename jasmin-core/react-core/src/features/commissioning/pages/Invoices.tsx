@@ -1,9 +1,3 @@
-import {
-  CalendarOutlined,
-  CheckOutlined,
-  DownloadOutlined,
-  TableOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Flex, Radio, Typography } from "antd";
 import dayjs from "dayjs";
@@ -38,6 +32,13 @@ import { InvoicePDFButtons } from "@features/commissioning/pdfs";
 import { generateAndUploadInvoicePDF } from "@features/commissioning/pdfs/forResellers/generateInvoicePDF";
 import { uploadPdfsWarningOnFailure } from "@features/commissioning/pdfs/forResellers/uploadPdfsWarningOnFailure";
 import DeliveryNotePDFButtons from "@features/commissioning/pdfs/forResellers/DeliveryNotePDFButtons";
+import {
+  DownloadIcon,
+  FinalizedIcon,
+  GroupByMonthIcon,
+  GroupByWeekIcon,
+  TableViewIcon,
+} from "@shared/icons";
 import { ResellerSelector, YearSelector } from "@shared/selectors";
 import { generatePdfFilename, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -380,7 +381,7 @@ export default function Invoices() {
           <span className="dn-number-cell">
             {record.delivery_note_is_finalized ? (
               <>
-                <CheckOutlined aria-hidden className="icon-check-success" />
+                <FinalizedIcon className="icon-check-success" />
                 <span className="sr-only">{t("commissioning.finalized")}</span>
               </>
             ) : (
@@ -398,7 +399,7 @@ export default function Invoices() {
                 ariaLabel={t("commissioning.download_delivery_note_n", {
                   number: record.delivery_note_number,
                 })}
-                icon={<DownloadOutlined />}
+                icon={<DownloadIcon />}
                 className="dn-number-download"
               />
             )}
@@ -435,7 +436,7 @@ export default function Invoices() {
           <>
             {record.order_is_finalized ? (
               <>
-                <CheckOutlined aria-hidden className="icon-check-success" />
+                <FinalizedIcon className="icon-check-success" />
                 <span className="sr-only">{t("commissioning.finalized")}</span>
               </>
             ) : (
@@ -714,7 +715,7 @@ export default function Invoices() {
                   : undefined
               }
             >
-              <TableOutlined /> {t("commissioning.table_view")}
+              <TableViewIcon /> {t("commissioning.table_view")}
             </Radio.Button>
             <Radio.Button
               value={GROUPING_MODES.WEEK}
@@ -724,7 +725,7 @@ export default function Invoices() {
                   : undefined
               }
             >
-              <CalendarOutlined /> {t("commissioning.group_by_week")}
+              <GroupByWeekIcon /> {t("commissioning.group_by_week")}
             </Radio.Button>
             <Radio.Button
               value={GROUPING_MODES.MONTH}
@@ -734,7 +735,7 @@ export default function Invoices() {
                   : undefined
               }
             >
-              <CalendarOutlined /> {t("commissioning.group_by_month")}
+              <GroupByMonthIcon /> {t("commissioning.group_by_month")}
             </Radio.Button>
           </Radio.Group>
           <ToolTipIcon title={t("tooltip.grouping_mode_date")} />

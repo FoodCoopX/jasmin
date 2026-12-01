@@ -1,10 +1,10 @@
-import { CheckCircleFilled } from "@ant-design/icons";
 import { Badge, Card, Col, Flex, Row, Tag, Typography } from "antd";
 import DOMPurify from "dompurify";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrency, useShareTypeVariationSizeOptions } from "@hooks/index";
 import type { ShareTypeVariationOption } from "@hooks/useAllShareTypeVariations";
+import { SelectedIcon } from "@shared/icons";
 
 const { Title, Text } = Typography;
 
@@ -156,7 +156,7 @@ export default function ShareTypeVariationPickerGrid({
                             />
                           )}
                         </div>
-                        <CheckCircleFilled
+                        <SelectedIcon
                           style={{
                             color: "var(--color-primary)",
                             fontSize: 20,

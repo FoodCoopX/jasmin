@@ -1,8 +1,8 @@
-import { GlobalOutlined } from "@ant-design/icons";
 import { Select } from "antd";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocale } from "@shared/contexts/LocaleContext";
+import { LanguageIcon } from "@shared/icons";
 import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
 
 /**
@@ -36,7 +36,7 @@ export default function LanguageSwitcher() {
           // language as it was.
           saveLanguage(code).catch(() => undefined);
         }}
-        prefix={<GlobalOutlined aria-hidden />}
+        prefix={<LanguageIcon />}
         // A virtual list keeps the listbox semantics on hidden copies of the
         // options; with two options there is nothing to virtualise, and the
         // list a screen reader walks is the one on screen.

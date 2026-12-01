@@ -1,9 +1,9 @@
-import { EditOutlined, EyeOutlined } from "@ant-design/icons";
 import { Button, Card, Modal, Space, Tag, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useTenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
+import { EditIcon, ViewIcon } from "@shared/icons";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import { useTenant } from "@hooks/index";
 import { notify } from "@shared/utils";
@@ -119,7 +119,7 @@ export default function PrivacyPolicyEditorCard() {
           <Space>
             <Button
               type="primary"
-              icon={<EditOutlined />}
+              icon={<EditIcon />}
               onClick={openEditor}
               disabled={!tenantId || isPending}
               loading={isPending}
@@ -127,7 +127,7 @@ export default function PrivacyPolicyEditorCard() {
               {t("gdpr.privacy_policy_edit_button")}
             </Button>
             <Button
-              icon={<EyeOutlined />}
+              icon={<ViewIcon />}
               onClick={() => setPreviewVisible(true)}
             >
               {t("gdpr.privacy_policy_preview_default")}

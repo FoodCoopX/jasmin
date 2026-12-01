@@ -1,15 +1,13 @@
 import {
-  CalendarOutlined,
-  ClockCircleOutlined,
-  EnvironmentOutlined,
-  MessageOutlined,
-  PhoneOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
-import {
   useCommissioningDeliveryStationsDaysRetrieve,
   useCommissioningDeliveryStationsRetrieve,
 } from "@shared/api/generated/commissioning/commissioning";
+import {
+  LocationIcon,
+  MessengerIcon,
+  PhoneIcon,
+  UserIcon,
+} from "@shared/icons";
 import { DeliveryStationMap } from "@shared/ui";
 import {
   formatStationDayLabel,
@@ -86,7 +84,7 @@ export default function DeliveryStationMemberModal({
       width={560}
       title={
         <Space>
-          <EnvironmentOutlined />
+          <LocationIcon />
           {stationDay
             ? formatStationDayLabel(t, stationDay)
             : t("members.delivery_station")}
@@ -162,7 +160,7 @@ export default function DeliveryStationMemberModal({
             <Descriptions.Item
               label={
                 <Space size={4}>
-                  <UserOutlined />
+                  <UserIcon />
                   {t("delivery_stations.contact_name")}
                 </Space>
               }
@@ -173,7 +171,7 @@ export default function DeliveryStationMemberModal({
             <Descriptions.Item
               label={
                 <Space size={4}>
-                  <PhoneOutlined />
+                  <PhoneIcon />
                   {t("delivery_stations.phone")}
                 </Space>
               }
@@ -185,7 +183,7 @@ export default function DeliveryStationMemberModal({
               <Descriptions.Item
                 label={
                   <Space size={4}>
-                    <MessageOutlined />
+                    <MessengerIcon />
                     {t("delivery_stations.messenger_group_link")}
                   </Space>
                 }

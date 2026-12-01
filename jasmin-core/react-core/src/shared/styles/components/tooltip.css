@@ -22,10 +22,8 @@
   cursor: not-allowed;
 }
 
-/* ToolTipIcon's info icon. ``.anticon`` raises the specificity above AntD's
-   own ``.anticon`` rule (colour, vertical-align), which is injected at runtime
-   after this stylesheet. */
-.anticon.tooltip-icon {
+/* ToolTipIcon's info icon, raised like a footnote mark. */
+.tooltip-icon {
   margin-left: 4px;
   color: var(--color-future-blue);
   cursor: pointer;
@@ -34,12 +32,12 @@
 }
 
 /* A ToolTipIcon nudged to sit beside a bulk-action button in an action row. */
-.anticon.tooltip-icon.tooltip-icon-bulk-action {
+.tooltip-icon.tooltip-icon-bulk-action {
   margin-left: -4px;
   margin-top: 12px;
 }
 
 /* A ToolTipIcon pulled into the trailing margin of the button before it. */
-.anticon.tooltip-icon.tooltip-icon-beside-button {
+.tooltip-icon.tooltip-icon-beside-button {
   margin-left: -1em;
 }

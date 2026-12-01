@@ -67,12 +67,8 @@
   gap: 6px;
 }
 
-.mobile-card-finalized-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-success);
-  flex-shrink: 0;
+.mobile-card-finalized-icon {
+  color: var(--color-success);
 }
 
 .mobile-card-details {

@@ -1,4 +1,3 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -10,6 +9,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { DeliveryStationFees } from "@shared/api/generated/models";
 import ExportCsvDateRangeModal from "@features/commissioning/modals/csv/ExportCsvDateRangeModal";
+import { DownloadIcon } from "@shared/icons";
 import { WeekSelector } from "@shared/selectors";
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
 import type {
@@ -218,7 +218,7 @@ export default function DeliveryStationFees() {
 
       <Button
         className="download-button mt-1em"
-        icon={<DownloadOutlined />}
+        icon={<DownloadIcon />}
         onClick={() => setCsvModalOpen(true)}
       >
         {t("commissioning.download_csv")}

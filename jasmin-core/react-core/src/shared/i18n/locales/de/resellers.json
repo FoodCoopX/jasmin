@@ -13,7 +13,10 @@
     "list_sellers":"Liste Lieferanten Zukauf",
     "organic_control_number": "Bio-Kontrollnummer",
     "organic_certificates": "Bio-Zertifikate",
-    "manage_organic_certificates": "Zertifikate verwalten",
+    "organic_certificates_button": {
+        "valid": "Zertifikate verwalten – ein Zertifikat ist heute gültig",
+        "missing": "Zertifikate verwalten – heute ist kein Zertifikat gültig"
+    },
     "organic_certificate_number": "Zertifikatsnummer",
     "organic_certificate_link": "Link",
     "organic_certificates_for": "Bio-Zertifikate für",

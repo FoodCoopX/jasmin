@@ -1,12 +1,14 @@
-import {
-  DeleteOutlined,
-  InfoCircleOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
 import { Button, Popconfirm, Space, Spin, Tag } from "antd";
 import type { Key, ReactNode } from "react";
 import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  AddIcon,
+  DeleteIcon,
+  EditIcon,
+  FinalizedIcon,
+  SelectedIcon,
+} from "@shared/icons";
 import { nodeText } from "@shared/utils/nodeText";
 import "./MobileCardList.css";
 import { canDeleteRow, canEditRow } from "./rowPermissions";
@@ -57,6 +59,7 @@ function resolveDisplay<T extends TableRecord>(
   col: EditableColumnConfig<T>,
   record: T,
   index: number,
+  trueLabel: string,
 ): ReactNode {
   const raw = (record as Record<string, unknown>)[col.dataIndex];
 
@@ -91,7 +94,7 @@ function resolveDisplay<T extends TableRecord>(
 
   // Boolean / checkbox
   if (col.inputType === "checkbox") {
-    return raw ? "✓" : "";
+    return raw ? <SelectedIcon role="img" aria-label={trueLabel} /> : "";
   }
 
   if (raw === null || raw === undefined || raw === "") return EMPTY_DISPLAY;
@@ -130,6 +133,7 @@ function MobileCardList<T extends TableRecord>({
   renderMobileCard,
 }: MobileCardListProps<T>) {
   const { t } = useTranslation();
+  const trueLabel = t("table.yes");
   const flat = useMemo(() => flattenColumns(columns), [columns]);
   const [visibleCount, setVisibleCount] = useState(CARDS_PER_STEP);
 
@@ -176,7 +180,7 @@ function MobileCardList<T extends TableRecord>({
       {permissions.canAdd && (
         <Button
           type="primary"
-          icon={<PlusOutlined aria-hidden />}
+          icon={<AddIcon />}
           onClick={onAdd}
           block
           className="mobile-card-add-btn"
@@ -209,7 +213,7 @@ function MobileCardList<T extends TableRecord>({
           // First primary field is the "title"
           const titleCol = primary[0];
           const titleValue = titleCol
-            ? resolveDisplay(titleCol, record, index)
+            ? resolveDisplay(titleCol, record, index, trueLabel)
             : String(record.key);
 
           // Is finalized?
@@ -246,12 +250,10 @@ function MobileCardList<T extends TableRecord>({
                 }
               >
                 <div className="mobile-card-title">
-                  {/* Finalized state is otherwise colour-only —
-                      role=img + aria-label exposes it to screen readers with no
-                      visual change. */}
+                  {/* The finalized check, named for screen readers. */}
                   {isFinalized && (
-                    <span
-                      className="mobile-card-finalized-dot"
+                    <FinalizedIcon
+                      className="mobile-card-finalized-icon"
                       role="img"
                       aria-label={t("commissioning.finalized")}
                     />
@@ -262,7 +264,7 @@ function MobileCardList<T extends TableRecord>({
                 {/* Secondary fields */}
                 <div className="mobile-card-details">
                   {primary.slice(1, 4).map((col) => {
-                    const val = resolveDisplay(col, record, index);
+                    const val = resolveDisplay(col, record, index, trueLabel);
                     if (val === EMPTY_DISPLAY) return null;
                     return (
                       <span key={col.dataIndex} className="mobile-card-detail">
@@ -300,7 +302,7 @@ function MobileCardList<T extends TableRecord>({
                   <Button
                     className="mobile-card-action-btn"
                     type="text"
-                    icon={<InfoCircleOutlined />}
+                    icon={<EditIcon />}
                     onClick={() => onEdit(record)}
                     disabled={!canEditRecord}
                     aria-label={t("table.edit")}
@@ -317,7 +319,7 @@ function MobileCardList<T extends TableRecord>({
                         className="mobile-card-action-btn"
                         type="text"
                         danger
-                        icon={<DeleteOutlined />}
+                        icon={<DeleteIcon />}
                         aria-label={t("table.delete")}
                       />
                     </Popconfirm>

@@ -1,9 +1,9 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Button, Spin } from "antd";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommissioningOffersList } from "@shared/api/generated/commissioning/commissioning";
+import { DownloadIcon } from "@shared/icons";
 import { useDateFormat, useTenant } from "@hooks/index";
 import { formatWeekLabel, generatePdfFilename } from "@shared/utils";
 import { resolveOfferTiers } from "@features/commissioning/hooks";
@@ -115,7 +115,7 @@ export default function OfferPDFGenerator({
 
       
     >
-      <Button type="primary" size={buttonSize} icon={<DownloadOutlined />}>
+      <Button type="primary" size={buttonSize} icon={<DownloadIcon />}>
         {buttonText || t("commissioning.download_pdf")}
       </Button>
     </PDFDownloadLink>

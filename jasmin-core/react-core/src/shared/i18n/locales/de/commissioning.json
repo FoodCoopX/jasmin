@@ -383,6 +383,10 @@
   "predetermined_value": "vorgegebener Wert",
   "include_next_week": "darauffolgende Woche miteinbeziehen",
   "backup": "Backup",
+  "backup_button": {
+    "present": "Backup bearbeiten – Backup-Daten vorhanden",
+    "absent": "Backup bearbeiten – keine Backup-Daten"
+  },
   "show_tours": "Touren anzeigen",
   "planning_mode_basic": "nach Tagen planen",
   "planning_mode_tours": "nach Touren planen",
@@ -779,7 +783,10 @@
   "all_offer_groups": "Alle Angebotsgruppen",
   "all_tours": "Alle Touren",
   "articles_loaded": "Artikel geladen",
-  "configure_virtual_components": "Virtuelle Komponenten konfigurieren",
+  "virtual_components_button": {
+    "virtual": "Virtuelle Komponenten konfigurieren – virtuelle Größe",
+    "physical": "Virtuelle Komponenten konfigurieren – eigene Größe"
+  },
   "copied_to_next_week": "{{count}} Angebot(e) in die nächste Woche kopiert",
   "copied_to_next_week_some_skipped": "{{count}} Angebot(e) in die nächste Woche kopiert, {{skipped}} waren dort schon vorhanden",
   "copied_to_next_week_none": "Nichts kopiert: Die nächste Woche hat diese Angebote schon",

@@ -1,9 +1,11 @@
-import { HeartOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import { PlaceholderIcon } from "@shared/icons";
 
 const DashboardStaff = () => {
+  const { t } = useTranslation();
   return (
     <div>
-      <HeartOutlined />
+      <PlaceholderIcon role="img" aria-label={t("common.coming_soon")} />
     </div>
   );
 };

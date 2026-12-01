@@ -1,4 +1,3 @@
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import DOMPurify from "dompurify";
 import {
   Alert,
@@ -32,6 +31,7 @@ import type {
 import { useMemberSelfService } from "@shared/auth";
 import ConsentDocumentField from "@shared/consent/ConsentDocumentField";
 import { useCurrentConsentDoc } from "@shared/consent/useCurrentConsentDoc";
+import { BackIcon } from "@shared/icons";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
 import {
   deliveryDayLabel,
@@ -782,7 +782,7 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
             <Space>
               <Button
                 type="text"
-                icon={<ArrowLeftOutlined />}
+                icon={<BackIcon />}
                 onClick={handleBack}
                 size="small"
                 aria-label={t("common.back")}

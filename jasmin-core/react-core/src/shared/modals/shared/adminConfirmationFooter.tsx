@@ -1,6 +1,6 @@
-import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import type { ReactNode } from "react";
+import { ApproveIcon, RejectIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 
 interface AdminConfirmationFooterArgs {
@@ -46,7 +46,7 @@ export function adminConfirmationFooter({
             danger
             onClick={onReject}
             disabled={loading}
-            icon={<CloseCircleOutlined />}
+            icon={<RejectIcon />}
           >
             {rejectLabel}
           </Button>,
@@ -57,7 +57,7 @@ export function adminConfirmationFooter({
       type="primary"
       loading={loading}
       onClick={onConfirm}
-      icon={<CheckCircleOutlined />}
+      icon={<ApproveIcon />}
     >
       {confirmLabel}
     </Button>,

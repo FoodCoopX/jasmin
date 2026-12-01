@@ -1,4 +1,3 @@
-import { ClockCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import NewSubscriptionModal from "@features/abos/modals/NewSubscriptionModal";
 import {
   CancelMembershipModal,
@@ -6,6 +5,7 @@ import {
   MemberCoopSharesModal,
   MemberDeliveryEditModal,
 } from "@features/members/modals";
+import { FailedIcon, PendingIcon } from "@shared/icons";
 import SuccessModal from "@shared/modals/SuccessModal";
 import { TenantHeaderLogo } from "@shared/ui";
 import { useLogoShape, useOnboardingMode, useTenant } from "@hooks/index";
@@ -262,7 +262,9 @@ const MemberDetail = () => {
         {gateLogo}
         <Result
           status="error"
-          icon={<CloseCircleOutlined />}
+          icon={
+            <FailedIcon className="member-application-gate__status-icon member-application-gate__status-icon--rejected" />
+          }
           title={bilingual(
             "members.application_rejected_title",
             "Your application was not accepted.",
@@ -298,7 +300,9 @@ const MemberDetail = () => {
         {gateLogo}
         <Result
           status="info"
-          icon={<ClockCircleOutlined />}
+          icon={
+            <PendingIcon className="member-application-gate__status-icon member-application-gate__status-icon--pending" />
+          }
           title={bilingual(
             "members.application_pending_title",
             "Your application is being reviewed.",

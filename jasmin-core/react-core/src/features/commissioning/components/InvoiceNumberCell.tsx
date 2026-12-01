@@ -1,7 +1,7 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import type { CombinedOrderOverview } from "@shared/api/generated/models";
+import { FinalizedIcon } from "@shared/icons";
 
 interface InvoiceNumberCellProps {
   row: CombinedOrderOverview;
@@ -17,7 +17,7 @@ export default function InvoiceNumberCell({ row }: InvoiceNumberCellProps) {
     <>
       {row.has_finalized_invoice ? (
         <>
-          <CheckOutlined aria-hidden className="icon-check-success" />
+          <FinalizedIcon className="icon-check-success" />
           <span className="sr-only">{t("commissioning.finalized")}</span>
         </>
       ) : (

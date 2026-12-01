@@ -1,4 +1,3 @@
-import { CheckOutlined, SendOutlined } from "@ant-design/icons";
 import { Button, Tooltip } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -29,6 +28,7 @@ import { DeliveryNotePDFButtons } from "@features/commissioning/pdfs";
 // generateDeliveryNotePDF.tsx's docstring for the architecture.
 import { generateAndUploadDeliveryNotePDF } from "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF";
 import { uploadPdfsWarningOnFailure } from "@features/commissioning/pdfs/forResellers/uploadPdfsWarningOnFailure";
+import { FinalizedIcon, SendIcon } from "@shared/icons";
 import { ResellerSelector, WeekSelector } from "@shared/selectors";
 import {
   EditableTable,
@@ -229,7 +229,7 @@ export default function DeliveryNotes() {
             <>
               {record.order_is_finalized ? (
                 <>
-                  <CheckOutlined aria-hidden className="icon-check-success" />
+                  <FinalizedIcon className="icon-check-success" />
                   <span className="sr-only">
                     {t("commissioning.finalized")}
                   </span>
@@ -284,7 +284,7 @@ export default function DeliveryNotes() {
             <>
               {record.delivery_note_is_finalized ? (
                 <>
-                  <CheckOutlined aria-hidden className="icon-check-success" />
+                  <FinalizedIcon className="icon-check-success" />
                   <span className="sr-only">
                     {t("commissioning.finalized")}
                   </span>
@@ -337,7 +337,7 @@ export default function DeliveryNotes() {
                       <Button
                         type="primary"
                         size="small"
-                        icon={<SendOutlined />}
+                        icon={<SendIcon />}
                         loading={
                           sendingDeliveryNoteId === record.delivery_note_id
                         }

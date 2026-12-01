@@ -1,4 +1,3 @@
-import { PlusOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Flex, Modal, Spin, Tooltip } from "antd";
 import type { FC } from "react";
@@ -14,6 +13,7 @@ import {
 } from "@shared/api/generated/cultivation/cultivation";
 import type { PlotContent } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { AddIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import {
   EditableTable,
@@ -199,7 +199,7 @@ const PlotContentModal: FC<PlotContentModalProps> = ({
             />
             <Button
               type="dashed"
-              icon={<PlusOutlined />}
+              icon={<AddIcon />}
               onClick={() => setBedTypeModalOpen(true)}
             >
               {t("cultivation.add_bed_type")}

@@ -1,4 +1,3 @@
-import { CaretRightOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Collapse, Flex, Tag } from "antd";
 import dayjs from "dayjs";
@@ -18,6 +17,7 @@ import type {
 } from "@shared/api/generated/models";
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { DisclosureIcon, SuccessIcon } from "@shared/icons";
 import { ShareTypeVariationModal } from "@features/commissioning/modals";
 import {
   EditableTable,
@@ -565,7 +565,7 @@ export default function ConfigurationShareTypeVariations() {
               </span>
               {isActive && (
                 <Tag
-                  icon={<CheckCircleOutlined />}
+                  icon={<SuccessIcon />}
                   color="success"
                   className="share-option-active-tag m-0"
                 >
@@ -614,7 +614,9 @@ export default function ConfigurationShareTypeVariations() {
       <Collapse
         accordion={false}
         expandIcon={({ isActive }) => (
-          <CaretRightOutlined rotate={isActive ? 90 : 0} className="text-14" />
+          <DisclosureIcon
+            className={isActive ? "text-14 app-icon--open" : "text-14"}
+          />
         )}
         items={shareOptionCollapseItems}
         className="w-full"

@@ -1,4 +1,3 @@
-import { EditOutlined, MailOutlined, PlusOutlined } from "@ant-design/icons";
 import { Badge, Button, Popconfirm, Space, Typography } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useState } from "react";
@@ -6,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ROLES, type Role } from "@shared/auth/roles";
 import { RoleTags } from "@shared/auth";
+import { AddIcon, EditIcon, SendIcon } from "@shared/icons";
 import { InviteUserModal } from '@shared/modals';
 import { EditUserRolesModal } from '@features/configuration/modals';
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
@@ -288,7 +288,7 @@ export default function ConfigurationUsers() {
               <Button
                 type="primary"
                 size="small"
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 aria-label={t("users.edit_roles")}
                 onClick={() => setRoleEditUser(u)}
               />
@@ -393,7 +393,7 @@ export default function ConfigurationUsers() {
                   {(reasonId) => (
                     <Button
                       size="small"
-                      icon={<MailOutlined />}
+                      icon={<SendIcon />}
                       loading={resendingId === u.id}
                       disabled={invitationExpired || !!resendDisabledReason}
                       aria-describedby={reasonId}
@@ -462,7 +462,7 @@ export default function ConfigurationUsers() {
         )}
         <Button
           type="primary"
-          icon={<PlusOutlined />}
+          icon={<AddIcon />}
           disabled={!smtpConfigured}
           onClick={() => setCreateOpen(true)}
         >

@@ -11,7 +11,6 @@
  * ``useDocumentationSummaryPage``.
  */
 
-import { AppstoreOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import type { FormInstance } from "antd";
 import { Button, Space } from "antd";
 import type { TFunction } from "i18next";
@@ -24,6 +23,7 @@ import {
 import type {
   CommissioningDocumentationSummaryAddAdditionalTheoreticalAmountCreateBody,
 } from "@shared/api/generated/models";
+import { GridViewIcon, ListViewIcon } from "@shared/icons";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { EditableTable, wrapApiFunctions } from "@shared/tables";
 import type {
@@ -469,14 +469,14 @@ export default function AdditionalTheoreticalSummaryList(
           <Space.Compact>
             <Button
               type={isGardenerView ? "default" : "primary"}
-              icon={<UnorderedListOutlined />}
+              icon={<ListViewIcon />}
               onClick={() => setIsGardenerView(false)}
             >
               {t("commissioning.office_view")}
             </Button>
             <Button
               type={isGardenerView ? "primary" : "default"}
-              icon={<AppstoreOutlined />}
+              icon={<GridViewIcon />}
               onClick={() => setIsGardenerView(true)}
             >
               {t(teamViewLabelKey)}

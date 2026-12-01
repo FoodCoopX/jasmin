@@ -1,7 +1,7 @@
-import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Drawer, List, Spin, Tag, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AddIcon, BackIcon } from "@shared/icons";
 import {
   useSupportTicketsList,
   useSupportTicketsRetrieve,
@@ -83,7 +83,7 @@ function MyTickets({
     <>
       <Button
         type="primary"
-        icon={<PlusOutlined />}
+        icon={<AddIcon />}
         onClick={onNew}
         className="mb-16"
       >
@@ -147,7 +147,7 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
       <Button
         ref={backRef}
         type="link"
-        icon={<ArrowLeftOutlined />}
+        icon={<BackIcon />}
         onClick={onBack}
         className="support-back-button mb-8"
       >

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Card, Form, Input, Button, Alert, Typography, Space } from "antd";
-import { MailOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { authPasswordResetRequestCreate } from "@shared/api/generated/auth/auth";
+import { EmailIcon } from "@shared/icons";
 import {
   FriendlyCaptcha,
   type FriendlyCaptchaHandle,
@@ -99,7 +99,7 @@ const ForgotPasswordPage = () => {
                   },
                 ]}
               >
-                <Input prefix={<MailOutlined />} autoFocus />
+                <Input prefix={<EmailIcon />} autoFocus />
               </Form.Item>
 
               <FriendlyCaptcha

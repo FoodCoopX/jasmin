@@ -1,6 +1,6 @@
-import { ClockCircleOutlined } from "@ant-design/icons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { ValidityIcon } from "@shared/icons";
 import type {
   EditableColumnConfig,
   TableRecord,
@@ -63,11 +63,7 @@ export const useActiveStatusColumn = (
       return baseSorter(a, b);
     };
     return {
-      title: (
-        <>
-          <ClockCircleOutlined />
-        </>
-      ),
+      title: <ValidityIcon role="img" aria-label={t("table.validity")} />,
       dataIndex: "is_active",
       key: "is_active",
       align: "center",

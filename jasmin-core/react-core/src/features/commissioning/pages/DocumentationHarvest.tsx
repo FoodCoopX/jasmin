@@ -15,6 +15,7 @@ import type {
 import { useRoles } from "@shared/auth";
 import { DocumentationHarvestMobileCard } from "@features/commissioning/components/mobileCards";
 import { ExportCsvHarvest } from "@features/commissioning/modals";
+import { DownloadIcon } from "@shared/icons";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { StorageSelector } from "@features/commissioning/selectors";
 import { EditableTable, wrapApiFunctions } from "@shared/tables";
@@ -441,6 +442,7 @@ export default function DocumentationHarvest() {
           <Button
             onClick={() => setCsvExportVisible(true)}
             className="download-button"
+            icon={<DownloadIcon />}
           >
             {t("commissioning.export_harvest_csv")}
           </Button>

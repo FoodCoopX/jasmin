@@ -56,6 +56,25 @@ const noRawInputNumber = {
     'Use NumberInput (@shared/ui/NumberInput): AntD InputNumber ignores the tenant decimal separator, so a typed 2,50 becomes 250.',
 }
 
+// Icons come from @shared/icons, named by meaning, so one meaning keeps one
+// glyph. Ant Design's and Material's icon packages stay only for the section
+// icons of the top bar and the sidebars, which a hand-drawn set replaces.
+const noLegacyIcons = {
+  selector:
+    "ImportDeclaration[source.value=/^(@ant-design\\/icons|@mui\\/icons-material)(\\/|$)/]",
+  message:
+    'Use the semantic icons from @shared/icons. @ant-design/icons and @mui/icons-material are kept for the navigation section icons only.',
+}
+
+// Lucide drops its aria-hidden for an icon with an aria-label but sets no role,
+// and without role="img" an svg is not announced as an image of that name.
+const labelledIconNeedsRole = {
+  selector:
+    "JSXOpeningElement[name.name=/Icon$/]:has(JSXAttribute[name.name='aria-label']):not(:has(JSXAttribute[name.name='role']))",
+  message:
+    'An icon with an aria-label also takes role="img": Lucide sets no role, so the label would name nothing a screen reader announces.',
+}
+
 export default [
   {
     ignores: [
@@ -114,7 +133,13 @@ export default [
       // Bare `console.log` / `info` / `debug` is forbidden (debug leftovers
       // mustn't ship). `warn` / `error` are allowed.
       'no-console': ['error', { allow: ['warn', 'error'] }],
-      'no-restricted-syntax': ['error', ...noInlineI18nFallback, noRawInputNumber],
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        noRawInputNumber,
+        noLegacyIcons,
+        labelledIconNeedsRole,
+      ],
     },
   },
   ...tseslint.configs.recommended.map((config) => ({
@@ -154,7 +179,38 @@ export default [
       ],
       // See the js/jsx block: forbid bare console.log/info/debug.
       'no-console': ['error', { allow: ['warn', 'error'] }],
-      'no-restricted-syntax': ['error', ...noInlineI18nFallback, noRawInputNumber],
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        noRawInputNumber,
+        noLegacyIcons,
+        labelledIconNeedsRole,
+      ],
+    },
+  },
+  // The section icons of the top bar and the sidebars keep their Ant Design
+  // and Material icons until the hand-drawn set replaces them.
+  {
+    files: [
+      'src/shared/layout/TopNavigation.tsx',
+      'src/shared/layout/sidebars/AboSidebar.tsx',
+      'src/shared/layout/sidebars/CommissioningSidebar.tsx',
+      'src/shared/layout/sidebars/ConfigurationSidebar.tsx',
+      'src/shared/layout/sidebars/CultivationSidebar.tsx',
+      'src/shared/layout/sidebars/ExportSidebar.tsx',
+      'src/shared/layout/sidebars/MembersSidebar.tsx',
+      'src/shared/layout/sidebars/StaffSidebar.tsx',
+      'src/shared/layout/sidebars/WarehouseSidebar.tsx',
+      'src/shared/layout/sidebars/useDeliveryStationNavItems.tsx',
+      'src/shared/layout/sidebars/useMarketNavItems.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        noRawInputNumber,
+        labelledIconNeedsRole,
+      ],
     },
   },
   // A route table declares each page as a local `lazy()` component beside the
@@ -167,7 +223,14 @@ export default [
   // NumberInput is the one place that wraps AntD's InputNumber.
   {
     files: ['src/shared/ui/NumberInput.tsx'],
-    rules: { 'no-restricted-syntax': ['error', ...noInlineI18nFallback] },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        noLegacyIcons,
+        labelledIconNeedsRole,
+      ],
+    },
   },
   // Accessibility (jsx-a11y): static, build-time catch of the machine-detectable
   // a11y issues in hand-written JSX — missing alt, label-less controls, bad ARIA,

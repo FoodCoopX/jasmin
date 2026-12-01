@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
-import {
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
-} from "@ant-design/icons";
 import type { TFunction } from "i18next";
+import { CancelledIcon, PendingIcon, SuccessIcon } from "@shared/icons";
 
 export interface AdminConfirmableRecord {
   admin_confirmed?: boolean;
@@ -34,19 +31,19 @@ export function getAdminConfirmationStatus(
     return {
       text: t("members.admin_confirmed"),
       color: "green",
-      icon: <CheckCircleOutlined />,
+      icon: <SuccessIcon />,
     };
   }
   if (record.cancelled_at) {
     return {
       text: t("members.cancelled"),
       color: "red",
-      icon: <ExclamationCircleOutlined />,
+      icon: <CancelledIcon />,
     };
   }
   return {
     text: t("members.admin_pending"),
     color: "orange",
-    icon: <ExclamationCircleOutlined />,
+    icon: <PendingIcon />,
   };
 }

@@ -12,9 +12,9 @@ import {
   Row,
   Col,
 } from "antd";
-import { LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons";
 import { authRegisterCreate } from "@shared/api/generated/auth/auth";
 import type { PublicRegisterRequest } from "@shared/api/generated/models";
+import { EmailIcon, PasswordIcon, UserIcon } from "@shared/icons";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { passwordConfirmValidator } from "../utils/password";
 
@@ -92,7 +92,7 @@ const RegisterPage = () => {
                     label={t("auth.apply.first_name")}
                     rules={[{ required: true, message: t("auth.apply.required") }]}
                   >
-                    <Input prefix={<UserOutlined />} autoFocus />
+                    <Input prefix={<UserIcon />} autoFocus />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -114,7 +114,7 @@ const RegisterPage = () => {
                   { type: "email", message: t("auth.apply.email_invalid") },
                 ]}
               >
-                <Input prefix={<MailOutlined />} />
+                <Input prefix={<EmailIcon />} />
               </Form.Item>
 
               <Form.Item name="phone" label={t("auth.apply.phone")}>
@@ -155,7 +155,7 @@ const RegisterPage = () => {
                   { min: 10, message: t("auth.apply.password_min") },
                 ]}
               >
-                <Input.Password prefix={<LockOutlined />} />
+                <Input.Password prefix={<PasswordIcon />} />
               </Form.Item>
 
               <Form.Item
@@ -171,7 +171,7 @@ const RegisterPage = () => {
                     ),
                 ]}
               >
-                <Input.Password prefix={<LockOutlined />} />
+                <Input.Password prefix={<PasswordIcon />} />
               </Form.Item>
 
               <Form.Item className="mb-0">

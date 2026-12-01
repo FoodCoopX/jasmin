@@ -1,4 +1,3 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { Tag } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
@@ -16,6 +15,7 @@ import type {
   CommissioningOrdersOverviewListParams,
   PatchedSetInvoiceNoteRequest,
 } from "@shared/api/generated/models";
+import { FinalizedIcon } from "@shared/icons";
 import { JobProgressDrawer } from "@shared/ui/JobProgressDrawer";
 import { ResellerSelector, WeekSelector } from "@shared/selectors";
 import {
@@ -123,7 +123,7 @@ export default function PaymentsResellers() {
             <>
               {record.has_finalized_invoice ? (
                 <>
-                  <CheckOutlined aria-hidden className="icon-check-success" />
+                  <FinalizedIcon className="icon-check-success" />
                   <span className="sr-only">
                     {t("commissioning.finalized")}
                   </span>

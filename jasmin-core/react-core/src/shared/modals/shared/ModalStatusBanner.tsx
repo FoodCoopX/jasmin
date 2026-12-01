@@ -1,13 +1,9 @@
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  StopOutlined,
-} from "@ant-design/icons";
 import { Alert, Typography } from "antd";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useTimeFormat } from "@hooks/index";
+import { CancelledIcon, FailedIcon, SuccessIcon } from "@shared/icons";
 
 const { Paragraph } = Typography;
 
@@ -75,21 +71,21 @@ export const ModalStatusBanner: FC<ModalStatusBannerProps> = ({
       case "rejected":
         return {
           alertType: "error" as const,
-          icon: <CloseCircleOutlined />,
+          icon: <FailedIcon />,
           defaultTitle: t("members.rejected_banner_title"),
           defaultAtLabel: t("members.rejected_at_label"),
         };
       case "confirmed":
         return {
           alertType: "success" as const,
-          icon: <CheckCircleOutlined />,
+          icon: <SuccessIcon />,
           defaultTitle: t("members.confirmed_banner_title"),
           defaultAtLabel: t("members.confirmed_at_label"),
         };
       case "cancelled":
         return {
           alertType: "warning" as const,
-          icon: <StopOutlined />,
+          icon: <CancelledIcon />,
           defaultTitle: t("members.cancelled_banner_title"),
           defaultAtLabel: t("members.cancelled_at_label"),
         };

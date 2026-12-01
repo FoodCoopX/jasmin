@@ -6,8 +6,6 @@
  * under ``./components/``.
  */
 
-import { SendOutlined } from "@ant-design/icons";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { Button, Checkbox, Flex } from "antd";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +19,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { Offer } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { GenerateIcon, SendIcon } from "@shared/icons";
 import { JobProgressDrawer } from "@shared/ui/JobProgressDrawer";
 import { SendOffersModal } from "@features/commissioning/modals";
 // OfferPDFGenerator statically imports @react-pdf/renderer (it uses
@@ -286,7 +285,7 @@ export default function Offers() {
       />
       <div className="section-divider">
         <Button
-          icon={<AutoAwesomeIcon />}
+          icon={<GenerateIcon />}
           onClick={handleCreateOffer}
           disabled={isPast}
           type="primary"
@@ -420,7 +419,7 @@ export default function Offers() {
       </div>
       <div className="mt-16 mb-16">
         <Button
-          icon={<SendOutlined />}
+          icon={<SendIcon />}
           onClick={handleSendOffers}
           disabled={isPast || data.length === 0 || !allFinalized}
           className="download-pdf-button"

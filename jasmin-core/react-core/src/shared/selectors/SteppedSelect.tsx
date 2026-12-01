@@ -1,8 +1,8 @@
-import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { Button, Divider, Select, Space } from "antd";
 import type { SelectProps } from "antd";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { NextIcon, PreviousIcon } from "@shared/icons";
 
 /**
  * The shared "prev button · select · next button" arrow-navigation shell used
@@ -75,7 +75,7 @@ const SteppedSelect = ({
       {showDivider ? <Divider type="vertical" /> : null}
       <Button
         size={size}
-        icon={<LeftOutlined />}
+        icon={<PreviousIcon />}
         onClick={onPrev}
         className={buttonClassName}
         disabled={!canGoPrev}
@@ -97,7 +97,7 @@ const SteppedSelect = ({
       </Select>
       <Button
         size={size}
-        icon={<RightOutlined />}
+        icon={<NextIcon />}
         onClick={onNext}
         className={buttonClassName}
         disabled={!canGoNext}

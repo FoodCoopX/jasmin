@@ -1,4 +1,3 @@
-import { EditOutlined } from "@ant-design/icons";
 import {
   Button,
   Card,
@@ -17,6 +16,7 @@ import {
   tenantsSettingsUpdateCurrentSettingsUpdate,
   useTenantsSettingsLockedSettingsRetrieve,
 } from "@shared/api/generated/tenants/tenants";
+import { EditIcon } from "@shared/icons";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import { AutoSaveIndicator } from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
@@ -234,7 +234,7 @@ export default function SettingsPage({
             <div className="flex-between mb-8">
               <Text strong>{setting.label}</Text>
               <Button
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 onClick={() => openRichTextEditor(setting, value as string)}
                 size="small"
                 disabled={setting.disabled}

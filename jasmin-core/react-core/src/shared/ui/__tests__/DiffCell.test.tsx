@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, fallback?: unknown) =>
+      typeof fallback === "string" ? fallback : key,
+    i18n: { language: "de", changeLanguage: () => Promise.resolve() },
+  }),
+  Trans: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  initReactI18next: { type: "3rdParty", init: () => {} },
+}));
 
 import DiffCell from "../DiffCell";
 
@@ -34,6 +44,13 @@ describe("DiffCell", () => {
     );
     // Suffix is concatenated onto the stringified original.
     expect(screen.getByText("9.5 €")).toBeInTheDocument();
+  });
+
+  it("names the original as the original value for screen readers", () => {
+    render(<DiffCell value="10 %" differs original="9.5 %" />);
+    expect(
+      screen.getByRole("img", { name: "table.original_value" }),
+    ).toBeInTheDocument();
   });
 
   it("delegates to formatOriginal when provided (suffix is ignored)", () => {

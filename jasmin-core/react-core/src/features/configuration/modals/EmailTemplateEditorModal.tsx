@@ -1,4 +1,3 @@
-import { ReloadOutlined, SendOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Button,
@@ -32,6 +31,7 @@ import {
   useNotificationsEmailTemplatesRetrieve,
   useNotificationsEmailTemplatesTestSend,
 } from "@shared/api/generated/notifications/notifications";
+import { ResetIcon, SendIcon } from "@shared/icons";
 import {
   chipsToPlaceholders,
   chipsToPlainText,
@@ -236,7 +236,7 @@ export default function EmailTemplateEditorModal({ slug, onClose }: Props) {
       footer={[
         <Button
           key="reset"
-          icon={<ReloadOutlined />}
+          icon={<ResetIcon />}
           danger
           disabled={!detail?.is_customized}
           loading={resetMutation.isPending}
@@ -357,7 +357,7 @@ export default function EmailTemplateEditorModal({ slug, onClose }: Props) {
                   className="email-tpl-test-recipient"
                 />
                 <Button
-                  icon={<SendOutlined />}
+                  icon={<SendIcon />}
                   onClick={() => {
                     if (!slug) return;
                     const body: TestSendRequest = testRecipient

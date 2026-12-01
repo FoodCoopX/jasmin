@@ -1,4 +1,3 @@
-import { PlayCircleOutlined, SaveOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -28,6 +27,7 @@ import type {
   CultivationPlanSolutionDetail,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { RunIcon, SaveIcon } from "@shared/icons";
 import { YearSelector } from "@shared/selectors";
 import { DndGrid, DraggableChip, usePastelColorMap } from "@shared/ui";
 import { ExplainerText } from "@shared/ui";
@@ -369,7 +369,7 @@ export default function CultivationPlanner() {
         {canEditCultivation && (
           <Button
             type="primary"
-            icon={<PlayCircleOutlined />}
+            icon={<RunIcon />}
             onClick={handleRun}
           >
             {t("cultivation.run_solver")}
@@ -384,7 +384,7 @@ export default function CultivationPlanner() {
         {canEditCultivation && edits && (
           <Button
             type="primary"
-            icon={<SaveOutlined />}
+            icon={<SaveIcon />}
             loading={saving}
             onClick={handleSaveEdits}
           >

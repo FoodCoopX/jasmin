@@ -1,9 +1,9 @@
-import { PlusOutlined } from "@ant-design/icons";
 import { Button, Card, Space, Tag, Typography } from "antd";
 import type { KeyboardEvent } from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Subscription } from "@shared/api/generated/models";
+import { AddIcon } from "@shared/icons";
 import { EmptyHint, ToolTipIcon } from "@shared/ui";
 import { useDateFormat } from "@hooks/index";
 import PastSubscriptionsModal from "../modals/PastSubscriptionsModal";
@@ -153,7 +153,7 @@ const ActiveSubscriptionsCard = ({
               <Button
                 type="primary"
                 size="small"
-                icon={<PlusOutlined />}
+                icon={<AddIcon />}
                 onClick={onNewSubscription}
               >
                 {t("members.create_subscription")}

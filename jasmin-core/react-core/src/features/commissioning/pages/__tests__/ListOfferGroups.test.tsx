@@ -237,6 +237,7 @@ const NAME = "resellers.name";
 const TIER_3 = "commissioning.rabatt_price_tier 3";
 const TIER_5 = "commissioning.rabatt_price_tier 5";
 const DUPLICATE_NUMBER = "validation.unique.number — table.save_failed_hint";
+const DEFAULT_LOCK = "commissioning.offer_group_default_hint";
 
 const bodyRows = () =>
   Array.from(document.querySelectorAll<HTMLElement>(".ant-table-tbody > tr.ant-table-row"));
@@ -408,8 +409,8 @@ describe("ListOfferGroups rows", () => {
     await renderLoaded();
 
     const standard = rowOf("Standard");
-    expect(within(cellOf(standard, NAME)).getByRole("img", { name: "lock" })).toBeInTheDocument();
-    expect(cellOf(rowOf("Gastro"), NAME).querySelector(".anticon-lock")).toBeNull();
+    expect(within(cellOf(standard, NAME)).getByRole("img", { name: DEFAULT_LOCK })).toBeInTheDocument();
+    expect(within(cellOf(rowOf("Gastro"), NAME)).queryByRole("img", { name: DEFAULT_LOCK })).toBeNull();
     expect(rowButton(standard, "table.delete")).not.toBeInTheDocument();
     expect(rowButton(standard, "table.edit")).toBeEnabled();
     expect(rowButton(rowOf("Gastro"), "table.delete")).toBeEnabled();
@@ -550,7 +551,7 @@ describe("ListOfferGroups editing and deleting", () => {
 
     await updatedOnce();
     expect(stored("og-standard")).toEqual({ ...STANDARD, number: 10, name: "Alle" });
-    expect(within(cellOf(await waitFor(() => rowOf("Alle")), NAME)).getByRole("img", { name: "lock" }))
+    expect(within(cellOf(await waitFor(() => rowOf("Alle")), NAME)).getByRole("img", { name: DEFAULT_LOCK }))
       .toBeInTheDocument();
   });
 

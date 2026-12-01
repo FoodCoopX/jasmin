@@ -1,9 +1,3 @@
-import {
-  DownloadOutlined,
-  EditOutlined,
-  EuroCircleOutlined,
-  InfoCircleOutlined,
-} from "@ant-design/icons";
 import { Button } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -25,6 +19,7 @@ import {
   DeliveryStationInfoModal,
   ExportCsv,
 } from "@features/commissioning/modals";
+import { DownloadIcon, EditIcon, FeeIcon, LocationIcon } from "@shared/icons";
 import {
   EditableTable,
   type CrudResource,
@@ -228,7 +223,7 @@ export default function ListDeliveryStations() {
           return (
             <div className="flex-center w-full gap-4">
               <IconActionButton
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 label={t("delivery_stations.delivery_days")}
                 className="long-squared-button"
                 onClick={() => {
@@ -255,12 +250,12 @@ export default function ListDeliveryStations() {
           return (
             <div className="flex-center w-full gap-4">
               <IconActionButton
-                icon={<InfoCircleOutlined />}
+                icon={<LocationIcon />}
                 label={t("delivery_stations.member_info_title")}
                 onClick={() => setInfoModalStation(record)}
               />
               <IconActionButton
-                icon={<EuroCircleOutlined />}
+                icon={<FeeIcon />}
                 label={t("delivery_stations.fee_title")}
                 onClick={() => setFeeModalStation(record)}
               />
@@ -286,7 +281,7 @@ export default function ListDeliveryStations() {
         <h1>{t("delivery_stations.list_delivery_stations")}</h1>
         <Button
           className="download-button"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           onClick={() => setCsvModalVisible(true)}
         >
           {t("commissioning.csv_export_delivery_stations")}

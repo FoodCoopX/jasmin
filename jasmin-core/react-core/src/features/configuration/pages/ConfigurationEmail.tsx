@@ -1,10 +1,3 @@
-import {
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
-  EyeInvisibleOutlined,
-  LockOutlined,
-  SendOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -31,6 +24,13 @@ import {
   useTenantsEmailConfigSavePartialUpdate,
   useTenantsEmailConfigTestCreate,
 } from "@shared/api/generated/tenants/tenants";
+import {
+  HiddenIcon,
+  PasswordIcon,
+  SendIcon,
+  SuccessIcon,
+  WarningIcon,
+} from "@shared/icons";
 import { AutoSaveIndicator, ExplainerText, LabeledSwitch } from "@shared/ui";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAutoSave, useTenant } from "@hooks/index";
@@ -373,11 +373,7 @@ export default function ConfigurationEmail() {
           type={config.is_verified ? "success" : "warning"}
           showIcon
           icon={
-            config.is_verified ? (
-              <CheckCircleOutlined />
-            ) : (
-              <ExclamationCircleOutlined />
-            )
+            config.is_verified ? <SuccessIcon /> : <WarningIcon />
           }
           message={
             config.is_verified
@@ -403,7 +399,7 @@ export default function ConfigurationEmail() {
                 {config.is_verified && (
                   <Tag
                     color="green"
-                    icon={<CheckCircleOutlined />}
+                    icon={<SuccessIcon />}
                     className="email-verified-tag"
                   >
                     {t("email_config.verified_tag")}
@@ -420,7 +416,7 @@ export default function ConfigurationEmail() {
           the test always runs against what's actually persisted. */}
         <Card className="page-narrow text-center mb-1em">
           <Button
-            icon={<SendOutlined />}
+            icon={<SendIcon />}
             onClick={() => setTestModalOpen(true)}
             disabled={!config.from_email || hasChanges || saving}
           >
@@ -435,7 +431,7 @@ export default function ConfigurationEmail() {
         <Card
           title={
             <Space>
-              <LockOutlined />
+              <PasswordIcon />
               {t("email_config.smtp_credentials_title")}
             </Space>
           }
@@ -445,7 +441,7 @@ export default function ConfigurationEmail() {
           <Alert
             type="info"
             showIcon
-            icon={<EyeInvisibleOutlined />}
+            icon={<HiddenIcon />}
             message={t("email_config.credentials_info")}
             className="mb-16"
           />

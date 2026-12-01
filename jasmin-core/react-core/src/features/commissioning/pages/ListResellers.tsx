@@ -1,4 +1,3 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
@@ -20,6 +19,7 @@ import type {
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
 import { ROLES } from "@shared/auth/roles";
+import { DownloadIcon } from "@shared/icons";
 import { ResellerDataProtection } from "@features/members/components/GdprSubjectActions";
 import { InviteUserModal, UserInfoModal } from "@shared/modals";
 import { ExportCsv } from "@features/commissioning/modals";
@@ -442,7 +442,7 @@ export default function ListResellers() {
         <h1>{t("resellers.list_resellers")}</h1>
         <Button
           className="download-button"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           onClick={() => setCsvModalVisible(true)}
         >
           {t("commissioning.csv_export_resellers")}

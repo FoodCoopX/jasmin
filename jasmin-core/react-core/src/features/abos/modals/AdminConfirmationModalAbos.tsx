@@ -2,11 +2,7 @@ import { useCallback, useMemo } from "react";
 import type { FC } from "react";
 import { Alert, Checkbox, Descriptions, Modal, Tag } from "antd";
 import { usePaperReceivedToggle } from "@hooks/usePaperReceivedToggle";
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
-} from "@ant-design/icons";
+import { FailedIcon, PendingIcon, SuccessIcon } from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
@@ -206,17 +202,17 @@ export const AdminConfirmationModalAbos: FC<
           </Descriptions.Item>
           <Descriptions.Item label={t("sepa.mandate_status")}>
             {!hasActiveMandate ? (
-              <Tag color="red" icon={<CloseCircleOutlined />}>
+              <Tag color="red" icon={<FailedIcon />}>
                 {t("sepa.mandate_missing")}
               </Tag>
             ) : requiresSepaPaper && !paperReceived ? (
               // Digitally ready, but the tenant requires the signed paper and it
               // hasn't been recorded yet — amber, not a contradictory green.
-              <Tag color="orange" icon={<ClockCircleOutlined />}>
+              <Tag color="orange" icon={<PendingIcon />}>
                 {t("sepa.mandate_paper_pending")}
               </Tag>
             ) : (
-              <Tag color="green" icon={<CheckCircleOutlined />}>
+              <Tag color="green" icon={<SuccessIcon />}>
                 {t("sepa.mandate_active")}
               </Tag>
             )}

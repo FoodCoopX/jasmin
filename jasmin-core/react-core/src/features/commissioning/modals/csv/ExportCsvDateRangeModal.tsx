@@ -1,9 +1,9 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button, Checkbox, DatePicker, Modal, Space } from "antd";
 import type { Dayjs } from "dayjs";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDateFormat, useDateRangePresets } from "@hooks/index";
+import { DownloadIcon } from "@shared/icons";
 import { downloadCsvBlob, notify, toApiDate } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 
@@ -110,7 +110,7 @@ export default function ExportCsvDateRangeModal({
         <Button
           key="export"
           type="primary"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           disabled={!dateRange}
           loading={loading}
           onClick={handleExport}

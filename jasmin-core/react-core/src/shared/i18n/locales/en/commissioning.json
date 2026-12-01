@@ -378,6 +378,10 @@
   "predetermined_value": "Predetermined value",
   "include_next_week": "Include following week",
   "backup": "Backup",
+  "backup_button": {
+    "present": "Edit backup – backup data present",
+    "absent": "Edit backup – no backup data"
+  },
   "show_tours": "Show tours",
   "planning_mode_basic": "Plan by days",
   "planning_mode_tours": "Plan by tours",
@@ -773,7 +777,10 @@
   "all_offer_groups": "All offer groups",
   "all_tours": "All tours",
   "articles_loaded": "Articles loaded",
-  "configure_virtual_components": "Configure virtual components",
+  "virtual_components_button": {
+    "virtual": "Configure virtual components – virtual size",
+    "physical": "Configure virtual components – size of its own"
+  },
   "copied_to_next_week": "{{count}} offer(s) copied to next week",
   "copied_to_next_week_some_skipped": "{{count}} offer(s) copied to next week, {{skipped}} were already there",
   "copied_to_next_week_none": "Nothing copied: next week already has these offers",

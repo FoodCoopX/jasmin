@@ -13,8 +13,8 @@ import { useWorkListNavItems } from "./useWorkListNavItems";
 
 import AllInclusiveIcon from "@mui/icons-material/AllInclusive";
 import BubbleChartIcon from "@mui/icons-material/BubbleChart";
-import EggIcon from "@mui/icons-material/Egg";
 import FavoriteIcon from "@mui/icons-material/Favorite";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import GrainIcon from "@mui/icons-material/Grain";
 import HdrWeakIcon from "@mui/icons-material/HdrWeak";
 interface CommissioningSidebarProps {
@@ -199,7 +199,7 @@ export default function CommissioningSidebar({
             key: "commissioning-planning-additional-shares",
 
             requireRole: "isOffice",
-            icon: <EggIcon />,
+            icon: <FavoriteBorderIcon />,
             label: (
               <div className="sidebar-section-header">
                 {t("commissioning.planning_additional_shares")}

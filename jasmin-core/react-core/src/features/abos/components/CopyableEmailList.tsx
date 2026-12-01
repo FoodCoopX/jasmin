@@ -1,7 +1,7 @@
-import { CopyOutlined } from "@ant-design/icons";
 import { Button, Flex, Input, Spin, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { SubscriptionMemberEmailsResponse } from "@shared/api/generated/models";
+import { CopyIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 import "./CopyableEmailList.css";
 
@@ -62,7 +62,7 @@ export default function CopyableEmailList({
         <Text strong>
           {t("abos.emails_recipients", { count: emails.length })}
         </Text>
-        <Button size="small" icon={<CopyOutlined />} onClick={copy}>
+        <Button size="small" icon={<CopyIcon />} onClick={copy}>
           {t("abos.emails_copy")}
         </Button>
       </Flex>

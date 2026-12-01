@@ -4,9 +4,9 @@
  * ``useOffersData``.
  */
 
-import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { OfferSendingStatus } from "@shared/api/generated/models";
+import { FailedIcon, SuccessIcon } from "@shared/icons";
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
 import type {
   EditableColumnConfig,
@@ -48,19 +48,13 @@ export default function OfferSendingStatusTable({
         // "sent" prefix; the not-sent state shows its label) makes it readable.
         record.sent_at ? (
           <div className="text-label-sm mt-4">
-            <CheckCircleOutlined
-              className="text-success text-18"
-              aria-hidden="true"
-            />
+            <SuccessIcon className="text-success text-18" />
             <span className="sr-only">{t("commissioning.offer_sent")}: </span>
             {formatDate(record.sent_at as string)}
           </div>
         ) : (
           <div className="text-label-sm mt-4">
-            <CloseCircleOutlined
-              className="text-error text-18"
-              aria-hidden="true"
-            />
+            <FailedIcon className="text-error text-18" />
             {t("commissioning.offer_not_sent")}
           </div>
         ),

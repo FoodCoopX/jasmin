@@ -28,7 +28,10 @@ import {
 } from "@features/commissioning/hooks/useOrdersData";
 import { refuseRepeatedCrateType } from "@features/commissioning/hooks/useDocumentCrateTable";
 import { OrderDaySelectors } from "@features/commissioning/selectors/OrderDaySelectors";
-import { useOrderDayConfigs } from "@features/commissioning/hooks/useOrderDayConfigs";
+import {
+  useOrderDayConfigs,
+  useOrderDaysTooltip,
+} from "@features/commissioning/hooks/useOrderDayConfigs";
 import { missingOrderDays } from "@features/commissioning/utils/orderDays";
 import { OrderInfoPanel } from "@features/commissioning/components/OrderInfoPanel";
 import "./Orders.css";
@@ -223,6 +226,7 @@ export default function Orders() {
   );
 
   const dayConfigs = useOrderDayConfigs();
+  const orderDaysTooltip = useOrderDaysTooltip();
 
   // Editing must follow the ORDER's finalized flag (what the backend actually
   // gates on — see FinalizedProtectedMixin), NOT the presence of a delivery
@@ -474,7 +478,7 @@ export default function Orders() {
           orderId={orderState.orderId}
           onDayChange={handleDayChange}
           loading={loading}
-          tooltip={t("tooltip.order_days")}
+          tooltip={orderDaysTooltip}
         />
       )}
 

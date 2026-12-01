@@ -1,4 +1,3 @@
-import { SendOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "antd";
 import type { FC } from "react";
@@ -12,6 +11,7 @@ import {
   useCommissioningInvoicesSendToResellerCreate,
 } from "@shared/api/generated/commissioning/commissioning";
 import type { InvoiceReseller } from "@shared/api/generated/models";
+import { SendIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 
 type DocumentKind = "invoice" | "storno";
@@ -82,7 +82,7 @@ const SendLine: FC<SendLineProps> = ({
       {showSend && (
         <Button
           size="small"
-          icon={<SendOutlined />}
+          icon={<SendIcon />}
           loading={sending}
           onClick={onSend}
         >

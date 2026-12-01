@@ -1,9 +1,12 @@
-import { HeartOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import { PlaceholderIcon } from "@shared/icons";
+
 // This should be a simple page showing you're logged in
 const TenantDashboard = () => {
+  const { t } = useTranslation();
   return (
     <div>
-      <HeartOutlined />
+      <PlaceholderIcon role="img" aria-label={t("common.coming_soon")} />
     </div>
   );
 };

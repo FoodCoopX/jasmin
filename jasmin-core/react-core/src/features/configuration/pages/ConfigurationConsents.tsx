@@ -1,8 +1,3 @@
-import {
-  CheckOutlined,
-  DownloadOutlined,
-  PlusOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Space, Tag, Typography } from "antd";
 import { useCallback, useMemo, useState } from "react";
@@ -14,6 +9,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { ConsentDocument } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { AddIcon, DownloadIcon, SelectedIcon } from "@shared/icons";
 import { EditableTable } from "@shared/tables";
 import type {
   ApiFunctions,
@@ -122,7 +118,11 @@ export default function ConfigurationConsents() {
           readOnly: true,
           render: (_: unknown, record: TableRecord) =>
             record.can_be_deleted === false ? (
-              <CheckOutlined className="icon-check-success" />
+              <SelectedIcon
+                className="icon-check-success"
+                role="img"
+                aria-label={t("configuration.in_use")}
+              />
             ) : null,
         },
         {
@@ -216,7 +216,7 @@ export default function ConfigurationConsents() {
               </Button>
               <Button
                 size="small"
-                icon={<DownloadOutlined />}
+                icon={<DownloadIcon />}
                 onClick={() => downloadConsentPdf(record.id as string)}
                 disabled={!record.id}
               >
@@ -237,7 +237,7 @@ export default function ConfigurationConsents() {
       <div className="mb-16">
         <Button
           type="primary"
-          icon={<PlusOutlined />}
+          icon={<AddIcon />}
           disabled={!isOffice}
           onClick={() =>
             setModalState({ open: true, mode: "create", document: null })

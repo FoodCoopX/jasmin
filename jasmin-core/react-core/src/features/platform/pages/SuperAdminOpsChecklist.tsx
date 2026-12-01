@@ -27,11 +27,7 @@ import {
   Typography,
 } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
-import {
-  CheckCircleOutlined,
-  CopyOutlined,
-  ThunderboltOutlined,
-} from "@ant-design/icons";
+import { ApproveIcon, CopyIcon, RunIcon } from "@shared/icons";
 import axiosService from "@shared/services/api";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
@@ -281,7 +277,7 @@ export default function SuperAdminOpsChecklist() {
             >
               <Button
                 size="small"
-                icon={<ThunderboltOutlined />}
+                icon={<RunIcon />}
                 onClick={() => handleRunRotation(row)}
                 loading={rotating && rotatingItem?.id === row.id}
               >
@@ -292,7 +288,7 @@ export default function SuperAdminOpsChecklist() {
           <Button
             type="primary"
             size="small"
-            icon={<CheckCircleOutlined />}
+            icon={<ApproveIcon />}
             onClick={() => {
               setActiveItem(row);
               setNotes("");
@@ -382,7 +378,7 @@ export default function SuperAdminOpsChecklist() {
                     </div>
                     <Button
                       size="small"
-                      icon={<CopyOutlined />}
+                      icon={<CopyIcon />}
                       onClick={handleCopySecret}
                       className="mt-8"
                     >

@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Card, Form, Input, Button, Alert, Typography, Space, Spin } from "antd";
-import { LockOutlined } from "@ant-design/icons";
 import {
   authInvitationsAcceptCreate,
   authInvitationsRetrieve,
 } from "@shared/api/generated/auth/auth";
 import type { InvitationVerifyResponse } from "@shared/api/generated/models";
+import { PasswordIcon } from "@shared/icons";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
 import { passwordConfirmValidator } from "../utils/password";
@@ -142,7 +142,7 @@ const SetPasswordPage = () => {
                 ]}
               >
                 <Input.Password
-                  prefix={<LockOutlined />}
+                  prefix={<PasswordIcon />}
                   onChange={(e) => setPassword(e.target.value)}
                   autoFocus
                 />
@@ -170,7 +170,7 @@ const SetPasswordPage = () => {
                     ),
                 ]}
               >
-                <Input.Password prefix={<LockOutlined />} />
+                <Input.Password prefix={<PasswordIcon />} />
               </Form.Item>
 
               <Form.Item className="mb-0">

@@ -13,5 +13,7 @@
     "exports": "Exporte",
     "imports": "Importe",
     "navigation": "Navigation",
-    "open_menu": "Navigation öffnen"
+    "open_menu": "Navigation öffnen",
+    "collapse_sidebar": "Seitenleiste einklappen",
+    "expand_sidebar": "Seitenleiste ausklappen"
 }

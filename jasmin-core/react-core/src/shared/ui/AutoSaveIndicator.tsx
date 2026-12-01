@@ -1,11 +1,7 @@
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  SyncOutlined,
-} from "@ant-design/icons";
 import { Space, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FailedIcon, LoadingIcon, SuccessIcon } from "@shared/icons";
 
 const { Text } = Typography;
 
@@ -39,32 +35,22 @@ export default function AutoSaveIndicator({
 
   return (
     // Polite live region so the saving/saved transition is announced without
-    // stealing focus; the spinner/check icons are decorative (the text carries
-    // the meaning), so hide them from assistive tech.
+    // stealing focus; the icons are decorative (the text carries the meaning)
+    // and hidden from assistive tech.
     <div role="status" aria-live="polite" className="auto-save-indicator">
       {saving ? (
         <Space size="small">
-          <SyncOutlined
-            spin
-            aria-hidden
-            className="auto-save-indicator-saving-icon"
-          />
+          <LoadingIcon className="app-icon--spin auto-save-indicator-saving-icon" />
           <Text type="secondary">{t("settings.saving")}</Text>
         </Space>
       ) : failed ? (
         <Space size="small">
-          <CloseCircleOutlined
-            aria-hidden
-            className="text-error"
-          />
+          <FailedIcon className="text-error" />
           <Text type="danger">{t("common.error_saving")}</Text>
         </Space>
       ) : showSaved && !hasChanges ? (
         <Space size="small">
-          <CheckCircleOutlined
-            aria-hidden
-            className="text-success"
-          />
+          <SuccessIcon className="text-success" />
           <Text type="secondary">{t("settings.saved")}</Text>
         </Space>
       ) : null}

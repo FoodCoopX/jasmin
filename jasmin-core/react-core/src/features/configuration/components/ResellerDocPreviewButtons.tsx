@@ -1,10 +1,10 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Button, Card, Flex, Typography } from "antd";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCurrency, useDateFormat, useTenant } from "@hooks/index";
+import { DownloadIcon } from "@shared/icons";
 import { todayApiDate } from "@shared/utils";
 import DeliveryNotePDF, {
   type DeliveryNotePDFData,
@@ -379,7 +379,7 @@ export default function ResellerDocPreviewButtons({
       </Text>
       <Flex gap="middle" wrap="wrap">
         <PDFDownloadLink document={offerDoc} fileName="preview-offer.pdf">
-          <Button type="primary" icon={<DownloadOutlined />}>
+          <Button type="primary" icon={<DownloadIcon />}>
             {t("settings.reseller.preview.offer")}
           </Button>
         </PDFDownloadLink>
@@ -387,12 +387,12 @@ export default function ResellerDocPreviewButtons({
           document={deliveryNoteDoc}
           fileName="preview-delivery-note.pdf"
         >
-          <Button type="primary" icon={<DownloadOutlined />}>
+          <Button type="primary" icon={<DownloadIcon />}>
             {t("settings.reseller.preview.delivery_note")}
           </Button>
         </PDFDownloadLink>
         <PDFDownloadLink document={invoiceDoc} fileName="preview-invoice.pdf">
-          <Button type="primary" icon={<DownloadOutlined />}>
+          <Button type="primary" icon={<DownloadIcon />}>
             {t("settings.reseller.preview.invoice")}
           </Button>
         </PDFDownloadLink>

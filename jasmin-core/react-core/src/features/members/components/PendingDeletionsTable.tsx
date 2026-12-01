@@ -1,10 +1,6 @@
-import {
-  CheckOutlined,
-  CloseOutlined,
-  ReloadOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Space, Tag, Tooltip, Typography } from "antd";
+import { ApproveIcon, RejectIcon } from "@shared/icons";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -148,7 +144,7 @@ export default function PendingDeletionsTable({
               <Tooltip title={blocked ? t("gdpr.approve_blocked_tooltip") : ""}>
                 <Button
                   type="primary"
-                  icon={<CheckOutlined />}
+                  icon={<ApproveIcon />}
                   disabled={blocked}
                   onClick={() => setApproveTarget(row)}
                 >
@@ -157,7 +153,7 @@ export default function PendingDeletionsTable({
               </Tooltip>
               <Button
                 danger
-                icon={<CloseOutlined />}
+                icon={<RejectIcon />}
                 onClick={() => onRejectRequested(row)}
               >
                 {t("gdpr.reject")}
