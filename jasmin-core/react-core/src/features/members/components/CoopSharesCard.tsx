@@ -85,7 +85,7 @@ export default function CoopSharesCard({
 
   return (
     <Card
-      className="member-card green-border member-card--blue-title"
+      className="section-card"
       title={t("members.my_membership")}
       extra={
         // A member who has left the co-op can't subscribe new shares (the
@@ -99,31 +99,29 @@ export default function CoopSharesCard({
               count: pendingCoopSharesCount,
             })}
           >
-            <Button type="primary" onClick={onManage} size="small">
+            <Button onClick={onManage} size="small">
               {t("members.subscribe_coop_shares")}
             </Button>
           </Badge>
         )
       }
     >
+      <div className="coop-shares-headline">
+        {t("members.coop_shares_headline", {
+          count: totalShares,
+          value: formatCurrency(totalValue),
+        })}
+      </div>
       {entryDate && member.admin_confirmed && (
-        <Text type="secondary" className="d-block mb-12">
-          {t("members.entry_date_long")}:{" "}
-          <Text strong>{formatDate(entryDate)}</Text>
+        <Text type="secondary" className="d-block">
+          {t("members.entered_on", { date: formatDate(entryDate) })}
         </Text>
       )}
-      <Text type="secondary" className="d-block mb-12">
-        {t("members.amount_of_coop_shares")}: <Text strong>{totalShares}</Text>
-      </Text>
-      <Text type="secondary" className="d-block mb-12">
-        {t("members.value_of_coop_shares")}:{" "}
-        <Text strong>{formatCurrency(totalValue)}</Text>
-      </Text>
 
       {/* Per-purchase payment status (member self-view): paid shares show their
           paid-on date in grey; unpaid ones show the due date in amber. */}
       {selfService && liveShares.length > 0 && (
-        <div className="mb-12">
+        <div className="coop-share-purchases">
           {liveShares.map((s) => {
             const amount = Number(s.amount_of_coop_shares ?? 0);
             return (

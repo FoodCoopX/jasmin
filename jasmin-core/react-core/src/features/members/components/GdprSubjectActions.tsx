@@ -102,10 +102,7 @@ export function MemberDataProtectionCard({ memberId }: { memberId: string }) {
   if (!isAdmin || !offersGdpr) return null;
 
   return (
-    <Card
-      title={t("gdpr.office_actions.title")}
-      className="member-card--blue-title member-card--top-spaced"
-    >
+    <Card title={t("gdpr.office_actions.title")} className="section-card mt-24">
       <Paragraph type="secondary">
         {t("gdpr.office_actions.description")}
       </Paragraph>

@@ -11,21 +11,181 @@
   text-align: center;
 }
 
-/* The order's total, pushed to the right end of the summary row. */
-.customer-order-total {
-  margin-left: auto;
+/* Where the day's order stands, above the offers: neutral once it can no
+   longer change, tinted while it can. */
+.customer-order-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 40px;
+  margin-bottom: 24px;
+  padding: 16px 24px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background-color: var(--color-bg-elevated);
 }
 
-/* The selected week beside the offers card's title. */
-.customer-order-week {
-  margin-left: 12px;
-  font-weight: normal;
-  font-size: 14px;
+.customer-order-status--open {
+  border-color: var(--color-success-border);
+  background-color: var(--color-success-bg);
 }
 
-/* The note that prices are net, above the offers table. */
-.customer-order-net-prices {
-  margin-left: 10px;
-  font-weight: normal;
-  font-size: 11px;
+.customer-order-status__text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.customer-order-status__headline {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.customer-order-status--open .customer-order-status__headline {
+  color: var(--color-primary);
+}
+
+.customer-order-status__detail {
+  color: var(--color-text-secondary);
+}
+
+/* ``.ant-steps`` outranks AntD's full-width steps. */
+.customer-order-status__steps.ant-steps {
+  flex: 2 1 460px;
+  min-width: 0;
+}
+
+/* The offers and other-articles tables run flush to their card's edges; the
+   first and last column keep the card head's inset. Their head colours and
+   cell padding come from the page's table theme. The ``.ant-table-wrapper``
+   and ``.ant-table-cell`` classes outrank AntD's small-table cell rules. */
+.customer-order-table-card.ant-card > .ant-card-body {
+  padding: 0;
+}
+
+.customer-order-table.ant-table-wrapper .ant-table-thead > tr > th {
+  border-bottom: 2px solid var(--color-primary);
+}
+
+.customer-order-table-card
+  .customer-order-table.ant-table-wrapper
+  tr
+  > .ant-table-cell:first-child {
+  padding-left: 24px;
+}
+
+.customer-order-table-card
+  .customer-order-table.ant-table-wrapper
+  tr
+  > .ant-table-cell:last-child {
+  padding-right: 24px;
+}
+
+/* An offer the customer has ordered: a light tint, and its name and line
+   total in bold. */
+.customer-order-table.ant-table-wrapper
+  .ant-table-tbody
+  > tr.customer-order-row--ordered
+  > td {
+  background-color: var(--color-success-bg);
+}
+
+.customer-order-row--ordered .customer-order-article,
+.customer-order-row--ordered .customer-order-line-total {
+  font-weight: 600;
+}
+
+/* The amount of an offer: minus, the number, plus. ``.ant-input-number``
+   outranks AntD's own field width. */
+.order-amount-stepper .order-amount-input.ant-input-number {
+  width: 52px;
+}
+
+.order-amount-stepper .order-amount-input .ant-input-number-input {
+  text-align: center;
+  font-weight: 600;
+}
+
+/* A placed amount once it can no longer change. */
+.order-amount-value {
+  font-weight: 600;
+}
+
+/* "Only N available" under an amount the last save refused. */
+.order-stock-error.ant-typography {
+  font-size: 12px;
+}
+
+/* A muted second line in an offers cell: the article's sort and description,
+   or a further tier's price. */
+.customer-order-cell-detail {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* The order card stays in view beside a long offers table. */
+@media (min-width: 992px) {
+  .customer-order-summary.ant-card {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.customer-order-summary__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border-light);
+  font-weight: 600;
+}
+
+.customer-order-summary__amount {
+  font-size: 20px;
+}
+
+/* Typed amounts not saved yet, with the buttons that save or discard them. */
+.customer-order-summary__pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 6px;
+  background-color: var(--color-warning-bg);
+}
+
+.customer-order-summary__saved.ant-typography {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* The order's documents, one link each, under a small heading. */
+.customer-order-documents {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.customer-order-documents__label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* ``.ant-btn`` outranks the link button's own padding, so the links line up
+   with the heading. */
+.customer-order-document.ant-btn {
+  padding-inline: 0;
 }

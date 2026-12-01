@@ -1,11 +1,13 @@
-// PaymentsCard reads the ChargeSchedule ledger (the source of truth) and
-// renders a payment timeline. These tests lock the ledger logic: array vs
-// {results} envelope handling, the no-member empty state, and that a WAIVED
-// (forgiven) charge is shown but excluded from the date total.
+// PaymentsCard reads the ChargeSchedule ledger (the source of truth): the next
+// payment as its headline, the SEPA mandate it is collected under, the last
+// payments made, and on request the whole plan. These tests lock the ledger
+// logic: the no-member empty state, that a WAIVED (forgiven) charge is shown
+// but excluded from the date total, and the monthly recap.
 
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dayjs from "dayjs";
 
@@ -24,6 +26,15 @@ vi.mock(
   "@shared/api/generated/payments-—-charge-schedule/payments-—-charge-schedule",
   () => ({
     usePaymentsChargeSchedulesList: (...args: unknown[]) => chargesHook(...args),
+  }),
+);
+
+const profilesHook = vi.fn();
+vi.mock(
+  "@shared/api/generated/payments-—-billing-profiles/payments-—-billing-profiles",
+  () => ({
+    usePaymentsBillingProfilesList: (...args: unknown[]) =>
+      profilesHook(...args),
   }),
 );
 
@@ -61,22 +72,35 @@ function renderCard(props: { memberId?: string }) {
   );
 }
 
+async function openPlan() {
+  await userEvent.setup().click(screen.getByText("members.payment_plan_show"));
+}
+
 beforeEach(() => {
   chargesHook.mockReset();
   chargesHook.mockReturnValue({ data: undefined });
+  profilesHook.mockReset();
+  profilesHook.mockReturnValue({ data: undefined });
 });
 
 describe("PaymentsCard", () => {
-  it("shows the empty state and disables the query when there is no member", () => {
+  it("shows the empty state and disables the queries when there is no member", () => {
     renderCard({});
     expect(screen.getByText("members.no_payments")).toBeInTheDocument();
     const [, options] = chargesHook.mock.calls[0];
     expect((options as { query: { enabled: boolean } }).query.enabled).toBe(
       false,
     );
+    const [, profileOptions] = profilesHook.mock.calls[0];
+    expect(
+      (profileOptions as { query: { enabled: boolean } }).query.enabled,
+    ).toBe(false);
+    expect(
+      screen.queryByText("members.payment_plan_show"),
+    ).not.toBeInTheDocument();
   });
 
-  it("excludes a WAIVED charge from the date total but still shows it", () => {
+  it("excludes a WAIVED charge from the next payment and the date total, but still shows it", async () => {
     chargesHook.mockReturnValue({
       data: [
         {
@@ -104,16 +128,21 @@ describe("PaymentsCard", () => {
     });
     renderCard({ memberId: "m1" });
 
+    // The headline is the payable total, 50.00 (45 + 5), NOT 150.00.
+    expect(screen.getByText("50.00 €")).toBeInTheDocument();
+    expect(screen.queryByText(/150\.00/)).not.toBeInTheDocument();
+
+    await openPlan();
     // The WAIVED line is rendered (visible) with its status tag …
     expect(screen.getByText("abos.charge_status.WAIVED")).toBeInTheDocument();
     expect(screen.getByText(/100\.00/)).toBeInTheDocument();
-    // … but the date total is 50.00 (45 + 5), NOT 150.00.
+    // … and the date total is 50.00 too.
     expect(screen.getByText("members.total")).toBeInTheDocument();
-    expect(screen.getByText(/50\.00/)).toBeInTheDocument();
+    expect(screen.getAllByText("50.00 €")).toHaveLength(2);
     expect(screen.queryByText(/150\.00/)).not.toBeInTheDocument();
   });
 
-  it("sums a monthly batch labelled by month when every sub is monthly", () => {
+  it("sums a monthly batch labelled by month when every sub is monthly", async () => {
     chargesHook.mockReturnValue({
       data: [
         // Two monthly subs (30-day periods), different due dates, same month.
@@ -138,17 +167,18 @@ describe("PaymentsCard", () => {
       ],
     });
     renderCard({ memberId: "m1" });
+    await openPlan();
 
     expect(screen.getByText("members.batch_total")).toBeInTheDocument();
     // Labelled by the MONTH name (dayjs default en in tests), not a date range.
     expect(screen.getByText(/January 2099/)).toBeInTheDocument();
     // 20 + 30 across the month.
     expect(screen.getByText(/50\.00/)).toBeInTheDocument();
-    // The "next payment" tag sits on the batch line — exactly once.
-    expect(screen.getAllByText("members.next_payment")).toHaveLength(1);
+    // The headline label, and the "next payment" tag on the batch line only.
+    expect(screen.getAllByText("members.next_payment")).toHaveLength(2);
   });
 
-  it("keeps a plain timeline (no batch subtotal) when cycles are mixed", () => {
+  it("keeps a plain timeline (no batch subtotal) when cycles are mixed", async () => {
     chargesHook.mockReturnValue({
       data: [
         // Weekly (7-day period)…
@@ -174,13 +204,14 @@ describe("PaymentsCard", () => {
       ],
     });
     renderCard({ memberId: "m1" });
+    await openPlan();
 
     expect(screen.queryByText("members.batch_total")).not.toBeInTheDocument();
-    // Next tag stays on the upcoming row when there is no batch line.
-    expect(screen.getByText("members.next_payment")).toBeInTheDocument();
+    // The headline label, and the Next tag on the upcoming row.
+    expect(screen.getAllByText("members.next_payment")).toHaveLength(2);
   });
 
-  it("shows no batch subtotal for a pure-weekly member (no period dates)", () => {
+  it("shows no batch subtotal for a pure-weekly member (no period dates)", async () => {
     chargesHook.mockReturnValue({
       data: [
         {
@@ -193,8 +224,129 @@ describe("PaymentsCard", () => {
       ],
     });
     renderCard({ memberId: "m1" });
+    await openPlan();
     expect(screen.queryByText("members.batch_total")).not.toBeInTheDocument();
-    // Pure-weekly: the Next tag stays on the upcoming row.
-    expect(screen.getByText("members.next_payment")).toBeInTheDocument();
+    expect(screen.getAllByText("members.next_payment")).toHaveLength(2);
+  });
+
+  it("lists the last two paid dates, newest first", () => {
+    chargesHook.mockReturnValue({
+      data: ["2000-01-01", "2000-02-01", "2000-03-01"].map((due, i) => ({
+        id: `paid-${i}`,
+        due_date: due,
+        expected_amount: `${i + 1}0.00`,
+        subscription_label: "Veggie",
+        status: "PAID",
+      })),
+    });
+    renderCard({ memberId: "m1" });
+
+    expect(screen.getByText("members.recently_paid")).toBeInTheDocument();
+    const dates = screen
+      .getAllByText(/^\d{2}\.\d{2}\.2000$/)
+      .map((node) => node.textContent);
+    expect(dates).toEqual(["01.03.2000", "01.02.2000"]);
+    // Nothing is due any more.
+    expect(screen.getByText("members.no_payment_due")).toBeInTheDocument();
+  });
+
+  it("shows the mandate's state and masked IBAN when the member has one", () => {
+    profilesHook.mockReturnValue({
+      data: [
+        {
+          id: "bp",
+          payment_method: "SEPA_DD",
+          is_active: true,
+          is_sepa_ready: true,
+          iban_masked: "DE89 •••• 3000",
+        },
+      ],
+    });
+    renderCard({ memberId: "m1" });
+
+    expect(screen.getByText("sepa.status_ready")).toBeInTheDocument();
+    expect(screen.getByText("DE89 •••• 3000")).toBeInTheDocument();
+    expect(
+      screen.queryByText("members.sepa_no_mandate"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says there is no mandate yet when the member has no billing profile", () => {
+    profilesHook.mockReturnValue({ data: [] });
+    renderCard({ memberId: "m1" });
+
+    expect(screen.getByText("members.sepa_no_mandate")).toBeInTheDocument();
+    expect(screen.queryByText("sepa.status_ready")).not.toBeInTheDocument();
+  });
+
+  it("shows no mandate state for a member paying by bank transfer who never had one", () => {
+    profilesHook.mockReturnValue({
+      data: [
+        {
+          id: "bp",
+          payment_method: "BANK_TRANSFER",
+          is_active: true,
+          is_sepa_ready: false,
+          iban_masked: "",
+          sepa_mandate_reference: null,
+        },
+      ],
+    });
+    renderCard({ memberId: "m1" });
+
+    expect(screen.getByText("members.sepa_no_mandate")).toBeInTheDocument();
+    expect(screen.queryByText("sepa.status_revoked")).not.toBeInTheDocument();
+  });
+
+  it("shows a mandate revoked when its profile switched to bank transfer", () => {
+    profilesHook.mockReturnValue({
+      data: [
+        {
+          id: "bp",
+          payment_method: "BANK_TRANSFER",
+          is_active: true,
+          is_sepa_ready: false,
+          iban_masked: "DE89 •••• 3000",
+          sepa_mandate_reference: "M-0142",
+        },
+      ],
+    });
+    renderCard({ memberId: "m1" });
+
+    expect(screen.getByText("sepa.status_revoked")).toBeInTheDocument();
+    expect(screen.getByText("DE89 •••• 3000")).toBeInTheDocument();
+  });
+
+  it("skips a date paid ahead of time and one whose charges are all waived", () => {
+    chargesHook.mockReturnValue({
+      data: [
+        {
+          id: "early",
+          due_date: "2099-01-01",
+          expected_amount: "30.00",
+          subscription_label: "Veggie",
+          status: "PAID",
+        },
+        {
+          id: "waived",
+          due_date: "2099-02-01",
+          expected_amount: "30.00",
+          subscription_label: "Veggie",
+          status: "WAIVED",
+        },
+        {
+          id: "due",
+          due_date: "2099-03-01",
+          expected_amount: "42.00",
+          subscription_label: "Veggie",
+          status: "PLANNED",
+        },
+      ],
+    });
+    renderCard({ memberId: "m1" });
+
+    expect(screen.getByText("42.00 €")).toBeInTheDocument();
+    expect(screen.queryByText("30.00 €")).not.toBeInTheDocument();
+    expect(screen.queryByText("0.00 €")).not.toBeInTheDocument();
   });
 });

@@ -24,7 +24,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   Button,
-  Card,
   Input,
   List,
   Modal,
@@ -38,7 +37,7 @@ import { useTranslation } from "react-i18next";
 
 const { Text } = Typography;
 
-interface MemberConsentsCardProps {
+interface MemberConsentsListProps {
   memberId: string;
   /** True when the viewer is the member themselves (vs office staff). */
   isSelfView?: boolean;
@@ -52,10 +51,10 @@ interface MemberConsentsCardProps {
  * viewer is scoped to their own consents there whatever the parameter
  * says (``scope_to_member`` in the viewset).
  */
-const MemberConsentsCard = ({
+const MemberConsentsList = ({
   memberId,
   isSelfView,
-}: MemberConsentsCardProps) => {
+}: MemberConsentsListProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { formatDateTimeWithFallback } = useTimeFormat();
@@ -84,8 +83,7 @@ const MemberConsentsCard = ({
         setRevokeTarget(null);
         setRevokeReason("");
       },
-      // Without this, a failed revoke gave no feedback — the modal stays open
-      // (revokeTarget is only cleared on success) but the user saw nothing.
+      // The modal stays open until a revoke succeeds; a failure says why.
       onError: (err) => notify.error(getErrorMessage(err)),
     },
   });
@@ -104,32 +102,15 @@ const MemberConsentsCard = ({
   };
 
   if (isLoading) {
-    return (
-      <Card
-        title={t("consent.card_title")}
-        className="member-card--blue-title mt-24"
-      >
-        <Spin />
-      </Card>
-    );
+    return <Spin />;
   }
 
   if (error) {
-    return (
-      <Card
-        title={t("consent.card_title")}
-        className="member-card--blue-title mt-24"
-      >
-        <Alert type="error" showIcon message={t("consent.load_error")} />
-      </Card>
-    );
+    return <Alert type="error" showIcon message={t("consent.load_error")} />;
   }
 
   return (
-    <Card
-      title={t("consent.card_title")}
-      className="member-card--blue-title blue-border mt-24"
-    >
+    <>
       {records.length === 0 ? (
         // Just the explanatory text — no big placeholder icon.
         <Text type="secondary">{t("consent.empty")}</Text>
@@ -260,8 +241,8 @@ const MemberConsentsCard = ({
           />
         </Space>
       </Modal>
-    </Card>
+    </>
   );
 };
 
-export default MemberConsentsCard;
+export default MemberConsentsList;

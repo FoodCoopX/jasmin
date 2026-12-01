@@ -514,42 +514,6 @@
   text-align: center !important;
 }
 
-/* Customer order-amount cell: the placed-order tag reads as a status badge,
-   so render it a touch larger than AntD's default 12px Tag. */
-.order-amount-tag {
-  font-size: 0.9rem;
-  padding: 2px 10px;
-  line-height: 1.6;
-}
-
-/* Customer order-amount input in edit mode. ``.ant-input-affix-wrapper``
-   outranks AntD's full-width input. */
-.order-amount-input.ant-input-affix-wrapper {
-  width: 80px;
-}
-
-/* Customer order-amount column header: the column title stacked above its
-   single edit toggle (Aktualisieren, or Speichern + Abbrechen while editing),
-   so the whole column reads as one edit surface without crowding the title. */
-.order-col-header {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.order-col-header-actions {
-  margin-top: 2px;
-}
-
-/* Tiny inline "only N available" tag under an over-ordered amount input —
-   small and marginless so it tucks right beneath the red input. */
-.order-stock-error-tag.ant-tag {
-  margin: 0;
-  font-size: 0.7rem;
-  line-height: 1.4;
-  padding: 0 6px;
-}
-
 /* Cancelled (exited) members in the members table: strike through the row's
    text and mute it, so an exited member reads as intentionally crossed out.
    ``line-through`` only affects text, so the action-icon cells (link, status)

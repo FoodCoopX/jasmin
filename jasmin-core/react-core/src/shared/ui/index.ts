@@ -27,6 +27,8 @@ export { default as ComingSoon } from './ComingSoon';
 export { default as EmptyHint } from './EmptyHint';
 export { default as NotAuthorizedResult } from './NotAuthorizedResult';
 export { default as TenantHeaderLogo } from './TenantHeaderLogo';
+export { default as ProfileHeader } from './ProfileHeader';
+export type { ProfileHeaderFact } from './ProfileHeader';
 export { default as CheckboxMultiSelectList } from './CheckboxMultiSelectList';
 export type {
   CheckboxMultiSelectListItem,
@@ -47,8 +49,6 @@ export {
   StatusButton,
   LinkButton,
 } from './ButtonLibrary';
-export { default as StatusSquare } from './StatusSquare';
-export type { StatusSquareVariant } from './StatusSquare';
 // Lazy wrapper — the real component (and its ~45 kB Leaflet payload) loads in
 // its own async chunk on first render. The type re-exports are erased at
 // build time, so they don't pull Leaflet onto the boot path.

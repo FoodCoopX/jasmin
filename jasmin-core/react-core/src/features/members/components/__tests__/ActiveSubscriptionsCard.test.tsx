@@ -1,6 +1,7 @@
-// ActiveSubscriptionsCard buckets a member's subscriptions into active /
-// coming / pending (not-yet-confirmed) / past and shows an empty state when
-// there are none. These tests lock that bucketing + the empty-state.
+// ActiveSubscriptionsCard sorts a member's subscriptions into active /
+// coming / pending (not-yet-confirmed) / past, tags each row with its state,
+// and shows an empty state when there are none. These tests lock that
+// bucketing + the empty-state.
 
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
@@ -23,7 +24,7 @@ vi.mock("@hooks/index", () => ({
 }));
 
 vi.mock("@shared/ui", () => ({
-  StatusSquare: () => <span data-testid="status-square" />,
+  ToolTipIcon: () => <span data-testid="tooltip-icon" />,
   EmptyHint: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
   ),
@@ -54,7 +55,7 @@ describe("ActiveSubscriptionsCard", () => {
     ).toBeInTheDocument();
   });
 
-  it("buckets active / coming / past correctly", () => {
+  it("tags active and coming subscriptions and keeps past ones behind a link", () => {
     render(
       <ActiveSubscriptionsCard
         subscriptions={[
@@ -78,23 +79,25 @@ describe("ActiveSubscriptionsCard", () => {
       />,
     );
 
-    // Active + coming sections render their rows…
-    expect(screen.getByText("members.active_subscriptions")).toBeInTheDocument();
+    expect(
+      screen.getByText("members.subscription_status.active"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/HarvestShare/)).toBeInTheDocument();
-    expect(screen.getByText("members.coming_subscriptions")).toBeInTheDocument();
+    expect(
+      screen.getByText("members.subscription_status.starts"),
+    ).toBeInTheDocument();
     expect(screen.getByText(/EggShare/)).toBeInTheDocument();
-    // …and the past one is behind the "show past" button, not inline.
+    // The past one is behind the "show past" link, not inline.
     expect(
       screen.getByText("members.show_past_subscriptions"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/OldShare/)).not.toBeInTheDocument();
-    // No empty state when there's content.
     expect(
       screen.queryByText("members.no_active_subscriptions"),
     ).not.toBeInTheDocument();
   });
 
-  it("buckets an unconfirmed, not-yet-past subscription as pending", () => {
+  it("tags an unconfirmed, not-yet-past subscription as awaiting confirmation", () => {
     render(
       <ActiveSubscriptionsCard
         subscriptions={[
@@ -108,11 +111,27 @@ describe("ActiveSubscriptionsCard", () => {
       />,
     );
     expect(
-      screen.getByText("members.pending_subscriptions"),
+      screen.getByText("members.subscription_status.awaiting_confirmation"),
     ).toBeInTheDocument();
     expect(screen.getByText(/PendingShare/)).toBeInTheDocument();
+  });
+
+  it("tags a waiting-list subscription as on the waiting list", () => {
+    render(
+      <ActiveSubscriptionsCard
+        subscriptions={[
+          sub({
+            id: "w",
+            admin_confirmed: false,
+            on_waiting_list: true,
+            share_type_name: "WaitingShare",
+          }),
+        ]}
+      />,
+    );
+    expect(screen.getByText("members.on_waiting_list")).toBeInTheDocument();
     expect(
-      screen.queryByText("members.no_active_subscriptions"),
+      screen.queryByText("members.subscription_status.awaiting_confirmation"),
     ).not.toBeInTheDocument();
   });
 
@@ -134,5 +153,22 @@ describe("ActiveSubscriptionsCard", () => {
     expect(
       screen.getByText("members.no_active_subscriptions"),
     ).toBeInTheDocument();
+  });
+
+  it("shows the jokers taken only where the subscription has jokers", () => {
+    render(
+      <ActiveSubscriptionsCard
+        subscriptions={[
+          sub({
+            id: "j",
+            share_type_name: "JokerShare",
+            amount_of_jokers: 4,
+            jokers_taken: 2,
+          }),
+          sub({ id: "n", share_type_name: "NoJokerShare", amount_of_jokers: 0 }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("members.jokers_taken")).toHaveLength(1);
   });
 });

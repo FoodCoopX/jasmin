@@ -1,9 +1,4 @@
-import {
-  ClockCircleOutlined,
-  CloseCircleOutlined,
-  MailOutlined,
-  StopOutlined,
-} from "@ant-design/icons";
+import { ClockCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import NewSubscriptionModal from "@features/abos/modals/NewSubscriptionModal";
 import {
   CancelMembershipModal,
@@ -12,7 +7,7 @@ import {
   MemberDeliveryEditModal,
 } from "@features/members/modals";
 import SuccessModal from "@shared/modals/SuccessModal";
-import { ExplainerText, TenantHeaderLogo } from "@shared/ui";
+import { TenantHeaderLogo } from "@shared/ui";
 import { useLogoShape, useOnboardingMode, useTenant } from "@hooks/index";
 import {
   getCommissioningAbosListQueryKey,
@@ -26,21 +21,11 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
-import { getWeekdayChoices } from "@shared/utils/weekdayChoices";
 import type { ShareDelivery } from "@shared/api/generated/models";
 import { useMemberSelfService } from "@shared/auth";
 import { todayApiDate } from "@shared/utils/apiDate";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Button,
-  Card,
-  Col,
-  Result,
-  Row,
-  Space,
-  Spin,
-  Typography,
-} from "antd";
+import { Button, Col, Result, Row, Spin, Typography } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -48,12 +33,14 @@ import { useParams } from "react-router-dom";
 import ActiveSubscriptionsCard from "../components/ActiveSubscriptionsCard";
 import ConsentWithdrawalAlert from "../components/ConsentWithdrawalAlert";
 import CoopSharesCard from "../components/CoopSharesCard";
-import CurrentWeekDeliveryCard from "../components/CurrentWeekDeliveryCard";
-import DeliveryStationDaysCard from "../components/DeliveryStationDaysCard";
-import MemberConsentsCard from "../components/MemberConsentsCard";
+import DeliveriesCard from "../components/DeliveriesCard";
+import MemberAtAGlance from "../components/MemberAtAGlance";
+import MemberContactCard from "../components/MemberContactCard";
 import { MemberDataProtectionCard } from "../components/GdprSubjectActions";
+import MemberFurtherDetails from "../components/MemberFurtherDetails";
+import MemberOpenItems from "../components/MemberOpenItems";
+import MemberProfileHeader from "../components/MemberProfileHeader";
 import PaymentsCard from "../components/PaymentsCard";
-import UpcomingDeliveriesCard from "../components/UpcomingDeliveriesCard";
 
 const { Text } = Typography;
 
@@ -128,9 +115,13 @@ const MemberDetail = () => {
     [toggleOptin],
   );
 
-  const { data: subscriptions } = useCommissioningAbosList(
+  const { data: subscriptionsData } = useCommissioningAbosList(
     { member: id, is_trial: false },
     { query: { enabled: !!id } },
+  );
+  const subscriptions = useMemo(
+    () => subscriptionsData ?? [],
+    [subscriptionsData],
   );
 
   // Weeks the member's subscriptions WOULD deliver but don't, because a
@@ -159,7 +150,6 @@ const MemberDetail = () => {
   // on the member's detail, so don't gate on `valid_from <= today`.
   // ActiveSubscriptionsCard recomputes its own "currently active" set.
   const confirmedSubscriptions = useMemo(() => {
-    if (!subscriptions?.length) return [];
     const today = todayApiDate();
     return subscriptions.filter(
       (sub) =>
@@ -179,8 +169,6 @@ const MemberDetail = () => {
       ),
     [shareDeliveries, confirmedSubscriptionIds],
   );
-
-  const weekdayChoices = useMemo(() => getWeekdayChoices(t), [t]);
 
   const handleDeliveryEdit = (delivery: ShareDelivery) => {
     setSelectedDelivery(delivery);
@@ -327,102 +315,86 @@ const MemberDetail = () => {
 
   return (
     <div className="member-detail-page">
-      {/* Header Section */}
-      <Card
-        className="profile-header-card"
-        styles={{ body: { padding: "16px" } }}
-      >
-        <Row align="middle" gutter={24}>
-          <Col>
-            <TenantHeaderLogo
-              logoUrl={logoUrl}
-              logoShape={logoShape}
-              logoAspectRatio={logoAspectRatio}
-            />
-          </Col>
-          <Col flex="auto">
-            <h1 className="profile-header-card__name">
-              {member.first_name} {member.last_name}
-            </h1>
-            <Space size="large">
-              <Text className="profile-header-card__detail">
-                <MailOutlined /> {member.email}
-              </Text>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
+      <MemberProfileHeader
+        member={member}
+        logo={
+          <TenantHeaderLogo
+            logoUrl={logoUrl}
+            logoShape={logoShape}
+            logoAspectRatio={logoAspectRatio}
+          />
+        }
+      />
 
       <ConsentWithdrawalAlert member={member} />
 
-      <Row gutter={[24, 24]}>
-        {/* Left column — abos & deliveries: active abos (with "+ new"),
-            current deliveries, add new deliveries (opt-in), upcoming
-            deliveries, joker. */}
-        <Col xs={24} lg={12}>
-          <ActiveSubscriptionsCard
-            subscriptions={subscriptions ?? []}
-            onNewSubscription={() => setNewSubscriptionModalVisible(true)}
-            canAdd={!member.cancelled_at}
-          />
-          <CurrentWeekDeliveryCard
-            shareDeliveries={confirmedDeliveries}
-            currentWeek={currentWeek}
-            currentYear={currentYear}
-          />
-          <UpcomingDeliveriesCard
-            shareDeliveries={confirmedDeliveries}
-            exceptionGaps={exceptionGaps}
-            currentWeek={currentWeek}
-            currentYear={currentYear}
-            weekdayChoices={weekdayChoices}
-            onEditDelivery={handleDeliveryEdit}
-            onToggleOptin={handleToggleOptin}
-            togglingOptinId={
-              isTogglingOptin ? togglingOptinVariables.id : null
-            }
-          />
-        </Col>
-        {/* Right column — membership, money, legal: My Membership (equity +
-            entry/exit dates), payments, consents. */}
-        <Col xs={24} lg={12}>
-          <CoopSharesCard
-            member={member}
-            onManage={() => setCoopSharesModalVisible(true)}
-          />
-          <DeliveryStationDaysCard memberId={id!} />
-          <PaymentsCard memberId={id!} />
-          <MemberConsentsCard memberId={id!} />
-          <MemberDataProtectionCard memberId={id!} />
+      <MemberOpenItems
+        subscriptions={subscriptions}
+        deliveries={confirmedDeliveries}
+      />
 
-          {/* Member self-service membership cancellation. Only their own,
-              confirmed, not-yet-cancelled membership. The endpoint refuses
-              while active subscriptions remain (the office can force-cancel
-              from the members table instead). */}
-          {selfService && member.admin_confirmed && !member.cancelled_at && (
-            <Card className="mt-16">
-              <Text type="secondary">
-                {t("members.cancel_membership_self_hint")}
-              </Text>
-              <div className="mt-12">
-                <Button
-                  danger
-                  icon={<StopOutlined />}
-                  onClick={() => setCancelMembershipVisible(true)}
-                >
-                  {t("members.cancel_membership_self_button")}
-                </Button>
-              </div>
-            </Card>
-          )}
+      <MemberAtAGlance
+        memberId={id!}
+        subscriptions={subscriptions}
+        deliveries={confirmedDeliveries}
+        currentYear={currentYear}
+        currentWeek={currentWeek}
+      />
+
+      <Row gutter={[24, 24]}>
+        {/* What the member gets: subscriptions and deliveries. */}
+        <Col xs={24} lg={14}>
+          <div className="member-detail-stack">
+            <ActiveSubscriptionsCard
+              subscriptions={subscriptions}
+              onNewSubscription={() => setNewSubscriptionModalVisible(true)}
+              canAdd={!member.cancelled_at}
+            />
+            <DeliveriesCard
+              shareDeliveries={confirmedDeliveries}
+              exceptionGaps={exceptionGaps}
+              currentWeek={currentWeek}
+              currentYear={currentYear}
+              onEditDelivery={handleDeliveryEdit}
+              onToggleOptin={handleToggleOptin}
+              togglingOptinId={
+                isTogglingOptin ? togglingOptinVariables.id : null
+              }
+            />
+          </div>
+        </Col>
+        {/* Money and membership: payments, cooperative shares, contact. */}
+        <Col xs={24} lg={10}>
+          <div className="member-detail-stack">
+            <PaymentsCard memberId={id!} />
+            <CoopSharesCard
+              member={member}
+              onManage={() => setCoopSharesModalVisible(true)}
+            />
+            <MemberContactCard member={member} selfService={selfService} />
+          </div>
         </Col>
       </Row>
+
+      {/* Membership cancellation is the member's own, for a confirmed, not yet
+          cancelled membership. The endpoint refuses while active
+          subscriptions remain (the office can force-cancel from the members
+          table instead). */}
+      <MemberFurtherDetails
+        memberId={id!}
+        selfService={selfService}
+        canCancelMembership={
+          selfService && member.admin_confirmed && !member.cancelled_at
+        }
+        onCancelMembership={() => setCancelMembershipVisible(true)}
+      />
+      <MemberDataProtectionCard memberId={id!} />
 
       {/* New Subscription Modal */}
       <NewSubscriptionModal
         visible={newSubscriptionModalVisible}
         memberId={id!}
-        subscriptions={subscriptions ?? []}
+        subscriptions={subscriptions}
         onCancel={() => setNewSubscriptionModalVisible(false)}
         onSuccess={() => {
           setNewSubscriptionModalVisible(false);

@@ -1,5 +1,5 @@
 /**
- * ``MemberConsentsCard`` loads only the member's own consent records, and
+ * ``MemberConsentsList`` loads only the member's own consent records, and
  * tells a consent replaced by a newer signature apart from a withdrawal:
  * re-signing the SEPA mandate closes the earlier consent with the
  * ``superseded`` reason, and that row must not read as "revoked".
@@ -45,7 +45,7 @@ vi.mock("@shared/consent/downloadConsentPdf", () => ({
   downloadConsentPdf: vi.fn(),
 }));
 
-import MemberConsentsCard from "../MemberConsentsCard";
+import MemberConsentsList from "../MemberConsentsList";
 
 const MEMBER_ID = "member-1";
 const SEPA_DOCUMENT = { kind: "sepa", title: "SEPA-Mandat", version: "v1" };
@@ -54,12 +54,12 @@ function renderCard(records: unknown[]) {
   consentsMock.records = records;
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemberConsentsCard memberId={MEMBER_ID} />
+      <MemberConsentsList memberId={MEMBER_ID} />
     </QueryClientProvider>,
   );
 }
 
-describe("MemberConsentsCard", () => {
+describe("MemberConsentsList", () => {
   it("asks the server for this member's consents only", () => {
     renderCard([]);
 

@@ -5,7 +5,7 @@
 
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { http, HttpResponse } from "msw";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -38,6 +38,13 @@ vi.mock("@hooks/index", async () => {
     useTenant: () => tenant,
     useShareTypes: () => ({ shareTypes: [] }),
     useLogoShape: () => ({ logoShape: "circle", logoAspectRatio: 1 }),
+    useDateFormat: () => ({
+      formatDate: (v: unknown) => (v ? String(v) : null),
+      mobileDateFormat: "DD.MM.",
+    }),
+    useShareTypeVariationSizeOptions: () => ({
+      getShareTypeVariationSizeLabel: (size: string) => size,
+    }),
     useOnboardingMode: () => onboardingState.onboardingMode,
     // ``MemberDataProtectionCard`` hides itself where the deployment has no
     // data-protection actions; this page runs in one that has them.
@@ -83,8 +90,11 @@ vi.mock("@features/members/components/ActiveSubscriptionsCard", () => ({
     </div>
   ),
 }));
-vi.mock("@features/members/components/CurrentWeekDeliveryCard", () => ({
-  default: () => <div data-testid="current-week-delivery-card" />,
+vi.mock("@features/members/components/DeliveriesCard", () => ({
+  default: () => <div data-testid="deliveries-card" />,
+}));
+vi.mock("@features/members/components/MemberAtAGlance", () => ({
+  default: () => <div data-testid="at-a-glance" />,
 }));
 
 vi.mock("@features/abos/modals/NewSubscriptionModal", () => ({
@@ -94,14 +104,8 @@ vi.mock("@features/abos/modals/NewSubscriptionModal", () => ({
 vi.mock("@features/members/components/PaymentsCard", () => ({
   default: () => <div data-testid="payments-card" />,
 }));
-vi.mock("@features/members/components/UpcomingDeliveriesCard", () => ({
-  default: () => <div data-testid="upcoming-deliveries-card" />,
-}));
 vi.mock("@features/members/components/CoopSharesCard", () => ({
   default: () => <div data-testid="coop-shares-card" />,
-}));
-vi.mock("@features/members/components/DeliveryStationDaysCard", () => ({
-  default: () => <div data-testid="delivery-stations-card" />,
 }));
 
 // MemberDetail renders only the delivery modal + coop-shares modal; member
@@ -148,6 +152,10 @@ function makeQueryClient() {
   });
 }
 
+// The member's name, as the page's heading; the contact card names them too.
+const findName = () =>
+  screen.findByRole("heading", { level: 1, name: "Alice Acres" });
+
 function renderPage(client = makeQueryClient()) {
   return {
     client,
@@ -179,6 +187,10 @@ beforeEach(() => {
     http.get("/api/commissioning/delivery_exception_periods/", () =>
       HttpResponse.json([]),
     ),
+    // The weeks a delivery pause takes out of the member's deliveries.
+    http.get("/api/commissioning/share_delivery/exception_gaps/", () =>
+      HttpResponse.json([]),
+    ),
   );
 });
 
@@ -198,14 +210,123 @@ describe("MemberDetail (integration)", () => {
 
     renderPage();
 
-    expect(await screen.findByText("Alice Acres")).toBeInTheDocument();
-    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
-    expect(
-      screen.getByTestId("current-week-delivery-card"),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("upcoming-deliveries-card")).toBeInTheDocument();
+    expect(await findName()).toBeInTheDocument();
+    // In the header and on the contact card.
+    expect(screen.getAllByText("alice@example.com")).toHaveLength(2);
+    expect(screen.getByTestId("at-a-glance")).toBeInTheDocument();
+    expect(screen.getByTestId("deliveries-card")).toBeInTheDocument();
     expect(screen.getByTestId("active-subscriptions-card")).toBeInTheDocument();
     expect(screen.getByTestId("payments-card")).toBeInTheDocument();
+    expect(screen.getByTestId("coop-shares-card")).toBeInTheDocument();
+    expect(screen.getByText("members.contact")).toBeInTheDocument();
+    expect(screen.getByText("members.further_details")).toBeInTheDocument();
+  });
+
+  it("shows an active member's state, number and entry date in the header", async () => {
+    server.use(
+      http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+        HttpResponse.json({
+          ...baseMember,
+          admin_confirmed: true,
+          member_number: 142,
+          entry_date: "2023-04-01",
+        }),
+      ),
+      http.get("/api/commissioning/share_delivery/", () =>
+        HttpResponse.json([]),
+      ),
+      http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+    );
+
+    renderPage();
+    await findName();
+
+    expect(
+      screen.getByText("members.membership_status.active"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("gdpr.member_number")).toBeInTheDocument();
+    expect(screen.getByText("142")).toBeInTheDocument();
+    expect(screen.getByText("members.member_since")).toBeInTheDocument();
+    expect(screen.getByText("2023-04-01")).toBeInTheDocument();
+  });
+
+  it("names the end of a cancelled membership, and leaves out the facts it lacks", async () => {
+    server.use(
+      http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+        HttpResponse.json({
+          ...baseMember,
+          admin_confirmed: true,
+          cancelled_effective_at: "2026-12-31",
+        }),
+      ),
+      http.get("/api/commissioning/share_delivery/", () =>
+        HttpResponse.json([]),
+      ),
+      http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+    );
+
+    renderPage();
+    await findName();
+
+    expect(
+      screen.getByText("members.membership_status.member_until"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("members.membership_status.active"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("gdpr.member_number")).not.toBeInTheDocument();
+    expect(screen.queryByText("members.member_since")).not.toBeInTheDocument();
+  });
+
+  it("lists a subscription awaiting confirmation as an open item", async () => {
+    server.use(
+      http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+        HttpResponse.json({ ...baseMember, admin_confirmed: true }),
+      ),
+      http.get("/api/commissioning/share_delivery/", () =>
+        HttpResponse.json([]),
+      ),
+      http.get("/api/commissioning/abos/", () =>
+        HttpResponse.json([
+          {
+            id: "pending",
+            admin_confirmed: false,
+            valid_from: "2099-01-04",
+            share_type_name: "Fruit",
+            share_type_variation_size: "S",
+          },
+        ]),
+      ),
+    );
+
+    renderPage();
+    await findName();
+
+    expect(
+      await screen.findByRole("region", { name: "members.open_items.label" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("members.open_items.awaiting_confirmation"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no open items when nothing is open", async () => {
+    server.use(
+      http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+        HttpResponse.json({ ...baseMember, admin_confirmed: true }),
+      ),
+      http.get("/api/commissioning/share_delivery/", () =>
+        HttpResponse.json([]),
+      ),
+      http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+    );
+
+    renderPage();
+    await findName();
+
+    expect(
+      screen.queryByRole("region", { name: "members.open_items.label" }),
+    ).not.toBeInTheDocument();
   });
 
   it("has no axe violations once the member has loaded", async () => {
@@ -219,10 +340,10 @@ describe("MemberDetail (integration)", () => {
       http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
     );
 
-    const { container } = renderPage();
-    await screen.findByText("Alice Acres");
-    // The consents card loads its own (empty) list.
-    await screen.findByText("consent.empty");
+    const { container, client } = renderPage();
+    await findName();
+    // The further details load the consents for their summary.
+    await waitFor(() => expect(client.isFetching()).toBe(0));
 
     expect(await axe(container)).toHaveNoViolations();
   });
@@ -243,7 +364,7 @@ describe("MemberDetail (integration)", () => {
     );
 
     renderPage();
-    await screen.findByText("Alice Acres");
+    await findName();
 
     expect(coopSharesModal.lastProps).toMatchObject({
       memberEntryDate: "2019-04-01",
@@ -289,7 +410,7 @@ describe("MemberDetail (integration)", () => {
     );
 
     renderPage();
-    await screen.findByText("Alice Acres");
+    await findName();
 
     const shareDeliveryCall = seen.find((c) =>
       c.url.includes("/share_delivery/"),
@@ -318,7 +439,7 @@ describe("MemberDetail (integration)", () => {
     );
 
     renderPage();
-    await screen.findByText("Alice Acres");
+    await findName();
 
     expect(
       screen.queryByRole("button", { name: /members\.edit_member/ }),
@@ -340,7 +461,7 @@ describe("MemberDetail (integration)", () => {
     );
 
     renderPage();
-    await screen.findByText("Alice Acres");
+    await findName();
 
     expect(
       screen.queryByRole("button", { name: /common\.logout/ }),
@@ -385,7 +506,7 @@ describe("MemberDetail (integration)", () => {
     );
 
     renderPage();
-    await screen.findByText("Alice Acres");
+    await findName();
 
     // ActiveSubscriptionsCard (with its "+ new" button) rendered → page
     // survived the filter.
@@ -406,7 +527,7 @@ describe("MemberDetail (integration)", () => {
     );
 
     renderPage();
-    await screen.findByText("Alice Acres");
+    await findName();
 
     const user = userEvent.setup();
     expect(
@@ -450,13 +571,88 @@ describe("MemberDetail (integration)", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByText("Alice Acres");
+    await findName();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
     await flushMicrotasks(50);
 
     // Healthy baseline: ~5 commits. Bound is loose so legitimate refactors
     // don't trip it — a real loop would be in the thousands.
     expect(profiler.onRender.mock.calls.length).toBeLessThan(80);
   });
+
+  describe("the member's own page", () => {
+    beforeEach(() => {
+      authState.user = { roles: ["member"], member_id: MEMBER_ID };
+    });
+
+    it("offers the membership cancellation and says where contact details change", async () => {
+      server.use(
+        http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+          HttpResponse.json({ ...baseMember, admin_confirmed: true }),
+        ),
+        http.get("/api/commissioning/share_delivery/", () =>
+          HttpResponse.json([]),
+        ),
+        http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+      );
+
+      renderPage();
+      await findName();
+
+      expect(
+        screen.getByText("members.cancel_membership_self_button"),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("members.contact_change_hint"),
+      ).toBeInTheDocument();
+    });
+
+    it("offers no cancellation once the membership is cancelled", async () => {
+      server.use(
+        http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+          HttpResponse.json({
+            ...baseMember,
+            admin_confirmed: true,
+            cancelled_at: "2026-10-01T10:00:00Z",
+          }),
+        ),
+        http.get("/api/commissioning/share_delivery/", () =>
+          HttpResponse.json([]),
+        ),
+        http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+      );
+
+      renderPage();
+      await findName();
+
+      expect(
+        screen.queryByText("members.cancel_membership_self_button"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("shows the office neither the cancellation nor the self-service hint", async () => {
+    server.use(
+      http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+        HttpResponse.json({ ...baseMember, admin_confirmed: true }),
+      ),
+      http.get("/api/commissioning/share_delivery/", () =>
+        HttpResponse.json([]),
+      ),
+      http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+    );
+
+    renderPage();
+    await findName();
+
+    expect(
+      screen.queryByText("members.cancel_membership_self_button"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("members.contact_change_hint"),
+    ).not.toBeInTheDocument();
+  });
+
   describe("pending application page", () => {
     beforeEach(() => {
       // The applicant on their own page.
