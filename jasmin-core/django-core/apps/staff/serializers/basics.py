@@ -7,6 +7,7 @@ from ..errors import (
     AbsenceCategoryNameTaken,
     EmployeeShortNameTaken,
     StaffError,
+    WeeklyPlanCategoryDeactivationBlocked,
     WeeklyPlanCategoryShrinkBlocked,
     WeeklyPlanCategorySortOrderTaken,
 )
@@ -128,6 +129,35 @@ class WeeklyPlanCategorySerializer(DeletableMixin, serializers.ModelSerializer):
                     field="max_lines",
                     details={"max_lines": [message], "weeks": stranded_weeks},
                 )
+        return value
+
+    def validate_is_active(self, value):
+        # The week grid shows active categories only and replaces a whole week
+        # on each edit, so the first edit to a week after a deactivation deletes
+        # the category's entries there. Refuse while the current week or a later
+        # one still holds one; past weeks don't count, as nothing edits them. A
+        # deactivated category shows no rows, as a count of 0 would. An
+        # unchanged value passes: the list page echoes every column on save.
+        if value or self.instance is None or not self.instance.is_active:
+            return value
+        stranded_weeks = weeks_stranded_by_shrink(self.instance.id, 0)
+        if stranded_weeks:
+            message = (
+                "Weekly-plan entries in this category still sit in the current "
+                "or a later week. Move or clear them first."
+            )
+            raise WeeklyPlanCategoryDeactivationBlocked(
+                message,
+                field="is_active",
+                details={
+                    "is_active": [message],
+                    "weeks": stranded_weeks,
+                    # Ready to interpolate into the office's message.
+                    "week_list": ", ".join(
+                        f"{entry['week']}/{entry['year']}" for entry in stranded_weeks
+                    ),
+                },
+            )
         return value
 
 

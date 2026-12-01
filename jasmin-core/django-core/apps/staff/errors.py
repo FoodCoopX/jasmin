@@ -71,6 +71,15 @@ class WeeklyPlanCategoryShrinkBlocked(ConflictError):
     code = "staff.weekly_plan_category_shrink_blocked"
 
 
+class WeeklyPlanCategoryDeactivationBlocked(ConflictError):
+    """A weekly-plan category cannot be deactivated while the current week or a
+    later one holds entries in it. The week grid shows active categories only
+    and rebuilds a whole week on each edit, so the next edit of such a week
+    would delete them."""
+
+    code = "staff.weekly_plan_category_deactivation_blocked"
+
+
 class EmployeeShortNameTaken(BadRequestError):
     """Another employee — active or not — already has this weekly-plan name. The
     weekly plan tells employees apart by it, and a deactivated employee comes
