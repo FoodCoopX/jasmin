@@ -40,6 +40,7 @@ import {
 import {
   useCrates,
   useIsActiveColumn,
+  usePackingStationCount,
   useShareArticleListColumns,
   useShareArticlePriceColumn,
   useShareOptions,
@@ -104,10 +105,8 @@ export default function ListShareArticles() {
   const has_markets = getSetting("has_markets", true) as boolean;
   const sells_to_resellers = getSetting("sells_to_resellers", true) as boolean;
   const has_purchases = getSetting("has_purchases", true) as boolean;
-  const number_packing_stations = getSetting(
-    "number_packing_stations",
-    1,
-  ) as number;
+  const show_size_column = getSetting("show_size_column", true) as boolean;
+  const number_packing_stations = usePackingStationCount();
   const uploadAllowed =
     (getSetting("allow_upload_for_data_lists", false) as boolean) === true;
   const packing_mode = getSetting("packing_mode", "BOXES") as
@@ -210,6 +209,7 @@ export default function ListShareArticles() {
           is_active: true,
           ...(preselectedShareOption && { [preselectedShareOption]: true }),
           percentage_added_to_bulk_packing_list: defaultPercentageBulk,
+          default_packing_station: 1,
           is_sold_to_resellers: true,
           // For a certified-organic tenant, new articles are overwhelmingly
           // Bio — preselect that.
@@ -249,6 +249,7 @@ export default function ListShareArticles() {
     sells_to_resellers,
     has_markets,
     has_purchases,
+    show_size_column,
     number_packing_stations,
     packingBulk,
     renderHarvestNumber,

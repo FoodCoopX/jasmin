@@ -12,7 +12,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from ..models import ShareTypeVariation, Subscription
-from ..utils.share_type_variation_amounts import virtual_components_of
+from ..utils.share_type_variation_amounts import VirtualComponents
 
 
 def subscriber_counts_by_variation(
@@ -28,7 +28,8 @@ def subscriber_counts_by_variation(
     (``active_at_date`` otherwise excludes future-dated subscriptions).
 
     Virtual variations are covered too: those can be subscribed to directly,
-    and a physical variation's count adds its virtual components' counts.
+    and a physical variation's count adds the counts of the virtual sizes that
+    pack as it in some of its weeks (``VirtualComponents.over_term``).
     """
     active_subs = Subscription.current.active_at_date(snapshot_date)
 
@@ -44,8 +45,8 @@ def subscriber_counts_by_variation(
         var_id = row["share_type_variation_id"]
         direct_by_variation[str(var_id)] = Decimal(row["total"])
 
-    components = virtual_components_of(variation_ids)
-    virtual_ids = {str(virtual_id) for virtual_id in components}
+    components = VirtualComponents.feeding(variation_ids)
+    virtual_ids = components.virtual_ids()
 
     # Forward fallback: for relevant variations with no subscribers active at
     # snapshot_date, use the next future cohort's count — the subscriptions
@@ -72,10 +73,10 @@ def subscriber_counts_by_variation(
     counts = {
         var_id: direct_by_variation.get(var_id, Decimal(0)) for var_id in variation_ids
     }
-    for virtual_id, parts in components.items():
-        for physical_id, quantity in parts:
-            counts[str(physical_id)] += (
-                direct_by_variation.get(str(virtual_id), Decimal(0)) * quantity
+    for virtual_id in virtual_ids:
+        for physical, quantity in components.over_term(virtual_id):
+            counts[physical.id] += (
+                direct_by_variation.get(virtual_id, Decimal(0)) * quantity
             )
     return counts
 
@@ -87,7 +88,7 @@ def subscriber_counts_for_planning(share_option: str) -> dict[str, str]:
     runs in).
 
     Powers the reverse "total → per-share" planning suggestion: the frontend
-    splits the target total across sizes by ``average_weight × count ×
+    splits the target total across sizes by ``target weight × count ×
     weeks`` (mirroring ``split_forecast_amount_by_weight``). Returned as
     ``{variation_id: str}``.
 

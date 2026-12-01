@@ -11,7 +11,6 @@ interface TourSelectorProps {
   selectedTour: TourValue | null;
   /** Gets `null` when the chosen day lists no tours, so no stale tour stays picked. */
   setSelectedTour: (value: TourValue | null) => void;
-  onTourChange?: ((value: TourValue | null) => void) | null;
   include_null_option?: boolean;
   preserveSelection?: boolean;
   delivery_day?: string | null;
@@ -22,7 +21,6 @@ interface TourSelectorProps {
 const TourSelector = ({
   selectedTour,
   setSelectedTour,
-  onTourChange = null,
   include_null_option = false,
   preserveSelection = true,
   delivery_day = null,
@@ -71,7 +69,6 @@ const TourSelector = ({
     <BaseEntitySelector<TourValue | null>
       value={selectedTour}
       onValueChange={setSelectedTour}
-      onChange={onTourChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.tour_selector")}

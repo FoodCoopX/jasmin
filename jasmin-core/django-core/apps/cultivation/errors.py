@@ -77,6 +77,14 @@ class PlacementOutOfBounds(BadRequestError):
     code = "cultivation.placement_out_of_bounds"
 
 
+class PlacementBatchOfAnotherYear(BadRequestError):
+    """A manual placement names a batch of another year than the plan's: its
+    weeks would be read as this year's and could collide on paper with this
+    year's crops."""
+
+    code = "cultivation.placement_batch_of_another_year"
+
+
 class BatchPlacedTwice(BadRequestError):
     """One batch was given two positions in the same plan.
 

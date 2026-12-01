@@ -10,7 +10,6 @@ import BaseEntitySelector, { type SelectorOption } from "./BaseEntitySelector";
 interface ResellerSelectorProps {
   selectedReseller: string | null;
   setSelectedReseller: (value: string | null) => void;
-  onResellerChange?: ((value: string | null) => void) | null;
   include_null_option?: boolean;
   preserveSelection?: boolean;
   year?: number | null;
@@ -26,7 +25,6 @@ interface ResellerSelectorProps {
 const ResellerSelector = ({
   selectedReseller,
   setSelectedReseller,
-  onResellerChange = null,
   include_null_option = false,
   preserveSelection = true,
   year = null,
@@ -90,7 +88,6 @@ const ResellerSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedReseller}
       onValueChange={setSelectedReseller}
-      onChange={onResellerChange}
       options={options}
       loading={loading}
       placeholder={

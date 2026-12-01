@@ -24,11 +24,14 @@ import {
   getCommissioningShareArticlesListQueryKey,
   useCommissioningDefaultShareContentsBulkListList,
   useCommissioningDefaultShareContentsSubscriberCountsRetrieve,
+  useCommissioningShareTypeVariationTargetWeightsList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type {
   CommissioningDefaultShareContentsBulkListListParams,
   CommissioningDefaultShareContentsSubscriberCountsRetrieveParams,
+  CommissioningShareTypeVariationTargetWeightsListParams,
   DefaultShareContentRequest,
+  ShareTypeVariationTargetWeight,
 } from "@shared/api/generated/models";
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
@@ -154,14 +157,36 @@ interface PlanningShareContentLongTermBaseProps {
   allowTotalMode?: boolean;
 }
 
-type SizeWeightCount = VariationWeightCount & {
+/** A size's target weight from one week to another. */
+interface TargetWeightWindow {
   validFrom: string;
   validUntil: string | null;
+  weight: number;
+}
+
+type SizeWeightCount = Omit<VariationWeightCount, "targetWeight"> & {
+  validFrom: string;
+  validUntil: string | null;
+  targetWeights: TargetWeightWindow[];
 };
 
+/** The target weight windows of one size, from a share option's list. */
+function targetWeightWindows(
+  rows: ShareTypeVariationTargetWeight[] | undefined,
+  variationId: string,
+): TargetWeightWindow[] {
+  return (rows ?? [])
+    .filter((row) => row.share_type_variation === variationId)
+    .map((row) => ({
+      validFrom: row.valid_from,
+      validUntil: row.valid_until ?? null,
+      weight: Number(row.target_weight),
+    }));
+}
+
 /** A row's delivery weeks, and each size's weight-split input with the weeks of
- *  them it runs in: a size replaced during the year shares the row's weeks
- *  with its successor. */
+ *  them it runs in — a size replaced during the year shares the row's weeks
+ *  with its successor — and its mean target weight in those weeks. */
 function weightCountsForRow(
   row: Record<string, unknown>,
   year: number,
@@ -173,16 +198,26 @@ function weightCountsForRow(
     onlyEveryThree: Boolean(row.only_every_three_weeks),
   });
   const mondays = weeks.map((week) => toApiDate(mondayOfIsoWeek(year, week))!);
+  // ISO dates compare as strings.
+  const holdsOn = (window: { validFrom: string; validUntil: string | null }, monday: string) =>
+    window.validFrom <= monday && (!window.validUntil || window.validUntil >= monday);
   return {
     weeks: weeks.length,
-    sizes: sizes.map((size) => ({
-      ...size,
-      // ISO dates compare as strings.
-      weeks: mondays.filter(
-        (monday) =>
-          size.validFrom <= monday && (!size.validUntil || size.validUntil >= monday),
-      ).length,
-    })),
+    sizes: sizes.map(({ targetWeights, ...size }) => {
+      const sizeMondays = mondays.filter((monday) => holdsOn(size, monday));
+      // The mean runs over the weeks with a target, so a week without one
+      // counts at the others' mean; the weeks count stays every week.
+      const weights = sizeMondays.flatMap((monday) =>
+        targetWeights.filter((window) => holdsOn(window, monday)).map((window) => window.weight),
+      );
+      return {
+        ...size,
+        weeks: sizeMondays.length,
+        targetWeight: weights.length
+          ? weights.reduce((sum, weight) => sum + weight, 0) / weights.length
+          : null,
+      };
+    }),
   };
 }
 
@@ -377,23 +412,22 @@ export default function PlanningShareContentLongTermBase({
       } as CommissioningDefaultShareContentsSubscriberCountsRetrieveParams,
       { query: { enabled: effectiveMode === "total" } },
     );
+  const { data: targetWeights } = useCommissioningShareTypeVariationTargetWeightsList(
+    { share_option: shareOption } as CommissioningShareTypeVariationTargetWeightsListParams,
+    { query: { enabled: effectiveMode === "total" } },
+  );
 
-  // ``average_weight`` (per size) + subscriber count (per size) — the two
-  // inputs the weight-split needs. Weight rides along on every variation; the
-  // count comes from the snapshot endpoint above.
+  // The target weights and subscriber count per size: the weight split's inputs.
   const variationWeightCounts = useMemo<SizeWeightCount[]>(
     () =>
       shareTypeVariations.map((variation) => ({
         variationId: String(variation.id),
-        averageWeight:
-          variation.average_weight != null
-            ? Number(variation.average_weight)
-            : null,
+        targetWeights: targetWeightWindows(targetWeights, String(variation.id)),
         subscriberCount: Number(subscriberCounts?.[String(variation.id)] ?? 0),
         validFrom: variation.valid_from,
         validUntil: variation.valid_until ?? null,
       })),
-    [shareTypeVariations, subscriberCounts],
+    [shareTypeVariations, subscriberCounts, targetWeights],
   );
 
   // Given the currently-edited row's target total + week range + parity, seed

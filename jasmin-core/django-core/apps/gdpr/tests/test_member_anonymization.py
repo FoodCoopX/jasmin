@@ -188,7 +188,11 @@ class TestMemberAnonymization:
         Subscription / MemberLoan rows are scrubbed on erasure (they routinely
         hold PII)."""
         from apps.commissioning.models import MemberLoan, Subscription
-        from apps.commissioning.tests.factories import SubscriptionFactory
+        from apps.commissioning.tests.factories import (
+            ShareTypeFactory,
+            ShareTypeVariationFactory,
+            SubscriptionFactory,
+        )
 
         user = JasminUserFactory(email="reason@example.com")
         member = MemberFactory(
@@ -197,10 +201,17 @@ class TestMemberAnonymization:
         # An ended (past) subscription — the realistic state for one carrying a
         # cancellation reason; also keeps it out of the active-subscription
         # retention block so anonymization can proceed.
+        start = datetime.date(2020, 1, 6)  # Monday
         sub = SubscriptionFactory(
             member=member,
+            share_type_variation=ShareTypeVariationFactory(
+                share_type=ShareTypeFactory(
+                    share_option="BREAD_SHARE", valid_from=start
+                ),
+                valid_from=start,
+            ),
             cancellation_reason="too expensive",
-            valid_from=datetime.date(2020, 1, 6),  # Monday
+            valid_from=start,
             valid_until=datetime.date(2020, 12, 27),  # Sunday
             default_delivery_station_day=None,  # skip the factory's DSD-coverage check
             # Already cancelled (past) — keeps it out of the active-subscription

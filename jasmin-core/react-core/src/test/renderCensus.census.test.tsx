@@ -34,7 +34,6 @@ import { AuthProvider } from "@shared/contexts/AuthContext";
 import { LocaleProvider } from "@shared/contexts/LocaleContext";
 import { TenantProvider } from "@shared/contexts/TenantContext";
 import { ModalProvider } from "@shared/contexts/ModalContext";
-import { MenuProvider } from "@shared/contexts/MenuContext";
 import { NavigationProvider } from "@shared/contexts/NavigationContext";
 
 // Loose bound per page. A normal heavy page commits 5-30 times. Anything
@@ -75,11 +74,9 @@ function makeShell(children: ReactElement) {
           <AuthProvider>
             <LocaleProvider>
               <NavigationProvider>
-                <MenuProvider>
-                  <ModalProvider>
-                    <Suspense fallback={null}>{children}</Suspense>
-                  </ModalProvider>
-                </MenuProvider>
+                <ModalProvider>
+                  <Suspense fallback={null}>{children}</Suspense>
+                </ModalProvider>
               </NavigationProvider>
             </LocaleProvider>
           </AuthProvider>

@@ -12,10 +12,7 @@ interface ProtectedRouteProps {
  * may reach.
  *
  * Authorization is ``RequireRole`` inside the route files, which reads the
- * full role list. Nothing here should gate on a role: the one singular role
- * value available (``userRole``) collapses a multi-role user to one string,
- * so a check against it would answer differently depending on the order the
- * backend happened to store them in.
+ * full role list.
  */
 export const ProtectedRoute = ({
   children,

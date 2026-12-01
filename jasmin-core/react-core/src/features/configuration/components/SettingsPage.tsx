@@ -21,11 +21,7 @@ import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import { AutoSaveIndicator } from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
 import { blockNonNumericKeys } from "@shared/utils/numberFormat";
-import {
-  useDateFormat,
-  useAutoSavedSettings,
-  useTenant,
-} from "@hooks/index";
+import { useAutoSavedSettings, useTenant } from "@hooks/index";
 import {
   SettingConfig,
   SettingsCategory,
@@ -129,7 +125,6 @@ export default function SettingsPage({
 }: SettingsPageProps) {
   const { t } = useTranslation();
   const { tenant, refreshTenant } = useTenant();
-  const { dateFormat } = useDateFormat();
 
   const {
     loading,
@@ -269,19 +264,12 @@ export default function SettingsPage({
             value,
             (newValue) =>
               handleSettingChange(setting.key, newValue, setting.type),
-            { dateFormat },
           )}
           {SettingsRenderer.renderDescription(setting)}
         </div>
       );
     },
-    [
-      getSettingValue,
-      handleSettingChange,
-      openRichTextEditor,
-      t,
-      dateFormat,
-    ],
+    [getSettingValue, handleSettingChange, openRichTextEditor, t],
   );
 
   if (loading) {
@@ -340,6 +328,9 @@ export default function SettingsPage({
                   >
                     <div className="settings-item">
                       {renderSetting(setting)}
+                      {setting.extra && (
+                        <div className="mt-8">{setting.extra}</div>
+                      )}
                     </div>
                   </Col>
                 ))}

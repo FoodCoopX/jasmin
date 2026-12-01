@@ -2,8 +2,8 @@
  * Source-scanning regression test for the "missing render on decimal
  * column" bug class.
  *
- * Background: an `EditableTable` column with `inputType: "decimal*"` /
- * `"percentage"` and NO `render:` falls back to Ant Table's default
+ * Background: an `EditableTable` column with a decimal `inputType` and NO
+ * `render:` falls back to Ant Table's default
  * behaviour — print `record[dataIndex]` verbatim. The backend ships
  * decimal fields as canonical "."-form strings (DRF Decimal serializer:
  * `Decimal("12.5")` → `"12.500"`), so the cell reads "12.500" regardless
@@ -30,14 +30,10 @@ const SRC = join(__dirname, "..", "..", "..");
 
 // Decimal-flavoured inputTypes whose values must be locale-formatted.
 const DECIMAL_INPUT_TYPES = [
-  "decimal1",
   "decimal2",
   "decimal3",
   "positive_decimal2",
-  "negative_decimal2",
   "positive_decimal3",
-  "negative_decimal3",
-  "percentage",
 ];
 
 const INPUT_TYPE_RE = new RegExp(
@@ -140,7 +136,7 @@ describe("decimal column has render", () => {
     }
   }
 
-  it("every EditableTable column with a decimal/percentage inputType defines a render", () => {
+  it("every EditableTable column with a decimal inputType defines a render", () => {
     if (offenders.length > 0) {
       const detail = offenders
         .map((o) => `  ${o.file}:${o.line} — ${o.snippet}`)

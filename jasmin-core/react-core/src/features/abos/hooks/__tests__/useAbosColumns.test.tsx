@@ -9,6 +9,7 @@
  * records the options it receives.
  */
 import React from "react";
+import dayjs, { type Dayjs } from "dayjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -106,12 +107,15 @@ import { useAbosColumns } from "../columns/useAbosColumns";
 
 function renderColumns(
   paymentCycles: { value: string; label: string }[] = [],
+  allShareTypeVariations: Record<string, unknown>[] = [
+    { value: "var-m", active_price_per_delivery: "20.00" },
+  ],
 ) {
   return renderHook(() =>
     useAbosColumns({
       members: [],
       paymentCycles,
-      allShareTypeVariations: [{ value: "var-m", active_price_per_delivery: "20.00" }],
+      allShareTypeVariations,
       variationDeliveryCycleById: new Map(),
       getDeliveryStationDaysForRow: () => [],
       getShareTypeVariationsForRow: () => [],
@@ -145,6 +149,30 @@ describe("useAbosColumns start-date rule", () => {
     renderColumns();
 
     expect(hookState.termOptions).toEqual({ allowPastStart: true });
+  });
+});
+
+describe("useAbosColumns variation window", () => {
+  type DateRule = (current: Dayjs, record: Record<string, unknown>) => boolean;
+  const dateRule = (key: string) =>
+    renderColumns([], [{ value: "var-m", valid_from: "2026-03-02", valid_until: "2026-06-28" }])
+      .result.current.columns.find((candidate: { key?: unknown }) => candidate.key === key)
+      ?.disabledDate as DateRule;
+  const row = { key: "1", share_type_variation: "var-m" };
+
+  it("offers no start outside the row's variation", () => {
+    const disabled = dateRule("valid_from");
+
+    expect(disabled(dayjs("2026-02-23"), row)).toBe(true);
+    expect(disabled(dayjs("2026-03-02"), row)).toBe(false);
+    expect(disabled(dayjs("2026-06-29"), row)).toBe(true);
+  });
+
+  it("offers no end after the row's variation ends", () => {
+    const disabled = dateRule("valid_until");
+
+    expect(disabled(dayjs("2026-06-28"), row)).toBe(false);
+    expect(disabled(dayjs("2026-07-05"), row)).toBe(true);
   });
 });
 

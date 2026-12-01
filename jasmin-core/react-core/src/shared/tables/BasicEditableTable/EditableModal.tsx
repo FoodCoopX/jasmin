@@ -8,7 +8,7 @@ import { useNumberFormat } from "@hooks/useNumberFormat";
 import type { EditableModalProps, EditableColumnConfig, TableRecord } from "./types";
 import { buildLiveRecord } from "./buildLiveRecord";
 import { getEditableFormItemProps } from "./formItemProps";
-import { nodeText } from "./nodeText";
+import { nodeText } from "@shared/utils/nodeText";
 
 interface ProcessedColumn<T extends TableRecord = TableRecord>
   extends EditableColumnConfig<T> {
@@ -290,11 +290,8 @@ const EditableModal = <T extends TableRecord = TableRecord>({
               );
             }
 
-            // Booleans (checkbox / switch) render inline with their label.
-            if (
-              column.inputType === "checkbox" ||
-              column.inputType === "switch"
-            ) {
+            // A checkbox renders inline with its label.
+            if (column.inputType === "checkbox") {
               return (
                 <div key={column.dataIndex} className="editable-modal-boolean-row">
                   <Form.Item

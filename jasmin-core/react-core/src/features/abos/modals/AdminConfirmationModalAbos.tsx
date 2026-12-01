@@ -9,7 +9,6 @@ import {
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { unwrapList } from "@shared/utils";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
 import { useDateFormat } from "@hooks/configuration/useDateFormat";
 import { useTimeFormat } from "@hooks/configuration/useTimeFormat";
@@ -27,12 +26,12 @@ import {
   ModalStatusBanner,
   adminConfirmationFooter,
 } from "@shared/modals/shared";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 
 interface AdminConfirmationModalAbosProps {
   isOpen: boolean;
   onClose: () => void;
-  abo: AboRecord | null;
+  subscription: SubscriptionRecord | null;
   onConfirm?: () => void;
   /**
    * Optional handler that closes this modal and opens the
@@ -46,7 +45,7 @@ interface AdminConfirmationModalAbosProps {
 
 export const AdminConfirmationModalAbos: FC<
   AdminConfirmationModalAbosProps
-> = ({ isOpen, onClose, abo, onConfirm, onReject, loading = false }) => {
+> = ({ isOpen, onClose, subscription, onConfirm, onReject, loading = false }) => {
   const { t } = useTranslation();
   const { dateFormat, formatDate, formatDateWithFallback } = useDateFormat();
   const variationLabel = useVariationLabel();
@@ -59,15 +58,16 @@ export const AdminConfirmationModalAbos: FC<
   );
   const onboardingMode = getSetting("onboarding_mode", false) === true;
 
-  // SEPA mandate status for the abo's member — confirming an abo for a member
-  // without a usable mandate is a red flag the office should see right here.
+  // SEPA mandate status for the subscription's member — confirming a
+  // subscription for a member without a usable mandate is a red flag the
+  // office should see right here.
   const { data: profiles } = usePaymentsBillingProfilesList(
-    { member: abo?.member },
-    { query: { enabled: isOpen && !!abo?.member } },
+    { member: subscription?.member },
+    { query: { enabled: isOpen && !!subscription?.member } },
   );
   const billingProfile = useMemo<BillingProfile | undefined>(() => {
     // Server filters to this member (one profile per member), so take the first.
-    return unwrapList<BillingProfile>(profiles)[0];
+    return profiles?.[0];
   }, [profiles]);
   const hasActiveMandate = Boolean(billingProfile?.is_sepa_ready);
 
@@ -87,7 +87,7 @@ export const AdminConfirmationModalAbos: FC<
   });
 
   const calculateDeliveryDays = useCallback(
-    (record: AboRecord | null) => {
+    (record: SubscriptionRecord | null) => {
       if (
         !record ||
         !record.valid_from ||
@@ -132,13 +132,13 @@ export const AdminConfirmationModalAbos: FC<
     [dateFormat],
   );
 
-  if (!abo) {
+  if (!subscription) {
     return null;
   }
 
-  const aboStatus = getAdminConfirmationStatus(abo, t);
-  const deliveries = calculateDeliveryDays(abo);
-  const isRejected = !!abo.admin_rejected_at;
+  const subscriptionStatus = getAdminConfirmationStatus(subscription, t);
+  const deliveries = calculateDeliveryDays(subscription);
+  const isRejected = !!subscription.admin_rejected_at;
 
   return (
     <Modal
@@ -150,7 +150,7 @@ export const AdminConfirmationModalAbos: FC<
       open={isOpen}
       onCancel={onClose}
       footer={adminConfirmationFooter({
-        isTerminal: abo.admin_confirmed || isRejected,
+        isTerminal: subscription.admin_confirmed || isRejected,
         onClose,
         onConfirm,
         confirmLabel: t("members.confirm_abo"),
@@ -166,13 +166,13 @@ export const AdminConfirmationModalAbos: FC<
         {isRejected && (
           <ModalStatusBanner
             kind="rejected"
-            at={abo.admin_rejected_at}
-            reason={abo.admin_rejection_reason}
+            at={subscription.admin_rejected_at}
+            reason={subscription.admin_rejection_reason}
           />
         )}
         {/* The subscription confirm admits a not-yet-confirmed member with
             today's date; only the member confirm takes a manual date. */}
-        {onboardingMode && !abo.admin_confirmed && !isRejected && (
+        {onboardingMode && !subscription.admin_confirmed && !isRejected && (
           <Alert
             type="info"
             showIcon
@@ -187,7 +187,7 @@ export const AdminConfirmationModalAbos: FC<
           className="mb-20"
         >
           <Descriptions.Item label={t("members.trial")}>
-            {abo.is_trial ? (
+            {subscription.is_trial ? (
               <Tag color="orange">{t("common.yes")}</Tag>
             ) : (
               <Tag color="green">{t("common.no")}</Tag>
@@ -195,10 +195,10 @@ export const AdminConfirmationModalAbos: FC<
           </Descriptions.Item>
 
           <Descriptions.Item label={t("members.member")}>
-            {abo.member_first_name} {abo.member_last_name}
+            {subscription.member_first_name} {subscription.member_last_name}
           </Descriptions.Item>
           <Descriptions.Item label={t("members.email")}>
-            {abo.email}
+            {subscription.email}
           </Descriptions.Item>
           <Descriptions.Item label={t("sepa.mandate_status")}>
             {!hasActiveMandate ? (
@@ -239,28 +239,28 @@ export const AdminConfirmationModalAbos: FC<
             </Descriptions.Item>
           )}
           <Descriptions.Item label={t("members.share_type_variation")}>
-            {variationLabel(abo.share_type_variation_string)}
+            {variationLabel(subscription.share_type_variation_string)}
           </Descriptions.Item>
           <Descriptions.Item label={t("members.valid_from")}>
-            {formatDateWithFallback(abo.valid_from, "-")}
+            {formatDateWithFallback(subscription.valid_from, "-")}
           </Descriptions.Item>
           <Descriptions.Item label={t("members.deliveries")}>
             {deliveries != null ? deliveries : "-"}x
           </Descriptions.Item>
           <Descriptions.Item label={t("members.price_per_delivery")}>
-            {formatCurrency(Number(abo.price_per_delivery))}
+            {formatCurrency(Number(subscription.price_per_delivery))}
           </Descriptions.Item>
           <Descriptions.Item label={t("members.valid_until")}>
-            {formatDateWithFallback(abo.valid_until, "-")}
+            {formatDateWithFallback(subscription.valid_until, "-")}
           </Descriptions.Item>
           <Descriptions.Item label={t("members.current_status")}>
-            {aboStatus && (
-              <Tag color={aboStatus.color} icon={aboStatus.icon}>
-                {aboStatus.text}
+            {subscriptionStatus && (
+              <Tag color={subscriptionStatus.color} icon={subscriptionStatus.icon}>
+                {subscriptionStatus.text}
               </Tag>
             )}
           </Descriptions.Item>
-          {adminConfirmationAuditItems(abo, t, formatDateTime)}
+          {adminConfirmationAuditItems(subscription, t, formatDateTime)}
         </Descriptions>
       </div>
     </Modal>

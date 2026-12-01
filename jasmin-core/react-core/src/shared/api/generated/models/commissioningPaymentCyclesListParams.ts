@@ -7,8 +7,5 @@
  */
 
 export type CommissioningPaymentCyclesListParams = {
-/**
- * Filter by active status
- */
 is_active?: boolean;
 };

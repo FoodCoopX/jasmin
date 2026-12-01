@@ -40,9 +40,8 @@ export interface EndOfTermSettings {
   /** Tenant runs a season-based cadence — every subscription ends
    *  together at the season transition. */
   subscriptionsEndAtEndOfSeason: boolean;
-  /** Tenant uses a plain one-year term — ``valid_until = valid_from
-   *  + 52 weeks - 1 day`` (Sunday, deterministic since valid_from
-   *  is a Monday). */
+  /** Tenant uses a plain one-year term — ``valid_until`` is the Sunday
+   *  before ``valid_from``'s ISO week in the next ISO year. */
   subscriptionsEndAfterOneYear: boolean;
   /** ISO calendar week (1-53) on which a season opens. Required when
    *  ``subscriptionsEndAtEndOfSeason`` is on. */
@@ -83,8 +82,8 @@ export interface EndOfTermSettings {
  *         new season → ends just before NEXT year's season starts
  *         (Sunday of week ``seasonStartWeek - 1`` in year+1).
  *       - ``validFromWeek <  seasonStartWeek`` → late join in the
- *         prior season's window → Sunday OF ``seasonStartWeek`` in
- *         the same year.
+ *         running season → ends just before THIS year's season
+ *         starts, so it renews with everyone else.
  *   * ``subscriptionsEndAfterOneYear`` → the Sunday before Monday of
  *     ``validFrom``'s ISO week in the NEXT ISO year (anchored to the
  *     week, not a fixed +52 weeks, so the yearly restart week stays
@@ -144,12 +143,11 @@ export function computeValidUntil(
     const validFromWeekYear = validFrom.isoWeekYear();
     const validFromWeek = validFrom.isoWeek();
 
-    if (validFromWeek >= weekNo) {
-      // Ends the day before the season opens NEXT ISO year.
-      return mondayOfIsoWeek(validFromWeekYear + 1, weekNo).subtract(1, "day");
-    }
-    // Late join: ends on the Sunday OF the season week THIS ISO year.
-    return mondayOfIsoWeek(validFromWeekYear, weekNo).add(6, "day");
+    // Ends the day before a season opens: next ISO year's, or this year's
+    // for a late join that starts before the season week.
+    const endYear =
+      validFromWeek >= weekNo ? validFromWeekYear + 1 : validFromWeekYear;
+    return mondayOfIsoWeek(endYear, weekNo).subtract(1, "day");
   }
 
   if (subscriptionsEndAfterOneYear) {

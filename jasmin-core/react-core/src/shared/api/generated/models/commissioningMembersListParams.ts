@@ -15,9 +15,6 @@ consent_withdrawn?: boolean;
  * Exclude trial members from results
  */
 exclude_trial_members?: boolean;
-/**
- * Filter by active status
- */
 is_active?: boolean;
 /**
  * Filter by trial status (true for trial, false for non-trial)

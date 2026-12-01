@@ -441,15 +441,10 @@ def _force_end_subscription(subscription, *, effective, now, cancelled_by) -> No
     from .subscription_deliveries import truncate_future_deliveries
 
     # Stamp the cancellation columns with a targeted UPDATE, NOT
-    # ``subscription.save()``: TimeBoundMixin.save() re-runs full_clean(), which
-    # re-validates DSD coverage against the (unchanged) term via
-    # SubscriptionService.assert_delivery_station_day_covers_subscription. If the
-    # office has since edited the station-day chain so coverage no longer holds,
-    # that re-validation raises SubscriptionDeliveryStationDayOutOfRange (a
-    # JasminError) which would otherwise escape and roll back the whole member
-    # exit. The cancellation stamp itself needs no term re-validation, and
-    # ``_force_end_date`` never picks a date past ``valid_until``, so the
-    # cancel-before-valid_until constraint holds.
+    # ``subscription.save()``: a JasminError from the full_clean() a save runs
+    # would roll back the whole member exit, and the cancellation stamp needs
+    # none of its checks. ``_force_end_date`` never picks a date past
+    # ``valid_until``, so the cancel-before-valid_until constraint holds.
     update_and_log(
         [subscription],
         cancelled_at=now,

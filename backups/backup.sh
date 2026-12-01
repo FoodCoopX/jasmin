@@ -74,26 +74,17 @@ decrypt_gpg() {
         | gpg --batch --quiet --decrypt --passphrase-fd 0 "$1"
 }
 
-# Copy $1 off-host if RCLONE_REMOTE is configured. No-op (with a warning) when
-# rclone isn't installed, so the scaffold never fails a backup.
+# Copy $1 off-host if RCLONE_REMOTE is configured. rclone reads its config
+# file's path from RCLONE_CONFIG by itself.
 push_offsite() {
     [ -n "$RCLONE_REMOTE" ] || return 0
-    if ! command -v rclone >/dev/null 2>&1; then
-        echo "[$(date)] WARN: RCLONE_REMOTE set but rclone not installed; skipping off-host push of $(basename "$1")" >&2
-        return 0
-    fi
     echo "[$(date)] Pushing $(basename "$1") → ${RCLONE_REMOTE}"
     # Best-effort: a failed off-host push must NOT discard the verified local
     # backup or (in the scheduled case) abort before cron is installed. Warn
     # loudly instead — provisioning + verifying the first real push is the
     # operator go-live step.
-    if [ -n "${RCLONE_CONFIG:-}" ]; then
-        rclone --config "$RCLONE_CONFIG" copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
-            || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
-    else
-        rclone copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
-            || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
-    fi
+    rclone copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
+        || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
 }
 
 # ── DB backup ──────────────────────────────────────────────────

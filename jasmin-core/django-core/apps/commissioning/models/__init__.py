@@ -48,6 +48,7 @@ from .imports import (
     ExternalShareDemand,
     ShareImportBatch,
 )
+from .labels import LabelTemplate
 from .logs import OfferSending, ReminderSending
 from .markets import (
     Market,
@@ -95,3 +96,4 @@ from .shares import (
     VirtualVariationComponent,
 )
 from .snapshots import CurrentStockBalance, StockSnapshot
+from .target_weights import ShareTypeVariationTargetWeight

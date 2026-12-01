@@ -2,14 +2,13 @@ import copy
 from typing import ClassVar
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import models
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.shared.iban_validator import validate_iban
 from core.errors import JasminError
 
+from ..models import ContactEntity
 from ..utils import (
     build_storage_fields,
     extract_selected_storage_id,
@@ -89,18 +88,17 @@ def mask_capacity_for_anonymous(
 class DeletableListSerializer(serializers.ListSerializer):
     """ListSerializer that pre-computes ``can_be_deleted`` in bulk.
 
-    The naive per-row implementation in :class:`DeletableMixin` walks
-    ``model._meta.related_objects`` and calls ``.exists()`` per relation
-    — i.e. R queries per row, an O(N*R) N+1 on list endpoints.
+    The naive per-row implementation in :class:`DeletableMixin` checks every
+    reverse relation with ``.exists()`` — i.e. R queries per row, an O(N*R)
+    N+1 on list endpoints.
 
-    This list serializer collapses that to **R queries total** (one per
-    reverse relation, with ``filter(fk__in=all_pks)``). Each child
+    This list serializer collapses that to **R queries total** (one
+    ``EXISTS`` semi-join per visible reverse relation). Each child
     serializer's ``get_can_be_deleted`` then reads the precomputed set
     instead of hitting the DB.
 
-    Falls back to the per-instance path when any relation isn't a plain
-    reverse FK / O2O (generic relations, m2m through-models with extra
-    state, etc.) so behaviour stays identical to ``can_delete_instance``.
+    Falls back to the per-instance path when ``bulk_deletable_pks`` can't
+    batch a relation, so behaviour stays identical to ``can_delete_instance``.
     """
 
     # Set on `self` once `to_representation` runs; child serializers read it.
@@ -116,12 +114,15 @@ class DeletableListSerializer(serializers.ListSerializer):
     def _compute_bulk_deletable(self, instances: list) -> None:
         model = type(instances[0])
         pks = [obj.pk for obj in instances]
-        # Plain reverse FK / O2O reduce to one ``filter(fk__in=pks)`` per
-        # relation; m2m and exotic managers make the helper return
-        # ``failed=True`` and we fall back to the per-instance path. Presence
-        # of ANY related row => not deletable (PROTECT or not), matching
-        # ``can_delete_instance``.
-        deletable, failed = bulk_deletable_pks(model, pks)
+        # One ``EXISTS`` per visible reverse relation; an exotic manager
+        # makes the helper return ``failed=True`` and we fall back to the
+        # per-instance path. Presence of ANY related row => not deletable
+        # (PROTECT or not), matching ``can_delete_instance``.
+        deletable, failed = bulk_deletable_pks(
+            model,
+            pks,
+            exclude_models=list(getattr(self.child, "deletable_exclude", ())),
+        )
         if failed:
             self._bulk_failed = True
             return
@@ -137,6 +138,11 @@ class DeletableMixin:
     queries (one per reverse relation) instead of N*R — see
     ``apps/payments/tests/test_query_count_locks.py`` for the lock.
     """
+
+    # Models whose rows pointing at the object don't put it in use: rows the
+    # object owns, which go with it (a pending member's invitation). A model's
+    # name leaves out all its keys to the object, "Model.field" one of them.
+    deletable_exclude: tuple[str, ...] = ()
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
@@ -167,7 +173,9 @@ class DeletableMixin:
         ):
             return obj.pk in parent._bulk_deletable_pks
         # Detail / create / update path — single instance, single check.
-        can_delete, _ = can_delete_instance(obj)
+        can_delete, _ = can_delete_instance(
+            obj, exclude_models=list(self.deletable_exclude)
+        )
         return can_delete
 
 
@@ -551,52 +559,54 @@ ARTICLE_DIFF_FIELDS = ["amount", "price_per_unit", "rabatt", "unit", "size"]
 CRATE_DIFF_FIELDS = ["amount", "price_per_unit", "rabatt"]
 
 
+@extend_schema_field(OpenApiTypes.BOOL)
+class DiffersField(serializers.Field):
+    """``<field>_differs``: whether the row's ``model_field`` moved away from
+    its snapshot. Read from the parent ``DifferenceTrackingMixin``."""
+
+    def __init__(self, model_field: str):
+        self.model_field = model_field
+        super().__init__(source="*", read_only=True)
+
+    def to_representation(self, value):
+        return self.parent._differs(value, self.model_field)
+
+
+# Snapshot value is Decimal/int/str/None — DRF coerces all of these to string
+# on the JSON wire, so the schema calls it a string.
+@extend_schema_field(OpenApiTypes.STR)
+class OriginalField(serializers.Field):
+    """``original_<field>``: the snapshot of ``model_field``. Read from the
+    parent ``DifferenceTrackingMixin``."""
+
+    def __init__(self, model_field: str):
+        self.model_field = model_field
+        super().__init__(source="*", read_only=True)
+
+    def to_representation(self, value):
+        return self.parent._original(value, self.model_field)
+
+
 class DifferenceTrackingMixin:
-    """Expose ``<api>_differs`` and ``original_<model_field>`` SerializerMethodFields.
+    """Expose ``<field>_differs`` and ``original_<field>`` for each of
+    ``DIFF_FIELDS``.
 
     Reads the snapshot of the upstream value from the model's local
-    ``source_<model_field>`` column. Pure local field comparison — no FK
+    ``source_<field>`` column. Pure local field comparison — no FK
     traversal, no N+1 queries.
-
-    Subclasses declare which fields participate via ``DIFF_FIELDS``. Each
-    entry is either a plain string (api name == model field name) or a
-    ``(api_name, model_field)`` tuple to alias::
-
-        class FooSerializer(DifferenceTrackingMixin, ...):
-            # ``price_differs`` / ``original_price_per_unit``
-            DIFF_FIELDS = ["amount", ("price", "price_per_unit"), "rabatt"]
-
-    For pseudo-fields that don't have a single ``source_<name>`` column
-    (e.g. ``article`` which compares two FKs), override
-    :meth:`_get_pseudo_diff` and add the field name to ``DIFF_PSEUDO``.
 
     Diff is auto-skipped when :meth:`_diff_disabled` returns True. Default
     impl returns ``True`` for stornos and corrections (negated/adjusted
     amounts make the comparison meaningless).
     """
 
-    DIFF_FIELDS: list = ["amount", ("price", "price_per_unit"), "rabatt"]
-    DIFF_PSEUDO: list[str] = []
+    DIFF_FIELDS: list[str]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._add_difference_fields()
-
-    @classmethod
-    def _iter_diff(cls):
-        """Yield ``(api_name, model_field)`` pairs."""
-        for entry in cls.DIFF_FIELDS:
-            if isinstance(entry, tuple):
-                yield entry
-            else:
-                yield (entry, entry)
-
-    def _add_difference_fields(self):
-        for api_name, model_field in self._iter_diff():
-            self.fields[f"{api_name}_differs"] = serializers.SerializerMethodField()
-            self.fields[f"original_{model_field}"] = serializers.SerializerMethodField()
-        for field in self.DIFF_PSEUDO:
-            self.fields[f"{field}_differs"] = serializers.SerializerMethodField()
+        for model_field in self.DIFF_FIELDS:
+            self.fields[f"{model_field}_differs"] = DiffersField(model_field)
+            self.fields[f"original_{model_field}"] = OriginalField(model_field)
 
     # -- override hooks ----------------------------------------------------
     def _diff_disabled(self, obj) -> bool:
@@ -613,10 +623,6 @@ class DifferenceTrackingMixin:
         ):
             return True
         return False
-
-    def _get_pseudo_diff(self, obj, name: str) -> bool:
-        """Override for pseudo-fields declared in ``DIFF_PSEUDO``."""
-        raise NotImplementedError
 
     # -- internals ---------------------------------------------------------
     def _source_attr(self, obj, model_field: str):
@@ -645,119 +651,41 @@ class DifferenceTrackingMixin:
         # the value in ``String(...)`` for display either way.
         return self._source_attr(obj, model_field)
 
-    def __getattribute__(self, name):
-        try:
-            cls = object.__getattribute__(self, "__class__")
-            api_to_model = {api: m for api, m in cls._iter_diff()}
-            model_to_api = {m: api for api, m in api_to_model.items()}
-            pseudo = object.__getattribute__(self, "DIFF_PSEUDO")
-        except AttributeError:
-            return super().__getattribute__(name)
 
-        # Annotate the generated lambdas so drf-spectacular doesn't fall
-        # back to "string" for the dynamic *_differs / original_* fields
-        # (each cascade becomes a spurious schema warning otherwise).
-        if name.startswith("get_") and name.endswith("_differs"):
-            api_name = name[4:-8]
-            if api_name in api_to_model:
-                model_field = api_to_model[api_name]
-                return extend_schema_field(OpenApiTypes.BOOL)(
-                    lambda obj, _f=model_field: self._differs(obj, _f)
-                )
-            if api_name in pseudo:
-                return extend_schema_field(OpenApiTypes.BOOL)(
-                    lambda obj, _f=api_name: (
-                        False
-                        if self._diff_disabled(obj)
-                        else self._get_pseudo_diff(obj, _f)
-                    )
-                )
+class ContactFieldsSerializer(serializers.ModelSerializer):
+    """The ``ContactEntity`` fields a reseller or a delivery station carries
+    flat in its own payload, derived from the model like any other serializer's
+    fields: validators, lengths, nullability and requiredness included."""
 
-        elif name.startswith("get_original_"):
-            model_field = name[len("get_original_") :]
-            if model_field in model_to_api:
-                # Snapshot value is Decimal/int/str/None — DRF coerces all
-                # of these to string on the JSON wire, so annotate as STR.
-                return extend_schema_field(OpenApiTypes.STR)(
-                    lambda obj, _f=model_field: self._original(obj, _f)
-                )
-
-        return super().__getattribute__(name)
+    class Meta:
+        model = ContactEntity
+        exclude = ("id", "user")
 
 
 class DynamicContactFieldsMixin:
     """
-    Mixin to automatically add ContactEntity fields to a serializer.
-
-    Supports two modes:
-    - Simple mode (required=False for all fields)
-    - Strict mode (required based on model definition)
+    Mixin to add the ``ContactFieldsSerializer`` fields to a serializer, flat.
 
     Usage:
         class MySerializer(DynamicContactFieldsMixin, serializers.ModelSerializer):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)
-                self._add_contact_fields(strict_required=True)
+                self._add_contact_fields(required_from_model=True)
     """
 
-    def _add_contact_fields(
-        self,
-        prefix: str = "",
-        exclude_fields: set = None,
-        strict_required: bool = False,
-        handle_conflicts: bool = True,
-    ):
-        """
-        Add all ContactEntity fields to the serializer.
+    contact_field_names: tuple[str, ...] = ()
 
-        Args:
-            prefix: Optional prefix for field names (e.g., "contact_")
-            exclude_fields: Set of field names to exclude
-            strict_required: If True, detect required fields from model definition
-            handle_conflicts: If True, auto-prefix conflicting fields (name, note)
-
-        Example:
-            >>> # Simple mode (DeliveryStation)
-            >>> self._add_contact_fields(handle_conflicts=True)
-
-            >>> # Strict mode (Reseller)
-            >>> self._add_contact_fields(strict_required=True)
-        """
-        from ..models import ContactEntity
-
-        # Default exclusions
-        if exclude_fields is None:
-            exclude_fields = {"id", "created_at", "updated_at"}
-
-        # Fields that should be prefixed if handle_conflicts=True
-        conflict_fields = {"name", "note"}
-
-        for field in ContactEntity._meta.get_fields():
-            # Skip relations and excluded fields
-            if (
-                field.many_to_many
-                or field.one_to_many
-                or field.one_to_one
-                or field.name in exclude_fields
-            ):
-                continue
-
-            # Determine field name with prefix
-            if handle_conflicts and field.name in conflict_fields:
-                field_name = f"contact_{field.name}"
-            elif prefix:
-                field_name = f"{prefix}{field.name}"
-            else:
-                field_name = field.name
-
-            # Determine if required
-            if strict_required:
-                is_required = not field.blank and not field.null
-            else:
-                is_required = False
-
-            # Add the field based on its type
-            self.fields[field_name] = self._create_contact_field(field, is_required)
+    def _add_contact_fields(self, *, required_from_model: bool) -> None:
+        """Add the contact fields, each as required as the model makes it when
+        ``required_from_model``, else all optional."""
+        contact_fields = ContactFieldsSerializer().fields
+        self.contact_field_names = tuple(contact_fields)
+        for name, field in contact_fields.items():
+            # An unbound copy, built from the same arguments.
+            field = copy.deepcopy(field)
+            if not required_from_model:
+                field.required = False
+            self.fields[name] = field
 
         # The model's ``contact`` FK is never written directly by the client —
         # it's built from the flattened fields above by the create/update
@@ -768,173 +696,4 @@ class DynamicContactFieldsMixin:
         if "contact" in self.fields:
             self.fields["contact"] = serializers.PrimaryKeyRelatedField(
                 read_only=True, allow_null=True
-            )
-
-    def _create_contact_field(self, field, is_required: bool):
-        """Create appropriate serializer field for a Django model field."""
-        allow_null = getattr(field, "null", False)
-        allow_blank = getattr(field, "blank", False)
-
-        if isinstance(field, models.BooleanField):
-            return serializers.BooleanField(required=is_required, allow_null=allow_null)
-
-        elif isinstance(field, models.EmailField):
-            return serializers.EmailField(
-                max_length=getattr(field, "max_length", 254),
-                required=is_required,
-                allow_null=allow_null,
-                allow_blank=allow_blank,
-            )
-
-        elif isinstance(field, models.CharField):
-            return serializers.CharField(
-                max_length=field.max_length,
-                required=is_required,
-                allow_null=allow_null,
-                allow_blank=allow_blank,
-                # These fields are hand-built rather than derived by
-                # ModelSerializer, so the model's own validators don't come
-                # along. The contact IBAN needs its well-formedness check on
-                # the write path: nothing else runs ``full_clean()`` there.
-                validators=[validate_iban] if field.name == "iban" else [],
-            )
-
-        elif isinstance(field, models.TextField):
-            return serializers.CharField(
-                required=is_required,
-                allow_null=allow_null,
-                allow_blank=allow_blank,
-            )
-
-        elif isinstance(field, models.DecimalField):
-            return serializers.DecimalField(
-                max_digits=field.max_digits,
-                decimal_places=field.decimal_places,
-                required=is_required,
-                allow_null=allow_null,
-            )
-
-        elif isinstance(field, models.IntegerField):
-            return serializers.IntegerField(required=is_required, allow_null=allow_null)
-
-        elif isinstance(field, models.URLField):
-            return serializers.URLField(
-                required=is_required,
-                allow_null=allow_null,
-            )
-
-        elif isinstance(field, models.OneToOneField):
-            return serializers.PrimaryKeyRelatedField(
-                queryset=field.related_model.objects.all(),
-                required=is_required,
-                allow_null=allow_null,
-            )
-
-        # Fallback for other field types
-        else:
-            return serializers.CharField(
-                required=is_required,
-                allow_null=allow_null,
-                allow_blank=True,
-            )
-
-    def _get_contact_field_names(self, exclude_fields: set = None):
-        """
-        Get list of contact field names.
-
-        Useful for validation logic.
-        """
-        from ..models import ContactEntity
-
-        if exclude_fields is None:
-            exclude_fields = {"id", "created_at", "updated_at"}
-
-        return [
-            field.name
-            for field in ContactEntity._meta.get_fields()
-            if (
-                not field.many_to_many
-                and not field.one_to_many
-                and not field.one_to_one
-                and field.name not in exclude_fields
-            )
-        ]
-
-    def _get_required_contact_fields(self, exclude_fields: set = None):
-        """
-        Get list of required contact field names.
-
-        Useful for validation logic.
-        """
-        from ..models import ContactEntity
-
-        if exclude_fields is None:
-            exclude_fields = {"id", "created_at", "updated_at"}
-
-        required_fields = []
-
-        for field in ContactEntity._meta.get_fields():
-            if (
-                not field.many_to_many
-                and not field.one_to_many
-                and not field.one_to_one
-                and field.name not in exclude_fields
-                and not field.blank
-                and not field.null
-            ):
-                required_fields.append(field.name)
-
-        return required_fields
-
-
-class DynamicDeliveryDayFieldsMixin:
-    """
-    Mixin to automatically add delivery day fields to a serializer.
-
-    Usage:
-        class MySerializer(DynamicDeliveryDayFieldsMixin, serializers.ModelSerializer):
-            def __init__(self, *args, **kwargs):
-                super().__init__(*args, **kwargs)
-                self._add_day_fields()
-    """
-
-    def _add_day_fields(self):
-        """
-        Add dynamic day fields for current and future delivery days.
-
-        Field names are the delivery day IDs, values are booleans.
-
-        Defensive against being instantiated outside of a tenant context
-        (e.g. during drf-spectacular schema generation, which runs on the
-        public schema where tenant tables don't exist). When the
-        SharesDeliveryDay table is unreachable we simply skip the dynamic
-        fields — mirrors the pattern in ``StorageFieldsMixin``.
-        """
-        from django.db import DatabaseError
-        from django.utils import timezone
-
-        from ..models import SharesDeliveryDay
-
-        now = timezone.localdate()
-
-        try:
-            current_shares_delivery_days = list(
-                SharesDeliveryDay.current.active_at_date(now)
-            )
-            future_shares_delivery_days = list(
-                SharesDeliveryDay.objects.filter(valid_until__isnull=True).exclude(
-                    id__in=current_shares_delivery_days
-                )
-            )
-        except DatabaseError:
-            return
-
-        all_delivery_days = current_shares_delivery_days + future_shares_delivery_days
-
-        # Add a boolean field for each delivery day
-        for day in all_delivery_days:
-            field_name = str(day.id)
-            self.fields[field_name] = serializers.BooleanField(
-                read_only=True,
-                required=False,
             )

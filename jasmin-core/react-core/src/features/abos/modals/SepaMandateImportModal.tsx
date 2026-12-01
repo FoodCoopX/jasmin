@@ -32,54 +32,47 @@ export default function SepaMandateImportModal({
   const { t } = useTranslation();
 
   // Natural keys + mandate fields — never DB ids. Drives the 3-row template
-  // download and the upload's ``model_name``.
+  // download, the help table and the upload's ``model_name``.
   const columns = [
     {
       dataIndex: "member_number",
       title: t("onboarding.sepa_col.member_number"),
       inputType: "integer",
+      required: true,
+      help: t("onboarding.sepa_help.member_number"),
     },
     {
       dataIndex: "account_holder",
       title: t("onboarding.sepa_col.account_holder"),
       inputType: "text",
+      required: true,
+      help: t("onboarding.sepa_help.account_holder"),
     },
     {
       dataIndex: "iban",
       title: t("onboarding.sepa_col.iban"),
       inputType: "text",
+      required: true,
+      help: t("onboarding.sepa_help.iban"),
     },
     {
       dataIndex: "sepa_mandate_reference",
       title: t("onboarding.sepa_col.reference"),
       inputType: "text",
+      help: t("onboarding.sepa_help.reference"),
     },
     {
       dataIndex: "sepa_mandate_signed_at",
       title: t("onboarding.sepa_col.signed_at"),
       inputType: "date",
+      required: true,
+      help: t("onboarding.sepa_help.signed_at"),
     },
     {
       dataIndex: "sepa_mandate_paper_received_at",
       title: t("onboarding.sepa_col.paper_received_at"),
       inputType: "date",
-    },
-  ];
-
-  // ``key`` is the i18n lookup; ``field`` is the ACTUAL CSV header the
-  // importer expects. They differ where the help text uses a short name, so
-  // the table must print ``field`` — printing ``key`` documented columns that
-  // do not exist and every row of a hand-built CSV failed.
-  const columnDocRows = [
-    { key: "member_number", field: "member_number", req: true },
-    { key: "account_holder", field: "account_holder", req: true },
-    { key: "iban", field: "iban", req: true },
-    { key: "reference", field: "sepa_mandate_reference", req: false },
-    { key: "signed_at", field: "sepa_mandate_signed_at", req: true },
-    {
-      key: "paper_received_at",
-      field: "sepa_mandate_paper_received_at",
-      req: false,
+      help: t("onboarding.sepa_help.paper_received_at"),
     },
   ];
 
@@ -102,20 +95,13 @@ export default function SepaMandateImportModal({
         />
 
         <Card size="small" title={t("onboarding.columns_title")}>
-          <CsvColumnsTable
-            rows={columnDocRows.map(({ key, field, req }) => ({
-              field,
-              required: req,
-              meaning: t(`onboarding.sepa_help.${key}`),
-            }))}
-          />
+          <CsvColumnsTable columns={columns} />
           <div className="mt-12">
             {uploadAllowed ? (
               <DownloadCsvTemplateButton
                 columns={columns}
                 filename="sepa_mandates_template.csv"
                 modelName="sepa_mandate"
-                allowDryRun
                 onUploadSuccess={onUploadSuccess}
                 onImported={onClose}
               />

@@ -57,7 +57,7 @@ interface Row extends TableRecord {
 
 const baseColumns: EditableColumnConfig<Row>[] = [
   { title: "Name", dataIndex: "name", inputType: "text" },
-  { title: "Amount", dataIndex: "amount", inputType: "number" },
+  { title: "Amount", dataIndex: "amount", inputType: "decimal2" },
 ];
 
 const sampleRow: Row = { id: "r1", key: "r1", name: "Carrots", amount: 5 };
@@ -216,9 +216,8 @@ describe("useEditableTable", () => {
   });
 
   it.each([
-    "number", "integer", "positive_integer", "negative_integer", "decimal1", "decimal2",
-    "decimal3", "positive_decimal2", "negative_decimal2", "positive_decimal3",
-    "negative_decimal3", "percentage", "kw",
+    "integer", "positive_integer", "negative_integer", "decimal2", "decimal3",
+    "positive_decimal2", "positive_decimal3", "kw",
   ] as const)(
     "save() sends a cleared optional %s cell as null, a required one and a text cell as typed",
     async (inputType) => {
@@ -360,7 +359,6 @@ describe("useEditableTable", () => {
       useEditableTable<Row>({
         columns: periodColumns,
         apiFunctions,
-        autoHandleDates: false,
       }),
     );
     act(() => {

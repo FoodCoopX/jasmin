@@ -10,13 +10,20 @@ import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@shared/contexts/AuthContext";
 import { LocaleProvider } from "@shared/contexts/LocaleContext";
 import { TenantProvider, isPlatformDomain } from "@shared/contexts/TenantContext";
+// Every module here loads on every visit, so it imports from module paths,
+// never from a barrel (``@shared/ui``, ``@shared/utils``, ``@hooks/index``):
+// a barrel drags each module it re-exports that has a top-level side effect
+// (a ``memo``, ``lazy`` or ``createContext`` call, a CSS import) into the
+// boot bundle, and with them the Ant Design components they use.
 import ErrorBoundary from "@shared/ui/ErrorBoundary";
 import { StepUpProvider } from "@shared/auth/StepUpProvider";
-import { LiveAnnouncer, NewVersionBanner, OfflineBanner } from "@shared/ui";
+import LiveAnnouncer from "@shared/ui/LiveAnnouncer";
+import NewVersionBanner from "@shared/ui/NewVersionBanner";
+import OfflineBanner from "@shared/ui/OfflineBanner";
 const SuperAdminApp = lazy(() => import("./SuperAdminApp"));
 const JasminApp = lazy(() => import("./JasminApp"));
 import i18n from "@shared/i18n";
-import { notify } from "@shared/utils";
+import notify from "@shared/utils/notify";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { clearCacheOnSessionEnd } from "./clearCacheOnSessionEnd";
 import { shouldRetryQuery } from "./queryRetry";

@@ -1,20 +1,20 @@
 /**
  * Tier-4 integration smoke for ``CustomerOrderPage``.
  *
- * The four seam tests (useCustomerOrderMutations, OrderAmountCell,
- * useCustomerOrderColumns, CustomerOrderHeader, CustomerDocumentsCard)
- * already verify each piece in isolation. This test verifies the
- * *wiring* between them:
+ * The seam tests (useCustomerOrderMutations, OrderAmountCell,
+ * useCustomerOrderColumns, CustomerOrderHeader, CustomerOrderStatus,
+ * CustomerOrderSummaryCard, CustomerOrderDocuments) verify each piece in
+ * isolation. This test verifies the *wiring* between them:
  *
  *   - the page mounts when a reseller id is present (route param) and
  *     falls back to a "no reseller linked" placeholder otherwise
- *   - ``isReadOnly = isPastWeek || isOrderingClosed`` is computed and
- *     passed through to ``useCustomerOrderColumns`` and ``-Mutations``
- *   - the deadline tag is rendered when ``orderingDeadline`` is set
+ *   - ``isReadOnly = isPastWeek || isOrderingClosed`` reaches the columns
+ *     and the status band
+ *   - the order's number, net total (rabatt included), line count and
+ *     unsaved amounts reach the order card, and its save covers every row
+ *   - the "ordered" filter narrows the offers table
  *   - ``setsPrice`` follows the caller's roles: the office prices the lines
  *     it saves, the server a customer's
- *   - the reseller-edit modal flow (open → submit) hits the PATCH
- *     endpoint and closes the modal
  *   - render-loop smoke: a real setState-in-render loop produces
  *     thousands of commits, so we assert a LOOSE upper bound
  *
@@ -24,19 +24,26 @@
  */
 
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
+import { dateForWeekDayNumber } from "@shared/utils";
 
 // ── Mocks ───────────────────────────────────────────────────────────────────
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, fallback?: unknown) =>
-      typeof fallback === "string" ? fallback : key,
+    // Appends a date or count, so a test can see it reached the text.
+    t: (key: string, options?: unknown) => {
+      if (typeof options === "string") return options;
+      const values = options as { date?: string; count?: number } | undefined;
+      const value = values?.date ?? values?.count;
+      return value != null ? `${key} ${value}` : key;
+    },
     i18n: { language: "de", changeLanguage: () => Promise.resolve() },
   }),
   Trans: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
@@ -52,7 +59,7 @@ vi.mock("@shared/contexts/AuthContext", () => ({
 
 // ``CustomerOrderPage`` resolves its price tiers via ``useOfferTiers`` (which
 // reads ``used_tiers_for_offers`` under the hood). Stub it so the page mounts
-// without a real TenantContext and keeps its multi-tier column shape.
+// without a real TenantContext.
 vi.mock("@features/commissioning/hooks/useOfferTiers", () => ({
   useOfferTiers: () => [1, 3, 5],
   resolveOfferTiers: (usedTiers?: number[] | null) =>
@@ -69,47 +76,12 @@ vi.mock("@hooks/index", async () => {
   return {
     useYearWeekState,
     useTenant: () => tenant,
-    useCurrency: () => ({
-      currencySymbol: "€",
-      formatCurrency: (n: number) => `${n.toFixed(2)} €`,
-    }),
-    useNumberFormat: () => ({ format: (n: number, d: number) => n.toFixed(d) }),
-    // ``CustomerOrderPage`` uses ``useTimeFormat().formatDateTime`` for
-    // the order-deadline tag. Mirror the real hook with the tenant
-    // defaults ``DD.MM.YYYY`` / ``HH:mm`` so the deadline-tag assertion
-    // can still match the rendered output ("Monday, 15.06.2026 18:00").
-    // ``dayjs`` is referenced lazily from the test-file scope — vitest
-    // hoists the ``vi.mock()`` call above imports but the factory body
-    // only runs when the module is first imported by the SUT, by which
-    // time the top-level ``import dayjs`` has resolved.
-    useTimeFormat: () => ({
-      timeFormat: "HH:mm",
+    // ``dayjs`` is referenced lazily from the test-file scope — the factory
+    // body only runs when the SUT first imports the module.
+    useDateFormat: () => ({
       dateFormat: "DD.MM.YYYY",
-      formatTime: (v: unknown) =>
-        v ? dayjs(v as never).format("HH:mm") : null,
-      formatTimeWithFallback: (v: unknown, fallback = "-") =>
-        v ? dayjs(v as never).format("HH:mm") : fallback,
-      formatDateTime: (
-        v: unknown,
-        dateOnlyFormat: string | null = null,
-        timeOnlyFormat: string | null = null,
-      ) =>
-        v
-          ? dayjs(v as never).format(
-              `${dateOnlyFormat || "DD.MM.YYYY"} ${timeOnlyFormat || "HH:mm"}`,
-            )
-          : null,
-      formatDateTimeWithFallback: (
-        v: unknown,
-        fallback = "-",
-        dateOnlyFormat: string | null = null,
-        timeOnlyFormat: string | null = null,
-      ) =>
-        v
-          ? dayjs(v as never).format(
-              `${dateOnlyFormat || "DD.MM.YYYY"} ${timeOnlyFormat || "HH:mm"}`,
-            )
-          : fallback,
+      formatDate: (value: unknown, format?: string) =>
+        value ? dayjs(value as never).format(format ?? "DD.MM.YYYY") : null,
     }),
   };
 });
@@ -155,10 +127,16 @@ vi.mock("@features/customer/hooks/useOtherArticleColumns", () => ({
     },
   ],
 }));
-vi.mock("@features/customer/hooks/useCustomerOrderMutations", () => ({
-  useCustomerOrderMutations: (params: unknown) =>
-    useCustomerOrderMutationsMock(params),
-}));
+vi.mock(
+  "@features/customer/hooks/useCustomerOrderMutations",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("@features/customer/hooks/useCustomerOrderMutations")
+    >()),
+    useCustomerOrderMutations: (params: unknown) =>
+      useCustomerOrderMutationsMock(params),
+  }),
+);
 vi.mock("@features/customer/hooks/useOrderingDeadline", () => ({
   useOrderingDeadline: (
     defaults: unknown,
@@ -174,12 +152,24 @@ vi.mock("@shared/selectors", () => ({
   WeekSelector: () => <div data-testid="week-selector" />,
 }));
 
-vi.mock("@features/customer/components/CustomerDocumentsCard", () => ({
-  default: () => <div data-testid="documents-card" />,
-}));
-
 vi.mock("@features/customer/components/CustomerOrderHeader", () => ({
   default: () => <div data-testid="order-header" />,
+}));
+
+const statusPropsMock = vi.fn();
+vi.mock("@features/customer/components/CustomerOrderStatus", () => ({
+  default: (props: unknown) => {
+    statusPropsMock(props);
+    return <div data-testid="order-status" />;
+  },
+}));
+
+const summaryPropsMock = vi.fn();
+vi.mock("@features/customer/components/CustomerOrderSummaryCard", () => ({
+  default: (props: unknown) => {
+    summaryPropsMock(props);
+    return <div data-testid="order-summary" />;
+  },
 }));
 
 // ── Imports under test (after mocks) ────────────────────────────────────────
@@ -213,21 +203,52 @@ function renderPage({ route = "/customer/r-1" } = {}) {
   );
 }
 
-// Convenience: the page calls the columns hook every render; the LAST call
-// holds the params reflecting the final committed state, which is what we
-// assert on.
-function lastColumnsParams() {
-  const calls = useCustomerOrderColumnsMock.mock.calls;
-  return calls[calls.length - 1][0] as { isReadOnly: boolean };
-}
-function lastMutationsParams() {
-  const calls = useCustomerOrderMutationsMock.mock.calls;
-  return calls[calls.length - 1][0] as {
-    selectedYear: number;
-    selectedWeek: number;
-    setsPrice: boolean;
-  };
-}
+// The page calls its seam hooks and children every render; the LAST call
+// holds the values of the final committed state.
+const lastArg = <T,>(mock: ReturnType<typeof vi.fn>) =>
+  mock.mock.calls[mock.mock.calls.length - 1][0] as T;
+const lastColumnsParams = () =>
+  lastArg<{ isReadOnly: boolean; orderLocked: boolean }>(
+    useCustomerOrderColumnsMock,
+  );
+const lastMutationsParams = () =>
+  lastArg<{ selectedDay: number; setsPrice: boolean }>(
+    useCustomerOrderMutationsMock,
+  );
+const lastStatusProps = () =>
+  lastArg<{
+    order: { number: string | null; isLocked: boolean } | null;
+    deadline: unknown;
+    isClosed: boolean;
+  }>(statusPropsMock);
+const lastSummaryProps = () =>
+  lastArg<{
+    order: { number: string | null } | null;
+    lineCount: number;
+    netTotal: number;
+    editable: boolean;
+    pendingCount: number;
+    onSave: () => void;
+  }>(summaryPropsMock);
+
+const nameColumn = {
+  key: "name",
+  title: "name",
+  render: (_: unknown, row: { offer_share_article_name?: string }) =>
+    row.offer_share_article_name,
+};
+
+const handleSaveAllMock = vi.fn();
+
+/** What the mutations hook hands the page, with nothing typed yet. */
+const mutations = (orderAmounts: Record<string, number> = {}) => ({
+  orderAmounts,
+  saving: false,
+  stockErrors: {},
+  handleAmountChange: vi.fn(),
+  discardChanges: vi.fn(),
+  handleSaveAll: handleSaveAllMock,
+});
 
 beforeEach(() => {
   resellerRetrieveMock.mockReset().mockReturnValue({
@@ -240,20 +261,14 @@ beforeEach(() => {
   });
 
   useCustomerOrderColumnsMock.mockReset().mockReturnValue([]);
-  useCustomerOrderMutationsMock.mockReset().mockReturnValue({
-    orderAmounts: {},
-    editMode: false,
-    saving: false,
-    stockErrors: {},
-    handleAmountChange: vi.fn(),
-    enterEditMode: vi.fn(),
-    cancelEditMode: vi.fn(),
-    handleSaveAll: vi.fn(),
-  });
+  handleSaveAllMock.mockReset();
+  useCustomerOrderMutationsMock.mockReset().mockReturnValue(mutations());
   useOrderingDeadlineMock.mockReset().mockReturnValue({
     orderingDeadline: null,
     isOrderingClosed: false,
   });
+  statusPropsMock.mockReset();
+  summaryPropsMock.mockReset();
 
   logoutMock.mockReset();
   authUser = { id: "u-1" };
@@ -266,15 +281,15 @@ afterEach(() => {
 // ── Mount branches ──────────────────────────────────────────────────────────
 
 describe("mount", () => {
-  it("renders the header + selectors + documents card when resellerId is in the route", async () => {
+  it("renders the header, selectors, status and order card when resellerId is in the route", async () => {
     renderPage({ route: "/customer/r-1" });
 
     expect(await screen.findByTestId("order-header")).toBeInTheDocument();
     expect(screen.getByTestId("week-selector")).toBeInTheDocument();
     expect(screen.getByTestId("day-selector")).toBeInTheDocument();
-    expect(screen.getByTestId("documents-card")).toBeInTheDocument();
+    expect(screen.getByTestId("order-status")).toBeInTheDocument();
+    expect(screen.getByTestId("order-summary")).toBeInTheDocument();
 
-    // The seam hooks fired with the resellerId.
     expect(useCustomerOrderMutationsMock).toHaveBeenCalled();
     expect(useCustomerOrderColumnsMock).toHaveBeenCalled();
     expect(resellerRetrieveMock).toHaveBeenCalledWith(
@@ -288,14 +303,29 @@ describe("mount", () => {
     expect(screen.getByText("customer.no_reseller_linked")).toBeInTheDocument();
     expect(screen.queryByTestId("order-header")).not.toBeInTheDocument();
   });
+
+  it("titles the offers with the selected day's date", async () => {
+    deliveryDaysListMock.mockReturnValue({ data: [{ day_number: 2 }] });
+    const now = dayjs();
+    const wednesday = dateForWeekDayNumber(now.isoWeekYear(), now.isoWeek(), 2);
+
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        `customer.offer_for ${wednesday.format("dddd, DD.MM.YYYY")}`,
+      ),
+    ).toBeInTheDocument();
+  });
 });
 
 // ── isReadOnly propagation ──────────────────────────────────────────────────
 
 describe("isReadOnly propagation", () => {
-  it("passes isReadOnly: true to the columns hook when ordering is closed", async () => {
+  it("freezes the columns and closes the status once ordering has closed", async () => {
+    const deadline = dayjs("2026-06-15T18:00");
     useOrderingDeadlineMock.mockReturnValue({
-      orderingDeadline: dayjs("2026-06-15T18:00"),
+      orderingDeadline: deadline,
       isOrderingClosed: true,
     });
 
@@ -303,43 +333,18 @@ describe("isReadOnly propagation", () => {
     await screen.findByTestId("order-header");
 
     expect(lastColumnsParams().isReadOnly).toBe(true);
+    expect(lastStatusProps().isClosed).toBe(true);
+    expect(lastStatusProps().deadline).toBe(deadline);
+    expect(lastSummaryProps().editable).toBe(false);
   });
 
-  it("passes isReadOnly: false to the columns hook when neither past-week nor closed", async () => {
-    // default useOrderingDeadlineMock: isOrderingClosed = false
-    // default mount uses the current week → isPastWeek = false
+  it("keeps everything open when neither past-week nor closed", async () => {
     renderPage();
     await screen.findByTestId("order-header");
 
     expect(lastColumnsParams().isReadOnly).toBe(false);
-  });
-});
-
-// ── Deadline tag ────────────────────────────────────────────────────────────
-
-describe("deadline tag", () => {
-  it("renders the deadline tag with the formatted timestamp when ``orderingDeadline`` is set", async () => {
-    useOrderingDeadlineMock.mockReturnValue({
-      orderingDeadline: dayjs("2026-06-15T18:00"),
-      isOrderingClosed: false,
-    });
-
-    renderPage();
-    await screen.findByTestId("order-header");
-
-    // dayjs formats "dddd, DD.MM.YYYY HH:mm" — 2026-06-15 is a Monday.
-    expect(
-      screen.getByText(/customer\.order_deadline:.*Monday, 15\.06\.2026 18:00/),
-    ).toBeInTheDocument();
-  });
-
-  it("does NOT render the deadline tag when no deadline is set", async () => {
-    renderPage();
-    await screen.findByTestId("order-header");
-
-    expect(
-      screen.queryByText(/customer\.order_deadline/),
-    ).not.toBeInTheDocument();
+    expect(lastStatusProps().isClosed).toBe(false);
+    expect(lastSummaryProps().editable).toBe(true);
   });
 });
 
@@ -356,11 +361,7 @@ describe("orderDayNumbers effect", () => {
     await screen.findByTestId("order-header");
 
     await waitFor(() => {
-      const params = lastMutationsParams();
-      // useCustomerOrderMutations receives selectedDay among its params;
-      // we asserted lastMutationsParams returns selectedYear/selectedWeek;
-      // re-cast here to pick up selectedDay.
-      expect((params as unknown as { selectedDay: number }).selectedDay).toBe(2);
+      expect(lastMutationsParams().selectedDay).toBe(2);
     });
   });
 });
@@ -390,15 +391,129 @@ describe("setsPrice", () => {
   );
 });
 
+// ── The order ───────────────────────────────────────────────────────────────
+
+describe("the order", () => {
+  const orderItems: Record<string, unknown>[] = [
+    {
+      id: "oc-1",
+      offer: "offer-a",
+      order_id: "order-1",
+      order_number: "0187",
+      order_number_prefix: "B",
+      order_is_finalized: false,
+      delivery_note_id: null,
+      offer_share_article_name: "Carrots",
+      ordered_amount: "3",
+      amount: "6.000",
+      price_per_unit: "2.00",
+      rabatt: "10",
+    },
+    {
+      id: null,
+      offer: "offer-b",
+      order_id: null,
+      offer_share_article_name: "Leeks",
+      ordered_amount: null,
+      amount: null,
+    },
+    {
+      id: "oc-2",
+      offer: null,
+      order_id: "order-1",
+      offer_share_article_name: "Eggs",
+      amount: "10",
+      price_per_unit: "0.50",
+      rabatt: null,
+    },
+  ];
+
+  beforeEach(() => {
+    useCustomerOrderColumnsMock.mockReturnValue([nameColumn]);
+    offersListMock.mockReturnValue({
+      data: [
+        { id: "offer-a", is_finalized: true },
+        { id: "offer-b", is_finalized: true },
+      ],
+    });
+    orderContentsListMock.mockReturnValue({ data: { items: orderItems } });
+  });
+
+  it("hands the order's number and state to the status and the order card", async () => {
+    renderPage();
+    await screen.findByTestId("order-header");
+
+    expect(lastStatusProps().order).toEqual({
+      number: "B-0187",
+      isLocked: false,
+    });
+    expect(lastSummaryProps().order).toEqual({
+      number: "B-0187",
+      isLocked: false,
+    });
+  });
+
+  it.each([
+    ["finalized", { order_is_finalized: true }],
+    ["given a delivery note", { delivery_note_id: "dn-1" }],
+  ])("freezes an order the office has %s", async (_label, lock) => {
+    orderContentsListMock.mockReturnValue({
+      data: {
+        items: orderItems.map((item) =>
+          item.order_id ? { ...item, ...lock } : item,
+        ),
+      },
+    });
+
+    renderPage();
+    await screen.findByTestId("order-header");
+
+    expect(lastStatusProps().order).toMatchObject({ isLocked: true });
+    expect(lastColumnsParams().orderLocked).toBe(true);
+    expect(lastSummaryProps().editable).toBe(false);
+  });
+
+  it("sums the saved lines net of their rabatt, the other articles included", async () => {
+    renderPage();
+    await screen.findByTestId("order-header");
+
+    // Carrots 6 × 2.00 less 10 % = 10.80; eggs 10 × 0.50 = 5.00.
+    expect(lastSummaryProps().netTotal).toBe(15.8);
+    expect(lastSummaryProps().lineCount).toBe(2);
+  });
+
+  it("counts only typed amounts that differ from the saved ones", async () => {
+    useCustomerOrderMutationsMock.mockReturnValue(
+      mutations({ "offer-a": 3, "offer-b": 2 }),
+    );
+
+    renderPage();
+    await screen.findByTestId("order-header");
+
+    expect(lastSummaryProps().pendingCount).toBe(1);
+  });
+
+  it("narrows the offers to the ordered ones and still saves every row", async () => {
+    renderPage();
+    const offersCard = (
+      await screen.findByText(/customer\.offer_for/)
+    ).closest(".ant-card") as HTMLElement;
+    expect(within(offersCard).getByText("Leeks")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("customer.filter_ordered 1"));
+
+    expect(within(offersCard).getByText("Carrots")).toBeInTheDocument();
+    expect(within(offersCard).queryByText("Leeks")).not.toBeInTheDocument();
+
+    lastSummaryProps().onSave();
+    const savedRows = handleSaveAllMock.mock.calls[0][0] as { id: string }[];
+    expect(savedRows.map((row) => row.id)).toEqual(["offer-a", "offer-b"]);
+  });
+});
+
 // ── Which table a line goes to ──────────────────────────────────────────────
 
 describe("office lines", () => {
-  const nameColumn = {
-    key: "name",
-    title: "name",
-    render: (_: unknown, row: { offer_share_article_name?: string }) =>
-      row.offer_share_article_name,
-  };
   const line = (id: string, offer: string, name: string) => ({
     id,
     offer,

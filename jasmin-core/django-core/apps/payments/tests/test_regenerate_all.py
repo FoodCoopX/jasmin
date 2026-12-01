@@ -36,10 +36,14 @@ def _make_subscription(
     valid_until=datetime.date(2026, 12, 27),
     admin_confirmed=True,
     on_waiting_list=False,
+    **variation,
 ):
+    """``variation`` may name the ``share_type_variation``, one running in the
+    whole term; the factory's starts on 2026-01-05."""
     user = JasminUserFactory(roles=["member"])
     member = MemberFactory(user=user)
     return SubscriptionFactory(
+        **variation,
         member=member,
         valid_from=valid_from,
         valid_until=valid_until,

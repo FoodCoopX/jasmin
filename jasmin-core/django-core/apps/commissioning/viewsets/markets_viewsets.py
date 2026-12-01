@@ -28,11 +28,7 @@ from ..models import (
     MarketProductGroup,
     ScaleTaxCode,
 )
-from ..schemas import (
-    get_delivery_week_parameter,
-    get_is_active_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     BulkIdsRequestSerializer,
     MarketArticleSerializer,
@@ -63,7 +59,7 @@ class MarketProductGroupViewSet(
     serializer_class = MarketProductGroupSerializer
     not_deletable_error = MarketProductGroupInUse
 
-    @extend_schema(parameters=[get_is_active_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_active")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -86,7 +82,7 @@ class MarketArticleViewSet(
     serializer_class = MarketArticleSerializer
     not_deletable_error = MarketArticleInUse
 
-    @extend_schema(parameters=[get_is_active_parameter()])
+    @extend_schema(parameters=[catalogue_param("is_active")])
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)
 
@@ -109,7 +105,10 @@ class MarketPriceViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     serializer_class = MarketPriceSerializer
 
     @extend_schema(
-        parameters=[get_year_parameter(), get_delivery_week_parameter()],
+        parameters=[
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+        ],
         description="The week's market prices, by product group and PLU number.",
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -181,7 +180,10 @@ class MarketPriceViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             "The XLSX the market scales import: the week's active prices by PLU "
             "number."
         ),
-        parameters=[get_year_parameter(), get_delivery_week_parameter()],
+        parameters=[
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+        ],
         responses={
             (200, XLSX_CONTENT_TYPE): OpenApiTypes.BINARY,
             # ``ScaleUnitUnsupported``.

@@ -13,15 +13,16 @@ box. A size takes in the variations succeeding each other in it, and names
 its first one, as the weekly points of the same range do.
 ``average_weight`` is null where none of the size's boxes was weighed,
 ``standard_deviation`` below two weighed boxes, ``target_weight`` where the
-size's latest-starting variation has none, and
-``total_difference_from_target`` where no weighed box has a target.
+size's latest-starting variation has none in the last week it was delivered
+in, and ``total_difference_from_target`` where no weighed box has a
+target.
  */
 export interface ShareWeightsSummary {
   share_type_variation: string;
   share_type_name: string;
   size: string;
   /**
-   * The target of the size's variation that starts latest.
+   * The target of the size's variation that starts latest, in the last week of the range that variation was delivered in.
    * @nullable
    * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$
    */
@@ -39,7 +40,7 @@ export interface ShareWeightsSummary {
    */
   standard_deviation: string | null;
   /**
-   * The weighed boxes' differences from their own variation's target, summed; negative where they weighed too little.
+   * The weighed boxes' differences from their own variation's target in their week, summed; negative where they weighed too little.
    * @nullable
    * @pattern ^-?\d{0,12}(?:\.\d{0,3})?$
    */

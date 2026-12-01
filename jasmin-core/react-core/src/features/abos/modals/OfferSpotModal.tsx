@@ -7,12 +7,12 @@ import {
   useOnboardingMode,
   useVariationLabel,
 } from "@hooks/index";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 import NumberInput from "@shared/ui/NumberInput";
 
 interface OfferSpotModalProps {
   open: boolean;
-  record: AboRecord | null;
+  record: SubscriptionRecord | null;
   /** Current active price for the row's variation — the pre-fill suggestion.
    *  Falls back to the row's stored price when the variation carries none. */
   suggestedPrice: number | null;

@@ -21,13 +21,9 @@ function makeTenantWrapper(
 
   const value = {
     tenant,
-    currentTenant: tenant,
     loading: false,
     error: null,
     getSetting,
-    getCurrentSetting: getSetting,
-    getCurrency: () => "EUR",
-    getTimezone: () => "UTC",
   } as unknown as Parameters<typeof TenantContext.Provider>[0]["value"];
 
   return ({ children }: { children: ReactNode }) => (

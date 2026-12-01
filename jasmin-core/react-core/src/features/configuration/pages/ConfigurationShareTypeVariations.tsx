@@ -21,6 +21,7 @@ import { useRoles } from "@shared/auth";
 import { ShareTypeVariationModal } from "@features/commissioning/modals";
 import {
   EditableTable,
+  gatedByPermissionOnlyEdit,
   permissionsWithDeletable,
   wrapApiFunctions,
 } from "@shared/tables";
@@ -33,6 +34,7 @@ import { DateRangeStatusLegend, ToolTipIcon } from "@shared/ui";
 import {
   useActiveShareOptions,
   useActiveStatusColumn,
+  useCapability,
   useInvalidateAfterTableMutation,
   useShareTypeVariationSizeOptions,
   useTenant,
@@ -58,13 +60,18 @@ function ShareTypeTable({
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const queryClient = useQueryClient();
+  const offersShareTypes = useCapability("share_types");
 
   // ``permissionsWithDeletable`` gates the delete button on ``can_be_deleted``
   // (false when the ShareType has share-type variations — the PROTECT FK from
-  // ShareTypeVariation). ``gatedByPermission`` alone always showed delete.
+  // ShareTypeVariation). Where a host syncs the share types in, the office
+  // edits them but adds and deletes none.
   const permissions = useMemo(
-    () => permissionsWithDeletable(isOffice),
-    [isOffice],
+    () =>
+      offersShareTypes
+        ? permissionsWithDeletable(isOffice)
+        : gatedByPermissionOnlyEdit(isOffice),
+    [isOffice, offersShareTypes],
   );
 
   const listParams = useMemo<CommissioningShareTypesListParams>(
@@ -102,21 +109,45 @@ function ShareTypeTable({
     });
   }, [queryClient, listParams]);
 
-  const { onSaveSuccess: trackAddedRow, onDeleteSuccess } =
-    useInvalidateAfterTableMutation(invalidateShareTypesList);
+  const { onDeleteSuccess } = useInvalidateAfterTableMutation(
+    invalidateShareTypesList,
+  );
 
   // Reload the WHOLE table on save (not just the optimistic add): creating a
   // ShareType auto-closes the open predecessor in the same share_option (sets
   // its ``valid_until`` via TimeBoundMixin succession), so a create mutates
   // ANOTHER row that the optimistic insert never reflects. Mirrors the
   // child-relations carve-out in ``useInvalidateAfterTableMutation``'s
-  // docstring — still call the hook's handler for the ``recentlyAddedIds`` pin.
-  const onSaveSuccess = useCallback(
-    (record: TableRecord, action: "create" | "update") => {
-      trackAddedRow(record, action);
-      invalidateShareTypesList();
+  // docstring.
+  const onSaveSuccess = invalidateShareTypesList;
+
+  // A new share type starts with the farm's default jokers (and donation
+  // jokers, where it gives them); a farm that imports its weekly share amounts
+  // runs no subscriptions to skip weeks of.
+  const { getSetting } = useTenant();
+  const customEdit = useCallback(
+    (
+      record: TableRecord,
+      form: { setFieldsValue: (values: Record<string, unknown>) => void },
+    ) => {
+      if (record.key !== -1) return record;
+      const usesJokers =
+        Boolean(getSetting("uses_jokers", true)) &&
+        !getSetting("uploads_weekly_share_amount", false);
+      const usesDonationJokers =
+        usesJokers && Boolean(getSetting("uses_donation_jokers", false));
+      const defaultValues = {
+        amount_of_jokers: usesJokers
+          ? Number(getSetting("default_amount_of_jokers", 4))
+          : 0,
+        amount_of_donation_jokers: usesDonationJokers
+          ? Number(getSetting("default_amount_of_additional_donation_jokers", 3))
+          : 0,
+      };
+      form.setFieldsValue(defaultValues);
+      return { ...record, ...defaultValues };
     },
-    [trackAddedRow, invalidateShareTypesList],
+    [getSetting],
   );
 
   const customSave = useCallback(
@@ -182,6 +213,7 @@ function ShareTypeTable({
         permissions={permissions}
         uniqueCheck={["name"]}
         uniqueCheckMessage={t("validation.unique.name")}
+        customEdit={customEdit}
         customSave={customSave}
         forceInlineMode={true}
       />
@@ -295,6 +327,10 @@ export default function ConfigurationShareTypeVariations() {
     "uploads_weekly_share_amount",
     false,
   ) as boolean;
+  // Where a host syncs the share types in, it recognises them by their names
+  // and adds none here: the names stay as synced, and a share option without
+  // any has nothing to show.
+  const offersShareTypes = useCapability("share_types");
 
   const shareTypeColumns = useMemo(
     () =>
@@ -329,6 +365,7 @@ export default function ConfigurationShareTypeVariations() {
           required: true,
           align: "left",
           width: "10em",
+          disabled: !offersShareTypes,
         },
         {
           title: t("commissioning.delivery_cycle"),
@@ -484,15 +521,28 @@ export default function ConfigurationShareTypeVariations() {
       getShareTypeVariationSizeLabel,
       t,
       weeklyUpload,
+      offersShareTypes,
     ],
   );
 
+  const { data: allShareTypes } = useCommissioningShareTypesList(undefined, {
+    query: { enabled: !offersShareTypes },
+  });
   // Single source of truth for the share-option codes is the generated
   // ``ShareTypeEnum`` (mirrors the backend ShareType.share_option choices) —
   // keep the on-screen accordion order matching the enum declaration order.
+  const shownShareOptions = useMemo(() => {
+    const shareOptions = Object.values(ShareTypeEnum);
+    if (offersShareTypes) return shareOptions;
+    const withShareTypes = new Set(
+      allShareTypes?.map((shareType) => shareType.share_option),
+    );
+    return shareOptions.filter((option) => withShareTypes.has(option));
+  }, [offersShareTypes, allShareTypes]);
+
   const shareOptionCollapseItems = useMemo(
     () =>
-      Object.values(ShareTypeEnum).map((option) => {
+      shownShareOptions.map((option) => {
         const isActive = activeShareOptions[option];
         return {
           key: option,
@@ -531,6 +581,7 @@ export default function ConfigurationShareTypeVariations() {
         };
       }),
     [
+      shownShareOptions,
       activeShareOptions,
       getShareOptionLabel,
       t,

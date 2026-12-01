@@ -7,23 +7,12 @@
  */
 
 /**
- * Expose ``<api>_differs`` and ``original_<model_field>`` SerializerMethodFields.
+ * Expose ``<field>_differs`` and ``original_<field>`` for each of
+``DIFF_FIELDS``.
 
 Reads the snapshot of the upstream value from the model's local
-``source_<model_field>`` column. Pure local field comparison — no FK
+``source_<field>`` column. Pure local field comparison — no FK
 traversal, no N+1 queries.
-
-Subclasses declare which fields participate via ``DIFF_FIELDS``. Each
-entry is either a plain string (api name == model field name) or a
-``(api_name, model_field)`` tuple to alias::
-
-    class FooSerializer(DifferenceTrackingMixin, ...):
-        # ``price_differs`` / ``original_price_per_unit``
-        DIFF_FIELDS = ["amount", ("price", "price_per_unit"), "rabatt"]
-
-For pseudo-fields that don't have a single ``source_<name>`` column
-(e.g. ``article`` which compares two FKs), override
-:meth:`_get_pseudo_diff` and add the field name to ``DIFF_PSEUDO``.
 
 Diff is auto-skipped when :meth:`_diff_disabled` returns True. Default
 impl returns ``True`` for stornos and corrections (negated/adjusted

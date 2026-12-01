@@ -331,6 +331,7 @@ describe("ListShareArticles loading and layout", () => {
   });
 
   it("shows the title, the columns in order and the explainer", async () => {
+    tenantState.settings = { number_packing_stations: 2 };
     await renderLoaded();
 
     expect(screen.getByRole("heading", { level: 1, name: "commissioning.share_articles" })).toBeVisible();
@@ -382,6 +383,7 @@ describe("ListShareArticles loading and layout", () => {
 
 describe("ListShareArticles rows", () => {
   it("shows each article's values, numbers in the tenant's format and crates by name", async () => {
+    tenantState.settings = { number_packing_stations: 2 };
     await renderLoaded();
     const carrots = rowOf("Carrots");
     await within(carrots).findByText("Harvest bin");
@@ -817,23 +819,71 @@ describe("ListShareArticles tenant settings", () => {
     expect(columnTitles()).toContain(HONEY_SHARE);
   });
 
+  it("keeps only the medium weight and count, named without the size, where the farm shows no sizes", async () => {
+    tenantState.settings = { show_size_column: false };
+    await renderLoaded();
+
+    const titles = columnTitles();
+    for (const sized of [
+      "commissioning.kg_per_piece_S",
+      "commissioning.kg_per_piece_M",
+      "commissioning.kg_per_piece_L",
+      "commissioning.pieces_per_kg_S",
+      "commissioning.pieces_per_kg_M",
+      "commissioning.pieces_per_kg_L",
+    ]) {
+      expect(titles, sized).not.toContain(sized);
+    }
+    expect(titles).toContain("commissioning.kg_per_piece");
+    expect(titles).toContain("commissioning.pieces_per_kg");
+  });
+
+  it("packs a new article at the first station unless another is picked", async () => {
+    tenantState.settings = { number_packing_stations: 3 };
+    const { user } = await renderLoaded();
+
+    await startNewArticle(user, "Kohlrabi", PIECES);
+    await saveRow(user);
+
+    await createdOnce();
+    expect(created()).toMatchObject({ default_packing_station: 1 });
+  });
+
   it("offers a packing station for each one the farm runs", async () => {
     tenantState.settings = { number_packing_stations: 3 };
     const { user } = await renderLoaded();
 
     await editRow(user, "Forest honey");
 
-    expect(await optionsOf(user, field("commissioning.packing_station"))).toEqual(["", "1", "2", "3"]);
+    expect(await optionsOf(user, field("commissioning.packing_station"))).toEqual(["1", "2", "3"]);
+  });
+
+  it.each([
+    ["runs one", { number_packing_stations: 1 }],
+    ["packs every size loose", { packing_mode: "BULK", number_packing_stations: 3 }],
+  ])("leaves the packing station out where the farm %s", async (_, settings) => {
+    tenantState.settings = settings;
+    await renderLoaded();
+
+    expect(columnTitles()).not.toContain("commissioning.packing_station");
   });
 
   it.each([
     ["BULK", true], ["MIXED", true], ["BOXES", false],
-  ])("shows the bulk packing surcharge, after the packing station, when the farm packs %s: %s", async (mode, shown) => {
+  ])("shows the bulk packing surcharge, after the pieces per kg, when the farm packs %s: %s", async (mode, shown) => {
     tenantState.settings = { packing_mode: mode };
     await renderLoaded();
 
     const titles = columnTitles();
-    expect(titles.indexOf(BULK_SURCHARGE)).toBe(shown ? titles.indexOf("commissioning.packing_station") + 1 : -1);
+    expect(titles.indexOf(BULK_SURCHARGE)).toBe(shown ? titles.indexOf("commissioning.pieces_per_kg_L") + 1 : -1);
+  });
+
+  it("shows the bulk packing surcharge after the packing station where the sizes differ", async () => {
+    tenantState.settings = { packing_mode: "MIXED", number_packing_stations: 2 };
+    await renderLoaded();
+
+    const titles = columnTitles();
+    expect(titles.indexOf(BULK_SURCHARGE)).toBe(titles.indexOf("commissioning.packing_station") + 1);
   });
 });
 

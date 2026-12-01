@@ -77,13 +77,12 @@ describe("ProtectedRoute", () => {
   });
 
   // Authorization is RequireRole's job, inside the route files. ProtectedRoute
-  // deliberately admits every authenticated user regardless of role — a role
-  // check here would have to use the singular, order-dependent ``userRole``.
+  // deliberately admits every authenticated user regardless of role.
   it("does not gate on role", () => {
     useAuthMock.mockReturnValue({
       loading: false,
       isAuthenticated: true,
-      userRole: "member",
+      user: { roles: ["member"] },
       isSuperAdmin: false,
     });
     renderAt("/private");

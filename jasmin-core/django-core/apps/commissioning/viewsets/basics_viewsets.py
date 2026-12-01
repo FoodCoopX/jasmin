@@ -50,15 +50,7 @@ from ..models import (
 )
 from ..models.choices import ShareOptions
 from ..models.managers import active_on_date_q
-from ..schemas import (
-    catalogue_param,
-    get_active_at_date_parameter,
-    get_is_active_parameter,
-    get_price_info_parameter,
-    get_share_article_parameter,
-    get_share_type_parameter,
-    get_share_type_variation_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     CrateSerializer,
     DefaultShareArticleInShareBulkUpsertRequestSerializer,
@@ -121,7 +113,7 @@ class StorageViewSet(
     not_deletable_error = StorageInUse
 
     @extend_schema(
-        parameters=[get_is_active_parameter()],
+        parameters=[catalogue_param("is_active")],
         description="Get all storage locations, optionally filtered by active status",
         responses=StorageSerializer(many=True),
     )
@@ -160,7 +152,7 @@ class ShareArticleViewSet(
 
     @extend_schema(
         parameters=[
-            get_is_active_parameter(),
+            catalogue_param("is_active"),
             catalogue_param("is_purchased", required=False),
             catalogue_param(
                 "is_harvest_share_article",
@@ -174,7 +166,7 @@ class ShareArticleViewSet(
                 "(matches share_option / share_option2 / share_option3).",
                 required=False,
             ),
-            get_price_info_parameter(),
+            catalogue_param("get_price_info"),
             catalogue_param("price_date", required=False),
             catalogue_param("is_data_list", required=False),
             catalogue_param("is_sold_to_resellers", required=False),
@@ -467,7 +459,7 @@ class ShareArticleNetPriceViewSet(
 
     @extend_schema(
         parameters=[
-            get_share_article_parameter(required=False),
+            catalogue_param("share_article", required=False),
             catalogue_param(
                 "current",
                 required=False,
@@ -477,7 +469,7 @@ class ShareArticleNetPriceViewSet(
                     "selects the prices active on its date."
                 ),
             ),
-            get_active_at_date_parameter(),
+            catalogue_param("active_at_date"),
             catalogue_param(
                 "is_extra",
                 required=False,
@@ -541,7 +533,7 @@ class CrateViewSet(
 
     @extend_schema(
         parameters=[
-            get_price_info_parameter(),
+            catalogue_param("get_price_info"),
             catalogue_param(
                 "price_date",
                 description=(
@@ -550,7 +542,7 @@ class CrateViewSet(
                 ),
                 required=False,
             ),
-            get_is_active_parameter(),
+            catalogue_param("is_active"),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -605,9 +597,9 @@ class DefaultShareArticleInShareViewSet(RolePermissionsMixin, viewsets.ModelView
 
     @extend_schema(
         parameters=[
-            get_share_article_parameter(required=False),
-            get_share_type_variation_parameter(required=False),
-            get_share_type_parameter(required=False),
+            catalogue_param("share_article", required=False),
+            catalogue_param("share_type_variation", required=False),
+            catalogue_param("share_type", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:

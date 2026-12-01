@@ -13,6 +13,10 @@
  * because ES module evaluation runs once.
  */
 
+// Every PDF base imports this module before a document renders, so it also
+// brings in the Buffer global @react-pdf's image loader needs. The PDF code
+// is lazy, so no visit that renders no PDF downloads the polyfill.
+import "./bufferGlobal";
 import { Font } from "@react-pdf/renderer";
 import roboto300 from "@fontsource/roboto/files/roboto-latin-300-normal.woff?url";
 import roboto400 from "@fontsource/roboto/files/roboto-latin-400-normal.woff?url";

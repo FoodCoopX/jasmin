@@ -8,16 +8,6 @@
 
 export interface ShareRequest {
   /**
-   * @minimum 0
-   * @maximum 32767
-   */
-  year: number;
-  /**
-   * @minimum 1
-   * @maximum 53
-   */
-  delivery_week: number;
-  /**
    * @nullable
    * @pattern ^-?\d{0,7}(?:\.\d{0,3})?$
    */
@@ -37,8 +27,4 @@ export interface ShareRequest {
    * @pattern ^-?\d{0,7}(?:\.\d{0,3})?$
    */
   weight4?: string | null;
-  /** @minLength 1 */
-  delivery_day: string;
-  /** @minLength 1 */
-  share_type_variation: string;
 }

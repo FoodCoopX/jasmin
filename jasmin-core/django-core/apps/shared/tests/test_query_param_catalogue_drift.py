@@ -145,8 +145,9 @@ def _distinct(
     candidates: Iterable[tuple[str, ParamSpec]],
 ) -> list[tuple[str, ParamSpec]]:
     """Candidates with duplicate specs collapsed. Two catalogues declaring a
-    parameter from the same shared spec (``year`` is one object for every app)
-    is the same answer twice, not an ambiguity."""
+    parameter from the same shared spec (``year`` is one spec for every app,
+    whatever each documents it as) is the same answer twice, not an
+    ambiguity."""
     distinct: list[tuple[str, ParamSpec]] = []
     for label, spec in candidates:
         if any(spec == already for _label, already in distinct):
@@ -238,7 +239,7 @@ class TestDocumentedParamsComeFromTheCatalogue:
         assert not uncatalogued, (
             f"{len(uncatalogued)} documented query parameter(s) have no "
             "ParamSpec. Add one to the app's catalogue and build the "
-            "parameter with catalogue_parameter(...), so the documented type "
+            "parameter with the app's catalogue_param(...), so the documented type "
             "is the validated one:\n  " + "\n  ".join(uncatalogued)
         )
 
@@ -339,7 +340,7 @@ class TestTheSpecMatcherItself:
 
     def test_one_spec_reached_through_two_catalogues_is_one_answer(self):
         """``/api/staff/`` reads from two catalogues and both declare ``year``
-        — from the same spec object, which is an answer twice over, not an
+        — from the same shared spec, which is an answer twice over, not an
         ambiguity."""
         assert len(_specs_for("/api/staff/weekly_plan/grid/", "year") or []) == 1
 
@@ -394,7 +395,7 @@ class TestNoInlineQueryParameters:
         assert not offenders, (
             f"{len(offenders)} inline QUERY OpenApiParameter declaration(s). "
             "Declare the parameter as a ParamSpec in the app's catalogue and "
-            "build it with catalogue_parameter(...) instead, so the documented "
+            "build it with the app's catalogue_param(...) instead, so the documented "
             "type cannot drift from the validated one. (A PATH or HEADER "
             "parameter is fine — the catalogue does not model those.)\n  "
             + "\n  ".join(offenders)

@@ -1,6 +1,6 @@
 /**
  * OrganicCertificatesModal: a seller's organic certificates over time, edited
- * inline. Rendered through the real PriceEditorModal, EditableTable and
+ * inline. Rendered through the real TimeBoundEditorModal, EditableTable and
  * time-bound column hooks; the generated organic-certificate client is the
  * mocking boundary, with the list hook a real TanStack query around a spy that
  * answers from an in-memory server.

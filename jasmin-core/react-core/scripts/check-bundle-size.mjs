@@ -100,20 +100,26 @@ if (eagerPdf.length) {
   console.error(
     `\u2717 vendor-pdf on the boot critical path: ${eagerPdf.join(", ")}. ` +
       "Something in the entry's static closure shares a dependency with it \u2014 " +
-      "check the Buffer polyfill's chunk rule (buffer, ieee754, base64-js) " +
-      "and the commissioning components barrel.",
+      "check that nothing loaded at boot imports the Buffer polyfill " +
+      "(buffer, ieee754, base64-js) or the commissioning components barrel.",
   );
   process.exit(1);
 }
 
 // Budgets (gzip KB).
 const budgets = [
-  { name: "total critical-path (boot preload)", kb: totalKB, limit: 613 },
-  { name: "entry chunk (app boot code)", kb: sizes[entry], limit: 45 },
+  { name: "total critical-path (boot preload)", kb: totalKB, limit: 325 },
+  // The app's boot code and the Ant Design components it renders; Ant
+  // Design's core is a chunk of its own (vendor-antd).
+  {
+    name: "entry chunk (boot code and its Ant Design components)",
+    kb: sizes[entry],
+    limit: 112,
+  },
   {
     name: "locale-de (the resident fallback bundle)",
     kb: sizes[deLocaleChunk],
-    limit: 85,
+    limit: 92,
   },
   { name: "vendor-react", kb: sizes[reactChunk], limit: 60 },
 ];

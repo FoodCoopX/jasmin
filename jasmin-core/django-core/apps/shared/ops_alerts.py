@@ -19,6 +19,21 @@ from django.db import transaction
 logger = logging.getLogger(__name__)
 
 
+def first_alert_in_window(key: str, seconds: int) -> bool:
+    """Whether ``key`` has had no alert within the last ``seconds``; a True
+    answer claims the window for it.
+
+    Kept in the shared cache, so the window holds across processes and
+    restarts. A cache error (Redis down) is logged and answers True: better a
+    repeated alert than a lost one.
+    """
+    try:
+        return cache.add(f"ops-alert:{key}", True, timeout=seconds)
+    except Exception:
+        logger.exception("ops_alert.throttle_failed key=%s", key)
+        return True
+
+
 def alert_operator(
     subject: str,
     message: str,
@@ -34,16 +49,10 @@ def alert_operator(
     down), in which case the alert goes out unthrottled: an alert never breaks
     the code that raises it.
     """
-    if throttle_key is not None:
-        try:
-            first_in_window = cache.add(
-                f"ops-alert:{throttle_key}", True, timeout=throttle_seconds
-            )
-        except Exception:
-            logger.exception("ops_alert.throttle_failed key=%s", throttle_key)
-        else:
-            if not first_in_window:
-                return
+    if throttle_key is not None and not first_alert_in_window(
+        throttle_key, throttle_seconds
+    ):
+        return
 
     def send() -> None:
         try:

@@ -105,6 +105,24 @@ class TestRenewalTermAnchoring:
         next_start = renewal.valid_until + datetime.timedelta(days=1)
         assert next_start.isocalendar()[1] == 26
 
+    def test_a_late_joiner_renews_on_the_season_monday(self, tenant):
+        _make_settings(
+            tenant,
+            subscriptions_end_after_one_year=False,
+            subscriptions_end_at_end_of_season=True,
+            season_start_week=26,
+        )
+        # Joined in ISO 2026-W10, before the season week 26: the term ends the
+        # day before W26, so the renewal starts on the season Monday and ends
+        # the day before W26 2027.
+        sub = _renewable_sub(
+            valid_from=datetime.date(2026, 3, 2),
+            valid_until=datetime.date(2026, 6, 21),
+        )
+        renewal = create_renewal_draft(sub)
+        assert renewal.valid_from == datetime.date(2026, 6, 22)
+        assert renewal.valid_until == datetime.date(2027, 6, 27)
+
     def test_preserves_term_length_when_neither_mode_configured(self, tenant):
         _make_settings(
             tenant,

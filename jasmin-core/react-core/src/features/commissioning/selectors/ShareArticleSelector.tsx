@@ -6,7 +6,6 @@ import BaseEntitySelector, { type SelectorOption } from "@shared/selectors/BaseE
 interface ShareArticleSelectorProps {
   selectedShareArticle: string | null | undefined;
   setSelectedShareArticle: (value: string | null) => void;
-  onShareArticleChange?: ((value: string | null) => void) | null;
   include_null_option?: boolean;
   /**
    * Keep the pick while the list still holds it, fall back to the first
@@ -19,7 +18,6 @@ interface ShareArticleSelectorProps {
 const ShareArticleSelector = ({
   selectedShareArticle,
   setSelectedShareArticle,
-  onShareArticleChange = null,
   include_null_option = false,
   preserveSelection = false,
 }: ShareArticleSelectorProps) => {
@@ -42,7 +40,6 @@ const ShareArticleSelector = ({
     <BaseEntitySelector<string | null>
       value={selectedShareArticle ?? null}
       onValueChange={setSelectedShareArticle}
-      onChange={onShareArticleChange}
       options={options}
       loading={loading}
       placeholder={t("placeholder.share_article_selector")}

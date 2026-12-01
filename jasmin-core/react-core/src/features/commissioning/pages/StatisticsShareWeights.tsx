@@ -78,7 +78,8 @@ function weekAverage(points: ShareWeightsByWeek[] | undefined): number | null {
 /** A size's target in every week of the range: that week's variation's, and
  *  in a week without a delivery the one before (before the first delivery,
  *  the first one). The line so runs through the whole range, a size delivered
- *  in one week alone included, and steps where a successor changes it. */
+ *  in one week alone included, and steps where the target or a successor
+ *  variation changes it. */
 function weekTargets(size: SizeSeries, weekKeys: string[]): (number | null)[] {
   const delivered = weekKeys.map((weekKey) => {
     const point = size.pointsByWeek.get(weekKey)?.[0];

@@ -142,7 +142,7 @@ const answerWorkflow =
 function setTenant(settings: Record<string, unknown> = {}) {
   const getSetting = (key: string, defaultValue?: unknown) =>
     key in settings ? settings[key] : defaultValue;
-  tenantState.current = makeUseTenantMock({ getSetting, getCurrentSetting: getSetting });
+  tenantState.current = makeUseTenantMock({ getSetting });
 }
 
 /** A response the test sends when it chooses to. */

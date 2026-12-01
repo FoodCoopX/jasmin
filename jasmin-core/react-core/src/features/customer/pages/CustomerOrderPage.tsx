@@ -1,5 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, Col, Row, Tag, Typography } from "antd";
+import {
+  Card,
+  Col,
+  ConfigProvider,
+  Row,
+  Segmented,
+  Space,
+  Typography,
+} from "antd";
+import type { ThemeConfig } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -27,28 +36,49 @@ import type {
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { useRoles } from "@shared/auth";
 import { useAuth } from "@shared/contexts/AuthContext";
-import {
-  useCurrency,
-  useTenant,
-  useTimeFormat,
-  useYearWeekState,
-} from "@hooks/index";
+import { useDateFormat, useTenant, useYearWeekState } from "@hooks/index";
+import { dateForWeekDayNumber } from "@shared/utils";
+import { computeLineNetto, roundHalfUp } from "@shared/utils/lineNetto";
 import { useOfferTiers } from "@features/commissioning/hooks/useOfferTiers";
-import CustomerDocumentsCard from "../components/CustomerDocumentsCard";
 import CustomerOrderHeader from "../components/CustomerOrderHeader";
+import CustomerOrderStatus from "../components/CustomerOrderStatus";
+import CustomerOrderSummaryCard from "../components/CustomerOrderSummaryCard";
+import { findOrderDocuments } from "../utils/orderDocuments";
 import { useCustomerOrderColumns } from "@features/customer/hooks/useCustomerOrderColumns";
 import { useOtherArticleColumns } from "@features/customer/hooks/useOtherArticleColumns";
-import { useCustomerOrderMutations } from "@features/customer/hooks/useCustomerOrderMutations";
+import {
+  hasPendingChange,
+  useCustomerOrderMutations,
+} from "@features/customer/hooks/useCustomerOrderMutations";
 import { useOrderingDeadline } from "@features/customer/hooks/useOrderingDeadline";
 
 const { Text } = Typography;
+
+// The order tables, flush in their cards: a square, tinted head without rules
+// between its cells, and roomy cells. A module constant, so the provider's
+// theme keeps its identity across renders.
+const ORDER_TABLE_THEME: ThemeConfig = {
+  components: {
+    Table: {
+      headerBg: "var(--color-primary-light)",
+      headerColor: "var(--color-text-primary)",
+      headerSplitColor: "transparent",
+      headerBorderRadius: 0,
+      cellPaddingBlockSM: 10,
+      cellPaddingInlineSM: 12,
+    },
+  },
+};
+
+/** Whether the customer has ordered some of the offer. */
+const isOrdered = (row: CustomerOrderTableRow) =>
+  (row.ordered_amount_num ?? 0) > 0;
 
 export default function CustomerOrderPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { logoUrl } = useTenant();
-  const { formatCurrency } = useCurrency();
-  const { formatDateTime, dateFormat } = useTimeFormat();
+  const { formatDate, dateFormat } = useDateFormat();
   const queryClient = useQueryClient();
 
   const { resellerId: resellerIdParam } = useParams<{ resellerId: string }>();
@@ -65,6 +95,7 @@ export default function CustomerOrderPage() {
   const [selectedDay, setSelectedDay] = useState(
     currentDay - 1 === 6 ? 5 : currentDay - 1,
   );
+  const [offerFilter, setOfferFilter] = useState<"all" | "ordered">("all");
   const { data: reseller } = useCommissioningResellersRetrieve(resellerId!, {
     query: { enabled: !!resellerId },
   });
@@ -126,20 +157,22 @@ export default function CustomerOrderPage() {
     selectedWeek,
   );
 
-  const invalidateOrders = useCallback(() => {
-    queryClient.invalidateQueries({
-      queryKey: getCommissioningOrderContentsListQueryKey(orderParams),
-    });
-    queryClient.invalidateQueries({
-      queryKey: getCommissioningOffersListQueryKey(offersParams),
-    });
-  }, [queryClient, orderParams, offersParams]);
+  const invalidateOrders = useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: getCommissioningOrderContentsListQueryKey(orderParams),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: getCommissioningOffersListQueryKey(offersParams),
+        }),
+      ]),
+    [queryClient, orderParams, offersParams],
+  );
 
   const isPastWeek = useMemo(() => {
     // Evaluate "now" inside the memo so it can't go stale if the page
-    // outlives a week boundary, and so the memo is self-contained: its
-    // only inputs are the selection (deps below), with no reliance on the
-    // module-level current* snapshot taken once at import time.
+    // outlives a week boundary; its only inputs are the selection.
     const now = dayjs();
     const nowYear = now.isoWeekYear();
     const nowWeek = now.isoWeek();
@@ -234,32 +267,44 @@ export default function CustomerOrderPage() {
       );
   }, [orderContents, offerRows, offers]);
 
+  const orderedCount = useMemo(
+    () => tableData.filter(isOrdered).length,
+    [tableData],
+  );
+  const shownRows = useMemo(
+    () => (offerFilter === "ordered" ? tableData.filter(isOrdered) : tableData),
+    [tableData, offerFilter],
+  );
+
   // Single-tier mode when the tenant hasn't configured tiers — only
   // ``price_1`` is ever picked, no quantity-based escalation.
   const finalTiers = useOfferTiers();
 
-  // Order-level info for the summary header (outside the cards): once anything
-  // is ordered every row for this reseller/week/day shares one Order, so the
-  // first row with an ``order_id`` carries the order number + locked state.
-  // ``isLocked`` reflects a finalized order OR an existing delivery note.
+  // Once anything is ordered every row for this reseller/week/day shares one
+  // Order, so the first row with an ``order_id`` carries the order number and
+  // locked state. ``isLocked`` reflects a finalized order OR an existing
+  // delivery note.
   const orderInfo = useMemo(() => {
     const withOrder = orderContents.find((item) => item.order_id);
     if (!withOrder) return null;
+    const { order_number: number, order_number_prefix: prefix } = withOrder;
     return {
-      orderNumber: withOrder.order_number,
-      orderNumberPrefix: withOrder.order_number_prefix,
+      number: number && prefix ? `${prefix}-${number}` : number,
       isLocked: withOrder.order_is_finalized || !!withOrder.delivery_note_id,
     };
   }, [orderContents]);
 
+  const documents = useMemo(
+    () => findOrderDocuments(orderContents),
+    [orderContents],
+  );
+
   const {
     orderAmounts,
-    editMode,
     saving,
     stockErrors,
     handleAmountChange,
-    enterEditMode,
-    cancelEditMode,
+    discardChanges,
     handleSaveAll,
   } = useCustomerOrderMutations({
     resellerId,
@@ -271,30 +316,40 @@ export default function CustomerOrderPage() {
     invalidateOrders,
   });
 
+  // Every row is saved, also those the "ordered" filter hides.
+  const saveAll = useCallback(
+    () => handleSaveAll(tableData),
+    [handleSaveAll, tableData],
+  );
+
   const columns = useCustomerOrderColumns({
-    tableData,
     finalTiers,
     orderAmounts,
-    editMode,
     saving,
     isReadOnly,
     orderLocked: Boolean(orderInfo?.isLocked),
     stockErrors,
     onAmountChange: handleAmountChange,
-    onEnterEdit: enterEditMode,
-    onCancelEdit: cancelEditMode,
-    onSaveAll: handleSaveAll,
+    onSubmit: saveAll,
   });
 
   const otherArticleColumns = useOtherArticleColumns();
 
-  const totalOrderSum = useMemo(() => {
-    return orderContents.reduce((sum, item) => {
-      const amount = Number(item.amount) || 0;
-      const price = Number(item.price_per_unit) || 0;
-      return sum + amount * price;
-    }, 0);
+  // The order's saved lines, the other articles included.
+  const { lineCount, netTotal } = useMemo(() => {
+    const lines = orderContents.filter((item) => item.order_id);
+    return {
+      lineCount: lines.filter((item) => Number(item.amount) > 0).length,
+      netTotal: roundHalfUp(
+        lines.reduce((sum, item) => sum + computeLineNetto(item), 0),
+      ),
+    };
   }, [orderContents]);
+
+  const pendingCount = useMemo(
+    () => tableData.filter((row) => hasPendingChange(row, orderAmounts)).length,
+    [tableData, orderAmounts],
+  );
 
   if (!resellerId) {
     return (
@@ -305,11 +360,16 @@ export default function CustomerOrderPage() {
     );
   }
 
+  const deliveryDate = formatDate(
+    dateForWeekDayNumber(selectedYear, selectedWeek, selectedDay),
+    `dddd, ${dateFormat}`,
+  );
+
   return (
     <div className="customer-order-page">
       <CustomerOrderHeader reseller={reseller} logoUrl={logoUrl} />
 
-      <div className="mb-24">
+      <div className="mb-16">
         <WeekSelector
           selectedYear={selectedYear}
           setSelectedYear={setSelectedYear}
@@ -328,96 +388,99 @@ export default function CustomerOrderPage() {
         />
       </div>
 
-      {/* Order-level summary OUTSIDE the offer card: always rendered (with a
-          dash placeholder) so the layout doesn't shift once an order exists.
-          The total spans both the offers and the other-articles table. */}
-      <div className="flex-center-y gap-16 mb-16">
-        <Text type="secondary">
-          {t("resellers.order_number")}:{" "}
-          <Text strong>
-            {orderInfo?.orderNumber
-              ? orderInfo.orderNumberPrefix
-                ? `${orderInfo.orderNumberPrefix}-${orderInfo.orderNumber}`
-                : orderInfo.orderNumber
-              : "—"}
-          </Text>
-        </Text>
-        {orderInfo?.isLocked && (
-          <Tag color="blue">{t("customer.finalized")}</Tag>
-        )}
-        <Text type="secondary" className="customer-order-total">
-          {t("customer.total")}:{" "}
-          <Text strong>
-            {totalOrderSum > 0 ? formatCurrency(totalOrderSum) : "—"}
-          </Text>
-        </Text>
-      </div>
+      <CustomerOrderStatus
+        order={orderInfo}
+        deadline={orderingDeadline}
+        isClosed={isReadOnly}
+        documents={documents}
+      />
 
       <Row gutter={[24, 24]}>
-        <Col xs={24}>
-          <Card
-            className="dark-green-border"
-            title={
-              <>
-                {t("customer.available_offers")}
-                <Text type="secondary" className="customer-order-week">
-                  {t("customer.week")} {selectedWeek} / {selectedYear}
-                </Text>
-                {orderingDeadline && (
-                  <Tag
-                    color={isOrderingClosed ? "red" : "green"}
-                    className="ml-8"
-                  >
-                    {t("customer.order_deadline")}:{" "}
-                    {formatDateTime(orderingDeadline, `dddd, ${dateFormat}`)}
-                  </Tag>
-                )}
-                {isPastWeek && (
-                  <Tag color="default" className="ml-8">
-                    {t("customer.finalized")}
-                  </Tag>
-                )}
-              </>
-            }
-          >
-            <Text type="secondary" className="customer-order-net-prices">
-              {t("customer.prices_are_netto")}
-            </Text>
-            <ReadOnlyReportTable
-              dataSource={tableData}
-              columns={columns}
-              rowKey="id"
-              pagination={false}
-              className="custom-jasmin-table compact-table"
-              emptyText={t("customer.no_offers")}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* The lines the office added (``otherArticleRows``) — only when present,
-          so the table is invisible otherwise. Own columns: amount + unit,
-          per-unit price, rabatt, line total. */}
-      {otherArticleRows.length > 0 && (
-        <Row gutter={[24, 24]} className="mt-24">
-          <Col xs={24}>
+        <Col xs={24} lg={16}>
+          <ConfigProvider theme={ORDER_TABLE_THEME}>
             <Card
-              title={t("customer.other_articles")}
-              className="dark-green-border"
+              className="section-card customer-order-table-card"
+              title={t("customer.offer_for", { date: deliveryDate })}
+              extra={
+                <Space wrap>
+                  <Text type="secondary">
+                    {t("customer.prices_are_netto")}
+                  </Text>
+                  <Segmented
+                    size="small"
+                    aria-label={t("customer.filter_label")}
+                    value={offerFilter}
+                    onChange={setOfferFilter}
+                    options={[
+                      {
+                        value: "all",
+                        label: t("customer.filter_all", {
+                          count: tableData.length,
+                        }),
+                      },
+                      {
+                        value: "ordered",
+                        label: t("customer.filter_ordered", {
+                          count: orderedCount,
+                        }),
+                      },
+                    ]}
+                  />
+                </Space>
+              }
             >
               <ReadOnlyReportTable
-                dataSource={otherArticleRows}
-                columns={otherArticleColumns}
+                dataSource={shownRows}
+                columns={columns}
                 rowKey="id"
                 pagination={false}
-                className="custom-jasmin-table compact-table"
+                rowClassName={(row) =>
+                  isOrdered(row) ? "customer-order-row--ordered" : ""
+                }
+                className="customer-order-table compact-table"
+                scroll={{ x: "max-content" }}
+                emptyText={
+                  offerFilter === "ordered"
+                    ? t("customer.no_items")
+                    : t("customer.no_offers")
+                }
               />
             </Card>
-          </Col>
-        </Row>
-      )}
 
-      <CustomerDocumentsCard orderContents={orderContents} />
+            {/* The lines the office added (``otherArticleRows``) — only when
+                present, so the table is invisible otherwise. Own columns:
+                amount + unit, per-unit price, rabatt, line total. */}
+            {otherArticleRows.length > 0 && (
+              <Card
+                title={t("customer.other_articles")}
+                className="section-card customer-order-table-card mt-24"
+              >
+                <ReadOnlyReportTable
+                  dataSource={otherArticleRows}
+                  columns={otherArticleColumns}
+                  rowKey="id"
+                  pagination={false}
+                  className="customer-order-table compact-table"
+                  scroll={{ x: "max-content" }}
+                />
+              </Card>
+            )}
+          </ConfigProvider>
+        </Col>
+        <Col xs={24} lg={8}>
+          <CustomerOrderSummaryCard
+            order={orderInfo}
+            lineCount={lineCount}
+            netTotal={netTotal}
+            editable={!isReadOnly && !orderInfo?.isLocked}
+            pendingCount={pendingCount}
+            saving={saving}
+            onSave={saveAll}
+            onDiscard={discardChanges}
+            documents={documents}
+          />
+        </Col>
+      </Row>
     </div>
   );
 }

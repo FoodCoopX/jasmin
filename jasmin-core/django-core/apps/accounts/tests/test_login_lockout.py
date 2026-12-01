@@ -131,12 +131,8 @@ def _failures(email: str = EMAIL, ip: str | None = None) -> int:
 
 def _run_burst_alert() -> MagicMock:
     """Run the burst alert once; return the ``mail_admins`` it would call."""
-    axes_tasks._last_alerted.clear()
-    try:
-        with patch.object(axes_tasks, "mail_admins") as mail_admins:
-            axes_tasks.alert_on_axes_bursts.call_local()
-    finally:
-        axes_tasks._last_alerted.clear()
+    with patch.object(axes_tasks, "mail_admins") as mail_admins:
+        axes_tasks.alert_on_axes_bursts.call_local()
     return mail_admins
 
 

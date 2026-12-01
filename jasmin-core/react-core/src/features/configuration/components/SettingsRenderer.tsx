@@ -1,13 +1,4 @@
-import {
-  Checkbox,
-  DatePicker,
-  Input,
-  Select,
-  Typography,
-} from "antd";
-import dayjs from "dayjs";
-import { toApiDate } from "@shared/utils";
-import type { ComponentType } from "react";
+import { Checkbox, Input, Select, Typography } from "antd";
 import { ReactNode } from "react";
 import { blockNonNumericKeys } from "@shared/utils/numberFormat";
 import NumberInput from "@shared/ui/NumberInput";
@@ -26,8 +17,6 @@ type SettingType =
   | "textarea"
   | "number"
   | "select"
-  | "date"
-  | "checkbox_with_pricing"
   | "remittance_template"
   | "tiers";
 
@@ -51,7 +40,7 @@ export interface SettingsCategory {
 export interface SettingConfig {
   key: string;
   label: string;
-  type: SettingType | string;
+  type: SettingType;
   defaultValue?: unknown;
   required?: boolean;
   disabled?: boolean;
@@ -64,7 +53,6 @@ export interface SettingConfig {
   precision?: number;
   options?: SelectOption[];
   description?: string;
-  shareType?: string;
   maxLength?: number;
   suffix?: string;
   maxLines?: number | null;
@@ -102,14 +90,6 @@ export interface SettingConfig {
     getSettingValue: (key: string, defaultValue?: unknown) => unknown,
   ) => boolean;
   /**
-   * Restrict selectable dates on ``type: "date"`` settings. Same
-   * shape as Ant Design's ``DatePicker.disabledDate`` — return
-   * ``true`` to disable a candidate date. Use for "must be a
-   * Sunday" / "must be a Monday" / future-only style constraints.
-   * No-op for non-date settings.
-   */
-  disabledDate?: (current: dayjs.Dayjs) => boolean;
-  /**
    * Inline validator for ``type: "input"`` settings. Returns a
    * human-readable error message when the value is invalid, or
    * ``null`` when valid. The renderer skips it on empty values so
@@ -118,18 +98,9 @@ export interface SettingConfig {
    * where the backend would also reject the value at save time.
    */
   validate?: (value: string) => string | null;
-}
-
-interface RenderOptions {
-  /** Tenant date display format (from useDateFormat) for ``date`` settings —
-   * so the picker shows the tenant's format instead of the ISO default. */
-  dateFormat?: string;
-  onConfigurePrice?: (shareType: string, label: string) => void;
-  renderPriceButton?: ComponentType<{
-    shareType: string;
-    label: string;
-    onConfigurePrice: (shareType: string, label: string) => void;
-  }>;
+  /** Shown right under the control, e.g. a button to a window of related
+   *  settings kept elsewhere. */
+  extra?: ReactNode;
 }
 
 /** What the control shows: the form's value, unless the setting is locked and
@@ -148,7 +119,6 @@ export const SettingsRenderer = {
     setting: SettingConfig,
     formValue: unknown,
     onChange: (value: unknown) => void,
-    options: RenderOptions = {},
   ): ReactNode => {
     // Purely cosmetic — the caller's state is never written, so a stand-in
     // value cannot reach a save payload.
@@ -285,48 +255,6 @@ export const SettingsRenderer = {
           </div>
         );
 
-      case "date":
-        return (
-          <div>
-            <Text strong>{setting.label}</Text>
-            <DatePicker
-              value={value ? dayjs(value as string) : null}
-              onChange={(date) =>
-                onChange(toApiDate(date))
-              }
-              format={options.dateFormat}
-              className="w-full mt-4"
-              placeholder={setting.defaultValue as string}
-              disabled={setting.disabled}
-              disabledDate={setting.disabledDate}
-            />
-          </div>
-        );
-
-      case "checkbox_with_pricing":
-        return (
-          <div>
-            <div className="flex-center-y gap-12">
-              <Checkbox
-                checked={value as boolean}
-                onChange={(e) => onChange(e.target.checked)}
-                disabled={setting.disabled}
-              >
-                <strong>{setting.label}</strong>
-              </Checkbox>
-              {!!value &&
-                options.onConfigurePrice &&
-                options.renderPriceButton && (
-                  <options.renderPriceButton
-                    shareType={setting.shareType!}
-                    label={setting.label}
-                    onConfigurePrice={options.onConfigurePrice}
-                  />
-                )}
-            </div>
-          </div>
-        );
-
       default:
         return null;
     }
@@ -336,13 +264,12 @@ export const SettingsRenderer = {
   getColumnSpan: (setting: SettingConfig): number => {
     const fullWidthTypes = [
       "number",
-      "date",
       "select",
       "input",
       "textarea",
       "remittance_template",
     ];
-    const halfWidthTypes = ["checkbox", "checkbox_with_pricing"];
+    const halfWidthTypes = ["checkbox"];
 
     if (fullWidthTypes.includes(setting.type)) {
       return 24;

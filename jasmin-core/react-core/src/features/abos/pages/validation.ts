@@ -1,5 +1,5 @@
 import { parseDateLoose } from "@shared/utils/endOfTerm";
-import type { AboRecord } from "./types";
+import type { SubscriptionRecord } from "./types";
 
 export interface ValidationResult {
   isValid: boolean;
@@ -21,7 +21,7 @@ export interface ValidationResult {
  * ``messageKey`` or falls back to the raw ``message``.
  */
 export function validateCancelledDate(
-  record: AboRecord,
+  record: SubscriptionRecord,
   dateFormat: string,
 ): ValidationResult & { messageKey?: string } {
   if (!record.cancelled_effective_at) {

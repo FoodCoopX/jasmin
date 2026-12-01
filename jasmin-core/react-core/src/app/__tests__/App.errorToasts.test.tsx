@@ -25,7 +25,7 @@ vi.mock("@shared/i18n", () => ({
 const { notifyMock } = vi.hoisted(() => ({
   notifyMock: { error: vi.fn() },
 }));
-vi.mock("@shared/utils", () => ({ notify: notifyMock }));
+vi.mock("@shared/utils/notify", () => ({ default: notifyMock }));
 
 const { passThrough } = vi.hoisted(() => ({
   passThrough: ({ children }: { children?: React.ReactNode }) => children,
@@ -42,11 +42,9 @@ vi.mock("@shared/auth/StepUpProvider", () => ({
   StepUpProvider: passThrough,
 }));
 vi.mock("@shared/ui/ErrorBoundary", () => ({ default: passThrough }));
-vi.mock("@shared/ui", () => ({
-  LiveAnnouncer: () => null,
-  NewVersionBanner: () => null,
-  OfflineBanner: () => null,
-}));
+vi.mock("@shared/ui/LiveAnnouncer", () => ({ default: () => null }));
+vi.mock("@shared/ui/NewVersionBanner", () => ({ default: () => null }));
+vi.mock("@shared/ui/OfflineBanner", () => ({ default: () => null }));
 vi.mock("@tanstack/react-query-devtools", () => ({
   ReactQueryDevtools: () => null,
 }));

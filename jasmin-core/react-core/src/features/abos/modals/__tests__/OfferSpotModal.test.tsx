@@ -35,7 +35,7 @@ vi.mock("@hooks/configuration/useTenant", async () => {
 });
 
 import { OfferSpotModal } from "../OfferSpotModal";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 
 const RECORD = {
   key: "abo-1",
@@ -46,7 +46,7 @@ const RECORD = {
   valid_from: "2026-10-05",
   quantity: 1,
   price_per_delivery: "11.00",
-} as AboRecord;
+} as SubscriptionRecord;
 
 function renderModal(onConfirm = vi.fn()) {
   render(

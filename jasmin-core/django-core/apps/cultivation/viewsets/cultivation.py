@@ -9,7 +9,7 @@ from apps.authz.permissions import CanEditCultivation, IsStaff, RolePermissionsM
 
 from ..models import CultivationBatch
 from ..query_params import validate_query_params
-from ..schemas import get_is_greenhouse_parameter, get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import CultivationBatchSerializer
 
 
@@ -31,8 +31,8 @@ class CultivationBatchViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=False),
-            get_is_greenhouse_parameter(),
+            catalogue_param("year", required=False),
+            catalogue_param("is_greenhouse"),
         ]
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:

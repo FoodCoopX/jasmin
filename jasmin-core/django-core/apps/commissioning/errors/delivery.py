@@ -140,6 +140,29 @@ class DeliveryExceptionOverlap(ConflictError):
     code = "delivery_exception.overlap"
 
 
+class DeliveryExceptionOutsideVariation(BadRequestError):
+    """A delivery pause lies outside the validity of its share type variation,
+    where it would pause nothing. ``field`` is ``valid_from`` or
+    ``valid_until``."""
+
+    code = "delivery_exception.outside_variation"
+
+
+class ShareDeliveryStationDayNotRunning(BadRequestError):
+    """A delivery is placed on a station-day that doesn't run in the
+    delivery's week: that week's occupancy and amounts wouldn't count it.
+    ``field`` is ``delivery_station_day``."""
+
+    code = "share_delivery.station_day_not_running"
+
+
+class ShareDeliveryOutsideSubscriptionTerm(BadRequestError):
+    """A delivery is placed or moved to a day outside its subscription's term:
+    it would be packed but never billed. ``field`` is ``share``."""
+
+    code = "share_delivery.outside_subscription_term"
+
+
 class DeliveryExceptionPeriodLocked(ConflictError):
     """A delivery-exception period that has already started (active or past) may
     not be edited or deleted — its deliveries/billing for the started portion

@@ -15,9 +15,6 @@ active_at_date?: string;
  * Filter for records active at a specific date or starting in the future
  */
 active_at_date_or_future?: string;
-/**
- * sharesdeliveryday ID (Jasmin ID format)
- */
 delivery_day?: string;
 /**
  * Delivery station ID (Jasmin ID format)

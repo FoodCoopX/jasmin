@@ -808,6 +808,30 @@ class TestShareDayFieldsLockedOnUpdate:
 
         assert all(fields[name].read_only for name in SHARE_DAY_FIELDS)
 
+    def test_patch_keeps_the_shares_week_day_and_variation(self, api_client, tenant):
+        """Moving them would carry the share's contents and deliveries along."""
+        share = ShareFactory(year=2026, delivery_week=15)
+        other_day = SharesDeliveryDayFactory(day_number=4)
+
+        resp = api_client.patch(
+            reverse("share-detail", kwargs={"pk": share.pk}),
+            {
+                "year": 2027,
+                "delivery_week": 20,
+                "delivery_day": other_day.pk,
+                "share_type_variation": ShareTypeVariationFactory().pk,
+                "weight1": "2.500",
+            },
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        moved = Share.objects.get(pk=share.pk)
+        assert (moved.year, moved.delivery_week) == (2026, 15)
+        assert moved.delivery_day_id == share.delivery_day_id
+        assert moved.share_type_variation_id == share.share_type_variation_id
+        assert moved.weight1 == Decimal("2.500")
+
 
 # ---------------------------------------------------------------------------
 # ShareViewSet — bulk_update / export_csv @actions
@@ -1731,9 +1755,38 @@ class TestHarvestSharePlanningViewSet:
         assert resp.data["code"] == "share_content.washing_cleaning_mutually_exclusive"
         assert not ShareContent.objects.filter(share_article=article).exists()
 
+    def test_a_slot_sent_without_a_packing_station_goes_to_the_articles_own(
+        self, api_client, tenant
+    ):
+        article, day, variation, _station = self._setup()
+        article.default_packing_station = 3
+        article.save(update_fields=["default_packing_station"])
+
+        created = self._create_slot(api_client, article, day, variation)
+
+        assert created.status_code == status.HTTP_200_OK
+        rows = ShareContent.objects.filter(share_article=article)
+        assert rows.exists()
+        assert {row.packing_station for row in rows} == {3}
+
+    def test_a_packing_station_sent_with_the_slot_wins_over_the_articles_own(
+        self, api_client, tenant
+    ):
+        article, day, variation, _station = self._setup()
+        article.default_packing_station = 3
+        article.save(update_fields=["default_packing_station"])
+
+        created = self._create_slot(
+            api_client, article, day, variation, packing_station=2
+        )
+
+        assert created.status_code == status.HTTP_200_OK
+        rows = ShareContent.objects.filter(share_article=article)
+        assert {row.packing_station for row in rows} == {2}
+
     def test_put_still_replaces_the_row_level_fields(self, api_client, tenant):
-        """PUT stays a full replace: a flag the body omits falls back to the
-        serializer default."""
+        """PUT stays a full replace: a flag the body omits falls back to its
+        default, the packing station to the article's own or the first."""
         article, day, variation, _station = self._setup()
         created = self._create_slot(
             api_client, article, day, variation, washing=True, packing_station=2
@@ -1912,8 +1965,12 @@ class TestVirtualComponentsViewSet:
             )
 
         assert resp.status_code == status.HTTP_201_CREATED
-        [recomputed], _ = recompute_shares.call_args
-        assert set(recomputed) == {
+        recomputed = {
+            share_id
+            for call in recompute_shares.call_args_list
+            for share_id in call.args[0]
+        }
+        assert recomputed == {
             shares[(2026, 52)].id,
             shares[(2026, 53)].id,
             shares[(2027, 2)].id,

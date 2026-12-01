@@ -7,8 +7,5 @@
  */
 
 export type StaffWeeklyPlanCategoriesListParams = {
-/**
- * Filter by active status
- */
 is_active?: boolean;
 };

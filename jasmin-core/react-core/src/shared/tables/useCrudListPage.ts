@@ -93,8 +93,7 @@ const NEW_ROW_DEFAULTS: Record<string, unknown> = { is_active: true };
 
 /**
  * Owns the boilerplate every commissioning `List*` page repeats verbatim:
- * page-owned data (list hook → `initialData`, never `apiFunctions.list`, so no
- * double fetch), the `is_active` hide-inactive filter, cache invalidation on
+ * page-owned data (list hook → `initialData`), the `is_active` hide-inactive filter, cache invalidation on
  * mutation, `wrapApiFunctions` CRUD, and the `customEdit` new-row defaults.
  * Returns everything the page hands to `EditableTable`; the page keeps only its
  * columns and any page-specific extras (modals, CSV, header actions).

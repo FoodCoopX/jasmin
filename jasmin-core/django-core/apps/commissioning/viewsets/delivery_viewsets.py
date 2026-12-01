@@ -34,12 +34,12 @@ from ..errors import (
     DeliveryDayValidFromInPast,
     DeliveryDayValidFromMoveIntoPast,
     DeliveryExceptionPeriodLocked,
+    DeliveryStationDayInUse,
+    DeliveryStationDayReferenced,
     DeliveryStationDayShorteningStrandsChildren,
     DeliveryStationDayStartMoveStrandsChildren,
-    DeliveryStationDayStartsBeforeDeliveryDay,
 )
 from ..models import (
-    CapacityReservation,
     DeliveryExceptionPeriod,
     DeliveryStation,
     DeliveryStationDay,
@@ -47,18 +47,7 @@ from ..models import (
     SharesDeliveryDay,
     Subscription,
 )
-from ..schemas import (
-    catalogue_param,
-    get_active_at_date_or_future_parameter,
-    get_active_at_date_parameter,
-    get_delivery_day_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_is_active_parameter,
-    get_member_parameter,
-    get_share_type_variation_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import (
     DeliveryExceptionPeriodSerializer,
     DeliveryStationDaySerializer,
@@ -69,6 +58,13 @@ from ..serializers import (
 from ..services import (
     DefaultShareContentService,
     ResellerAndDeliveryStationService,
+)
+from ..services.delivery_day_windows import (
+    refuse_end_after_delivery_day,
+    refuse_start_before_delivery_day,
+    refuse_successor_this_week,
+    stranded_after,
+    stranded_before,
 )
 from ..services.delivery_exceptions import (
     resync_delivery_exception,
@@ -83,6 +79,7 @@ from ..utils import get_contact_annotations
 from ..utils.iso_week_utils import previous_monday, weeks_in_range
 from ..utils.lookup import get_or_404
 from ..utils.query_params import validate_query_params
+from .base_viewsets import CanBeDeletedDestroyMixin
 
 logger = logging.getLogger(__name__)
 
@@ -181,21 +178,23 @@ class DeliveryStationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_is_active_parameter(),
-            get_delivery_day_parameter(required=False),
-            get_active_at_date_parameter(
+            catalogue_param("is_active"),
+            catalogue_param("delivery_day", required=False),
+            catalogue_param(
+                "active_at_date",
                 description=(
                     "Only stations with a station-day running on this date; with "
                     "delivery_day, one on that day."
-                )
+                ),
             ),
-            get_active_at_date_or_future_parameter(
+            catalogue_param(
+                "active_at_date_or_future",
                 description=(
                     "Only stations with a station-day running on this date or "
                     "starting later; with delivery_day, one on that day."
                 ),
             ),
-            get_member_parameter(required=False),
+            catalogue_param("member", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -301,7 +300,8 @@ class DeliveryStationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         return Response(response_serializer.data)
 
     @extend_schema(
-        description="Delete a delivery station, cleaning up orphaned contacts/resellers."
+        description="Delete a delivery station, cleaning up orphaned contacts/resellers.",
+        responses={204: None, 409: ErrorResponseSerializer},
     )
     def destroy(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         instance = self.get_object()
@@ -321,7 +321,7 @@ class DeliveryToursViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_delivery_day_parameter(required=True),
+            catalogue_param("delivery_day", required=True),
         ],
         responses=DeliveryTourResponseSerializer(many=True),
         description=(
@@ -387,7 +387,9 @@ def _bound_station_day(serializer: Any) -> DeliveryStationDay:
     return serializer.instance
 
 
-class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
+class DeliveryStationDayViewSet(
+    CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
+):
     # Members read this to pick their delivery station + day combo in
     # the subscription flow on their MemberDetail page. Write stays
     # office-only (the schedule itself is configured by staff).
@@ -398,6 +400,7 @@ class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     # retrieve/write stay member/office-gated. No PII beyond public pickup info.
     public_read_actions = frozenset({"list"})
     serializer_class = DeliveryStationDaySerializer
+    not_deletable_error = DeliveryStationDayReferenced
 
     @transaction.atomic
     def perform_create(self, serializer: DeliveryStationDaySerializer) -> None:
@@ -412,25 +415,23 @@ class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
                 "Cannot create a station-day with valid_from in the past.",
                 field="valid_from",
             )
+        refuse_successor_this_week(DeliveryStationDay, serializer.validated_data)
 
         # A station-day lives inside its delivery day's window (the same rule
-        # perform_update applies to a move): opening before the day's own start
-        # would make it active on weeks the day does not run. Enforced here too
-        # because a future-dated delivery day is offered alongside a valid_from
-        # picker that only bounds the date at today — and once the row is saved
-        # the office UI locks both fields, so an out-of-window row could not be
+        # perform_update applies to a move): outside it, it would be active on
+        # weeks the day does not run. Enforced here too because the office
+        # picker bounds the date at today only — and once the row is saved the
+        # office UI locks both fields, so an out-of-window row could not be
         # repaired from there.
         delivery_day = serializer.validated_data["delivery_day"]
-        if valid_from < delivery_day.valid_from:
-            raise DeliveryStationDayStartsBeforeDeliveryDay(
-                station_day=(
-                    f"{serializer.validated_data.get('delivery_station')} - "
-                    f"{delivery_day}"
-                ),
-                new_valid_from=valid_from,
-                delivery_day=str(delivery_day),
-                delivery_day_valid_from=delivery_day.valid_from,
-            )
+        label = f"{serializer.validated_data.get('delivery_station')} - {delivery_day}"
+        refuse_start_before_delivery_day(label, delivery_day, valid_from)
+        refuse_end_after_delivery_day(
+            label,
+            delivery_day,
+            valid_from,
+            serializer.validated_data.get("valid_until"),
+        )
 
         # A successor of the station's row on the day keeps its tour stop
         # unless the request places it itself.
@@ -472,23 +473,7 @@ class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             instance.valid_until is None or new_valid_until < instance.valid_until
         )
         if is_closing_or_shortening:
-            vu_week = Week.withdate(new_valid_until)
-            stranded = (
-                ShareDelivery.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound((vu_week.year, vu_week.week), "gt", prefix="share__")
-                )
-                .count()
-            )
-            stranded += (
-                CapacityReservation.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound(
-                        (vu_week.year, vu_week.week), "gt", week_field="week"
-                    )
-                )
-                .count()
-            )
+            stranded = stranded_after(instance, new_valid_until)
             if stranded:
                 raise DeliveryStationDayShorteningStrandsChildren(
                     station_day=str(instance),
@@ -515,52 +500,39 @@ class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
                 field="valid_from",
             )
 
-        # A station-day lives inside its delivery day's window: reaching back
-        # past the day's own start would make it active on weeks the day does
-        # not run. The no-overlap check is scoped to (station, delivery_day), so
-        # a row moved earlier can shadow a sibling on an OLDER delivery-day row
-        # without tripping it. Judged only when the request actually moves the
-        # start or repoints the day, in every mode — an already-out-of-window
-        # historical row stays editable.
+        # A station-day lives inside its delivery day's window: outside it, it
+        # would be active on weeks the day does not run. The no-overlap check is
+        # scoped to (station, delivery_day), so a row moved earlier can shadow a
+        # sibling on an OLDER delivery-day row without tripping it. Judged only
+        # when the request moves the start or the end outward or repoints the
+        # day, in every mode — an already-out-of-window historical row stays
+        # editable.
         delivery_day = serializer.validated_data.get(
             "delivery_day", instance.delivery_day
         )
-        start_or_day_changed = (
-            new_valid_from != current_valid_from
-            or delivery_day.pk != instance.delivery_day_id
+        moved = (
+            delivery_day.pk != instance.delivery_day_id
+            or new_valid_from != current_valid_from
         )
-        if start_or_day_changed and new_valid_from < delivery_day.valid_from:
-            raise DeliveryStationDayStartsBeforeDeliveryDay(
-                station_day=str(instance),
-                new_valid_from=new_valid_from,
-                delivery_day=str(delivery_day),
-                delivery_day_valid_from=delivery_day.valid_from,
+        end_widened = (
+            new_valid_until != instance.valid_until and not is_closing_or_shortening
+        )
+        if moved:
+            refuse_start_before_delivery_day(
+                str(instance), delivery_day, new_valid_from
+            )
+        if moved or end_widened:
+            refuse_end_after_delivery_day(
+                str(instance), delivery_day, new_valid_from, new_valid_until
             )
 
         # Mirror at the other end of the window: moving valid_from LATER leaves
-        # the deliveries/reservations before the new start with no station-day
-        # covering them. They keep pointing at this row (the migration runs only
-        # on the create/succession path), so they are orphaned rather than
-        # re-homed. Moving the start EARLIER only widens the window, in every
-        # mode.
+        # what lies before the new start with no station-day covering it. It
+        # keeps pointing at this row (the migration runs only on the
+        # create/succession path), so it is orphaned rather than re-homed.
+        # Moving the start EARLIER only widens the window, in every mode.
         if new_valid_from > current_valid_from:
-            vf_week = Week.withdate(new_valid_from)
-            stranded = (
-                ShareDelivery.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound((vf_week.year, vf_week.week), "lt", prefix="share__")
-                )
-                .count()
-            )
-            stranded += (
-                CapacityReservation.objects.filter(delivery_station_day=instance)
-                .filter(
-                    iso_week_bound(
-                        (vf_week.year, vf_week.week), "lt", week_field="week"
-                    )
-                )
-                .count()
-            )
+            stranded = stranded_before(instance, new_valid_from)
             if stranded:
                 raise DeliveryStationDayStartMoveStrandsChildren(
                     station_day=str(instance),
@@ -569,13 +541,11 @@ class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
                 )
         serializer.save()
 
-    def perform_destroy(self, instance: DeliveryStationDay) -> None:
+    def refuse_if_not_deletable(self, instance: DeliveryStationDay) -> None:
         # ShareDelivery.delivery_station_day CASCADEs — deleting a used pickup
         # day would silently wipe the deliveries that back billing/history with
-        # no recompute. Refuse while any delivery references it (mirrors the
+        # no recompute. Refused first, naming the deliveries (mirrors the
         # close/shorten guard in perform_update, which blocks the milder op).
-        from ..errors import DeliveryStationDayInUse
-
         delivery_count = ShareDelivery.objects.filter(
             delivery_station_day=instance
         ).count()
@@ -583,17 +553,17 @@ class DeliveryStationDayViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             raise DeliveryStationDayInUse(
                 station_day=str(instance), delivery_count=delivery_count
             )
-        instance.delete()
+        super().refuse_if_not_deletable(instance)
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_active_at_date_or_future_parameter(),
-            get_delivery_station_parameter(),
-            get_delivery_day_parameter(required=False),
-            get_member_parameter(required=False),
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
+            catalogue_param("active_at_date"),
+            catalogue_param("active_at_date_or_future"),
+            catalogue_param("delivery_station"),
+            catalogue_param("delivery_day", required=False),
+            catalogue_param("member", required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
             catalogue_param(
                 "num_weeks",
                 required=False,
@@ -730,7 +700,7 @@ class DeliveryExceptionPeriodViewSet(RolePermissionsMixin, viewsets.ModelViewSet
     serializer_class = DeliveryExceptionPeriodSerializer
 
     @extend_schema(
-        parameters=[get_share_type_variation_parameter(required=False)],
+        parameters=[catalogue_param("share_type_variation", required=False)],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().list(request, *args, **kwargs)

@@ -20,11 +20,8 @@ const EDIT_MODES = {
 type EditMode = (typeof EDIT_MODES)[keyof typeof EDIT_MODES];
 
 interface ModalContextValue {
-  editMode: EditMode;
-  saveEditMode: (newMode: EditMode) => void;
   toggleEditMode: () => void;
   isModalMode: boolean;
-  isInlineMode: boolean;
 }
 
 const ModalContext = createContext<ModalContextValue | undefined>(undefined);
@@ -67,45 +64,32 @@ export function ModalProvider({ children }: { children: ReactNode }) {
     }
   }, [user, keptOnUser]);
 
-  const saveEditMode = useCallback(
-    (newMode: EditMode) => {
-      if (newMode === editMode) {
-        return;
-      }
-      setEditMode(newMode);
-      try {
-        if (keptOnUser) {
-          updateUser({ edit_mode: newMode });
-        } else {
-          localStorage.setItem("editMode", newMode);
-        }
-      } catch {
-        // The browser refused the stored entry (quota, blocked storage):
-        // the mode still applies for this session.
-        notify.error(t("profile.preferences_save_error"));
-      }
-    },
-    [editMode, keptOnUser, updateUser, t],
-  );
-
   const toggleEditMode = useCallback(() => {
-    saveEditMode(
-      editMode === EDIT_MODES.INLINE ? EDIT_MODES.MODAL : EDIT_MODES.INLINE,
-    );
-  }, [editMode, saveEditMode]);
+    const newMode =
+      editMode === EDIT_MODES.INLINE ? EDIT_MODES.MODAL : EDIT_MODES.INLINE;
+    setEditMode(newMode);
+    try {
+      if (keptOnUser) {
+        updateUser({ edit_mode: newMode });
+      } else {
+        localStorage.setItem("editMode", newMode);
+      }
+    } catch {
+      // The browser refused the stored entry (quota, blocked storage):
+      // the mode still applies for this session.
+      notify.error(t("profile.preferences_save_error"));
+    }
+  }, [editMode, keptOnUser, updateUser, t]);
 
   // Memoized so consumers of useModal() (e.g. every mounted EditableTable)
   // don't re-render on every ModalProvider render — only when a value here
   // actually changes.
   const value: ModalContextValue = useMemo(
     () => ({
-      editMode,
-      saveEditMode,
       toggleEditMode,
       isModalMode: editMode === EDIT_MODES.MODAL,
-      isInlineMode: editMode === EDIT_MODES.INLINE,
     }),
-    [editMode, saveEditMode, toggleEditMode],
+    [editMode, toggleEditMode],
   );
 
   return (

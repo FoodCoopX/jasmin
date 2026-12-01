@@ -1,0 +1,68 @@
+/* A quiet white card under a strip of the brand gradient. ``.ant-card``
+   outranks AntD's own card rules. */
+.profile-header.ant-card {
+  margin-bottom: 16px;
+  overflow: hidden;
+  border-color: var(--color-border-subtle);
+}
+
+.profile-header::before {
+  content: "";
+  display: block;
+  height: 4px;
+  background: var(--gradient-primary);
+}
+
+.profile-header__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.profile-header__main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.profile-header__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.profile-header__name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.profile-header__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.profile-header__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.profile-header__facts dt {
+  color: var(--color-text-secondary);
+}
+
+.profile-header__facts dd {
+  margin: 0;
+  font-weight: 600;
+}

@@ -7,8 +7,5 @@
  */
 
 export type StaffEmployeesListParams = {
-/**
- * Filter by active status
- */
 is_active?: boolean;
 };

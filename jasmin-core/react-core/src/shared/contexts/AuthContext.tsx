@@ -74,7 +74,6 @@ export type SessionNotice = "expired" | "unreachable";
 
 interface AuthContextValue {
   user: AuthUser | null;
-  userRole: string | null;
   loading: boolean;
   /** True only during the initial silent-refresh boot (NOT per-action). The
    * full-screen app loader gates on this so login actions don't remount the
@@ -86,8 +85,6 @@ interface AuthContextValue {
   sessionNotice: SessionNotice | null;
   isAuthenticated: boolean;
   isSuperAdmin: boolean;
-  accessToken: string | null;
-  hasRole: (role: string | string[]) => boolean | undefined;
   /** ``/api/auth/login/`` returns ONE of two shapes: the completed
    *  login (``{ access, user, tenant }``) or, when the account has 2FA
    *  active, ``{ requires_2fa, challenge_token }`` — branch with a
@@ -102,15 +99,12 @@ interface AuthContextValue {
   }) => Promise<LoginResponse>;
   register: (data: PublicRegisterRequest) => Promise<PublicRegisterResponse>;
   logout: () => Promise<void>;
-  refreshAccessToken: () => Promise<string>;
   /** Allows external pages (e.g. SuperAdminLoginPage) to seed the context
    *  after performing the login call themselves. */
   setSession: (access: string, user?: AuthUser) => void;
   /** Merge partial fields into the cached user metadata (e.g. after a
    *  profile edit). Persists to localStorage. */
   updateUser: (partial: Partial<AuthUser>) => void;
-  getUser: () => AuthUser | null;
-  getAccessToken: () => string | null;
   isSuperAdminDomain: boolean;
 }
 
@@ -433,39 +427,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [navigate, persistMeta]);
 
-  const refreshAccessToken = useCallback(async (): Promise<string> => {
-    try {
-      return (await performRefresh()).access;
-    } catch (err) {
-      console.error("Manual refresh failed:", err);
-      clearAccessToken();
-      throw err;
-    }
-  }, []);
-
-  const getUser = useCallback((): AuthUser | null => meta?.user ?? null, [meta]);
-  const getAccessToken = useCallback(
-    (): string | null => accessToken,
-    [accessToken],
-  );
+  const user = meta?.user ?? null;
   const isAuthenticated = !!accessToken;
-
-  const hasRole = useCallback(
-    (role: string | string[]) => {
-      const currentUser = getUser();
-      if (Array.isArray(role))
-        return role.some((r) => currentUser?.roles?.includes(r));
-      return currentUser?.roles?.includes(role);
-    },
-    [getUser],
-  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user: getUser(),
-      userRole: getUser()?.roles?.includes("admin")
-        ? "admin"
-        : getUser()?.roles?.[0] || null,
+      user,
       loading,
       bootstrapping,
       error,
@@ -473,34 +440,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated,
       isSuperAdmin:
         isSuperAdminHost(window.location.hostname) && isAuthenticated,
-      accessToken,
-      hasRole,
       login,
       verifyTwoFactor,
       register,
       logout,
-      refreshAccessToken,
       setSession,
       updateUser,
-      getUser,
-      getAccessToken,
       isSuperAdminDomain: isSuperAdminHost(window.location.hostname),
     }),
     [
+      user,
       loading,
       bootstrapping,
       error,
       sessionNotice,
       isAuthenticated,
-      accessToken,
-      getUser,
-      getAccessToken,
-      hasRole,
       login,
       verifyTwoFactor,
       register,
       logout,
-      refreshAccessToken,
       setSession,
       updateUser,
     ],

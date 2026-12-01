@@ -217,7 +217,6 @@ export default function ListSellers() {
         newRowDefaults={NEW_SELLER_DEFAULTS}
         columns={columns}
         customSave={customSave}
-        deleteContext="sellers"
         pagination
         showSearchBar
       >

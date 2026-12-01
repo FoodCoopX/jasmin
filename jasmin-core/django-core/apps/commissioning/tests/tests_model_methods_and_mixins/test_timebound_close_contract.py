@@ -39,6 +39,8 @@ _CLOSE_HAZARD_CLASSIFICATION = {
     # SAVE time (a validation gate), so closing/shortening it only affects
     # future saves — no stored child rows strand.
     "OrganicCertificate": "no_strandable_children",
+    # Nothing FKs to it; the planning, packing and statistics read it per week.
+    "ShareTypeVariationTargetWeight": "no_strandable_children",
     # Price windows: downstream order/invoice lines SNAPSHOT the resolved value,
     # so they are not children that strand on close; one-open is DB-backstopped
     # (sharearticlenetprice/cratenetprice/...grossprice one_open constraints).

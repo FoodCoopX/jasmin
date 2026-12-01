@@ -3,7 +3,7 @@
 The office can opt a tenant into ``distribute_forecast_by_weight``: when a
 ShareContent is created out of a forecast, the amount is this weighted split
 instead of the DefaultShareArticleInShare / DefaultShareContent default — the
-forecast total spread across the sizes proportional to ``average_weight`` and
+forecast total spread across the sizes proportional to their target weight and
 their physical counts, floored to 0.10.
 """
 

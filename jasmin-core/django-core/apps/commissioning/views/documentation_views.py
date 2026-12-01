@@ -14,13 +14,7 @@ from core.serializers import ErrorResponseSerializer
 
 from ..errors import InvalidQueryParam
 from ..models import Harvest, Purchase, Waste
-from ..schemas import (
-    catalogue_param,
-    get_day_number_parameter,
-    get_delivery_week_parameter,
-    get_share_article_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers import DocumentationAggregationItemSerializer
 from ..utils.query_params import PARAM_CATALOGUE, validate_query_params
 
@@ -89,9 +83,9 @@ class DocumentationOverviewView(APIViewRolePermissionsMixin, APIView):
         the whole week.
         """,
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(required=False),
-            get_day_number_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("day_number", required=False),
             catalogue_param(
                 "delivery_day",
                 required=False,
@@ -101,7 +95,7 @@ class DocumentationOverviewView(APIViewRolePermissionsMixin, APIView):
                     "when the value is not a 0-6 weekday."
                 ),
             ),
-            get_share_article_parameter(),
+            catalogue_param("share_article", required=True),
             catalogue_param(
                 "source",
                 required=False,

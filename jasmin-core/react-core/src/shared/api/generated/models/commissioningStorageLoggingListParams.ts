@@ -7,6 +7,9 @@
  */
 
 export type CommissioningStorageLoggingListParams = {
+/**
+ * Inclusive range end (YYYY-MM-DD)
+ */
 end_date?: string;
 /**
  * Share article ID (Jasmin ID format)

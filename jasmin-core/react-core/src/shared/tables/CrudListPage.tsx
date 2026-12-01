@@ -38,7 +38,6 @@ export interface CrudListPageProps<
   customSave?: EditableTableProps<TRow>["customSave"];
   showSearchBar?: boolean;
   pagination?: boolean;
-  deleteContext?: Record<string, unknown> | string | null;
   /** Extra actions shown next to the title. Static node or a render-prop
    *  receiving the list state (for a CSV export needing `data`/`columns`). */
   headerActions?: CrudSlot<TRow>;
@@ -78,7 +77,6 @@ export function CrudListPage<TRow extends TableRecord>({
   customSave,
   showSearchBar,
   pagination,
-  deleteContext,
   headerActions,
   toolbar,
   children,
@@ -126,7 +124,6 @@ export function CrudListPage<TRow extends TableRecord>({
         focusIndex={focusIndex}
         showSearchBar={showSearchBar}
         pagination={pagination}
-        deleteContext={deleteContext}
         className={className}
         keyboardAddShortcut={true}
       />

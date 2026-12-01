@@ -4,10 +4,10 @@
  * The header is pure-presentational and the source has a few small
  * branching shapes worth pinning:
  *   - title falls back to first/last name when ``company_name`` is empty
- *   - email / phone lines only render when present
+ *   - the contact person, email and phone only render when present
+ *   - the customer number and payment terms only render when set
  *   - logo shape (``circle`` vs ``rectangle-wide`` vs ``rectangle-tall``)
  *     drives a different DOM tree + dimensions
- *   - the two buttons fire their callbacks
  *
  * We control ``useLogoShape`` per test by tweaking the hook mock at call
  * time so each test can pick its own shape.
@@ -164,6 +164,45 @@ describe("contact line", () => {
     const props = makeProps({ reseller: makeReseller({ phone: "" }) });
     render(<CustomerOrderHeader {...props} />);
     expect(screen.queryByText("+49 555 1234")).not.toBeInTheDocument();
+  });
+
+  it("names the contact person when the company's name is the title", () => {
+    render(<CustomerOrderHeader {...makeProps()} />);
+    expect(screen.getByText("Alice Acres")).toBeInTheDocument();
+  });
+
+  it("names the person only once when their name is the title", () => {
+    const props = makeProps({ reseller: makeReseller({ company_name: "" }) });
+    render(<CustomerOrderHeader {...props} />);
+    expect(screen.getAllByText("Alice Acres")).toHaveLength(1);
+  });
+});
+
+// ── Customer number and payment terms ──────────────────────────────────────
+
+describe("facts", () => {
+  it("shows the customer number and the payment terms when set", () => {
+    const props = makeProps({
+      reseller: makeReseller({
+        customer_number: 1042,
+        payment_terms_in_days: 14,
+      }),
+    });
+    render(<CustomerOrderHeader {...props} />);
+    expect(screen.getByText("customer.customer_number")).toBeInTheDocument();
+    expect(screen.getByText("1042")).toBeInTheDocument();
+    expect(screen.getByText("customer.payment_terms")).toBeInTheDocument();
+    expect(
+      screen.getByText("customer.payment_terms_days"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows neither while unset", () => {
+    render(<CustomerOrderHeader {...makeProps()} />);
+    expect(
+      screen.queryByText("customer.customer_number"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("customer.payment_terms")).not.toBeInTheDocument();
   });
 });
 

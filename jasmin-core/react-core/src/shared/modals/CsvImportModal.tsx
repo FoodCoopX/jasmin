@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useRoles } from "@shared/auth";
 import CsvColumnsTable from "@shared/ui/CsvColumnsTable";
 import DownloadCsvTemplateButton from "@shared/ui/DownloadCsvTemplateButton";
+import { isTemplateColumn } from "@shared/utils/csvTemplateColumns";
 
 const { Paragraph, Text } = Typography;
 
@@ -56,19 +57,7 @@ export function CsvImportModal({
   const { t } = useTranslation();
   const entity = entityLabel ?? t(`csv_upload.model.${modelName}`);
 
-  // Only the columns the template will actually emit — mirrors the filter in
-  // DownloadCsvTemplateButton so the docs can't advertise a column the file
-  // won't contain.
-  const documented = columns.filter(
-    (col) =>
-      typeof col.dataIndex === "string" &&
-      col.hidden !== true &&
-      col.hideInModal !== true &&
-      (col.importable === true ||
-        (col.readOnly !== true && col.disabled !== true)),
-  );
-
-  const showHelpTable = Boolean(help) && documented.length > 0;
+  const showHelpTable = Boolean(help) && columns.some(isTemplateColumn);
 
   return (
     <Modal
@@ -87,10 +76,9 @@ export function CsvImportModal({
         <Card size="small" title={t("csv_upload.columns_title")}>
           {showHelpTable ? (
             <CsvColumnsTable
-              rows={documented.map((col) => ({
-                field: String(col.dataIndex),
-                required: col.required === true,
-                meaning: help?.[String(col.dataIndex)] ?? "",
+              columns={columns.map((col) => ({
+                ...col,
+                help: help?.[String(col.dataIndex)],
               }))}
             />
           ) : (
@@ -104,7 +92,6 @@ export function CsvImportModal({
               columns={columns}
               filename={filename}
               modelName={modelName}
-              allowDryRun
               fixedValues={fixedValues}
               onUploadSuccess={onUploadSuccess}
               onImported={onClose}

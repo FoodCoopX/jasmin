@@ -80,6 +80,7 @@ from .viewsets import (
     HarvestViewSet,
     InvoiceResellerContentViewSet,
     InvoiceResellerViewSet,
+    LabelTemplateViewSet,
     MarketArticleViewSet,
     MarketPriceViewSet,
     MarketProductGroupViewSet,
@@ -107,6 +108,7 @@ from .viewsets import (
     ShareImportBatchViewSet,
     SharesDeliveryDayViewSet,
     ShareTypeVariationGrossPriceViewSet,
+    ShareTypeVariationTargetWeightViewSet,
     ShareTypeVariationViewSet,
     ShareTypeViewSet,
     ShareViewSet,
@@ -186,6 +188,11 @@ router.register(
     "share_type_variation_price",
     ShareTypeVariationGrossPriceViewSet,
     basename="share_type_variation_price",
+)
+router.register(
+    "share_type_variation_target_weights",
+    ShareTypeVariationTargetWeightViewSet,
+    basename="share_type_variation_target_weights",
 )
 router.register(
     "delivery_note_contents",
@@ -269,6 +276,7 @@ router.register(
     OrganicCertificateViewSet,
     basename="organic_certificates",
 )
+router.register(r"label_templates", LabelTemplateViewSet, basename="label_template")
 router.register(
     r"delivery_stations", DeliveryStationViewSet, basename="delivery_station"
 )

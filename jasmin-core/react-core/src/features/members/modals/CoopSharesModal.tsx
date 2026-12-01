@@ -215,22 +215,14 @@ export default function CoopSharesModal({
       queryKey: getCommissioningMembersListQueryKey(),
     });
   }, [queryClient, listParams]);
-  const { onSaveSuccess: trackRecentlyAdded, onDeleteSuccess } =
-    useInvalidateAfterTableMutation(invalidateData);
+  const { onDeleteSuccess } = useInvalidateAfterTableMutation(invalidateData);
 
   // Adding / editing a coop-share row changes aggregates that live OUTSIDE the
   // table's local state: the header total banner + min/max range alert (both
   // computed from the list query ``data``, not the inserted row) and the
   // parent Members list's server-computed ``coop_shares_total``. The shared
-  // hook only invalidates on delete, so wire a custom save handler that
-  // refetches on every save too (still threading the recentlyAddedIds pin).
-  const onSaveSuccess = useCallback(
-    (record: CoopShareRecord, action: "create" | "update") => {
-      trackRecentlyAdded(record, action);
-      invalidateData();
-    },
-    [trackRecentlyAdded, invalidateData],
-  );
+  // hook only invalidates on delete, so saves refetch too.
+  const onSaveSuccess = invalidateData;
 
   // Office admin-confirmation of a coop share goes through the same status
   // column + confirmation modal as members/abos. Confirming flips
@@ -615,12 +607,8 @@ export default function CoopSharesModal({
 
       <EditableTable
         columns={columns}
-        // No ``list``: the modal owns the data via
-        // ``useCommissioningCoopSharesList`` (passed as ``initialData``).
-        // Supplying ``list`` would make EditableTable double-fetch the same
-        // endpoint (it auto-fetches when ``showSearchBar`` +
-        // ``apiFunctions.list`` are both set). Mutations refresh via the
-        // ``onSaveSuccess``/``onDeleteSuccess`` invalidation.
+        // Mutations refresh via the ``onSaveSuccess``/``onDeleteSuccess``
+        // invalidation.
         apiFunctions={wrapApiFunctions<CoopShare & TableRecord>({
           create: (payload) => commissioningCoopSharesCreate(payload),
           update: (id, payload) =>

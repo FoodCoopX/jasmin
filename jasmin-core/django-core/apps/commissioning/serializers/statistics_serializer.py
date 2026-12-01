@@ -70,9 +70,9 @@ class PurchaseCostByWeekSerializer(serializers.Serializer):
 class ShareWeightsByWeekSerializer(serializers.Serializer):
     """One (ISO week, share type variation) point for the weight statistics:
     the average weight of the variation's shares weighed that week against its
-    target weight, both in kg as 3dp strings. ``average_weight`` is null for a
-    week in which no share of the variation was weighed, ``target_weight`` for
-    a variation without one."""
+    target weight in that week, both in kg as 3dp strings. ``average_weight`` is
+    null for a week in which no share of the variation was weighed,
+    ``target_weight`` for a week in which the variation has no target."""
 
     year = serializers.IntegerField()
     week = serializers.IntegerField()
@@ -108,8 +108,9 @@ class ShareWeightsSummarySerializer(serializers.Serializer):
     its first one, as the weekly points of the same range do.
     ``average_weight`` is null where none of the size's boxes was weighed,
     ``standard_deviation`` below two weighed boxes, ``target_weight`` where the
-    size's latest-starting variation has none, and
-    ``total_difference_from_target`` where no weighed box has a target."""
+    size's latest-starting variation has none in the last week it was delivered
+    in, and ``total_difference_from_target`` where no weighed box has a
+    target."""
 
     share_type_variation = serializers.CharField()
     share_type_name = serializers.CharField()
@@ -118,7 +119,8 @@ class ShareWeightsSummarySerializer(serializers.Serializer):
         max_digits=5,
         decimal_places=3,
         allow_null=True,
-        help_text="The target of the size's variation that starts latest.",
+        help_text="The target of the size's variation that starts latest, in "
+        "the last week of the range that variation was delivered in.",
     )
     weighed_boxes = serializers.IntegerField()
     average_weight = serializers.DecimalField(
@@ -135,5 +137,5 @@ class ShareWeightsSummarySerializer(serializers.Serializer):
         decimal_places=3,
         allow_null=True,
         help_text="The weighed boxes' differences from their own variation's "
-        "target, summed; negative where they weighed too little.",
+        "target in their week, summed; negative where they weighed too little.",
     )

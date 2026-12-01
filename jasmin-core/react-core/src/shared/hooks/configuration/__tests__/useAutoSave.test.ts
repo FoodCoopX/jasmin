@@ -62,6 +62,31 @@ describe("useAutoSave debounce", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it("saves a change made while a save is in flight once that save ends", async () => {
+    let finishFirstSave: () => void = () => {};
+    const save = vi
+      .fn()
+      .mockImplementationOnce(
+        () => new Promise<void>((resolve) => (finishFirstSave = resolve)),
+      )
+      .mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useAutoSave({ enabled: true, save, debounceMs: 500 }),
+    );
+
+    act(() => result.current.markChanged("checkbox"));
+    act(() => vi.advanceTimersByTime(0));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.saving).toBe(true);
+
+    act(() => result.current.markChanged("checkbox"));
+    await act(async () => finishFirstSave());
+    expect(result.current.hasChanges).toBe(true);
+
+    act(() => vi.advanceTimersByTime(0));
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
   it("does not arm while disabled", () => {
     const save = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() =>

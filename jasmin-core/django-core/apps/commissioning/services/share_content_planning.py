@@ -142,7 +142,6 @@ class ShareContentPlanning(ShareContentStock):
         washing: bool = data.get("washing", False)
         kg_per_piece = data.get("kg_per_piece")
         price_per_unit = data.get("price_per_unit")
-        packing_station: int = data.get("packing_station", 1)
 
         if not all([year, delivery_week, share_article_id]):
             raise CommissioningError(
@@ -178,6 +177,9 @@ class ShareContentPlanning(ShareContentStock):
             return []
 
         share_article = self._get_share_article(share_article_id)
+        packing_station: int = (
+            data.get("packing_station") or share_article.default_packing_station
+        )
         seller: Reseller | None = (
             Reseller.objects.get(id=seller_id) if seller_id is not None else None
         )
@@ -287,7 +289,7 @@ class ShareContentPlanning(ShareContentStock):
                         price_per_unit=(
                             Decimal(str(price_per_unit)) if price_per_unit else None
                         ),
-                        packing_station=packing_station or 1,
+                        packing_station=packing_station,
                     )
                 )
 
@@ -426,6 +428,7 @@ class ShareContentPlanning(ShareContentStock):
         # rebuild's own cascades only cover the NEW storages, so an old
         # theoretical storage the rebuild relocates away from (e.g.
         # comes-from-long-term flips) would otherwise stay stranded.
+        from .past_days import not_yet_past
         from .snapshot_service import SnapshotService
         from .theoretical_objects import recalculate_actual_corrections
 
@@ -434,11 +437,17 @@ class ShareContentPlanning(ShareContentStock):
         )
 
         # Theoreticals cascade-delete their is_theoretical=True
-        # MovementShareArticle rows (FK on_delete=CASCADE).
-        TheoreticalHarvest.objects.filter(share_content__in=share_contents).delete()
+        # MovementShareArticle rows (FK on_delete=CASCADE). A harvest, washing
+        # or cleaning amount of a day before today stays as it was.
+        for model in (
+            TheoreticalHarvest,
+            TheoreticalWashAmount,
+            TheoreticalCleanAmount,
+        ):
+            not_yet_past(
+                model.objects.filter(share_content__in=share_contents)
+            ).delete()
         TheoreticalPurchase.objects.filter(share_content__in=share_contents).delete()
-        TheoreticalWashAmount.objects.filter(share_content__in=share_contents).delete()
-        TheoreticalCleanAmount.objects.filter(share_content__in=share_contents).delete()
 
         # SHARECONTENT-type movements point at ShareContent (which still
         # exists), so they don't cascade-delete — wipe them explicitly.
@@ -683,9 +692,10 @@ class ShareContentPlanning(ShareContentStock):
         # Capture BOTH movement halves before the cascade-delete: the
         # SHARECONTENT rows AND the theoretical HARVEST/PURCHASE/WASH/CLEAN
         # movements (share_content=NULL, linked via their Theoretical* parent).
-        # Deleting the content cascade-kills the theoretical rows + movements, so
-        # a dimension whose theoreticals vanish would keep a stale actual
-        # correction (entity total ≠ counted) — mirror ``recompute_for_shares``.
+        # Deleting the content cascade-kills the theoretical rows from today on
+        # + their movements, so a dimension whose theoreticals vanish would keep
+        # a stale actual correction (entity total ≠ counted) — mirror
+        # ``recompute_for_shares``.
         from .theoretical_objects import recalculate_actual_corrections
 
         affected_movements = list(

@@ -5,7 +5,6 @@ import type { Key } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDateFormat } from "@hooks/configuration/useDateFormat";
-import axiosService from "@shared/services/api";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { buildLiveRecord } from "./buildLiveRecord";
 import { blankOptionalNumbersToNull } from "./blankNumbers";
@@ -70,7 +69,6 @@ const ruleErrors = <T extends TableRecord>({
 });
 
 export const useEditableTable = <T extends TableRecord = TableRecord>({
-  apiEndpoints = {},
   apiFunctions,
   onDataChange,
   focusIndex,
@@ -79,11 +77,9 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
   customEdit,
   customDelete,
   customUpdate,
-  deleteContext = null,
   uniqueCheck = null,
   uniqueCheckMessage = null,
   uniqueCheckRows,
-  autoHandleDates = true,
   onSaveSuccess = null,
   onDeleteSuccess = null,
   onRowUpdated,
@@ -179,10 +175,6 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
     },
     [dateFormat],
   );
-
-  const createUrl = apiEndpoints.create;
-  const getUpdateUrl = useCallback((id: Key) => `${apiEndpoints.update}${id}/`, [apiEndpoints.update]);
-  const getDeleteUrl = useCallback((id: Key) => `${apiEndpoints.delete}${id}/`, [apiEndpoints.delete]);
 
   const transformRowForApi = useCallback(
     (formData: Record<string, unknown>): Record<string, unknown> => {
@@ -334,14 +326,11 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
         }
       });
 
-      if (autoHandleDates) {
-        const dateFields = getDateFields(columns);
-        dateFields.forEach((field) => {
-          if (formValues[field]) {
-            formValues[field] = convertISOToDisplayFormat(formValues[field]);
-          }
-        });
-      }
+      getDateFields(columns).forEach((field) => {
+        if (formValues[field]) {
+          formValues[field] = convertISOToDisplayFormat(formValues[field]);
+        }
+      });
 
       if (customEdit) {
         formValues = customEdit(formValues as T, form) as Record<string, unknown>;
@@ -352,7 +341,7 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
       setSaveErrorMessage(null);
       setEditingKey(record.key);
     },
-    [editingKey, form, columns, autoHandleDates, getDateFields, convertISOToDisplayFormat, customEdit],
+    [editingKey, form, columns, getDateFields, convertISOToDisplayFormat, customEdit],
   );
 
   const cancel = useCallback(() => {
@@ -433,14 +422,11 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
 
         const processedRow: Record<string, unknown> = { ...row, ...disabledFields };
 
-        if (autoHandleDates) {
-          const dateFields = getDateFields(columns);
-          dateFields.forEach((field) => {
-            if (processedRow[field]) {
-              processedRow[field] = convertDateToISO(processedRow[field]);
-            }
-          });
-        }
+        getDateFields(columns).forEach((field) => {
+          if (processedRow[field]) {
+            processedRow[field] = convertDateToISO(processedRow[field]);
+          }
+        });
 
         let transformedRow = transformRowForApi(processedRow);
 
@@ -502,29 +488,14 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
 
         if (customUpdate) {
           savedRecord = await customUpdate(key, transformedRow);
-        } else if (key === -1) {
-          if (apiFunctions?.create) {
-            const response = await apiFunctions.create(transformedRow);
-            savedRecord =
-              (response.data as Record<string, unknown>)?.grouped_data ?? response.data;
-          } else {
-            if (!createUrl) throw new Error("Create URL not configured");
-            const response = await axiosService.post(createUrl, transformedRow);
-            savedRecord =
-              (response.data as Record<string, unknown>)?.grouped_data ?? response.data;
-          }
         } else {
-          if (apiFunctions?.update) {
-            const response = await apiFunctions.update(String(key), transformedRow);
-            savedRecord =
-              (response.data as Record<string, unknown>)?.grouped_data ?? response.data;
-          } else {
-            const updateUrl = getUpdateUrl(key);
-            if (!apiEndpoints.update) throw new Error("Update URL not configured");
-            const response = await axiosService.patch(updateUrl, transformedRow);
-            savedRecord =
-              (response.data as Record<string, unknown>)?.grouped_data ?? response.data;
-          }
+          const response =
+            key === -1
+              ? await apiFunctions?.create?.(transformedRow)
+              : await apiFunctions?.update?.(String(key), transformedRow);
+          if (!response) throw new Error("No create or update function configured");
+          savedRecord =
+            (response.data as Record<string, unknown>)?.grouped_data ?? response.data;
         }
 
         if (!savedRecord) {
@@ -588,13 +559,10 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
     },
     [
       form,
-      createUrl,
-      getUpdateUrl,
       transformRowForApi,
       transformRowsFromApi,
       customSave,
       customUpdate,
-      autoHandleDates,
       getDateFields,
       convertDateToISO,
       data,
@@ -606,7 +574,6 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
       onSaveSuccess,
       onDeleteSuccess,
       onRowUpdated,
-      apiEndpoints.update,
       apiFunctions,
       t,
     ],
@@ -641,39 +608,12 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
           throw new Error(`Record with key ${key} not found in data`);
         }
 
-        if (apiFunctions?.delete) {
-          if (customDelete) {
-            const deleteParams = customDelete(record);
-            await apiFunctions.delete(String(key), deleteParams ?? undefined);
-          } else {
-            await apiFunctions.delete(String(key));
-          }
-        } else if (customDelete) {
+        if (!apiFunctions?.delete) throw new Error("No delete function configured");
+        if (customDelete) {
           const deleteParams = customDelete(record);
-          const deleteUrl = getDeleteUrl(key);
-
-          if (deleteParams) {
-            await axiosService.delete(deleteUrl, { data: deleteParams });
-          } else {
-            await axiosService.delete(deleteUrl);
-          }
+          await apiFunctions.delete(String(key), deleteParams ?? undefined);
         } else {
-          let deleteUrl = getDeleteUrl(key);
-
-          if (deleteContext) {
-            const separator = deleteUrl.includes("?") ? "&" : "?";
-            if (typeof deleteContext === "object") {
-              const params = new URLSearchParams();
-              const ctx = deleteContext as Record<string, string>;
-              if (ctx.selectedYear) params.append("year", ctx.selectedYear);
-              if (ctx.selectedWeek) params.append("delivery_week", ctx.selectedWeek);
-              if (ctx.selectedDay) params.append("delivery_day", ctx.selectedDay);
-              deleteUrl = `${deleteUrl}${separator}${params.toString()}`;
-            } else {
-              deleteUrl = `${deleteUrl}${separator}delete_context=${deleteContext}`;
-            }
-          }
-          await axiosService.delete(deleteUrl);
+          await apiFunctions.delete(String(key));
         }
 
         const newData = data.filter((item) => item.key !== key);
@@ -698,7 +638,7 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
         setDeleteErrorMessage(getErrorMessage(error, t("table.delete_failed_generic")));
       }
     },
-    [data, getDeleteUrl, onDataChange, deleteContext, customDelete, onDeleteSuccess, apiFunctions, t],
+    [data, onDataChange, customDelete, onDeleteSuccess, apiFunctions, t],
   );
 
   const setDataWithTransform = useCallback(

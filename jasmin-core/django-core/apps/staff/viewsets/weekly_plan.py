@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from apps.authz.permissions import IsOffice, IsStaff, RolePermissionsMixin
 
 from ..query_params import validate_query_params
-from ..schemas import get_week_parameter, get_year_parameter
+from ..schemas import catalogue_param
 from ..serializers import (
     WeeklyPlanCopySerializer,
     WeeklyPlanGridSerializer,
@@ -32,7 +32,10 @@ class WeeklyPlanViewSet(RolePermissionsMixin, viewsets.ViewSet):
     read_actions = frozenset({"grid"})
 
     @extend_schema(
-        parameters=[get_year_parameter(), get_week_parameter()],
+        parameters=[
+            catalogue_param("year", required=True),
+            catalogue_param("week", required=True),
+        ],
         responses=WeeklyPlanGridSerializer,
     )
     @action(detail=False, methods=["get"], url_path="grid")

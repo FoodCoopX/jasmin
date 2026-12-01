@@ -7,9 +7,6 @@
  */
 
 export type CommissioningSharesListParams = {
-/**
- * sharesdeliveryday ID (Jasmin ID format)
- */
 delivery_day?: string;
 /**
  * ISO week number (1-53). Week 53 is accepted only for a year that has one; sent with a 52-week year it is refused.

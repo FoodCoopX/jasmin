@@ -118,8 +118,6 @@ export default function ConfigurationSubscriptions() {
             type: "number",
             defaultValue: 14,
             min: 0,
-            visibleIf: (getValue) =>
-              Boolean(getValue("allows_waiting_list_for_subscriptions", false)),
           },
         ],
       },
@@ -140,7 +138,7 @@ export default function ConfigurationSubscriptions() {
               "settings.commissioning.default_amount_jokers_description",
             ),
             type: "number",
-            defaultValue: 3,
+            defaultValue: 4,
             min: 0,
             max: 20,
             // Hidden while the joker feature is off — the value has no
@@ -154,9 +152,10 @@ export default function ConfigurationSubscriptions() {
             defaultValue: false,
             // Donation jokers are a sub-feature of jokers; hide the
             // toggle when the parent feature is off.
+            visibleIf: (getValue) => Boolean(getValue("uses_jokers", true)),
           },
           {
-            key: "default_amount_of_donation_jokers",
+            key: "default_amount_of_additional_donation_jokers",
             label: t(
               "settings.commissioning.default_amount_of_donation_jokers",
             ),
@@ -168,6 +167,7 @@ export default function ConfigurationSubscriptions() {
             min: 0,
             max: 20,
             visibleIf: (getValue) =>
+              Boolean(getValue("uses_jokers", true)) &&
               Boolean(getValue("uses_donation_jokers", false)),
           },
         ],

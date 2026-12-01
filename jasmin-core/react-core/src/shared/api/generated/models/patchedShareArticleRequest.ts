@@ -179,11 +179,10 @@ export interface PatchedShareArticleRequest {
    */
   default_bunches_per_pu_purchase?: number | null;
   /**
-   * @minimum 0
+   * @minimum 1
    * @maximum 32767
-   * @nullable
    */
-  default_packing_station?: number | null;
+  default_packing_station?: number;
   /**
    * @minimum 0
    * @maximum 32767

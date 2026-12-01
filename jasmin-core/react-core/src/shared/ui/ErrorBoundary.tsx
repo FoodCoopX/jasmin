@@ -1,13 +1,14 @@
+import { ExclamationCircleFilled } from "@ant-design/icons";
 import { captureReactException } from "@sentry/react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Button, Card, Result, Typography } from "antd";
+import { Button, Typography } from "antd";
 import {
   isDynamicImportError,
   reloadOnceForChunkError,
 } from "@shared/utils/chunkReload";
 import i18n from "@shared/i18n";
 
-const { Paragraph } = Typography;
+const { Paragraph, Title } = Typography;
 
 interface Props {
   children: ReactNode;
@@ -84,31 +85,33 @@ export default class ErrorBoundary extends Component<Props, State> {
     window.location.href = "/login";
   };
 
+  // Plain markup rather than antd's Card and Result: this screen loads on
+  // every visit, and those two bring tabs, skeletons and illustrations along.
   render() {
     if (!this.state.error) return this.props.children;
 
     return (
       <div className="error-boundary-page">
-        <Card className="error-boundary-card">
-          <Result
-            status="warning"
-            title={i18n.t("errors.boundary.title")}
-            subTitle={
-              this.props.context
-                ? i18n.t("errors.boundary.subtitle_context", {
-                    context: this.props.context,
-                  })
-                : i18n.t("errors.boundary.subtitle")
-            }
-            extra={[
-              <Button type="primary" key="reload" onClick={this.handleReload}>
-                {i18n.t("errors.boundary.reload")}
-              </Button>,
-              <Button key="login" onClick={this.handleSignIn}>
-                {i18n.t("errors.boundary.sign_in")}
-              </Button>,
-            ]}
-          />
+        <div className="error-boundary-card">
+          <ExclamationCircleFilled className="error-boundary-icon" />
+          <Title level={3} className="error-boundary-title">
+            {i18n.t("errors.boundary.title")}
+          </Title>
+          <Paragraph type="secondary">
+            {this.props.context
+              ? i18n.t("errors.boundary.subtitle_context", {
+                  context: this.props.context,
+                })
+              : i18n.t("errors.boundary.subtitle")}
+          </Paragraph>
+          <div className="error-boundary-actions">
+            <Button type="primary" onClick={this.handleReload}>
+              {i18n.t("errors.boundary.reload")}
+            </Button>
+            <Button onClick={this.handleSignIn}>
+              {i18n.t("errors.boundary.sign_in")}
+            </Button>
+          </div>
           {import.meta.env.DEV && (
             // Raw error messages can leak internals (API URLs, ids,
             // library details) — dev-only. Production users get the
@@ -122,7 +125,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               {this.state.error.message}
             </Paragraph>
           )}
-        </Card>
+        </div>
       </div>
     );
   }

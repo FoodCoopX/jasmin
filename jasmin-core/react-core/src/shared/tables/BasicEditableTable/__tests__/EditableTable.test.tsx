@@ -37,7 +37,7 @@ const ROWS: Row[] = [
 
 const COLUMNS: EditableColumnConfig<Row>[] = [
   { title: "Name", dataIndex: "name", inputType: "text", editable: true },
-  { title: "Amount", dataIndex: "amount", inputType: "number", editable: true },
+  { title: "Amount", dataIndex: "amount", inputType: "decimal2", editable: true },
 ];
 
 function renderTable() {
@@ -137,7 +137,7 @@ describe("EditableTable select search", () => {
 describe("EditableTable cell errors for screen readers", () => {
   const requiredColumns: EditableColumnConfig<Row>[] = [
     { title: "Name", dataIndex: "name", inputType: "text", editable: true, required: true },
-    { title: "Amount", dataIndex: "amount", inputType: "number", editable: true },
+    { title: "Amount", dataIndex: "amount", inputType: "decimal2", editable: true },
   ];
 
   async function editCarrots(columns: EditableColumnConfig<Row>[], uniqueCheck?: string) {

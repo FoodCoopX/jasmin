@@ -381,6 +381,14 @@ class ConsentDocumentNotFound(NotFoundError):
     code = "consent.document_not_found"
 
 
+class ConsentDocumentNotInForce(ConflictError):
+    """A consent is recorded for a document that isn't in force today — a
+    superseded or a future version: the trail would show the member agreeing
+    to a text not shown at that moment."""
+
+    code = "consent.document_not_in_force"
+
+
 class ConsentTargetMemberUnresolved(BadRequestError):
     """A consent record could not be attributed to any Member: the payload
     carried no explicit ``member`` and the caller has no linked Member of

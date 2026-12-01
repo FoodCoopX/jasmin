@@ -38,12 +38,7 @@ from ..models import (
     Order,
     OrderContent,
 )
-from ..schemas import (
-    catalogue_param,
-    get_delivery_week_parameter,
-    get_offer_group_parameter,
-    get_year_parameter,
-)
+from ..schemas import catalogue_param
 from ..serializers.bulk_serializer import (
     BulkIdsRequestSerializer,
     BulkIdsWithDateRequestSerializer,
@@ -252,8 +247,8 @@ class DaysWithOrdersView(APIViewRolePermissionsMixin, APIView):
         summary="Get Days With Orders",
         description="Returns list of delivery days (day_numbers) (0-6) that have orders for the specified year and week.",
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
         ],
         responses={
             200: inline_serializer(
@@ -1322,9 +1317,9 @@ class BulkSendDocumentsViaEmailView(APIViewRolePermissionsMixin, APIView):
     summary="Get Offer Sending Status",
     description="Get the sending status of offers for a specific year, week, and offer group.",
     parameters=[
-        get_year_parameter(required=True),
-        get_delivery_week_parameter(required=True),
-        get_offer_group_parameter(required=True),
+        catalogue_param("year", required=True),
+        catalogue_param("delivery_week", required=True),
+        catalogue_param("offer_group", required=True),
     ],
     responses={
         200: OfferSendingStatusSerializer(many=True),

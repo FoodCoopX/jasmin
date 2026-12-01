@@ -10,7 +10,7 @@ import {
 import type { OrganicCertificate } from "@shared/api/generated/models";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { useTimeBoundColumns } from "@hooks/index";
-import PriceEditorModal from "./prices/PriceEditorModal";
+import TimeBoundEditorModal from "./TimeBoundEditorModal";
 
 interface OrganicCertificatesModalProps {
   visible: boolean;
@@ -21,7 +21,7 @@ interface OrganicCertificatesModalProps {
 
 /**
  * Manage a seller's time-bound organic certificates. Reuses the generic
- * `PriceEditorModal` (a single-FK time-bound editor) + `useTimeBoundColumns`,
+ * `TimeBoundEditorModal` (a single-FK time-bound editor) + `useTimeBoundColumns`,
  * so it inherits the succession-aware save/refetch, delete gating and the
  * valid-from/until pickers unchanged.
  */
@@ -74,7 +74,7 @@ export default function OrganicCertificatesModal({
   );
 
   return (
-    <PriceEditorModal<OrganicCertificate, OrganicCertificate>
+    <TimeBoundEditorModal<OrganicCertificate, OrganicCertificate>
       visible={visible}
       onClose={onClose}
       title={
@@ -85,7 +85,6 @@ export default function OrganicCertificatesModal({
       width={800}
       fkField="reseller"
       fkValue={reseller}
-      intro={<></>}
       pagination={false}
       columns={columns}
       listHook={useCommissioningOrganicCertificatesList}

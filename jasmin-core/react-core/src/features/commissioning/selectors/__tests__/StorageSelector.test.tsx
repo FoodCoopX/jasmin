@@ -64,7 +64,6 @@ const UNSAVED: Omit<Storage, "id"> = { name: "Neu", is_active: true, can_be_dele
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 let picked: string | null = null;
-const onStorageChange = vi.fn();
 
 type PageProps = { initialStorage?: string | null; includeNone?: boolean; preserveSelection?: boolean };
 
@@ -75,7 +74,6 @@ function Page({ initialStorage = null, includeNone, preserveSelection }: PagePro
     <StorageSelector
       selectedStorage={selected}
       setSelectedStorage={setSelected}
-      onStorageChange={onStorageChange}
       include_null_option={includeNone}
       preserveSelection={preserveSelection}
     />
@@ -129,7 +127,6 @@ const settle = () => act(() => flushMicrotasks());
 beforeEach(() => {
   picked = null;
   device.mobile = false;
-  onStorageChange.mockReset();
   api.storages.mockReset().mockResolvedValue([COLD_ROOM, CELLAR, UNSAVED]);
 });
 
@@ -175,13 +172,12 @@ describe("StorageSelector options", () => {
 // ── The pick ────────────────────────────────────────────────────────────────
 
 describe("StorageSelector picks", () => {
-  it("picks the first storage without telling the change callback", async () => {
+  it("picks the first storage", async () => {
     renderPage();
 
     await waitFor(() => expect(picked).toBe(COLD_ROOM.id));
     expect(shownStorage()).toBe("Kühlraum");
     await settle();
-    expect(onStorageChange).not.toHaveBeenCalled();
   });
 
   it("keeps the page's storage when it is listed", async () => {
@@ -206,15 +202,13 @@ describe("StorageSelector picks", () => {
     expect(picked).toBe("st-deactivated");
   });
 
-  it("sends the chosen storage to the page and to the change callback", async () => {
+  it("sends the chosen storage to the page", async () => {
     renderPage();
     await waitFor(() => expect(picked).toBe(COLD_ROOM.id));
 
     await chooseStorage("Keller");
 
     expect(picked).toBe(CELLAR.id);
-    expect(onStorageChange).toHaveBeenCalledTimes(1);
-    expect(onStorageChange).toHaveBeenCalledWith(CELLAR.id);
   });
 
   it("moves to the first storage left when the picked one is deactivated", async () => {
@@ -238,8 +232,6 @@ describe("StorageSelector picks", () => {
 
     await waitFor(() => expect(picked).toBeNull());
     expect(placeholderShown()).toBe(PLACEHOLDER);
-    // Dropping the pick is the selector's own doing, not a user's choice.
-    expect(onStorageChange).toHaveBeenCalledTimes(1);
   });
 
   it("without preserving, keeps the picked storage when every storage is gone", async () => {

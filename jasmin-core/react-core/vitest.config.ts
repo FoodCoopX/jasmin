@@ -2,8 +2,8 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
-// Separate from vite.config.js so the prod build stays untouched and tests
-// don't pick up the dev proxy / minifier.
+// Separate from vite.config.js so tests don't pick up its dev proxy or its
+// ``process.env`` define.
 export default defineConfig({
   plugins: [react()],
   resolve: {

@@ -1,17 +1,4 @@
-/* ============================================================
- * Member dashboard cards
- *
- * Shared chrome for the cards inside MemberOverview / MemberPage
- * (subscriptions, deliveries, payments, joker, etc.).
- * Each variant just changes the accent border color.
- * ============================================================ */
-
-.member-card {
-  margin-bottom: 24px;
-  border: 1px solid;
-}
-
-/* PaymentsCard: greyish "batch subtotal" row — what a member pays across one
+/* PaymentPlan: greyish "batch subtotal" row — what a member pays across one
  * non-weekly cycle (e.g. a month), summed from the weekly + non-weekly charges
  * due in that window. Sits inside a Timeline item. */
 .payment-batch-subtotal {
@@ -24,7 +11,8 @@
   background-color: var(--color-bg-subtle);
 }
 
-/* PaymentsCard: one charge of a payment date, its amount on the right. */
+/* One charge of a payment date, or one payment made, its amount on the
+   right. */
 .payment-charge-row {
   display: flex;
   justify-content: space-between;
@@ -32,7 +20,7 @@
   gap: 8px;
 }
 
-/* PaymentsCard: the rule above a payment date's total. ``.ant-divider``
+/* PaymentPlan: the rule above a payment date's total. ``.ant-divider``
    outranks AntD's own divider margin. */
 .payment-total-divider.ant-divider {
   margin: 4px 0;
@@ -49,55 +37,9 @@
   flex-wrap: wrap;
 }
 
-/* Use when the card sits below another card and we want vertical breathing
-   room without a bottom margin. */
-.member-card--top-spaced {
-  margin-top: 24px;
-  margin-bottom: 0;
-}
-
-/* Accent variants — keep them aligned with the existing CSS variables in
-   variables.css. Only the border color changes. */
-.blue-border {
-  border-color: var(--color-future-blue);
-}
-
-.green-border {
-  border-color: var(--color-card-green-border);
-}
+/* A card with a primary-coloured border. */
 .dark-green-border {
   border-color: var(--color-primary);
-}
-
-/* Bluish TITLE bar only — tints the AntD card header (``.ant-card-head``), not
-   the body. Standalone: add ``member-card--blue-title`` to any Card's
-   className. ``> .ant-card-head`` (0,2,0) outranks AntD's head rule. */
-.member-card--blue-title > .ant-card-head {
-  background-color: rgba(34, 108, 71, 0.381);
-}
-
-/* On mobile the card head's title + action button (e.g. "+ new subscription",
-   "subscribe coop shares") don't fit on one line and the button overlaps the
-   title. AntD gives the title ``flex: 1`` so it just shrinks (a plain
-   ``flex-wrap`` never triggers); stack the head vertically instead so the
-   button sits below the title. The head is a ``justify-content: center`` column
-   (min-height 56 = 24 title + 2×16 padding), so centering the whole stacked
-   block would lift the title to the top — top-align it and add back the ~16px
-   so the title keeps its original y (button just extends below). Matches the
-   768px useIsMobile breakpoint. */
-@media (max-width: 768px) {
-  .member-card > .ant-card-head {
-    justify-content: flex-start;
-    padding-block: 16px;
-  }
-  .member-card > .ant-card-head > .ant-card-head-wrapper {
-    flex-direction: column;
-    align-items: flex-start;
-    row-gap: 8px;
-  }
-  .member-card > .ant-card-head > .ant-card-head-wrapper > .ant-card-extra {
-    margin-inline-start: 0;
-  }
 }
 
 /* Action row above the coop shares table in CoopSharesModal. */
@@ -183,77 +125,367 @@
   min-height: 60vh;
 }
 
-/* The member and customer page headers: the brand gradient, with text that
-   stays light in both themes. */
-.profile-header-card {
-  margin-bottom: 24px;
-  background: var(--gradient-primary);
-  color: var(--color-text-on-solid);
+/* The cards of a member's page, one under the other in their column. */
+.member-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-.profile-header-card__name {
-  margin-bottom: 8px;
-  color: var(--color-text-on-solid);
-}
-
-.profile-header-card__detail.ant-typography {
-  color: var(--color-text-on-solid-secondary);
-}
-
-/* One ordered variation in "this week's delivery": a green frame, fading from
-   the success tint into the card's own background. */
-.current-week-variation {
-  padding: 8px 12px;
-  border: 2px solid var(--color-share-content);
+/* What is still open for the member, under the page header. */
+.member-open-items {
+  margin-bottom: 16px;
+  padding: 12px 20px;
+  border: 1px solid var(--color-highlight-border);
   border-radius: 8px;
-  background: linear-gradient(
-    135deg,
-    var(--color-success-bg) 0%,
-    var(--color-bg-base) 100%
-  );
-  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.1);
+  background-color: var(--color-warning-bg);
 }
 
-/* An article in "this week's delivery": its name, and its amount at the end
-   of the line. ``.ant-typography`` outranks AntD's own text colour. */
-.current-week-article-name.ant-typography {
-  flex: 1;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-primary);
+.member-open-items__title {
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: var(--color-warning-text);
 }
 
-.current-week-article-amount.ant-typography {
+.member-open-items__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-open-items__item {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background-color: var(--color-bg-base);
+}
+
+/* The member's page at a glance: one row of tiles, wrapping on narrow
+   screens. The 1px gap over the grid's own colour draws the lines between
+   the tiles, wherever they wrap. */
+.member-glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 1px;
+  overflow: hidden;
+  margin: 0 0 24px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 8px;
+  background-color: var(--color-border-light);
+}
+
+.member-glance__tile {
+  min-width: 0;
+  padding: 16px 20px;
+  background-color: var(--color-bg-base);
+}
+
+.member-glance__label {
   font-size: 12px;
-  color: var(--color-text-muted);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.member-glance dd {
+  margin: 4px 0 0;
+}
+
+.member-glance__value {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.member-glance__sub,
+.member-glance__muted {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* A pickup station-day, opening the station's details. ``.ant-btn``
+   outranks AntD's own button padding and height. */
+.member-glance__link.ant-btn {
+  height: auto;
+  padding: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+}
+
+/* The small upper-case headings inside the deliveries card. */
+.member-deliveries__heading {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* This week's delivery: per ordered share, a date block beside its contents. */
+.current-week__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+}
+
+.current-week__group + .current-week__group {
+  margin-top: 16px;
+}
+
+.current-week__date {
+  display: flex;
+  flex: 0 0 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  border-radius: 8px;
+  background-color: var(--color-primary-light);
+  color: var(--color-brand);
+  line-height: 1.2;
+}
+
+.current-week__weekday {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.current-week__day {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.current-week__body {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.current-week__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.current-week__title .ant-tag {
+  margin: 0;
+}
+
+/* The farm's own articles and the purchased ones, listed apart. */
+.current-week__source {
+  margin-top: 8px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+/* The articles in two columns where there is room: name, then amount. */
+.current-week__articles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  column-gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.current-week__article {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.current-week__amount {
+  color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
-/* An article's organic-status tag, after its name. */
-.current-week-organic-tag.ant-tag {
-  margin-inline-end: 0;
+.current-week__organic-tag.ant-tag {
+  margin-inline: 6px 0;
   font-size: 11px;
   line-height: 1.2;
 }
 
-/* The heading over the farm's own articles in "this week's delivery". */
-.current-week-source-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+/* The other weeks, under this week's delivery when there is one. */
+.current-week + .upcoming-deliveries {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-light);
 }
 
-/* A joker tag on a delivery in the upcoming deliveries card. */
-.delivery-joker-tag.ant-tag {
-  margin-top: 4px;
-  margin-left: 2px;
+.upcoming-deliveries__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* A delivery station day in the member's delivery stations card, as a link
-   lined up with the card's text. */
-.delivery-station-day-link.ant-btn {
+.upcoming-deliveries__more.ant-btn {
   padding-left: 0;
-  text-align: left;
+}
+
+/* One week of one ordered share: when, what, and its edit button. */
+.delivery-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.delivery-row:last-child {
+  border-bottom: 0;
+}
+
+.delivery-row__when {
+  flex: 0 0 150px;
+  font-weight: 600;
+}
+
+.delivery-row__what {
+  display: flex;
+  flex: 1 1 220px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.delivery-row__what .ant-tag {
+  margin: 0;
+}
+
+.delivery-row__action {
+  margin-left: auto;
+}
+
+/* A past week, or a paused one. */
+.delivery-row--muted {
+  color: var(--color-text-tertiary);
+}
+
+/* PaymentsCard: the next payment as the card's headline figure. */
+.payments-summary__label {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.payments-summary__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.payments-summary__amount {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+/* PaymentsCard: the parts under the headline, each under a hairline. */
+.payments-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.payments-mandate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.payments-mandate__text {
+  min-width: 0;
+}
+
+.payments-mandate__detail.ant-typography {
+  display: block;
+  font-size: 13px;
+}
+
+.payments-plan-toggle.ant-btn {
+  padding-left: 0;
+}
+
+.payment-plan {
+  margin-top: 12px;
+}
+
+/* The member's cooperative shares as the membership card's headline. */
+.coop-shares-headline {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.coop-share-purchases {
+  margin-top: 12px;
+}
+
+/* The member's contact details: labels in a narrow column. */
+.member-contact {
+  margin: 0;
+}
+
+.member-contact__row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 13px;
+}
+
+.member-contact__row dt {
+  color: var(--color-text-secondary);
+}
+
+.member-contact__row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.member-contact__hint.ant-typography {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* What a member rarely needs, folded away below the two columns. */
+.member-further-details.ant-card {
+  margin-top: 24px;
+}
+
+/* Three classes, so it outranks AntD's own card body padding. */
+.section-card.member-further-details > .ant-card-body {
+  padding: 4px 8px;
+}
+
+.further-details__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.further-details__label > span:first-child {
+  min-width: 200px;
+  font-weight: 500;
 }
 
 /* The jokers taken in a past subscription, in the past subscriptions modal. */
@@ -271,5 +503,5 @@
 
 /* The withdrawn-consent warning at the top of a member's page. */
 .member-consent-review-alert {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }

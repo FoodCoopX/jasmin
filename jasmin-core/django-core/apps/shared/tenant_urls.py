@@ -52,7 +52,6 @@ def _with_dev_port(domain: str, frontend_base_url: str) -> str:
 def _primary_domain(tenant: Any) -> str | None:
     from django_tenants.utils import get_tenant_domain_model
 
-    from apps.shared.tenant_lookup import tenants_with_schema
     from core.tenant_db import connection
 
     if tenant is None:
@@ -65,7 +64,7 @@ def _primary_domain(tenant: Any) -> str | None:
         # The domain table lives in the public schema, which is on every tenant
         # schema's search path, so this resolves from inside any tenant.
         domains = get_tenant_domain_model().objects.filter(
-            tenant__in=tenants_with_schema(schema_name)
+            tenant__schema_name=schema_name
         )
     return (
         domains.order_by("-is_primary", "pk").values_list("domain", flat=True).first()

@@ -22,7 +22,6 @@
   --color-border-tabs: #a39d9d;
 
   --color-joker: #faad14;
-  --color-card-green-border: #52c41a;
   --color-future-blue: #1890ff;
 
   /* Commissioning: share-content vs order-content distinction */
@@ -55,7 +54,6 @@
      a fixed-colour button or chip. Not themed, unlike --color-bg-base, which
      only reads as "white text" on a fill that darkens with the theme. */
   --color-text-on-solid: #ffffff;
-  --color-text-on-solid-secondary: rgba(255, 255, 255, 0.9);
   --color-shadow: rgba(0, 0, 0, 0.1);
   --color-shadow-strong: rgba(0, 0, 0, 0.15);
   --color-highlight: #fff7e6;
@@ -92,6 +90,12 @@
   --color-border-soft: #e0e0e0;
   /* A table row that sums up the rows above it. */
   --color-subtotal-bg: #daefc8;
+  /* The label in the label editor: a light green that stands out from the
+     page, with dark ink as printed. */
+  --color-label-paper: #eaf5e1;
+  --color-label-ink: #1f1f1f;
+  --color-label-muted: #5f6b5a;
+  --color-label-invalid-bg: #fde2df;
 
   /* The app shell's brand line: the header and content borders and the
      navigation menu's hover and selected states. */
@@ -122,14 +126,6 @@
   --color-role-customer-bg: #ecdcff;
   --color-role-customer-border: #c9a9ff;
   --color-role-customer-text: #391085;
-
-  /* The bullets before the articles in a member's delivery card, in turn. */
-  --color-article-dot-1: #52c41a;
-  --color-article-dot-2: #142d06;
-  --color-article-dot-3: #cbf0ba;
-  --color-article-dot-4: #95de64;
-  --color-article-dot-5: #237804;
-  --color-article-dot-6: #a0d911;
 
   /* Brand gradients */
   --gradient-primary: linear-gradient(135deg, #226c47 0%, #764ba2 100%);
@@ -206,6 +202,11 @@
   --color-info-text: #65a9f3;
   --color-border-soft: #424242;
   --color-subtotal-bg: #203d18;
+  /* The label stays light in dark mode, a little dimmed. */
+  --color-label-paper: #d7e8cb;
+  --color-label-ink: #1f1f1f;
+  --color-label-muted: #4f5a4b;
+  --color-label-invalid-bg: #f4c9c4;
 
   /* Brand line (dark): the light-mode green is too dark to read on the dark
      base, so it follows the dark primary. */
@@ -245,9 +246,4 @@
   --color-role-customer-bg: #1a1325;
   --color-role-customer-border: #301c4d;
   --color-role-customer-text: #ab7ae0;
-
-  /* Article bullets (dark): the shades too dark to show on a dark card. */
-  --color-article-dot-2: #b7eb8f;
-  --color-article-dot-3: #389e0d;
-  --color-article-dot-5: #73d13d;
 }

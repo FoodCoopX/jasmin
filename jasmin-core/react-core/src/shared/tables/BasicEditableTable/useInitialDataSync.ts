@@ -4,20 +4,28 @@ import type { TableRecord } from "./types";
 
 type UpdatedRows<T> = Map<Key, { replaced: T; row: T }>;
 
-/** The fields of `after` whose values differ from `before`'s. */
-function changedFields<T extends TableRecord>(before: T, after: T): Partial<T> {
-  return Object.fromEntries(
-    Object.entries(after).filter(([field, value]) => !Object.is(value, before[field])),
-  ) as Partial<T>;
+/** `row` with what changed from `before` to `after`: the fields whose values
+ *  differ, and without the fields `after` no longer has, such as a planning
+ *  cell whose amount was cleared. */
+function withChanges<T extends TableRecord>(row: T, before: T, after: T): T {
+  const changed: Record<string, unknown> = { ...row };
+  for (const [field, value] of Object.entries(after)) {
+    if (!Object.is(value, before[field])) changed[field] = value;
+  }
+  for (const field of Object.keys(before)) {
+    if (!(field in after)) delete changed[field];
+  }
+  return changed as T;
 }
 
 /**
  * Rows updated on this mount, each with the `initialData` row it replaced. A
  * page that doesn't refetch after an update hands that very object back when
  * it re-derives its rows (re-filtering its list, say), and the saved row must
- * win over it. A new object for the id brings only the fields that differ from
- * the replaced one: a page that patches its cached row (after a login change,
- * say) builds on its copy from before the save. An id must therefore name the
+ * win over it. A new object for the id brings only what changed from the
+ * replaced one, the fields whose values differ and the fields it no longer has:
+ * a page that patches its cached row (after a login change, say) builds on its
+ * copy from before the save. An id must therefore name the
  * same record for as long as the table is mounted; a page whose ids repeat
  * across the views it switches between (a week's weekdays) gives each view its
  * own table through `key`.
@@ -43,14 +51,12 @@ export function useUpdatedRows<T extends TableRecord>(initialData: T[]) {
  */
 export function useInitialDataSync<T extends TableRecord>({
   initialData,
-  pinNewRowsToTop,
   setDataWithTransform,
   recentlyAddedIds,
   recentlyDeletedIds,
   updatedRowsRef,
 }: {
   initialData: T[];
-  pinNewRowsToTop: boolean;
   setDataWithTransform: (data: T[] | ((prev: T[]) => T[])) => void;
   recentlyAddedIds: string[];
   recentlyDeletedIds: string[];
@@ -89,10 +95,7 @@ export function useInitialDataSync<T extends TableRecord>({
       // login's status, say) or refetched it. A patch builds on the page's
       // copy from before the save, so only what changed since that copy is
       // news; the saved values stay for the rest.
-      const row = {
-        ...updated.row,
-        ...changedFields(updated.replaced, item),
-      } as T;
+      const row = withChanges(updated.row, updated.replaced, item);
       updatedRows.set(key, { replaced: item, row });
       return row;
     };
@@ -128,7 +131,7 @@ export function useInitialDataSync<T extends TableRecord>({
       // Order within the pinned group: newest first (= insertion order in
       // recentlyAddedIds).
       const pinIds = recentlyAddedIdsRef.current;
-      if (pinNewRowsToTop && pinIds.length > 0) {
+      if (pinIds.length > 0) {
         const pinnedSet = new Set(pinIds);
         // Use the functional form so we can read the PREVIOUS local
         // state and preserve recently-added rows that aren't in the
@@ -207,5 +210,5 @@ export function useInitialDataSync<T extends TableRecord>({
       }
       return prev.length === 0 ? prev : [];
     });
-  }, [initialData, pinNewRowsToTop, updatedRowsRef]);
+  }, [initialData, updatedRowsRef]);
 }

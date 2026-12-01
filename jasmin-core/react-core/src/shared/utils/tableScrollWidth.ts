@@ -63,10 +63,6 @@ export const calculateTableScrollWidth = (
     switch (column.inputType) {
       case "date":
         return 10;
-      case "number":
-        return 5;
-      case "positive-decimal2":
-        return 6;
       case "select":
         return 12;
       case "textarea":

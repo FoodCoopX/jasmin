@@ -54,7 +54,7 @@ from ..errors import (
     RequiredFieldMissing,
     ShareArticleNotFound,
     ShareTypeInUse,
-    ShareTypeVariationGrossPriceInUse,
+    ShareTypeVariationInUse,
     ShareTypeVariationNotFound,
     VirtualComponentNotPhysical,
 )
@@ -66,23 +66,12 @@ from ..models import (
     ShareType,
     ShareTypeVariation,
     ShareTypeVariationGrossPrice,
-    Subscription,
     VirtualVariationComponent,
 )
 from ..models.choices import ShareOptions
 from ..schemas import (
     EXPORT_DATE_RANGE_PARAMETERS,
     catalogue_param,
-    get_active_at_date_parameter,
-    get_day_number_parameter,
-    get_delivery_day_parameter,
-    get_delivery_station_parameter,
-    get_delivery_week_parameter,
-    get_member_parameter,
-    get_share_option_parameter,
-    get_share_type_parameter,
-    get_share_type_variation_parameter,
-    get_year_parameter,
 )
 from ..scoping import enforce_privileged, is_privileged, scope_to_member
 from ..serializers import (
@@ -95,7 +84,6 @@ from ..serializers import (
     ShareDeliverySerializer,
     ShareSerializer,
     ShareTypeSerializer,
-    ShareTypeVariationGrossPriceSerializer,
     ShareTypeVariationSerializer,
     VirtualVariationComponentListItemSerializer,
     VirtualVariationComponentsRequestSerializer,
@@ -113,13 +101,23 @@ from ..services import (
     ShareDeliveryService,
     SharesDayChangeService,
 )
+from ..services.delivery_day_windows import refuse_delivery_outside_windows
 from ..services.planning_subscriber_counts import subscriber_counts_for_planning
+from ..services.recompute import (
+    recompute_chain_shares,
+    recompute_chains_with_virtual_demand,
+)
 from ..services.share_delivery_service import JokerScope
+from ..services.target_weights import (
+    active_target_weight,
+    target_weight_in_row_week,
+    target_weights_for,
+)
 from ..utils.composite_id_utils import parse_slot_id
 from ..utils.iso_week_utils import week_day_to_date
 from ..utils.lookup import get_or_404
 from ..utils.query_params import validate_query_params
-from ..utils.read_only_week import first_writable_week
+from ..utils.share_type_variation_amounts import succession_chains
 from ..utils.sort_order import size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight
 from .base_viewsets import BaseArchivableViewSet, CanBeDeletedDestroyMixin
@@ -185,8 +183,8 @@ class ShareTypeViewSet(
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_share_option_parameter(),
+            catalogue_param("active_at_date"),
+            catalogue_param("share_option"),
             catalogue_param(
                 "include_future",
                 required=False,
@@ -311,7 +309,9 @@ class ShareTypeViewSet(
         return Response(serializer.data)
 
 
-class ShareTypeVariationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
+class ShareTypeVariationViewSet(
+    CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
+):
     read_permission = IsStaffOrMember
     write_permission = IsOffice
     # Public registration wizard lists variations (with prices + advisory
@@ -319,12 +319,13 @@ class ShareTypeVariationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     # retrieve/write stay member/office-gated. Catalog fields only.
     public_read_actions = frozenset({"list"})
     serializer_class = ShareTypeVariationSerializer
+    not_deletable_error = ShareTypeVariationInUse
 
     @extend_schema(
         parameters=[
-            get_active_at_date_parameter(),
-            get_share_option_parameter(required=False),
-            get_share_type_parameter(required=False),
+            catalogue_param("active_at_date"),
+            catalogue_param("share_option", required=False),
+            catalogue_param("share_type", required=False),
             catalogue_param(
                 "include_future",
                 required=False,
@@ -352,8 +353,8 @@ class ShareTypeVariationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             # Window for the per-week ``capacity_by_week`` field (same contract
             # as the delivery-station-days endpoint). Omit all three → the field
             # is null (no term-aware capacity requested).
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
             catalogue_param(
                 "num_weeks",
                 required=False,
@@ -488,6 +489,9 @@ class ShareTypeVariationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             active_solidarity_min_price_per_delivery_if_trial=Subquery(
                 active_solidarity_min_if_trial_subquery
             ),
+            active_target_weight=active_target_weight(
+                active_at_date or timezone.localdate()
+            ),
         )
 
         queryset = queryset.annotate(
@@ -495,6 +499,27 @@ class ShareTypeVariationViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         ).order_by("-valid_from", "sort_order", "size_order")
 
         return queryset
+
+    # A virtual size packs as the chain member running each week, so a size
+    # created, moved or deleted rebuilds its chain's shares in the same write.
+    @transaction.atomic
+    def perform_create(self, serializer):
+        recompute_chains_with_virtual_demand({serializer.save().pk})
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        old = serializer.instance
+        placement = (old.share_type_id, old.size, old.valid_from, old.valid_until)
+        old_chain = set(succession_chains({old.pk}))
+        new = serializer.save()
+        if (new.share_type_id, new.size, new.valid_from, new.valid_until) != placement:
+            recompute_chains_with_virtual_demand(old_chain | {new.pk})
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        rest_of_chain = set(succession_chains({instance.pk})) - {instance.pk}
+        super().perform_destroy(instance)
+        recompute_chains_with_virtual_demand(rest_of_chain)
 
 
 class _ShareDeliveryWriteChoreographyMixin:
@@ -515,7 +540,7 @@ class _ShareDeliveryWriteChoreographyMixin:
         from ..services.recompute import recompute_shares
 
         with transaction.atomic():
-            self._assert_capacity_for_new_delivery(serializer)
+            self._assert_new_delivery_fits(serializer)
             instance = serializer.save()
             # Adding a delivery changes the billable set — without the notify
             # the new delivery under-bills until some other change happens to
@@ -539,19 +564,18 @@ class _ShareDeliveryWriteChoreographyMixin:
             recompute_shares([share_id])
 
     @staticmethod
-    def _assert_capacity_for_new_delivery(serializer) -> None:
-        """Block creating a (harvest) delivery onto a full station-day.
-
-        Resolves from ``validated_data`` (no instance yet); a fresh slot →
-        ``moving_delivery_id=None`` (incoming quantity 1). No-op without a
-        station-day, and the service skips additional share types;
-        ``select_for_update`` inside is race-safe.
-        """
+    def _assert_new_delivery_fits(serializer) -> None:
+        """Block creating a delivery outside its station-day's and its
+        subscription's windows, or (harvest) onto a full station-day: a fresh
+        slot, ``moving_delivery_id=None``; ``select_for_update`` inside is
+        race-safe."""
         from ..services import CapacityReservationService
 
-        share = serializer.validated_data["share"]
-        target_delivery_station_day = serializer.validated_data.get(
-            "delivery_station_day"
+        data = serializer.validated_data
+        share = data["share"]
+        target_delivery_station_day = data.get("delivery_station_day")
+        refuse_delivery_outside_windows(
+            target_delivery_station_day, share, data.get("subscription")
         )
         if target_delivery_station_day is not None:
             CapacityReservationService.assert_share_delivery_fits(
@@ -565,29 +589,24 @@ class _ShareDeliveryWriteChoreographyMixin:
             )
 
     @staticmethod
-    def _assert_capacity_for_delivery_move(
-        instance, target_delivery_station_day, target_share=None
+    def _assert_delivery_move_fits(
+        instance, target_delivery_station_day, share
     ) -> None:
-        """Block moving an existing delivery into a full station-day/week slot
-        (race-safe, harvest only).
+        """Block moving an existing delivery outside its station-day's and its
+        subscription's windows, or into a full station-day/week slot (race-safe,
+        harvest only).
 
-        A delivery occupies one slot of (station-day, year, week), and the
-        office grid can re-point either half: ``delivery_station_day`` moves it
-        to another station-day, ``share`` moves it to another week. Both land on
-        a different slot, so both have to clear the capacity gate — a re-point
-        to another week alone would otherwise walk straight into a full week.
-
-        ``target_share`` is the Share the save will write (``None`` → the row
-        keeps its current one). No-op when neither half changes or when the
-        station-day is unset. Call BEFORE ``serializer.save()`` — it reads the
-        pre-save instance.
-        """
+        The office grid can re-point either half of a delivery's slot of
+        (station-day, year, week): ``delivery_station_day`` or ``share`` (the
+        week), and either lands on a different slot. ``share`` is the Share the
+        save will write. No-op when neither half changes or the station-day is
+        unset. Call BEFORE ``serializer.save()``, with ``instance`` still
+        holding the stored delivery."""
         from ..services import CapacityReservationService
 
         if target_delivery_station_day is None:
             return
 
-        share = target_share or instance.share
         station_day_changed = (
             target_delivery_station_day.id != instance.delivery_station_day_id
         )
@@ -597,6 +616,9 @@ class _ShareDeliveryWriteChoreographyMixin:
         )
         if not (station_day_changed or week_changed):
             return
+        refuse_delivery_outside_windows(
+            target_delivery_station_day, share, instance.subscription, week_changed
+        )
 
         CapacityReservationService.assert_share_delivery_fits(
             delivery_station_day_id=target_delivery_station_day.id,
@@ -683,10 +705,10 @@ class ShareDeliveryViewSet(
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=False),
-            get_member_parameter(),
-            get_share_type_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("member"),
+            catalogue_param("share_type", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -803,7 +825,7 @@ class ShareDeliveryViewSet(
             "``?member=`` for any member; everyone else MUST ask for "
             "themselves only — a cross-member request returns 403."
         ),
-        parameters=[get_member_parameter(required=False)],
+        parameters=[catalogue_param("member", required=False)],
         responses={
             200: ShareDeliverySerializer(many=True),
             # Caller is staff without a linked Member and passed no ?member=.
@@ -849,8 +871,8 @@ class ShareDeliveryViewSet(
 
     @extend_schema(
         parameters=[
-            get_member_parameter(required=True),
-            get_year_parameter(required=True),
+            catalogue_param("member", required=True),
+            catalogue_param("year", required=True),
         ],
         responses={
             200: DeliveryExceptionGapSerializer(many=True),
@@ -896,8 +918,8 @@ class ShareDeliveryViewSet(
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
             catalogue_param("for_tours", required=False),
             catalogue_param("for_stations", required=False),
             catalogue_param("is_packed_bulk", required=False),
@@ -1066,7 +1088,6 @@ class ShareDeliveryViewSet(
                 target_share = self._share_for_delivery_day(
                     target_share, target_delivery_station_day.delivery_day
                 )
-                instance.share = target_share
                 # The client round-trips the ORIGINAL ``share`` id back in the
                 # PATCH body, so ``serializer.save()`` would re-set instance.share
                 # to the old day's Share (via update()) and ShareDelivery.clean
@@ -1074,7 +1095,7 @@ class ShareDeliveryViewSet(
                 # into validated_data so the save persists the move, not the echo.
                 serializer.validated_data["share"] = target_share
 
-            self._assert_capacity_for_delivery_move(
+            self._assert_delivery_move_fits(
                 instance, target_delivery_station_day, target_share
             )
 
@@ -1224,11 +1245,11 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=False),
-            get_delivery_week_parameter(required=False),
-            get_delivery_day_parameter(required=False),
-            get_share_type_parameter(required=False),
-            get_share_type_variation_parameter(),
+            catalogue_param("year", required=False),
+            catalogue_param("delivery_week", required=False),
+            catalogue_param("delivery_day", required=False),
+            catalogue_param("share_type", required=False),
+            catalogue_param("share_type_variation"),
             catalogue_param(
                 "is_packed_bulk",
                 description="Only the shares of the variations packed loose "
@@ -1286,8 +1307,8 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             delivery_day_number=F("delivery_day__day_number"),
             share_type_name=F("share_type_variation__share_type__name"),
             share_type_variation_size=F("share_type_variation__size"),
-            share_type_variation_average_weight=F(
-                "share_type_variation__average_weight"
+            share_type_variation_target_weight=target_weight_in_row_week(
+                "share_type_variation", "year", "delivery_week"
             ),
         )
         # Order by ``sort_order`` on the underlying variation so the share
@@ -1302,9 +1323,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=False),
         ],
         responses={200: ShareDayPlanningRowSerializer(many=True)},
         description="Get day-level planning data for shares in a given week.",
@@ -1351,9 +1372,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         # service merges only the keys present.
         request=ShareBulkDayUpdateRequestSerializer,
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(required=False),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=False),
             catalogue_param(
                 "force",
                 required=False,
@@ -1439,19 +1460,25 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             except ValueError:
                 continue
 
-        # Collect all unique variations (sorted)
+        # Collect all unique variations (sorted). The "Soll" row shows a size's
+        # target weight in the last week of the range it was delivered in:
+        # ``filtered`` runs week by week, so the last share of a size wins.
+        target_weights = target_weights_for(
+            share.share_type_variation_id for share in filtered
+        )
         variations: dict[str, dict] = {}
         for share in filtered:
             variation = share.share_type_variation
             key = f"{variation.share_type.name} {variation.get_size_display()}"
-            if key not in variations:
-                variations[key] = {
-                    "label": key,
-                    # Kept as Decimal (it's a DecimalField) and quantized by
-                    # the CSV formatter; a float cast would introduce binary
-                    # floating-point drift.
-                    "target": variation.average_weight or None,
-                }
+            variations[key] = {
+                "label": key,
+                # Kept as Decimal (it's a DecimalField) and quantized by the
+                # CSV formatter; a float cast would introduce binary
+                # floating-point drift.
+                "target": target_weights.on(
+                    variation.pk, week_day_to_date(share.year, share.delivery_week, 0)
+                ),
+            }
 
         sorted_variations = sorted(variations.keys())
 
@@ -1547,8 +1574,8 @@ class DefaultShareContentViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_share_option_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("share_option", required=True),
         ],
         description=(
             "List default share content grouped by article/unit/size. Both "
@@ -1572,8 +1599,8 @@ class DefaultShareContentViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_share_option_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("share_option"),
         ],
         description=(
             "Active-subscriber snapshot per physical share_type_variation of the "
@@ -1777,9 +1804,9 @@ class ShareDeliveryOverviewViewSet(
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=False),
-            get_member_parameter(),
-            get_delivery_station_parameter(required=False),
+            catalogue_param("year", required=False),
+            catalogue_param("member"),
+            catalogue_param("delivery_station", required=False),
         ],
     )
     def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -1815,7 +1842,7 @@ class ShareDeliveryOverviewViewSet(
             )
             serializer.validated_data["share"] = effective_share
         with transaction.atomic():
-            self._assert_capacity_for_delivery_move(
+            self._assert_delivery_move_fits(
                 instance, target_delivery_station_day, effective_share
             )
             instance = serializer.save()
@@ -1894,10 +1921,10 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(),
-            get_delivery_week_parameter(),
-            get_day_number_parameter(),
-            get_delivery_station_parameter(),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("delivery_station"),
         ],
         responses={200: ShareDeliveryDetailsRowSerializer(many=True)},
     )
@@ -1919,10 +1946,10 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
     @extend_schema(
         parameters=[
-            get_year_parameter(required=True),
-            get_delivery_week_parameter(required=True),
-            get_day_number_parameter(required=True),
-            get_delivery_station_parameter(required=True),
+            catalogue_param("year", required=True),
+            catalogue_param("delivery_week", required=True),
+            catalogue_param("day_number", required=True),
+            catalogue_param("delivery_station", required=True),
         ],
         responses={200: StationMemberMatrixSerializer},
         description=(
@@ -2023,56 +2050,6 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         return queryset
 
 
-class ShareTypeVariationGrossPriceViewSet(
-    CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
-):
-    read_permission = IsStaff
-    write_permission = IsOffice
-    serializer_class = ShareTypeVariationGrossPriceSerializer
-    # DELETE enforces the serializer's ``can_be_deleted`` rule: no price of a
-    # variation any member has subscribed to may be deleted.
-    not_deletable_error = ShareTypeVariationGrossPriceInUse
-
-    @extend_schema(parameters=[get_share_type_variation_parameter()])
-    def list(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        queryset = self.filter_queryset(self.get_queryset())
-        # One query telling which of the listed variations already have a
-        # subscription; the serializer reads it via context to mark those
-        # variations' prices non-deletable without an N+1.
-        variation_ids = list(
-            queryset.values_list("share_type_variation_id", flat=True).distinct()
-        )
-        variation_ids_with_subscriptions = set(
-            Subscription.objects.filter(
-                share_type_variation_id__in=variation_ids
-            ).values_list("share_type_variation_id", flat=True)
-        )
-        serializer = self.get_serializer(
-            queryset,
-            many=True,
-            context={
-                **self.get_serializer_context(),
-                "variation_ids_with_subscriptions": variation_ids_with_subscriptions,
-            },
-        )
-        return Response(serializer.data)
-
-    def get_queryset(self) -> QuerySet[ShareTypeVariationGrossPrice]:
-        queryset = ShareTypeVariationGrossPrice.objects.all()
-
-        share_type_variation = validate_query_params(
-            self.request, optional=["share_type_variation"]
-        )["share_type_variation"]
-        if share_type_variation is not None:
-            queryset = queryset.filter(share_type_variation=share_type_variation)
-
-        # Latest first — modals scroll through price history newest-on-top.
-        # Tie-break on id so the order is stable when two rows share a date.
-        return queryset.annotate(
-            share_type_variation_size=F("share_type_variation__size")
-        ).order_by("-valid_from", "-id")
-
-
 class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
     """ViewSet for managing VirtualVariationComponent relationships."""
 
@@ -2168,7 +2145,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
         if not components:
             virtual_variation.variation_type = ShareTypeVariation.VariationType.PHYSICAL
             virtual_variation.save()
-            self._recompute_for_physical_variations(affected_physical_ids)
+            recompute_chain_shares(affected_physical_ids)
             return Response(
                 {
                     "virtual_variation": virtual_variation_id,
@@ -2222,7 +2199,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 }
             )
 
-        self._recompute_for_physical_variations(affected_physical_ids)
+        recompute_chain_shares(affected_physical_ids)
         return Response(
             {
                 "virtual_variation": virtual_variation_id,
@@ -2231,25 +2208,6 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
             },
             status=status.HTTP_201_CREATED,
         )
-
-    @staticmethod
-    def _recompute_for_physical_variations(physical_variation_ids: set) -> None:
-        """Rebuild theoreticals/SHARECONTENT movements of the given physical
-        variations' Shares in the weeks not yet read-only, after a virtual
-        variation's component config changed how virtual demand fans into them.
-        A read-only week's stock ledger is closed, so it keeps its figures."""
-        if not physical_variation_ids:
-            return
-        from ..services.recompute import recompute_shares
-
-        first_week = first_writable_week()
-        share_ids = list(
-            Share.objects.filter(
-                iso_week_bound((first_week.year, first_week.week), "gte"),
-                share_type_variation_id__in=physical_variation_ids,
-            ).values_list("id", flat=True)
-        )
-        recompute_shares(share_ids)
 
 
 # ──────────────────────────────────────────────

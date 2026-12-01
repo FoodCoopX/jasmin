@@ -2,13 +2,13 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AdminRejectionModal } from "@shared/modals/AdminRejectionModal";
-import type { AboRecord } from "@features/abos/pages/types";
+import type { SubscriptionRecord } from "@features/abos/pages/types";
 import { useVariationLabel } from "@hooks/index";
 
 interface RejectAboModalProps {
   isOpen: boolean;
   onClose: () => void;
-  abo: AboRecord | null;
+  subscription: SubscriptionRecord | null;
   reason: string;
   onReasonChange: (value: string) => void;
   onReject: () => void;
@@ -28,7 +28,7 @@ interface RejectAboModalProps {
 export const RejectAboModal: FC<RejectAboModalProps> = ({
   isOpen,
   onClose,
-  abo,
+  subscription,
   reason,
   onReasonChange,
   onReject,
@@ -37,7 +37,7 @@ export const RejectAboModal: FC<RejectAboModalProps> = ({
   const { t } = useTranslation();
   const variationLabel = useVariationLabel();
 
-  if (!abo) return null;
+  if (!subscription) return null;
 
   return (
     <AdminRejectionModal
@@ -50,9 +50,9 @@ export const RejectAboModal: FC<RejectAboModalProps> = ({
       title={t("members.reject_abo_modal_title")}
       heading={
         <>
-          {abo.member_first_name} {abo.member_last_name}
-          {abo.share_type_variation_string
-            ? ` — ${variationLabel(abo.share_type_variation_string)}`
+          {subscription.member_first_name} {subscription.member_last_name}
+          {subscription.share_type_variation_string
+            ? ` — ${variationLabel(subscription.share_type_variation_string)}`
             : ""}
         </>
       }

@@ -28,11 +28,6 @@ export interface PatchedShareTypeVariationRequest {
   /** @nullable */
   description?: string | null;
   /**
-   * @nullable
-   * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$
-   */
-  average_weight?: string | null;
-  /**
    * @minimum -2147483648
    * @maximum 2147483647
    */

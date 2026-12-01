@@ -44,7 +44,7 @@ import {
   useTenant,
 } from "@hooks/index";
 import { notify } from "@shared/utils";
-import type { AboRecord } from "./types";
+import type { SubscriptionRecord } from "./types";
 import { validateCancelledDate } from "./validation";
 
 export default function Abos() {
@@ -72,13 +72,13 @@ export default function Abos() {
       canEditRecord: (record: TableRecord) =>
         record.key === -1 ||
         // A REJECTED subscription's row is kept for statistics — not editable.
-        (!(record as AboRecord).admin_confirmed &&
-          !(record as AboRecord).admin_rejected_at),
+        (!(record as SubscriptionRecord).admin_confirmed &&
+          !(record as SubscriptionRecord).admin_rejected_at),
       canDeleteRecord: (record: TableRecord) =>
         record.key === -1 ||
-        (!(record as AboRecord).admin_confirmed &&
+        (!(record as SubscriptionRecord).admin_confirmed &&
           // A REJECTED subscription's row is kept for statistics — not deletable.
-          !(record as AboRecord).admin_rejected_at &&
+          !(record as SubscriptionRecord).admin_rejected_at &&
           (!record.id || record.can_be_deleted !== false)),
     }),
     [isOffice],
@@ -93,9 +93,9 @@ export default function Abos() {
   } = useTableRowSelection((record: TableRecord) => record.key === -1);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [loggingModalOpen, setLoggingModalOpen] = useState(false);
-  const [loggingRecord, setLoggingRecord] = useState<AboRecord | null>(null);
+  const [loggingRecord, setLoggingRecord] = useState<SubscriptionRecord | null>(null);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
-  const [cancelRecord, setCancelRecord] = useState<AboRecord | null>(null);
+  const [cancelRecord, setCancelRecord] = useState<SubscriptionRecord | null>(null);
 
   // SEPA mandate overview: one office-only fetch mapped by member. The status
   // square routes by state — a GREEN (active) mandate opens the read-only
@@ -122,7 +122,7 @@ export default function Abos() {
     });
   }, [queryClient]);
   const handleShowSepaDetails = useCallback(
-    (status: SepaMandateStatus | undefined, record: AboRecord) => {
+    (status: SepaMandateStatus | undefined, record: SubscriptionRecord) => {
       const memberId = (record.member as string | undefined) ?? null;
       const active = isSepaMandateActiveForTerm(
         status,
@@ -165,7 +165,7 @@ export default function Abos() {
   // ``pages/abos/validation.ts``. Pulled out so the date math is
   // unit-tested independently from React / i18n.
   const validateCancelledDateWithMessage = useCallback(
-    (record: AboRecord) => {
+    (record: SubscriptionRecord) => {
       const result = validateCancelledDate(record, dateFormat);
       if (result.isValid) return { isValid: true };
       const message =
@@ -225,7 +225,7 @@ export default function Abos() {
 
   const customSave = useCallback(
     (transformedData: Record<string, unknown>) => {
-      const validation = validateCancelledDateWithMessage(transformedData as AboRecord);
+      const validation = validateCancelledDateWithMessage(transformedData as SubscriptionRecord);
       if (!validation.isValid) {
         // Show error message
         notify.validationError(
@@ -238,7 +238,7 @@ export default function Abos() {
 
       return {
         ...transformedData,
-        is_trial: (transformedData as AboRecord).is_trial ?? false,
+        is_trial: (transformedData as SubscriptionRecord).is_trial ?? false,
       };
     },
     [validateCancelledDateWithMessage, t],
@@ -246,11 +246,11 @@ export default function Abos() {
 
   const {
     isAdminConfirmationModalOpen,
-    selectedAboForConfirmation,
+    selectedSubscriptionForConfirmation,
     loading: adminModalLoading,
     handleOpenAdminConfirmationModal,
     handleCloseAdminConfirmationModal,
-    handleConfirmAbo,
+    handleConfirmSubscription,
     getAdminStatus,
     getAdminStatusSorter,
   } = useAdminConfirmationModalAbos();
@@ -274,21 +274,21 @@ export default function Abos() {
 
   const {
     isRejectModalOpen,
-    selectedAboForRejection,
+    selectedSubscriptionForRejection,
     loading: rejectModalLoading,
     reason: rejectionReason,
     setReason: setRejectionReason,
     handleOpenRejectModal,
     handleCloseRejectModal,
-    rejectAbo,
+    rejectSubscription,
   } = useRejectAboModal();
 
-  const handleCancelRow = useCallback((record: AboRecord) => {
+  const handleCancelRow = useCallback((record: SubscriptionRecord) => {
     setCancelRecord(record);
     setCancelModalOpen(true);
   }, []);
 
-  const handleShowLog = useCallback((record: AboRecord) => {
+  const handleShowLog = useCallback((record: SubscriptionRecord) => {
     setLoggingRecord(record);
     setLoggingModalOpen(true);
   }, []);
@@ -329,9 +329,9 @@ export default function Abos() {
     () =>
       data.filter(
         (row) =>
-          !(row as AboRecord).admin_confirmed &&
-          !(row as AboRecord).admin_rejected_at &&
-          !(row as AboRecord).cancelled_at,
+          !(row as SubscriptionRecord).admin_confirmed &&
+          !(row as SubscriptionRecord).admin_rejected_at &&
+          !(row as SubscriptionRecord).cancelled_at,
       ).length,
     [data],
   );
@@ -339,9 +339,9 @@ export default function Abos() {
     if (!attentionActive) return data;
     return data.filter(
       (row) =>
-        !(row as AboRecord).admin_confirmed &&
-        !(row as AboRecord).admin_rejected_at &&
-        !(row as AboRecord).cancelled_at,
+        !(row as SubscriptionRecord).admin_confirmed &&
+        !(row as SubscriptionRecord).admin_rejected_at &&
+        !(row as SubscriptionRecord).cancelled_at,
     );
   }, [data, attentionActive]);
 
@@ -392,7 +392,7 @@ export default function Abos() {
         onSelectedRowsChange={handleRowSelectionChange}
         selectedRowKeys={selectedRowKeys}
         rowClassName={(record) =>
-          (record as AboRecord).member_cancelled_at ? "abo-row--cancelled" : ""
+          (record as SubscriptionRecord).member_cancelled_at ? "abo-row--cancelled" : ""
         }
       />
       <DateRangeStatusLegend />
@@ -404,10 +404,10 @@ export default function Abos() {
       <AdminConfirmationModalAbos
         isOpen={isAdminConfirmationModalOpen}
         onClose={handleCloseAdminConfirmationModal}
-        abo={selectedAboForConfirmation}
-        onConfirm={() => handleConfirmAbo(invalidateData)}
+        subscription={selectedSubscriptionForConfirmation}
+        onConfirm={() => handleConfirmSubscription(invalidateData)}
         onReject={() => {
-          const target = selectedAboForConfirmation;
+          const target = selectedSubscriptionForConfirmation;
           handleCloseAdminConfirmationModal();
           if (target) {
             handleOpenRejectModal(target);
@@ -419,12 +419,12 @@ export default function Abos() {
       <RejectAboModal
         isOpen={isRejectModalOpen}
         onClose={handleCloseRejectModal}
-        abo={selectedAboForRejection}
+        subscription={selectedSubscriptionForRejection}
         reason={rejectionReason}
         onReasonChange={setRejectionReason}
         loading={rejectModalLoading}
         onReject={async () => {
-          await rejectAbo();
+          await rejectSubscription();
           invalidateData();
         }}
       />
@@ -445,7 +445,7 @@ export default function Abos() {
           setCancelModalOpen(false);
           setCancelRecord(null);
         }}
-        abo={cancelRecord}
+        subscription={cancelRecord}
         onCancelled={invalidateData}
       />
 

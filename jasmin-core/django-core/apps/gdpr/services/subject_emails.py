@@ -47,8 +47,7 @@ from apps.commissioning.models import (
     Subscription,
     UserInvitation,
 )
-from apps.shared.tenant_lookup import tenants_with_schema
-from apps.shared.tenants.models import TenantEmailConfig
+from apps.shared.tenants.models import Tenant, TenantEmailConfig
 from core.tenant_db import connection
 
 from ..models import DeletionRequest
@@ -317,7 +316,7 @@ def _farm_addresses() -> dict[str, RecipientCategory]:
     and its office and order mailboxes with the sender and reply-to addresses.
     An address that is both counts as the office's: accounting copies sent to
     the office mailbox reveal no other inbox."""
-    tenants = tenants_with_schema(connection.schema_name)
+    tenants = Tenant.objects.filter(schema_name=connection.schema_name)
     office: list[str | None] = []
     accounting: list[str | None] = []
     for row in tenants.values_list("email", "email_for_orders"):

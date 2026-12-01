@@ -34,51 +34,47 @@ export default function CoopShareImportModal({
       dataIndex: "member_number",
       title: t("onboarding.coop_col.member_number"),
       inputType: "integer",
+      required: true,
+      help: t("onboarding.coop_help.member_number"),
     },
     {
       dataIndex: "amount_of_coop_shares",
       title: t("onboarding.coop_col.amount"),
       inputType: "decimal2",
+      required: true,
+      help: t("onboarding.coop_help.amount"),
     },
     {
       dataIndex: "value_one_coop_share",
       title: t("onboarding.coop_col.value_one"),
       inputType: "integer",
+      required: true,
+      help: t("onboarding.coop_help.value_one"),
     },
     {
       dataIndex: "is_increase",
       title: t("onboarding.coop_col.is_increase"),
       inputType: "checkbox",
+      help: t("onboarding.coop_help.is_increase"),
     },
     {
       dataIndex: "due_date",
       title: t("onboarding.coop_col.due_date"),
       inputType: "date",
+      help: t("onboarding.coop_help.due_date"),
     },
     {
       dataIndex: "paid_at",
       title: t("onboarding.coop_col.paid_at"),
       inputType: "date",
+      help: t("onboarding.coop_help.paid_at"),
     },
     {
       dataIndex: "note",
       title: t("onboarding.coop_col.note"),
       inputType: "text",
+      help: t("onboarding.coop_help.note"),
     },
-  ];
-
-  // ``key`` is the i18n lookup; ``field`` is the ACTUAL CSV header the
-  // importer expects. They differ where the help text uses a short name, so
-  // the table must print ``field`` — printing ``key`` documented columns that
-  // do not exist and every row of a hand-built CSV failed.
-  const columnDocRows = [
-    { key: "member_number", field: "member_number", req: true },
-    { key: "amount", field: "amount_of_coop_shares", req: true },
-    { key: "value_one", field: "value_one_coop_share", req: true },
-    { key: "is_increase", field: "is_increase", req: false },
-    { key: "due_date", field: "due_date", req: false },
-    { key: "paid_at", field: "paid_at", req: false },
-    { key: "note", field: "note", req: false },
   ];
 
   return (
@@ -100,20 +96,13 @@ export default function CoopShareImportModal({
         />
 
         <Card size="small" title={t("onboarding.columns_title")}>
-          <CsvColumnsTable
-            rows={columnDocRows.map(({ key, field, req }) => ({
-              field,
-              required: req,
-              meaning: t(`onboarding.coop_help.${key}`),
-            }))}
-          />
+          <CsvColumnsTable columns={columns} />
           <div className="mt-12">
             {uploadAllowed ? (
               <DownloadCsvTemplateButton
                 columns={columns}
                 filename="coop_shares_template.csv"
                 modelName="coop_share"
-                allowDryRun
                 onUploadSuccess={onUploadSuccess}
                 onImported={onClose}
               />

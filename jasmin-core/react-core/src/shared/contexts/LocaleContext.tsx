@@ -19,7 +19,7 @@ import {
   type PatchedUserProfileUpdateRequest,
 } from "@shared/api/generated/models";
 import { isSupportedLanguageCode } from "@shared/i18n/languages";
-import { notify } from "@shared/utils";
+import notify from "@shared/utils/notify";
 import { getServerErrorMessage } from "@shared/utils/apiError";
 
 /**
@@ -92,14 +92,8 @@ interface LocaleContextValue {
   /** What the user chose: light, dark, or ``system`` to follow the device. */
   themePreference: ThemeEnum;
   sidebarCollapsed: boolean;
-  loading: boolean;
-  error: string | null;
   saveLanguage: (newLanguage: string) => Promise<void>;
   saveThemePreference: (preference: ThemeEnum) => Promise<void>;
-  saveSidebarCollapsed: (newSidebarCollapsed: boolean) => Promise<void>;
-  savePreferences: (newPreferences: UserPreferences) => Promise<void>;
-  setLanguage: (newLanguage: string) => void;
-  setSidebarCollapsed: (newSidebarCollapsed: boolean) => void;
   toggleSidebar: () => void;
 }
 
@@ -229,8 +223,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         : "light"
       : themePreference;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // The language follows the chain in ``resolveLanguage``: the signed-in
   // user's saved language, else the one picked in this browser, else the
@@ -305,9 +297,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        setLoading(true);
-        setError(null);
-
         // Only fields the server persists for a profile PATCH;
         // sidebar_collapsed is a local-only preference.
         const profilePayload: PatchedUserProfileUpdateRequest = {};
@@ -356,10 +345,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         const errorMessage =
           getServerErrorMessage(err) ?? t("profile.preferences_save_error");
         notify.error(errorMessage);
-        setError(errorMessage);
         throw err;
-      } finally {
-        setLoading(false);
       }
     },
     [user, updateUser, t],
@@ -386,37 +372,13 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     [themePreference, savePreferences],
   );
 
-  const saveSidebarCollapsed = useCallback(
-    async (newSidebarCollapsed: boolean) => {
-      if (newSidebarCollapsed === sidebarCollapsed) {
-        return;
-      }
-      await savePreferences({ sidebar_collapsed: newSidebarCollapsed });
-    },
-    [sidebarCollapsed, savePreferences],
-  );
-
-  // Set language without saving to backend (for temporary changes)
-  const setLanguageLocal = useCallback((newLanguage: string) => {
-    setLanguage(newLanguage);
-    applyDayjsLocale(newLanguage);
-  }, []);
-
-  const setSidebarCollapsedLocal = useCallback(
-    (newSidebarCollapsed: boolean) => {
-      setSidebarCollapsed(newSidebarCollapsed);
-    },
-    [],
-  );
-
   const toggleSidebar = useCallback(() => {
     const newState = !sidebarCollapsed;
     setSidebarCollapsed(newState);
-    // Auto-save the preference
     if (user) {
-      saveSidebarCollapsed(newState).catch(console.error);
+      savePreferences({ sidebar_collapsed: newState }).catch(console.error);
     }
-  }, [sidebarCollapsed, user, saveSidebarCollapsed]);
+  }, [sidebarCollapsed, user, savePreferences]);
 
   const value = useMemo<LocaleContextValue>(
     () => ({
@@ -424,14 +386,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       theme,
       themePreference,
       sidebarCollapsed,
-      loading,
-      error,
       saveLanguage,
       saveThemePreference,
-      saveSidebarCollapsed,
-      savePreferences,
-      setLanguage: setLanguageLocal,
-      setSidebarCollapsed: setSidebarCollapsedLocal,
       toggleSidebar,
     }),
     [
@@ -439,14 +395,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       theme,
       themePreference,
       sidebarCollapsed,
-      loading,
-      error,
       saveLanguage,
       saveThemePreference,
-      saveSidebarCollapsed,
-      savePreferences,
-      setLanguageLocal,
-      setSidebarCollapsedLocal,
       toggleSidebar,
     ],
   );

@@ -24,6 +24,7 @@ from django.utils import timezone
 from huey import crontab
 from huey.contrib.djhuey import db_periodic_task
 
+from apps.shared.ops_alerts import first_alert_in_window
 from apps.shared.tenants.sweep import for_each_tenant
 
 log = logging.getLogger("django.security")
@@ -38,13 +39,6 @@ def burst_threshold() -> int:
 
 
 BURST_WINDOW = datetime.timedelta(hours=1)
-
-# Cooldown to avoid re-emailing about the same IP every 15 min while the
-# burst is still inside the rolling window. The dedup state is in-process
-# memory only — worker restarts reset it, which is fine: better an
-# occasional duplicate alert than missed ones.
-_ALERT_COOLDOWN = datetime.timedelta(hours=1)
-_last_alerted: dict[str, datetime.datetime] = {}
 
 
 @db_periodic_task(crontab(minute="*/15"), retries=2, retry_delay=300)
@@ -92,17 +86,15 @@ def alert_on_axes_bursts() -> None:
     # so failures are isolated (and routed to the security log).
     for_each_tenant(aggregate, label="axes.burst", logger=log)
 
-    now = timezone.now()
     threshold = burst_threshold()
-    fresh_bursts: list[tuple[str, int]] = []
-    for ip, count in by_ip.items():
-        if count < threshold:
-            continue
-        last = _last_alerted.get(ip)
-        if last is not None and now - last < _ALERT_COOLDOWN:
-            continue
-        fresh_bursts.append((ip, count))
-        _last_alerted[ip] = now
+    # One alert per IP per window: the task runs every 15 minutes, and a burst
+    # stays inside the rolling window for up to an hour.
+    fresh_bursts = [
+        (ip, count)
+        for ip, count in by_ip.items()
+        if count >= threshold
+        and first_alert_in_window(f"axes.burst:{ip}", int(BURST_WINDOW.total_seconds()))
+    ]
 
     for ip, count in fresh_bursts:
         log.warning(
