@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from django.core.validators import FileExtensionValidator
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from ..errors import ExternalCodeMappingTargetMissing
@@ -9,6 +10,7 @@ from ..models import (
     ExternalShareDemand,
     ShareImportBatch,
 )
+from ..services.share_import_service import RowError, stored_row_errors
 
 
 class ExternalCodeMappingSerializer(serializers.ModelSerializer):
@@ -37,7 +39,25 @@ class ExternalCodeMappingSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class ShareImportRowErrorSerializer(serializers.Serializer):
+    """One reason a row of an import file was refused. ``code`` names it for
+    the frontend to word, with ``params`` as the values its text needs;
+    ``message`` is the English text. ``code`` is null for a reason stored as
+    plain text, which then is the ``message``."""
+
+    code = serializers.CharField(allow_null=True)
+    params = serializers.DictField()
+    message = serializers.CharField()
+
+
 class ShareImportBatchSerializer(serializers.ModelSerializer):
+    """``validation_report`` and ``validation_errors`` hold the same row
+    errors, keyed by the row number (``file`` for a file that can't be read):
+    the first as English text, the second coded."""
+
+    validation_report = serializers.SerializerMethodField()
+    validation_errors = serializers.SerializerMethodField()
+
     # The uploaded CSV itself is deliberately NOT exposed. Reading ``.url`` on
     # the FileField mints a signed capability token for it (the default storage
     # signs every media URL), and that file holds a tenant's per-station demand
@@ -56,6 +76,7 @@ class ShareImportBatchSerializer(serializers.ModelSerializer):
             "row_count",
             "error_count",
             "validation_report",
+            "validation_errors",
             "diff_report",
             "created_at",
             "created_by",
@@ -70,12 +91,34 @@ class ShareImportBatchSerializer(serializers.ModelSerializer):
             "row_count",
             "error_count",
             "validation_report",
+            "validation_errors",
             "diff_report",
             "created_at",
             "created_by",
             "applied_at",
             "applied_by",
         ]
+
+    @extend_schema_field(
+        serializers.DictField(
+            child=serializers.ListField(child=serializers.CharField())
+        )
+    )
+    def get_validation_report(self, batch: ShareImportBatch) -> dict[str, list[str]]:
+        return {
+            row: [error["message"] for error in errors]
+            for row, errors in stored_row_errors(batch.validation_report).items()
+        }
+
+    @extend_schema_field(
+        serializers.DictField(
+            child=serializers.ListField(child=ShareImportRowErrorSerializer())
+        )
+    )
+    def get_validation_errors(
+        self, batch: ShareImportBatch
+    ) -> dict[str, list[RowError]]:
+        return stored_row_errors(batch.validation_report)
 
 
 class ShareImportUploadSerializer(serializers.Serializer):

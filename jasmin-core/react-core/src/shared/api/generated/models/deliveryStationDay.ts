@@ -15,6 +15,7 @@ Supports dynamic variation fields for tour overview.
 export interface DeliveryStationDay {
   readonly id: string;
   readonly delivery_station_short_name?: string;
+  readonly delivery_station_is_active: boolean;
   readonly delivery_day_number?: string;
   /** @nullable */
   readonly delivery_station_name: string | null;

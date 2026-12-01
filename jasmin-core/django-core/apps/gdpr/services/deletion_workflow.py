@@ -16,6 +16,7 @@ from ..errors import (
 )
 from ..models import DeletionRequest, DeletionRequestState
 from .deletion_emails import send_deletion_pending_admin_office_email
+from .retention import retention_reasons
 from .subjects import ErasureSubject
 
 if TYPE_CHECKING:
@@ -376,9 +377,11 @@ class DeletionWorkflowMixin:
             )
 
         # Late retention re-check — see docstring above.
-        reasons = GDPRService.check_retention_blocks_for_subject(subject)
-        if reasons:
-            raise RetentionPeriodActive(reasons)
+        blockers = GDPRService.retention_blockers_for_subject(subject)
+        if blockers:
+            raise RetentionPeriodActive(
+                retention_reasons(blockers), blocker_codes=blockers
+            )
 
         deletion_log = GDPRService.anonymize_subject(subject)
         deletion_request.executed_at = timezone.now()

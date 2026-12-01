@@ -18984,6 +18984,74 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
+  /api/commissioning/share_delivery/{id}/member_change/:
+    post:
+      operationId: commissioning_share_delivery_member_change_create
+      description: 'A member''s own change to one of their deliveries: take or give
+        back a joker or a donation joker, or move the delivery to another station
+        day (with ``apply_to_future`` the following weeks too). Allowed up to and
+        including ``member_change_deadline``; a station change only while the tenant
+        allows it, a joker only while the subscription has one left. Office users
+        may call it too and get the same rules.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der share delivery identifiziert.
+        required: true
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareDeliveryMemberChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareDeliveryMemberChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareDeliveryMemberChangeRequest'
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareDelivery'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
   /api/commissioning/share_delivery/{id}/toggle_optin/:
     post:
       operationId: commissioning_share_delivery_toggle_optin_create
@@ -27329,17 +27397,18 @@ paths:
         List ``DeletionRequest`` rows that have passed the email gate
         and are now waiting on an admin to approve or reject.
 
-        Each row carries a ``blockers`` list — the retention obligations
-        that would refuse an Approve right now. Empty list = ready to
-        approve; non-empty = admin must resolve them first (typically by
-        cancelling CoopShares or settling open invoices). Computed
-        per-row via ``check_retention_blocks`` so the inbox reflects the
-        current state, not whatever was true at request time.
+        Each row carries the retention obligations that would refuse an
+        Approve right now, twice: ``blockers`` as English sentences and
+        ``blocker_codes`` as ``{code, count}``. Empty = ready to approve;
+        non-empty = admin must resolve them first (typically by cancelling
+        CoopShares or settling open invoices). Computed per row so the inbox
+        reflects the current state, not whatever was true at request time.
 
         Returned shape per row: ``id`` (the request_id the approve/reject
         endpoints take), ``requested_email`` (captured at request time —
         survives the user FK being anonymised later), ``requested_at``,
-        ``email_confirmed_at``, ``current_user_email``, ``blockers``.
+        ``email_confirmed_at``, ``current_user_email``, ``blockers``,
+        ``blocker_codes``.
       summary: List pending deletion requests awaiting admin approval
       tags:
       - gdpr
@@ -31537,7 +31606,12 @@ components:
           type: array
           items:
             type: string
+        blocker_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionBlocker'
       required:
+      - blocker_codes
       - blockers
       - channel
       - current_user_email
@@ -35431,6 +35505,10 @@ components:
           type: array
           items:
             type: string
+        retention_block_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionBlocker'
         model_count:
           type: integer
         field_count:
@@ -35451,6 +35529,7 @@ components:
       - model_count
       - models
       - persona
+      - retention_block_codes
       - retention_blocks
       - side_channels
       - user_email
@@ -36212,6 +36291,9 @@ components:
         delivery_station_short_name:
           type: string
           readOnly: true
+        delivery_station_is_active:
+          type: boolean
+          readOnly: true
         delivery_day_number:
           type: string
           readOnly: true
@@ -36313,6 +36395,7 @@ components:
       - coords_lon
       - delivery_day
       - delivery_station
+      - delivery_station_is_active
       - delivery_station_name
       - id
       - valid_from
@@ -46880,6 +46963,32 @@ components:
       - address
       - city
       - zip_code
+    RetentionBlocker:
+      type: object
+      description: |-
+        A retention obligation that still blocks an erasure, and how many
+        records hold it: coop share rows, running subscriptions, charges still
+        owed or unpaid invoices.
+      properties:
+        code:
+          $ref: '#/components/schemas/RetentionBlockerCodeEnum'
+        count:
+          type: integer
+      required:
+      - code
+      - count
+    RetentionBlockerCodeEnum:
+      enum:
+      - open_coop_shares
+      - active_subscriptions
+      - open_charges
+      - unpaid_invoices
+      type: string
+      description: |-
+        * `open_coop_shares` - Open coop shares
+        * `active_subscriptions` - Active subscriptions
+        * `open_charges` - Open charges
+        * `unpaid_invoices` - Unpaid invoices
     RunCultivationSolverRequest:
       type: object
       properties:
@@ -49701,6 +49810,11 @@ components:
         optin_locked:
           type: boolean
           readOnly: true
+        member_change_deadline:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
       required:
       - amount_of_donation_jokers
       - amount_of_jokers
@@ -49709,6 +49823,7 @@ components:
       - delivery_week
       - id
       - is_opted_in
+      - member_change_deadline
       - member_first_name
       - member_last_name
       - member_number
@@ -49741,6 +49856,23 @@ components:
       required:
       - id
       - name
+    ShareDeliveryMemberChangeRequest:
+      type: object
+      description: |-
+        What a member may change on one of their deliveries: the station day,
+        the joker and the donation joker, and ``apply_to_future`` to move the
+        following weeks to the new station day too. Every field is optional.
+      properties:
+        delivery_station_day:
+          type: string
+          minLength: 1
+        joker_taken:
+          type: boolean
+        donation_joker_taken:
+          type: boolean
+        apply_to_future:
+          type: boolean
+          writeOnly: true
     ShareDeliveryOverview:
       type: object
       properties:
@@ -49873,6 +50005,10 @@ components:
       - message
     ShareImportBatch:
       type: object
+      description: |-
+        ``validation_report`` and ``validation_errors`` hold the same row
+        errors, keyed by the row number (``file`` for a file that can't be read):
+        the first as English text, the second coded.
       properties:
         id:
           type: string
@@ -49903,6 +50039,18 @@ components:
           type: integer
           readOnly: true
         validation_report:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          readOnly: true
+        validation_errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/ShareImportRowError'
           readOnly: true
         diff_report:
           readOnly: true
@@ -49936,6 +50084,7 @@ components:
       - original_filename
       - row_count
       - status
+      - validation_errors
       - validation_report
       - year
     ShareImportBatchStatusEnum:
@@ -49954,6 +50103,26 @@ components:
         * `applied` - Applied
         * `failed` - Failed
         * `superseded` - Superseded
+    ShareImportRowError:
+      type: object
+      description: |-
+        One reason a row of an import file was refused. ``code`` names it for
+        the frontend to word, with ``params`` as the values its text needs;
+        ``message`` is the English text. ``code`` is null for a reason stored as
+        plain text, which then is the ``message``.
+      properties:
+        code:
+          type: string
+          nullable: true
+        params:
+          type: object
+          additionalProperties: {}
+        message:
+          type: string
+      required:
+      - code
+      - message
+      - params
     ShareImportUploadRequest:
       type: object
       properties:
@@ -53070,6 +53239,10 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        member_changes_deadline_days_before_delivery:
+          type: integer
+          maximum: 32767
+          minimum: 0
         default_planning_granularity:
           $ref: '#/components/schemas/DefaultPlanningGranularityEnum'
         uploads_weekly_share_amount:
@@ -53384,6 +53557,10 @@ components:
         max_delivery_station_changes:
           type: integer
           maximum: 2147483647
+          minimum: 0
+        member_changes_deadline_days_before_delivery:
+          type: integer
+          maximum: 32767
           minimum: 0
         default_planning_granularity:
           $ref: '#/components/schemas/DefaultPlanningGranularityEnum'

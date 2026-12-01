@@ -7,6 +7,8 @@ import type {
   DeletionPreview,
 } from "@shared/api/generated/models";
 
+import { retentionBlockerText } from "../utils/retentionBlockers";
+
 const { Paragraph, Text } = Typography;
 
 // The preview names each record by its Django model label and each further
@@ -99,15 +101,15 @@ function DeletionPreviewDetails({
   const { t } = useTranslation();
   return (
     <>
-      {preview.retention_blocks.length > 0 && (
+      {preview.retention_block_codes.length > 0 && (
         <Alert
           type="warning"
           showIcon
           message={t("gdpr.preview.blocked")}
           description={
             <ul>
-              {preview.retention_blocks.map((reason) => (
-                <li key={reason}>{reason}</li>
+              {preview.retention_block_codes.map((blocker) => (
+                <li key={blocker.code}>{retentionBlockerText(t, blocker)}</li>
               ))}
             </ul>
           }

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
+from django.db import models
 from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
@@ -26,6 +27,50 @@ if TYPE_CHECKING:
     # time through the ASSEMBLED class so monkeypatched attributes on
     # ``GDPRService`` are honoured.
     from . import GDPRService
+
+
+class RetentionBlockerCode(models.TextChoices):
+    """An obligation that still needs a subject's personal data (Art. 17(3)(b))."""
+
+    OPEN_COOP_SHARES = "open_coop_shares", "Open coop shares"
+    ACTIVE_SUBSCRIPTIONS = "active_subscriptions", "Active subscriptions"
+    OPEN_CHARGES = "open_charges", "Open charges"
+    UNPAID_INVOICES = "unpaid_invoices", "Unpaid invoices"
+
+
+class RetentionBlocker(TypedDict):
+    """One obligation blocking an erasure, with how many records hold it."""
+
+    code: RetentionBlockerCode
+    count: int
+
+
+_REASON_TEMPLATES: dict[str, str] = {
+    RetentionBlockerCode.OPEN_COOP_SHARES: (
+        "{count} open CoopShare(s) (GenG §5: cancel before anonymisation)"
+    ),
+    RetentionBlockerCode.ACTIVE_SUBSCRIPTIONS: (
+        "{count} active subscription(s) "
+        "— deletion would orphan an ongoing service contract"
+    ),
+    RetentionBlockerCode.OPEN_CHARGES: (
+        "{count} open charge(s) (PLANNED / ISSUED / PARTIAL) — HGB §257"
+    ),
+    RetentionBlockerCode.UNPAID_INVOICES: (
+        "{count} unpaid finalized invoice(s) "
+        "(UStG §14b: 10-year retention from issue date)"
+    ),
+}
+
+
+def retention_reasons(blockers: Iterable[RetentionBlocker]) -> list[str]:
+    """One English sentence per blocker: the text of the error message and of
+    the string lists the API carries beside the coded ones. No PII; safe to
+    log."""
+    return [
+        _REASON_TEMPLATES[blocker["code"]].format(count=blocker["count"])
+        for blocker in blockers
+    ]
 
 
 def _ongoing_subscriptions(today) -> Q:
@@ -92,8 +137,16 @@ class RetentionChecksMixin:
 
     @staticmethod
     def check_retention_blocks_for_subject(subject: ErasureSubject) -> list[str]:
-        """Return human-readable reasons why anonymizing ``subject`` is
-        currently refused under Art. 17(3)(b) — empty list means OK.
+        """:meth:`retention_blockers_for_subject` as English sentences —
+        empty list means OK."""
+        return retention_reasons(GDPRService.retention_blockers_for_subject(subject))
+
+    @staticmethod
+    def retention_blockers_for_subject(
+        subject: ErasureSubject,
+    ) -> list[RetentionBlocker]:
+        """Return why anonymizing ``subject`` is currently refused under
+        Art. 17(3)(b), one coded blocker per obligation — empty list means OK.
 
         Refusal grounds (German law applied):
 
@@ -116,9 +169,6 @@ class RetentionChecksMixin:
           something: ``ISSUED`` / ``PARTIAL``, or ``PLANNED`` above 0.00 for
           a period within the subscription's term; same treatment as an
           open invoice.
-
-        Each reason is a short string the frontend can render in a
-        list (no PII; safe to log).
         """
         today = timezone.localdate()
 
@@ -154,7 +204,7 @@ class RetentionChecksMixin:
                 _owed_invoices(), reseller=subject.reseller
             ).count()
 
-        return GDPRService._retention_reasons(
+        return GDPRService._retention_blockers(
             coop_count=coop_count,
             active_sub_count=active_sub_count,
             open_charge_count=open_charge_count,
@@ -201,49 +251,35 @@ class RetentionChecksMixin:
         return dict(counts)
 
     @staticmethod
-    def _retention_reasons(
+    def _retention_blockers(
         *,
         coop_count: int,
         active_sub_count: int,
         open_charge_count: int,
         open_invoice_count: int,
-    ) -> list[str]:
-        """Build the human-readable blocker list from pre-counted obligations.
+    ) -> list[RetentionBlocker]:
+        """Build the blocker list from pre-counted obligations.
 
-        Shared by :meth:`check_retention_blocks` (single user) and
-        :meth:`check_retention_blocks_bulk` so the wording can't drift.
+        Shared by :meth:`retention_blockers_for_subject` and
+        :meth:`retention_blockers_bulk` so the two can't drift.
         """
-        reasons: list[str] = []
-        if coop_count > 0:
-            reasons.append(
-                f"{coop_count} open CoopShare(s) "
-                "(GenG §5: cancel before anonymisation)"
-            )
-        if active_sub_count > 0:
-            reasons.append(
-                f"{active_sub_count} active subscription(s) "
-                "— deletion would orphan an ongoing service contract"
-            )
-        if open_charge_count > 0:
-            reasons.append(
-                f"{open_charge_count} open charge(s) "
-                "(PLANNED / ISSUED / PARTIAL) — HGB §257"
-            )
-        if open_invoice_count > 0:
-            reasons.append(
-                f"{open_invoice_count} unpaid finalized invoice(s) "
-                "(UStG §14b: 10-year retention from issue date)"
-            )
-        return reasons
+        counts = (
+            (RetentionBlockerCode.OPEN_COOP_SHARES, coop_count),
+            (RetentionBlockerCode.ACTIVE_SUBSCRIPTIONS, active_sub_count),
+            (RetentionBlockerCode.OPEN_CHARGES, open_charge_count),
+            (RetentionBlockerCode.UNPAID_INVOICES, open_invoice_count),
+        )
+        return [{"code": code, "count": count} for code, count in counts if count > 0]
 
     @staticmethod
-    def check_retention_blocks_bulk(
+    def retention_blockers_bulk(
         users: Iterable[JasminUser],
-    ) -> dict[Any, list[str]]:
-        """Batched :meth:`check_retention_blocks`: ``{user_id: [reasons]}`` for
-        many users in a CONSTANT number of queries (one grouped COUNT per
-        obligation) instead of ~5 queries per user. Used by the office GDPR
-        pending-deletions inbox, which must reflect current state per row.
+    ) -> dict[Any, list[RetentionBlocker]]:
+        """Batched :meth:`retention_blockers_for_subject` for login users:
+        ``{user_id: [blockers]}`` for many users in a CONSTANT number of
+        queries (one grouped COUNT per obligation) instead of ~5 queries per
+        user. Used by the office GDPR pending-deletions inbox, which must
+        reflect current state per row.
         """
         user_ids = [u.id for u in users]
         if not user_ids:
@@ -290,10 +326,10 @@ class RetentionChecksMixin:
             "reseller__linked_user_id",
         )
 
-        result: dict[Any, list[str]] = {}
+        result: dict[Any, list[RetentionBlocker]] = {}
         for user_id in user_ids:
             member_id = member_id_by_user.get(user_id)
-            result[user_id] = GDPRService._retention_reasons(
+            result[user_id] = GDPRService._retention_blockers(
                 coop_count=(
                     coop_by_member.get(member_id, 0) if member_id is not None else 0
                 ),

@@ -37,6 +37,8 @@ SPECTACULAR_SETTINGS = {
         "TicketStatusEnum": "apps.shared.support.models.TicketStatus",
         "TicketPriorityEnum": "apps.shared.support.models.TicketPriority",
         "AuthorKindEnum": "apps.shared.support.models.AuthorKind",
+        # A ``code`` field would otherwise name it ``CodeEnum``.
+        "RetentionBlockerCodeEnum": "apps.gdpr.services.retention.RetentionBlockerCode",
         # Two request bodies have a ``model`` ChoiceField with different choice
         # sets: bulk (un)finalize and bulk documents. Once a field name carries
         # two sets, spectacular hash-suffixes every set that has no override,

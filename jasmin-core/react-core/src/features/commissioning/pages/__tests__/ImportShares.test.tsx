@@ -6,7 +6,9 @@
  * render THAT batch's per-row report — leaving the previously selected batch
  * on screen shows the office a stale (often empty) error table for a file that
  * was just rejected — toast the refusal rather than a raw batch field, and
- * refresh the history list the backend has already moved on.
+ * refresh the history list the backend has already moved on. The page words
+ * each row error from its code, and names the batch and the diff's sizes and
+ * station days instead of showing internal ids.
  *
  * Everything around the two actions (selectors, explainer, mappings modal) is
  * stubbed; the API boundary is mocked rather than going through MSW. The error
@@ -14,7 +16,7 @@
  * point of these tests.
  */
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,10 +25,22 @@ import i18n from "@shared/i18n";
 
 // ── Mocks ───────────────────────────────────────────────────────────────────
 
+// Keys render as themselves, except the few whose interpolated values a test
+// checks. A row error code with no text of its own comes back as its key, as
+// i18next answers for a missing key.
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, fallback?: unknown) =>
-      typeof fallback === "string" ? fallback : key,
+    t: (key: string, options?: unknown) => {
+      if (typeof options === "string") return options;
+      const values = (options ?? {}) as Record<string, unknown>;
+      if (key === "import_shares.row_errors.unknown_code") {
+        return `no mapping for ${String(values.code)}`;
+      }
+      if (key === "import_shares.batch_title") {
+        return `${String(values.file)} · ${String(values.week)}/${String(values.year)}`;
+      }
+      return key;
+    },
     i18n: { language: "de", changeLanguage: () => Promise.resolve() },
   }),
   Trans: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
@@ -48,7 +62,13 @@ vi.mock("@shared/utils", () => ({ notify: notifyMock }));
 vi.mock("@hooks/index", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock();
-  return { useTenant: () => tenant };
+  return {
+    useTenant: () => tenant,
+    useTimeFormat: () => ({ formatDateTime: (value: string) => `at ${value}` }),
+    useVariationLabel: () => (label?: string | null) => `size of ${label}`,
+    deliveryDayLabel: (await import("@shared/hooks/useDeliveryStationDays"))
+      .deliveryDayLabel,
+  };
 });
 
 vi.mock("@shared/selectors", () => ({
@@ -98,19 +118,31 @@ const selectableBatch = {
   row_count: 3,
   error_count: 0,
   validation_report: {},
+  validation_errors: {},
   diff_report: {},
   created_at: "2026-04-01T09:00:00Z",
   applied_at: null,
 };
 
-const ROW_ERROR = "unknown delivery_station_code STN-NOPE";
+const ROW_ERROR_MESSAGE = "unknown delivery_station_code: 'STN-NOPE'";
+// The row error's own text, worded from its code and params.
+const ROW_ERROR = "no mapping for STN-NOPE";
 
 // What the 400 carries: the same batch, re-validated and now failing.
 const failedBatch = {
   ...selectableBatch,
   status: "failed",
   error_count: 1,
-  validation_report: { "2": [ROW_ERROR] },
+  validation_report: { "2": [ROW_ERROR_MESSAGE] },
+  validation_errors: {
+    "2": [
+      {
+        code: "unknown_code",
+        params: { column: "delivery_station_code", code: "STN-NOPE" },
+        message: ROW_ERROR_MESSAGE,
+      },
+    ],
+  },
 };
 
 // The code/message pair the viewset puts beside the batch, verbatim.
@@ -252,5 +284,95 @@ describe("ImportShares validation-failed handling", () => {
     expect(screen.queryByText(ROW_ERROR)).not.toBeInTheDocument();
     // Nothing was recovered from the error, so there is nothing to resync.
     expect(invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's message for a reason without a text of its own", async () => {
+    previewMock.mockRejectedValue(
+      rejection({
+        ...failedBatch,
+        ...VALIDATION_FAILED_BODY,
+        error_count: 3,
+        validation_errors: {
+          ...failedBatch.validation_errors,
+          "3": [{ code: null, params: {}, message: "stored as plain text" }],
+          "4": [{ code: "brand_new", params: {}, message: "a newer reason" }],
+          file: [{ code: null, params: {}, message: "unreadable" }],
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await selectBatch(user);
+
+    await user.click(screen.getByText("import_shares.preview_btn"));
+
+    expect(await screen.findByText(ROW_ERROR)).toBeInTheDocument();
+    expect(screen.getByText("stored as plain text")).toBeInTheDocument();
+    expect(screen.getByText("a newer reason")).toBeInTheDocument();
+    expect(screen.queryByText(ROW_ERROR_MESSAGE)).not.toBeInTheDocument();
+    // The file-wide reason's row is named, not keyed.
+    const errorsCard = screen
+      .getByText("import_shares.errors")
+      .closest(".ant-card") as HTMLElement;
+    expect(within(errorsCard).getByText("import_shares.columns.file")).toBeInTheDocument();
+    expect(within(errorsCard).queryByText("file")).not.toBeInTheDocument();
+  });
+});
+
+describe("ImportShares batch on screen", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("names the batch by its file and week, not its id", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await selectBatch(user);
+
+    expect(screen.getByText("week15.csv · 15/2026")).toBeInTheDocument();
+    expect(screen.queryByText(/batch-1/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("import_shares.status.validated")).not.toHaveLength(0);
+    // The history shows the upload time in the tenant's format.
+    expect(screen.getByText("at 2026-04-01T09:00:00Z")).toBeInTheDocument();
+  });
+
+  it("names the diff's sizes and station days, and an old diff's by id", async () => {
+    previewMock.mockResolvedValue({
+      ...selectableBatch,
+      status: "preview_ready",
+      diff_report: {
+        added: [
+          {
+            variation_id: "VaRiAtIoN001",
+            delivery_station_day_id: "StAtIoNdAy01",
+            variation_label: "Gemüse - M",
+            station_name: "Hofladen",
+            delivery_day_number: 2,
+            quantity: 4,
+          },
+        ],
+        removed: [
+          {
+            variation_id: "VaRiAtIoN002",
+            delivery_station_day_id: "StAtIoNdAy02",
+            quantity: 2,
+          },
+        ],
+        totals: { added: 1, updated: 0, removed: 1 },
+      },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await selectBatch(user);
+
+    await user.click(screen.getByText("import_shares.preview_btn"));
+
+    expect(await screen.findByText("size of Gemüse - M")).toBeInTheDocument();
+    // The weekday in the reader's language, from the stored day number.
+    expect(screen.getByText("delivery.mi - Hofladen")).toBeInTheDocument();
+    expect(screen.queryByText("VaRiAtIoN001")).not.toBeInTheDocument();
+    expect(screen.getByText("VaRiAtIoN002")).toBeInTheDocument();
+    expect(screen.getByText("StAtIoNdAy02")).toBeInTheDocument();
+    expect(notifyMock.success).toHaveBeenCalledWith("import_shares.preview_done");
   });
 });

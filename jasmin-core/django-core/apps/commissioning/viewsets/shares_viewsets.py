@@ -121,6 +121,7 @@ from ..utils.share_type_variation_amounts import succession_chains
 from ..utils.sort_order import size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight
 from .base_viewsets import BaseArchivableViewSet, CanBeDeletedDestroyMixin
+from .member_delivery_change_viewsets import MemberDeliveryChangeMixin
 
 
 def _normalize_share_option(value: object) -> str | None:
@@ -662,7 +663,10 @@ class _ShareDeliveryWriteChoreographyMixin:
 
 
 class ShareDeliveryViewSet(
-    _ShareDeliveryWriteChoreographyMixin, RolePermissionsMixin, viewsets.ModelViewSet
+    MemberDeliveryChangeMixin,
+    _ShareDeliveryWriteChoreographyMixin,
+    RolePermissionsMixin,
+    viewsets.ModelViewSet,
 ):
     """CRUD for a subscription's per-week ShareDelivery rows, plus the
     member-facing opt-in actions. Writes re-plan charges and rebuild the
@@ -691,11 +695,11 @@ class ShareDeliveryViewSet(
     serializer_class = ShareDeliverySerializer
     pagination_class = OptionalLimitOffsetPagination
 
-    # The member-reachable write: ``toggle_optin`` self-scopes the member to
-    # their OWN delivery in its body — without being listed here the member is
-    # rejected by write_permission = IsOffice before that self-check can run.
-    # Everything else falls through to write_permission = IsOffice.
-    _MEMBER_ACTIONS = frozenset({"toggle_optin"})
+    # The member-reachable writes: ``toggle_optin`` and ``member_change``
+    # self-scope the member to their OWN delivery — without being listed here
+    # the member is rejected by write_permission = IsOffice before that
+    # self-check can run. Everything else falls through to IsOffice.
+    _MEMBER_ACTIONS = frozenset({"toggle_optin", "member_change"})
 
     def get_permissions(self):
         if self.action in self._MEMBER_ACTIONS:

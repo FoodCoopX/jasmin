@@ -257,6 +257,66 @@ class TestShareImportBatchViewSet:
         assert resp.status_code == status.HTTP_201_CREATED
         assert resp.data["status"] == ShareImportBatch.STATUS_FAILED
         assert resp.data["error_count"] >= 1
+        # The report comes as English text and coded, row by row.
+        message = "unknown delivery_station_code: 'UNKNOWN'"
+        assert resp.data["validation_report"] == {"1": [message]}
+        assert resp.data["validation_errors"] == {
+            "1": [
+                {
+                    "code": "unknown_code",
+                    "params": {"column": "delivery_station_code", "code": "UNKNOWN"},
+                    "message": message,
+                }
+            ]
+        }
+
+    def test_a_report_stored_as_plain_text_reads_in_both_shapes(
+        self, api_client, world
+    ):
+        upload = api_client.post(
+            self.UPLOAD_URL,
+            {
+                "file": _uploaded("bad.csv", _csv(["2026,15,UNKNOWN,WED,VEG-M,4"])),
+                "year": 2026,
+                "delivery_week": 15,
+            },
+            format="multipart",
+        )
+        stored_diff = {
+            "added": [
+                {
+                    "variation_id": world["variation"].pk,
+                    "delivery_station_day_id": world["station_day"].pk,
+                    "quantity": 4,
+                }
+            ],
+            "updated": [],
+            "removed": [],
+            "totals": {"added": 1, "updated": 0, "removed": 0},
+        }
+        ShareImportBatch.objects.filter(pk=upload.data["id"]).update(
+            validation_report={"1": ["unknown delivery_station_code: 'UNKNOWN'"]},
+            diff_report=stored_diff,
+        )
+
+        resp = api_client.get(
+            reverse("share_import_batch-detail", kwargs={"pk": upload.data["id"]})
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data["validation_report"] == {
+            "1": ["unknown delivery_station_code: 'UNKNOWN'"]
+        }
+        assert resp.data["validation_errors"] == {
+            "1": [
+                {
+                    "code": None,
+                    "params": {},
+                    "message": "unknown delivery_station_code: 'UNKNOWN'",
+                }
+            ]
+        }
+        assert resp.data["diff_report"] == stored_diff
 
     def test_upload_missing_file_returns_400(self, api_client, world):
         resp = api_client.post(
@@ -303,6 +363,15 @@ class TestShareImportBatchViewSet:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data["status"] == ShareImportBatch.STATUS_PREVIEW_READY
         assert resp.data["diff_report"]["totals"]["added"] == 1
+        (added,) = resp.data["diff_report"]["added"]
+        variation = world["variation"]
+        assert added["variation_label"] == (
+            f"{variation.share_type.name} - {variation.size}"
+        )
+        assert added["station_name"] == (
+            world["station"].short_name or str(world["station"])
+        )
+        assert added["delivery_day_number"] == world["day"].day_number
 
     def test_preview_action_on_invalid_csv_returns_400(self, api_client, world):
         upload = api_client.post(
@@ -324,6 +393,7 @@ class TestShareImportBatchViewSet:
         # translate the toast instead of showing a raw field value.
         assert resp.data["id"] == batch_id
         assert resp.data["validation_report"]
+        assert resp.data["validation_errors"]["1"][0]["code"] == "unknown_code"
         assert resp.data["code"] == "share_import.validation_failed"
         assert resp.data["message"] and resp.data["message"] != resp.data["code"]
 
@@ -379,6 +449,9 @@ class TestShareImportBatchViewSet:
         assert resp.data["detail"] == "Validation failed; cannot apply."
         assert resp.data["batch"]["id"] == batch_id
         assert resp.data["batch"]["validation_report"]
+        assert resp.data["batch"]["validation_errors"]["1"][0]["code"] == (
+            "unknown_code"
+        )
 
     # ---- list / filter --------------------------------------------------
 

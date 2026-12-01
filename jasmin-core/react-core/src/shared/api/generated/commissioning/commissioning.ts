@@ -387,6 +387,7 @@ import type {
   ShareContentRequest,
   ShareDayPlanningRow,
   ShareDelivery,
+  ShareDeliveryMemberChangeRequest,
   ShareDeliveryOverview,
   ShareDeliveryOverviewRequest,
   ShareDeliveryRequest,
@@ -24906,6 +24907,68 @@ const {mutation: mutationOptions} = options ?
       > => {
 
       const mutationOptions = getCommissioningShareDeliveryDestroyMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * A member's own change to one of their deliveries: take or give back a joker or a donation joker, or move the delivery to another station day (with ``apply_to_future`` the following weeks too). Allowed up to and including ``member_change_deadline``; a station change only while the tenant allows it, a joker only while the subscription has one left. Office users may call it too and get the same rules.
+ */
+export const commissioningShareDeliveryMemberChangeCreate = (
+    id: string,
+    shareDeliveryMemberChangeRequest: ShareDeliveryMemberChangeRequest,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<ShareDelivery>(
+      {url: `/api/commissioning/share_delivery/${id}/member_change/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: shareDeliveryMemberChangeRequest, signal
+    },
+      );
+    }
+  
+
+
+export const getCommissioningShareDeliveryMemberChangeCreateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, TError,{id: string;data: ShareDeliveryMemberChangeRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, TError,{id: string;data: ShareDeliveryMemberChangeRequest}, TContext> => {
+
+const mutationKey = ['commissioningShareDeliveryMemberChangeCreate'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, {id: string;data: ShareDeliveryMemberChangeRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  commissioningShareDeliveryMemberChangeCreate(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningShareDeliveryMemberChangeCreateMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>>
+    export type CommissioningShareDeliveryMemberChangeCreateMutationBody = ShareDeliveryMemberChangeRequest
+    export type CommissioningShareDeliveryMemberChangeCreateMutationError = ErrorResponse
+
+    export const useCommissioningShareDeliveryMemberChangeCreate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, TError,{id: string;data: ShareDeliveryMemberChangeRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>,
+        TError,
+        {id: string;data: ShareDeliveryMemberChangeRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningShareDeliveryMemberChangeCreateMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

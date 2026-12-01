@@ -654,6 +654,11 @@ class TenantSettings(JasminModel):
     max_share_type_variation_changes = models.PositiveIntegerField(default=1)
     allows_delivery_station_change = models.BooleanField(default=False)
     max_delivery_station_changes = models.PositiveIntegerField(default=1)
+    # The last day a member may take a joker or move a delivery to another
+    # station day on their own page is the delivery date less this many days.
+    member_changes_deadline_days_before_delivery = models.PositiveSmallIntegerField(
+        default=3, db_default=3
+    )
 
     default_planning_granularity = models.CharField(
         max_length=10,

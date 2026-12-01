@@ -14,12 +14,16 @@ import {
   useGdprAdminApproveDeletionCreate,
   useGdprAdminPendingDeletionsRetrieve,
 } from "@shared/api/generated/gdpr/gdpr";
-import type { AdminPendingDeletion } from "@shared/api/generated/models";
+import type {
+  AdminPendingDeletion,
+  RetentionBlocker,
+} from "@shared/api/generated/models";
 import { useTimeFormat } from "@hooks/index";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 
 import ApproveDeletionModal from "../modals/ApproveDeletionModal";
+import { retentionBlockerText } from "../utils/retentionBlockers";
 
 const { Paragraph } = Typography;
 
@@ -113,16 +117,20 @@ export default function PendingDeletionsTable({
       },
       {
         title: t("gdpr.blockers"),
-        dataIndex: "blockers",
+        dataIndex: "blocker_codes",
         key: "blockers",
-        render: (blockers: string[]) => {
+        render: (blockers: RetentionBlocker[]) => {
           return blockers.length === 0 ? (
             <Tag color="green">{t("gdpr.ready")}</Tag>
           ) : (
             <Space direction="vertical" size={2}>
-              {blockers.map((reason, i) => (
-                <Tag key={i} color="orange" className="deletion-blocker-tag">
-                  {reason}
+              {blockers.map((blocker) => (
+                <Tag
+                  key={blocker.code}
+                  color="orange"
+                  className="deletion-blocker-tag"
+                >
+                  {retentionBlockerText(t, blocker)}
                 </Tag>
               ))}
             </Space>
@@ -134,7 +142,7 @@ export default function PendingDeletionsTable({
         key: "actions",
         align: "right" as const,
         render: (_: unknown, row: AdminPendingDeletion) => {
-          const blocked = row.blockers.length > 0;
+          const blocked = row.blocker_codes.length > 0;
           return (
             <Space>
               <Tooltip title={blocked ? t("gdpr.approve_blocked_tooltip") : ""}>

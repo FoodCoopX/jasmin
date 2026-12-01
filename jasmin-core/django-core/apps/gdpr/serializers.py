@@ -39,6 +39,7 @@ from __future__ import annotations
 from rest_framework import serializers
 
 from .models import OFFICE_DELETION_CHANNELS
+from .services.retention import RetentionBlockerCode
 from .services.subject_emails import RecipientCategory
 
 # ---------------------------------------------------------------------------
@@ -653,6 +654,15 @@ class AdminSubjectAccessBundleSerializer(SubjectAccessBundleSerializer):
 # ---------------------------------------------------------------------------
 
 
+class RetentionBlockerSerializer(serializers.Serializer):
+    """A retention obligation that still blocks an erasure, and how many
+    records hold it: coop share rows, running subscriptions, charges still
+    owed or unpaid invoices."""
+
+    code = serializers.ChoiceField(choices=RetentionBlockerCode.choices)
+    count = serializers.IntegerField()
+
+
 class AdminPendingDeletionSerializer(serializers.Serializer):
     """One pending-deletion row for the admin inbox."""
 
@@ -669,10 +679,10 @@ class AdminPendingDeletionSerializer(serializers.Serializer):
     requested_at = serializers.DateTimeField()
     email_confirmed_at = serializers.DateTimeField(allow_null=True)
     current_user_email = serializers.EmailField(allow_null=True)
-    # Per-row retention-obligation strings computed by
-    # ``GDPRService.check_retention_blocks`` — empty list = ready
-    # to approve right now.
+    # The retention obligations blocking this request right now, as English
+    # sentences and coded — empty = ready to approve.
     blockers = serializers.ListField(child=serializers.CharField())
+    blocker_codes = RetentionBlockerSerializer(many=True)
 
 
 class AdminPendingDeletionListSerializer(serializers.Serializer):
@@ -871,6 +881,7 @@ class DeletionPreviewSerializer(serializers.Serializer):
     retention_blocks = serializers.ListField(
         child=serializers.CharField(), allow_empty=True
     )
+    retention_block_codes = RetentionBlockerSerializer(many=True)
     model_count = serializers.IntegerField()
     field_count = serializers.IntegerField()
     models = PreviewModelSerializer(many=True)

@@ -39,4 +39,6 @@ export interface ShareDelivery {
   /** @nullable */
   readonly optin_deadline: string | null;
   readonly optin_locked: boolean;
+  /** @nullable */
+  readonly member_change_deadline: string | null;
 }

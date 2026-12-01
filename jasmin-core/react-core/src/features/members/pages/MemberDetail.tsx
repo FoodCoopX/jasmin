@@ -41,6 +41,7 @@ import MemberFurtherDetails from "../components/MemberFurtherDetails";
 import MemberOpenItems from "../components/MemberOpenItems";
 import MemberProfileHeader from "../components/MemberProfileHeader";
 import PaymentsCard from "../components/PaymentsCard";
+import { useMemberDeliveryChangeRules } from "../hooks/useMemberDeliveryChangeRules";
 
 const { Text } = Typography;
 
@@ -51,6 +52,7 @@ const MemberDetail = () => {
   // The member's own view — for a member on their page, whatever staff roles
   // they also hold; office users get the office view.
   const selfService = useMemberSelfService(id);
+  const { canChange: memberCanChangeDelivery } = useMemberDeliveryChangeRules();
   // The office's approval email is not sent while onboarding mode is on, so the
   // pending page doesn't promise one then.
   const onboardingMode = useOnboardingMode();
@@ -175,15 +177,16 @@ const MemberDetail = () => {
     setDeliveryModalVisible(true);
   };
 
+  // A change may move the following weeks into next year and changes the
+  // subscription's joker count, so both delivery years and the subscriptions
+  // reload (no-arg keys → prefix match).
   const handleDeliverySuccess = () => {
     setDeliveryModalVisible(false);
     setSelectedDelivery(null);
     queryClient.invalidateQueries({
-      queryKey: getCommissioningShareDeliveryListQueryKey({
-        member: id,
-        year: currentYear,
-      }),
+      queryKey: getCommissioningShareDeliveryListQueryKey(),
     });
+    queryClient.invalidateQueries({ queryKey: getCommissioningAbosListQueryKey() });
   };
 
   // With the app-wide staleTime:0 the first (uncached) navigation renders
@@ -356,6 +359,7 @@ const MemberDetail = () => {
               currentWeek={currentWeek}
               currentYear={currentYear}
               onEditDelivery={handleDeliveryEdit}
+              canEditDelivery={selfService ? memberCanChangeDelivery : undefined}
               onToggleOptin={handleToggleOptin}
               togglingOptinId={
                 isTogglingOptin ? togglingOptinVariables.id : null
@@ -436,6 +440,10 @@ const MemberDetail = () => {
         }}
         onSuccess={handleDeliverySuccess}
         delivery={selectedDelivery}
+        selfService={selfService}
+        subscription={subscriptions.find(
+          (sub) => sub.id === selectedDelivery?.subscription,
+        )}
       />
 
       {/* Coop-shares ("Genossenschaftsanteile") view / subscribe modal.

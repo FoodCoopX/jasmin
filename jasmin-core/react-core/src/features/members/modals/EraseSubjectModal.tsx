@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Modal, Select, Typography } from "antd";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +11,7 @@ import {
   useGdprAdminResellersEraseCreate,
 } from "@shared/api/generated/gdpr/gdpr";
 import { ChannelEnum } from "@shared/api/generated/models";
+import type { RetentionBlocker } from "@shared/api/generated/models";
 import { notify } from "@shared/utils";
 import {
   getErrorCode,
@@ -18,6 +20,7 @@ import {
 } from "@shared/utils/apiError";
 
 import type { GdprSubject } from "../components/GdprSubjectActions";
+import { retentionBlockerText } from "../utils/retentionBlockers";
 
 const { Paragraph, Text } = Typography;
 
@@ -81,11 +84,11 @@ export default function EraseSubjectModal({
       onErased?.();
       close();
     } catch (error) {
-      const reasons = getErrorDetails(error)?.reasons;
-      if (getErrorCode(error) === "gdpr.retention_active" && Array.isArray(reasons)) {
+      const blockerTexts = retentionBlockersOf(error, t);
+      if (blockerTexts) {
         // The request was filed and now waits in the inbox.
         refreshInbox();
-        setBlockers(reasons.map(String));
+        setBlockers(blockerTexts);
       } else {
         notify.error(getErrorMessage(error));
       }
@@ -113,8 +116,8 @@ export default function EraseSubjectModal({
             <>
               <Paragraph>{t("gdpr.office_actions.blocked_intro")}</Paragraph>
               <ul>
-                {blockers.map((reason) => (
-                  <li key={reason}>{reason}</li>
+                {blockers.map((blocker) => (
+                  <li key={blocker}>{blocker}</li>
                 ))}
               </ul>
             </>
@@ -141,4 +144,18 @@ export default function EraseSubjectModal({
       )}
     </Modal>
   );
+}
+
+/** What a ``gdpr.retention_active`` error says still blocks the erasure, one
+ *  text each; ``null`` for any other error. An error without coded blockers
+ *  gives its English reasons. */
+function retentionBlockersOf(error: unknown, t: TFunction): string[] | null {
+  const details = getErrorDetails(error);
+  if (getErrorCode(error) !== "gdpr.retention_active" || !details) return null;
+  if (Array.isArray(details.blocker_codes)) {
+    return (details.blocker_codes as RetentionBlocker[]).map((blocker) =>
+      retentionBlockerText(t, blocker),
+    );
+  }
+  return Array.isArray(details.reasons) ? details.reasons.map(String) : null;
 }

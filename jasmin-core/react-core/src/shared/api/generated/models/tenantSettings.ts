@@ -208,6 +208,11 @@ export interface TenantSettings {
    * @maximum 2147483647
    */
   max_delivery_station_changes?: number;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   */
+  member_changes_deadline_days_before_delivery?: number;
   default_planning_granularity?: DefaultPlanningGranularityEnum;
   uploads_weekly_share_amount?: boolean;
   /** @pattern ^-?\d{0,3}(?:\.\d{0,2})?$ */
