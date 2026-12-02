@@ -49,7 +49,7 @@ export const PLANNING_SHARE_OPTIONS: PlanningShareOptionConfig[] = [
     complexExplainerKey: "explainers.planning_harvest_shares",
     longTermExplainerKey: "explainers.planning_long_term_harvest_shares",
     complexSidebarKey: "commissioning.harvest_shares_veg",
-    // Veg-qualified so it never reads as a bare "Langzeit-Planung" next to the
+    // Veg-qualified so it never reads as a bare "Langzeitplanung" next to the
     // fruit long-term link when veg + fruit are separate.
     longTermSidebarKey: "commissioning.planning_longterm_harvest_shares_veg_only",
   },

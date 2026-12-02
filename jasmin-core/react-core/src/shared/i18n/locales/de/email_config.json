@@ -18,7 +18,7 @@
   "accounting_email": "Buchhaltungs-E-Mail",
   "accounting_email_placeholder": "E-Mail zum Senden von Rechnungen an die Buchhaltung (z.B. DATEV)",
   "credentials_title": "Zugangsdaten",
-  "status_description": "Soll der Hof E-Mails verschicken? Ausgeschaltet geht keine einzige hinaus – keine Einladung, kein Passwort-Link, keine Rechnung.",
+  "status_description": "Soll der Hof E-Mails verschicken? Ausgeschaltet geht keine einzige hinaus – keine Einladung, kein Passwortlink, keine Rechnung.",
   "accounting_email_desc": "Soll jede Rechnung an Wiederverkäufer auch an die Buchhaltung gehen? Dann hier eintragen: Jede finalisierte Rechnung geht samt PDF und ZUGFeRD-XML automatisch dorthin.",
   "credentials_info": "Das Passwort wird verschlüsselt gespeichert und nach dem Speichern nicht wieder angezeigt; bleibt das Feld leer, gilt das gespeicherte.",
   "smtp_host": "SMTP-Host",

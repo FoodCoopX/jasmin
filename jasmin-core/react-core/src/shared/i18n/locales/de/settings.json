@@ -62,17 +62,17 @@
     "december": "Dezember"
   },
   "members": {
-    "title": "Mitglieder-Einstellungen",
+    "title": "Mitgliedereinstellungen",
     "registration": {
       "title": "Registrierung"
     },
-    "allows_self_registration": "Selbst-Registrierung erlauben",
-    "allows_self_registration_desc": "Sollen sich neue Mitglieder selbst anmelden können? Dann einschalten: Über die Login-Seite führt ein Assistent durch Angaben, E-Mail-Bestätigung, Genossenschaftsanteile, Abo-Wunsch und Einwilligungen, und das Büro prüft und bestätigt jede Anmeldung. Ausgeschaltet sind die Anmelde-Knöpfe auf der Login-Seite grau, der Server nimmt keine Anmeldung an, und das Büro legt Mitglieder selbst an.",
+    "allows_self_registration": "Selbstregistrierung erlauben",
+    "allows_self_registration_desc": "Sollen sich neue Mitglieder selbst anmelden können? Dann einschalten: Über die Login-Seite führt ein Assistent durch Angaben, E-Mail-Bestätigung, Genossenschaftsanteile, Abowunsch und Einwilligungen, und das Büro prüft und bestätigt jede Anmeldung. Ausgeschaltet sind die Anmeldeknöpfe auf der Login-Seite grau, der Server nimmt keine Anmeldung an, und das Büro legt Mitglieder selbst an.",
     "loans": {
-      "title": "Mitglieder-Darlehen"
+      "title": "Mitgliederdarlehen"
     },
-    "uses_member_loans": "Mitglieder-Darlehen aktivieren",
-    "uses_member_loans_desc": "Geben Mitglieder der Genossenschaft Darlehen? Die Verwaltung von Mitglieder-Darlehen ist noch nicht fertig, deshalb lässt sich der Schalter zurzeit nicht einschalten.",
+    "uses_member_loans": "Mitgliederdarlehen aktivieren",
+    "uses_member_loans_desc": "Geben Mitglieder der Genossenschaft Darlehen? Die Verwaltung von Mitgliederdarlehen ist noch nicht fertig, deshalb lässt sich der Schalter zurzeit nicht einschalten.",
     "coop_shares": {
       "title": "Genossenschaftsanteile"
     },
@@ -92,9 +92,9 @@
     "paper_signature": {
       "title": "Unterschrift auf Papier"
     },
-    "requires_paper_signature_for_membership": "Papier-Unterschrift für Mitgliedschaft notwendig",
+    "requires_paper_signature_for_membership": "Papierunterschrift für Mitgliedschaft notwendig",
     "requires_paper_signature_for_membership_desc": "Muss der Zeichnungsvertrag für die Genossenschaftsanteile auf Papier unterschrieben werden? Dann einschalten: Bei der Anmeldung und beim Zeichnen weiterer Anteile werden Mitglieder gebeten, den Vertrag auszudrucken und unterschrieben per Post zu schicken. Beim Bestätigen eines Mitglieds kann das Büro den Eingang abhaken; die Bestätigung hängt nicht davon ab. Wirkt nur, wenn ein Zeichnungsvertrag hinterlegt ist.",
-    "requires_paper_signature_for_cancellation_of_membership": "Papier-Unterschrift für Austritt notwendig",
+    "requires_paper_signature_for_cancellation_of_membership": "Papierunterschrift für Austritt notwendig",
     "requires_paper_signature_for_cancellation_of_membership_desc": "Muss ein Austritt auf Papier unterschrieben werden? Dieser Schalter wirkt zurzeit noch nicht: Auch eingeschaltet verlangt die App beim Austritt keine Unterschrift, und es gibt nichts zum Abhaken."
   },
   "payments": {
@@ -113,19 +113,19 @@
     "strategy_exact": "Exakt pro Zeitraum (tatsächliche Lieferungen zählen)",
     "strategy_smoothed": "Geglättet über die gesamte Vertragslaufzeit",
     "strategy_smoothed_disabled": "Geglättet über die gesamte Vertragslaufzeit (vorübergehend nicht verfügbar)",
-    "bills_joker_deliveries": "Joker-Lieferungen abrechnen",
+    "bills_joker_deliveries": "Jokerlieferungen abrechnen",
     "bills_joker_deliveries_desc": "Wenn deaktiviert, werden als Joker markierte Lieferungen nicht abgerechnet.",
     "allows_solidarity_pricing": "Solidarpreise erlauben",
-    "allows_solidarity_pricing_desc": "Dürfen Mitglieder ihren Preis selbst wählen (Solidarpreis)? Dann einschalten: Bei der Anmeldung und wenn sie selbst ein Abo abschließen, tragen Mitglieder ihren Preis pro Lieferung ein, mit dem Richtpreis als Vorschlag und ohne Obergrenze, aber nicht unter der Solidar-Untergrenze aus den Preisen der Größe (ohne Untergrenze nicht unter dem Richtpreis). Ausgeschaltet zahlen Mitglieder den festen Preis, den nur das Büro ändern kann.",
-    "requires_paper_signature_for_sepa_mandate": "Papier-Unterschrift für SEPA-Mandat",
-    "requires_paper_signature_for_sepa_mandate_desc": "Muss das SEPA-Lastschriftmandat auf Papier unterschrieben werden? Dann einschalten: Wer das Mandat in der App erteilt, bekommt einen Druck-Knopf und die Bitte, es unterschrieben per Post zu schicken. Das Büro hakt den Eingang beim Mandat oder beim Bestätigen des Abos ab, wo bis dahin „Papier ausstehend“ steht. Die Lastschriften hängen nicht davon ab.",
+    "allows_solidarity_pricing_desc": "Dürfen Mitglieder ihren Preis selbst wählen (Solidarpreis)? Dann einschalten: Bei der Anmeldung und wenn sie selbst ein Abo abschließen, tragen Mitglieder ihren Preis pro Lieferung ein, mit dem Richtpreis als Vorschlag und ohne Obergrenze, aber nicht unter der Solidaruntergrenze aus den Preisen der Größe (ohne Untergrenze nicht unter dem Richtpreis). Ausgeschaltet zahlen Mitglieder den festen Preis, den nur das Büro ändern kann.",
+    "requires_paper_signature_for_sepa_mandate": "Papierunterschrift für SEPA-Mandat",
+    "requires_paper_signature_for_sepa_mandate_desc": "Muss das SEPA-Lastschriftmandat auf Papier unterschrieben werden? Dann einschalten: Wer das Mandat in der App erteilt, bekommt einen Druckknopf und die Bitte, es unterschrieben per Post zu schicken. Das Büro hakt den Eingang beim Mandat oder beim Bestätigen des Abos ab, wo bis dahin „Papier ausstehend“ steht. Die Lastschriften hängen nicht davon ab.",
     "due_day": "Fälligkeitstag im Monat",
-    "due_day_desc": "An welchem Tag im Monat werden die Abo-Beiträge fällig? Jede Zahlung wird an diesem Tag im Monat fällig, in dem ihr Zeitraum beginnt, aber nie vor seinem Beginn oder nach seinem Ende; bei 1 also immer am ersten Tag des Zeitraums. Ein Lastschriftlauf zieht die Zahlungen ein, die in seinem Monat fällig sind. Höchstens 28, damit es den Tag in jedem Monat gibt.",
+    "due_day_desc": "An welchem Tag im Monat werden die Abobeiträge fällig? Jede Zahlung wird an diesem Tag im Monat fällig, in dem ihr Zeitraum beginnt, aber nie vor seinem Beginn oder nach seinem Ende; bei 1 also immer am ersten Tag des Zeitraums. Ein Lastschriftlauf zieht die Zahlungen ein, die in seinem Monat fällig sind. Höchstens 28, damit es den Tag in jedem Monat gibt.",
     "sepa_collection_day": "SEPA-Einzugstag im Monat",
     "sepa_collection_day_desc": "An welchem Tag im Monat soll die Bank die Lastschriften einziehen? Beim Anlegen eines Lastschriftlaufs wird dieser Tag im gewählten Monat als Einzugsdatum vorgeschlagen, ist er schon vorbei, der heutige; dort lässt sich das Datum ändern. Bankarbeitstage und Vorlauffristen der Bank berücksichtigt der Vorschlag nicht. Höchstens 28."
   },
   "shares": {
-    "title": "Anteils-Einstellungen"
+    "title": "Anteilseinstellungen"
   },
   "commissioning": {
     "packing": {
@@ -154,20 +154,20 @@
     "allow_upload_for_data_lists": "Daten über csv hinaufladbar",
     "allow_upload_for_data_lists_desc": "Gibt es schon Listen aus einem anderen Programm oder einer Tabelle, etwa Gemüse, Mitglieder, Abos, Genossenschaftsanteile, Wiederverkäufer oder Verteilstationen? Dann einschalten: Diese Listen bekommen einen CSV-Import – Vorlage herunterladen, ausfüllen, hochladen –, und jede Zeile wird ein neuer Eintrag. Wird alles von Hand eingetragen, ausgeschaltet lassen; es lässt sich jederzeit umstellen.",
     "uploads_weekly_amount_desc": "Werden Mitglieder und Abos in einem anderen Programm verwaltet, das jede Woche ausgibt, wie viele Anteile welcher Größe an welche Verteilstation gehen? Dann einschalten: Diese Mengen werden jede Woche als CSV-Datei unter „Anteile importieren“ hochgeladen. Mitglieder und Abos sind dann gesperrt, und der Konfigurationsbereich „Anteile / Mitglieder“, die Lieferpausen sowie Joker, Kapazitäten und Preise der Anteilsgrößen entfallen. Werden Mitglieder und Abos in Jasmin geführt, ausgeschaltet lassen. Gelöscht wird beim Umstellen nichts.",
-    "show_seller_name_in_share": "Name des Lieferanten für Zukaufs-Artikel in Kisten für die Mitglieder anzeigen.",
+    "show_seller_name_in_share": "Name des Lieferanten für Zukaufartikel in Kisten für die Mitglieder anzeigen.",
     "show_seller_name_in_share_desc": "Sollen Mitglieder sehen, von wem zugekaufte Ware in ihrem Anteil stammt? Dann einschalten: Der Kisteninhalt auf den Mitgliederseiten nennt den Lieferanten.",
     "number_packing_stations": "Anzahl Packstationen",
-    "number_packing_stations_description": "An wie vielen Stationen werden die Kisten gepackt, jede mit ihrem Teil des Gemüses? Bei mehr als einer bekommt jedes Gemüse in der Artikelliste seine Packstation, und die Planung der Anteile zeigt sie in einer eigenen Spalte: Eine neue Zeile dort, und was Ernteprognose und Langzeit-Planung anlegen, übernimmt die Station des Gemüses. Bei 1 gibt es diese Spalten nicht. Lässt sich jederzeit ändern.",
-    "show_size_column": "Gemüse-Größen Spalte anzeigen",
-    "show_size_column_description": "Wird Gemüse nach Größe sortiert, etwa Kohlrabi oder Salat in klein, mittel und groß mit verschiedenem Gewicht pro Stück? Dann eingeschaltet lassen: Die ganze App läuft mit drei Gemüse-Größen – klein, mittel, groß –, Listen, Aufzeichnungen, Planung und Packlisten bekommen eine Größen-Spalte, und die Artikelliste fragt kg/Stk. und Stk./kg für jede Größe ab. Wird nicht sortiert, ausschalten: Dann gilt eine Größe für alles, und kg/Stk. und Stk./kg stehen nur einmal da.",
+    "number_packing_stations_description": "An wie vielen Stationen werden die Kisten gepackt, jede mit ihrem Teil des Gemüses? Bei mehr als einer bekommt jedes Gemüse in der Artikelliste seine Packstation, und die Planung der Anteile zeigt sie in einer eigenen Spalte: Eine neue Zeile dort, und was Ernteprognose und Langzeitplanung anlegen, übernimmt die Station des Gemüses. Bei 1 gibt es diese Spalten nicht. Lässt sich jederzeit ändern.",
+    "show_size_column": "Gemüsegrößen Spalte anzeigen",
+    "show_size_column_description": "Wird Gemüse nach Größe sortiert, etwa Kohlrabi oder Salat in klein, mittel und groß mit verschiedenem Gewicht pro Stück? Dann eingeschaltet lassen: Die ganze App läuft mit drei Gemüsegrößen – klein, mittel, groß –, Listen, Aufzeichnungen, Planung und Packlisten bekommen eine Größenspalte, und die Artikelliste fragt kg/Stk. und Stk./kg für jede Größe ab. Wird nicht sortiert, ausschalten: Dann gilt eine Größe für alles, und kg/Stk. und Stk./kg stehen nur einmal da.",
     "show_washing": "Waschen anzeigen",
-    "show_washing_description": "Wird Gemüse vor dem Packen gewaschen, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Waschtage, eine Waschliste mit den Mengen pro Tag und Waschen-Spalten in den Listen. Gewaschen wird aus dem Langzeit-Lager: Was gewaschen wird, liegt bis zum Waschtag dort, kommt dann ins Kurzzeit-Lager und steht nicht auf der Ernteliste oder der Bestellliste Zukauf. Was gleich bei der Ernte gewaschen wird, bekommt keinen Haken bei Waschen. Wird nicht oder nur nebenbei gewaschen, ausschalten. Es lässt sich jederzeit wieder einschalten.",
+    "show_washing_description": "Wird Gemüse vor dem Packen gewaschen, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Waschtage, eine Waschliste mit den Mengen pro Tag und Waschspalten in den Listen. Gewaschen wird aus dem Langzeitlager: Was gewaschen wird, liegt bis zum Waschtag dort, kommt dann ins Kurzzeitlager und steht nicht auf der Ernteliste oder der Bestellliste Zukauf. Was gleich bei der Ernte gewaschen wird, bekommt keinen Haken bei Waschen. Wird nicht oder nur nebenbei gewaschen, ausschalten. Es lässt sich jederzeit wieder einschalten.",
     "show_cleaning": "Putzen anzeigen",
-    "show_cleaning_description": "Wird Gemüse vor dem Packen geputzt, etwa Lauch, Salat oder Wurzelgemüse, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Putztage, eine Putzliste mit den Mengen pro Tag und Putzen-Spalten in den Listen. Geputzt wird aus dem Langzeit-Lager: Was geputzt wird, liegt bis zum Putztag dort, kommt dann ins Kurzzeit-Lager und steht nicht auf der Ernteliste oder der Bestellliste Zukauf. Was gleich bei der Ernte geputzt wird, bekommt keinen Haken bei Putzen. Gibt es keinen eigenen Putz-Schritt, ausschalten. Es lässt sich jederzeit wieder einschalten.",
+    "show_cleaning_description": "Wird Gemüse vor dem Packen geputzt, etwa Lauch, Salat oder Wurzelgemüse, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Putztage, eine Putzliste mit den Mengen pro Tag und Putzspalten in den Listen. Geputzt wird aus dem Langzeitlager: Was geputzt wird, liegt bis zum Putztag dort, kommt dann ins Kurzzeitlager und steht nicht auf der Ernteliste oder der Bestellliste Zukauf. Was gleich bei der Ernte geputzt wird, bekommt keinen Haken bei Putzen. Gibt es keinen eigenen Putzschritt, ausschalten. Es lässt sich jederzeit wieder einschalten.",
     "distribute_forecast_by_weight": "Ernteprognose sofort auf die Größen verteilen",
-    "distribute_forecast_by_weight_description": "Soll die Menge einer Ernteprognose gleich auf die Anteilsgrößen aufgeteilt werden? Dann einschalten: Jede Größe bekommt ihren Teil nach ihrem Zielgewicht in dieser Woche und nach der Zahl ihrer Anteile in der Woche, auf eine Nachkommastelle abgerundet, damit nie mehr verteilt wird als prognostiziert. Zum Beispiel 150 kg Kartoffeln, 100 kleine Anteile zu 2,5 kg und 100 große zu 5 kg: Jeder kleine Anteil bekommt 0,5 kg, jeder große 1 kg. Ausgeschaltet, und für eine Größe ohne Zielgewicht in der Woche, gilt die Standardmenge. Schon geplante Mengen bleiben, wie sie sind, und alles lässt sich danach ändern.",
-    "show_summary_in_harvest_share_planning_on_top": "Summen-Zeilen in der Planung der Anteile oben anzeigen",
-    "show_summary_in_harvest_share_planning_on_top_desc": "Sollen die Summen-Zeilen der Planung der Anteile, etwa „Summe € pro Anteil“, über den Artikeln stehen? Dann eingeschaltet lassen; ausgeschaltet stehen sie darunter.",
+    "distribute_forecast_by_weight_description": "Soll die Menge einer Ernteprognose gleich auf die Anteilsgrößen aufgeteilt werden? Dann einschalten: Jede Größe bekommt ihren Teil nach ihrem Zielgewicht in dieser Woche und nach der Zahl ihrer Anteile in der Woche, abgerundet auf den Packschritt des Artikels (ohne eigenen: 0,05 kg, ganze Stück und Bund), damit nie mehr verteilt wird als prognostiziert; was übrig bleibt, geht als ein Schritt mehr an alle Anteile einer Größe, solange es reicht. Zum Beispiel 150 kg Kartoffeln, 100 kleine Anteile zu 2,5 kg und 100 große zu 5 kg: Jeder kleine Anteil bekommt 0,5 kg, jeder große 1 kg. Ausgeschaltet, und für eine Größe ohne Zielgewicht in der Woche, gilt die Standardmenge. Schon geplante Mengen bleiben, wie sie sind, und alles lässt sich danach ändern.",
+    "show_summary_in_harvest_share_planning_on_top": "Summenzeilen in der Planung der Anteile oben anzeigen",
+    "show_summary_in_harvest_share_planning_on_top_desc": "Sollen die Summenzeilen der Planung der Anteile, etwa „Summe € pro Anteil“, über den Artikeln stehen? Dann eingeschaltet lassen; ausgeschaltet stehen sie darunter.",
     "sales": {
       "title": "Vertrieb und Zukauf"
     },
@@ -177,30 +177,30 @@
     "default_planning_mode": "geplant wird: ",
     "default_planning_mode_description": "Bekommen alle Verteilstationen eines Liefertags dieselben Mengen? Dann „nach Tagen“. Bekommen Touren oder einzelne Verteilstationen verschiedene Mengen, dann „nach Touren“ oder „nach Verteilstationen“: Die Planung der Anteile hat dann für jede Tour oder Station eigene Spalten. Jede Woche öffnet in diesem Modus, eine schon feiner geplante so, wie sie geplant ist; in der Planung der Anteile lässt sich jede Woche umstellen.",
     "has_markets": "Verkauf auf Märkten",
-    "has_markets_desc": "Verkauft der Hof auch auf Märkten? Dann einschalten: Es gibt Marktpreise, PLUs, Warengruppen und Wochenangebote, dazu den Waagen-Export, und in der Ernteprognose lassen sich Artikel für Märkte vormerken. Ohne Marktverkauf ausgeschaltet lassen. Gelöscht wird beim Umschalten nichts.",
+    "has_markets_desc": "Verkauft der Hof auch auf Märkten? Dann einschalten: Es gibt Marktpreise, PLUs, Warengruppen und Wochenangebote, dazu den Waagenexport, und in der Ernteprognose lassen sich Artikel für Märkte vormerken. Ohne Marktverkauf ausgeschaltet lassen. Gelöscht wird beim Umschalten nichts.",
     "sells_to_resellers": "Verkauf an Wiederverkäufer",
     "sells_to_resellers_desc": "Beliefert der Hof Läden, Gastronomie oder andere Wiederverkäufer? Dann eingeschaltet lassen: Es gibt Wiederverkäufer und Angebotsgruppen, Angebote, Bestellungen, Lieferscheine, Rechnungen, Etiketten, Zahlungen und sonstige Artikel, eine Kommissionierliste für Wiederverkäufer und die Einstellungen dazu – Dokumente, Etiketten, E-Mail-Vorlagen und Bestelltage. Wird an keine Wiederverkäufer verkauft, ausschalten. Gelöscht wird dabei nichts, und es lässt sich jederzeit wieder einschalten.",
     "has_purchases": "Zukauf",
     "has_purchases_desc": "Kauft der Hof Gemüse oder andere Ware von Lieferanten zu? Dann eingeschaltet lassen: Es gibt eine Lieferantenliste, eine Bestellliste für den Zukauf, seine Aufzeichnung und Statistik, und Artikel lassen sich als zugekauft markieren und in der Planung einem Lieferanten zuordnen. Wird nichts zugekauft, ausschalten. Gelöscht wird dabei nichts, und es lässt sich jederzeit wieder einschalten.",
-    "uses_organic_documentation": "Bio-Dokumentation",
-    "uses_organic_documentation_desc": "Wird der Hof von einer Öko-Kontrollstelle kontrolliert, als Bio-Betrieb oder in Umstellung? Dann eingeschaltet lassen: Unter Allgemein gibt es die Bio-Kontrollnummer und das Bio-Logo, und sobald die Nummer eingetragen ist, tragen Artikel, Lieferanten, Angebote, Lieferscheine, Rechnungen, Etiketten und das Impressum ihre Bio-Angaben. Sonst ausschalten: Eine schon eingetragene Nummer bleibt gespeichert, gilt aber nicht mehr, bis wieder eingeschaltet wird.",
+    "uses_organic_documentation": "Biodokumentation",
+    "uses_organic_documentation_desc": "Wird der Hof von einer Ökokontrollstelle kontrolliert, als Biobetrieb oder in Umstellung? Dann eingeschaltet lassen: Unter Allgemein gibt es die Biokontrollnummer und das Biologo, und sobald die Nummer eingetragen ist, tragen Artikel, Lieferanten, Angebote, Lieferscheine, Rechnungen, Etiketten und das Impressum ihre Bio-Angaben. Sonst ausschalten: Eine schon eingetragene Nummer bleibt gespeichert, gilt aber nicht mehr, bis wieder eingeschaltet wird.",
     "crates_should_be_on_documents": "Leergut wird verrechnet",
     "crates_should_be_on_documents_desc": "Geht die Ware an Wiederverkäufer in Leergut, das verrechnet und bei Rückgabe gutgeschrieben wird? Dann eingeschaltet lassen: Jede Bestellzeile aus einem Angebot bringt das Leergut des Angebots mit – für jede angefangene VPE eins –, zum Preis aus der Liste Leergut, und es steht auf Bestellung, Lieferschein und Rechnung; zurückgegebenes Leergut wird mit minus Menge eingetragen. Wird Leergut nicht verrechnet, ausschalten: Dann kommt kein Leergut auf diese Dokumente. Lässt sich jederzeit umstellen und gilt für alles, was danach angelegt wird.",
     "different_offer_groups": "Verschiedene Angebotsgruppen",
     "tax_rates": {
-      "title": "Standard-Steuersätze",
-      "description": "Diese Standard-Steuersätze werden beim Anlegen neuer Preise vorausgefüllt. Sie können an jeder Stelle in der App angepasst werden."
+      "title": "Standardsteuersätze",
+      "description": "Diese Standardsteuersätze werden beim Anlegen neuer Preise vorausgefüllt. Sie können an jeder Stelle in der App angepasst werden."
     },
-    "default_tax_rate_articles": "Standard-Steuersatz Artikel (%)",
-    "default_tax_rate_crates": "Standard-Steuersatz Leergut (%)",
-    "default_tax_rate_shares": "Standard-Steuersatz Anteile (%)",
+    "default_tax_rate_articles": "Standardsteuersatz Artikel (%)",
+    "default_tax_rate_crates": "Standardsteuersatz Leergut (%)",
+    "default_tax_rate_shares": "Standardsteuersatz Anteile (%)",
     "planning": {
       "title": "Schnittstellen"
     },
     "uploads_weekly_amount": "Wöchentliche Anteilsmengen hochladen",
     "manual_weekly_amount": "Wöchentliche Anteilsmengen manuell erfassen",
     "season": {
-      "title": "Saison-Einstellungen"
+      "title": "Saisoneinstellungen"
     },
     "season_start": "Saisonbeginn",
     "season_start_week": "Saisonbeginn (KW 1–53)",
@@ -208,28 +208,28 @@
     "min_weeks_from_creation_to_start_delivery": "Vorlaufzeit bis Lieferstart (Wochen)",
     "min_weeks_from_creation_to_start_delivery_desc": "Wie viel Vorlauf braucht der Hof, bevor ein neues Abo beliefert wird? Ein Abo beginnt frühestens am ersten Montag, der so viele Wochen nach dem Anlegen liegt, z. B. bei 2: Ein an einem Montag angelegtes Abo beginnt frühestens zwei Wochen später, eines vom Mittwoch erst am Montag darauf. Bei 0 ist es der erste Montag ab heute. Im Onboarding-Modus darf das Büro auch frühere Starts eintragen.",
     "shares": {
-      "title": "Anteils-Typen"
+      "title": "Anteilstypen"
     },
     "has_veg_shares": "Gemüse-Anteile",
-    "has_fruit_shares": "Obst-Anteile",
-    "has_chicken_shares": "Hühner-Anteile",
-    "has_oil_shares": "Öl-Anteile",
-    "has_honey_shares": "Honig-Anteile",
+    "has_fruit_shares": "Obstanteile",
+    "has_chicken_shares": "Hühneranteile",
+    "has_oil_shares": "Ölanteile",
+    "has_honey_shares": "Honiganteile",
     "has_grain_shares": "Getreide-Anteile",
-    "has_bread_shares": "Brot-Anteile",
+    "has_bread_shares": "Brotanteile",
     "jokers": {
-      "title": "Joker-System"
+      "title": "Jokersystem"
     },
     "uses_jokers": "Joker aktivieren",
-    "uses_jokers_desc": "Dürfen Mitglieder einzelne Lieferungen aussetzen? Dann einschalten: Eine mit Joker ausgesetzte Lieferung wird nicht gepackt und nur abgerechnet, wenn unter Zahlungen „Joker-Lieferungen abrechnen“ an ist; wie viele Joker ein Abo hat, steht beim Anteilstyp.",
+    "uses_jokers_desc": "Dürfen Mitglieder einzelne Lieferungen aussetzen? Dann einschalten: Eine mit Joker ausgesetzte Lieferung wird nicht gepackt und nur abgerechnet, wenn unter Zahlungen „Jokerlieferungen abrechnen“ an ist; wie viele Joker ein Abo hat, steht beim Anteilstyp.",
     "default_amount_jokers": "Anzahl Joker",
-    "default_amount_jokers_description": "Wie viele Lieferungen darf ein Mitglied pro Abo mit einem Joker aussetzen? Ein neuer Anteils-Typ bekommt diese Zahl vorausgefüllt; jeder Anteils-Typ hat seine eigene, die sich dort ändern lässt.",
-    "donation_jokers": "Spenden-Joker aktivieren",
-    "donation_jokers_desc": "Dürfen Mitglieder eine Lieferung spenden? Dann einschalten: Bei einem Spenden-Joker zahlt das Mitglied die Lieferung weiter, sein Anteil wird aber nicht gepackt.",
-    "default_amount_of_donation_jokers": "Anzahl Spenden-Joker",
-    "default_amount_of_donation_jokers_description": "Wie viele Spenden-Joker bekommt ein Abo? Ein neuer Anteils-Typ bekommt diese Zahl vorausgefüllt; jeder Anteils-Typ hat seine eigene, die sich dort ändern lässt.",
+    "default_amount_jokers_description": "Wie viele Lieferungen darf ein Mitglied pro Abo mit einem Joker aussetzen? Ein neuer Anteilstyp bekommt diese Zahl vorausgefüllt; jeder Anteilstyp hat seine eigene, die sich dort ändern lässt.",
+    "donation_jokers": "Spendenjoker aktivieren",
+    "donation_jokers_desc": "Dürfen Mitglieder eine Lieferung spenden? Dann einschalten: Bei einem Spendenjoker zahlt das Mitglied die Lieferung weiter, sein Anteil wird aber nicht gepackt.",
+    "default_amount_of_donation_jokers": "Anzahl Spendenjoker",
+    "default_amount_of_donation_jokers_description": "Wie viele Spendenjoker bekommt ein Abo? Ein neuer Anteilstyp bekommt diese Zahl vorausgefüllt; jeder Anteilstyp hat seine eigene, die sich dort ändern lässt.",
     "subscriptions": {
-      "title": "Abonnement-Verwaltung"
+      "title": "Abonnementverwaltung"
     },
     "end_at_season_end": "Abonnements enden mit Saisonende",
     "end_at_season_end_desc": "Enden alle Abos zum selben Saisonende? Dann einschalten und darunter die Kalenderwoche eintragen, in der die Saison beginnt: Neue Abos und Verlängerungen enden am Sonntag davor, auch bei einem Einstieg mitten in der Saison. Bestehende Abos behalten ihr Enddatum.",
@@ -241,7 +241,7 @@
     "min_weeks_cancel_description": "Bis wie viele Wochen vor dem Ende eines Abos kann gekündigt werden, bevor es sich verlängert? Ist ein Abo dann nicht gekündigt, legt die App über Nacht eine Verlängerung um eine weitere Laufzeit als Entwurf an, die das Büro bestätigt, z. B. bei 6 sechs Wochen vor dem Abo-Ende. Die Aboliste zeigt das Datum in der Spalte „Kündigung bis“; Probe-Abos verlängern sich nicht.",
     "share_type_changes": "Änderung der Anteilsgrössen im laufenden Abo erlauben",
     "allows_share_type_variation_optin": "On-off Anteile zulassen (Opt-in pro Lieferung)",
-    "allows_share_type_variation_optin_desc": "Gibt es Anteile, bei denen Mitglieder für jede Lieferung selbst entscheiden, ob sie sie wollen? Dann einschalten: Bei den Größen eines Anteils-Typs lässt sich eine Größe als „On-off“ markieren, mit einem Stichtag in Tagen vor der Lieferung, und Mitglieder bestätigen jede Lieferung bis dahin einzeln. Bei Anteils-Typen mit Jokern geht das nicht. Ausgeschaltet lässt sich keine Größe als On-off markieren.",
+    "allows_share_type_variation_optin_desc": "Gibt es Anteile, bei denen Mitglieder für jede Lieferung selbst entscheiden, ob sie sie wollen? Dann einschalten: Bei den Größen eines Anteilstyps lässt sich eine Größe als „On-off“ markieren, mit einem Stichtag in Tagen vor der Lieferung, und Mitglieder bestätigen jede Lieferung bis dahin einzeln. Bei Anteilstypen mit Jokern geht das nicht. Ausgeschaltet lässt sich keine Größe als On-off markieren.",
     "allows_waiting_list_for_subscriptions": "Warteliste für Abos zulassen",
     "allows_waiting_list_for_subscriptions_desc": "Sollen Interessierte auf eine Warteliste kommen, wenn eine Größe ausgebucht oder eine Verteilstation voll ist? Dann eingeschaltet lassen: Solche Abos kommen auf die Warteliste, und wird ein Platz frei, bietet das Büro ihn per E-Mail an. Das Mitglied nimmt ihn innerhalb von 7 Tagen über einen Link an, und das Büro bestätigt das Abo wie gewohnt. Ausgeschaltet lässt sich Ausgebuchtes einfach nicht wählen.",
     "reservation_ttl_days": "Reservierungsdauer (Tage)",
@@ -256,13 +256,13 @@
     "footer_left_placeholder": "Linke Fußzeile eingeben (z.B. Firmenkontaktdaten)...",
     "footer_middle_placeholder": "Mittlere Fußzeile eingeben (z.B. Bankverbindung)...",
     "footer_right_placeholder": "Rechte Fußzeile eingeben (z.B. Steuerinformationen)...",
-    "invoice_entry_1_placeholder": "Rechnungs-Einleitungstext eingeben...",
+    "invoice_entry_1_placeholder": "Rechnungseinleitungstext eingeben...",
     "invoice_entry_2_placeholder": "Zusätzlichen Rechnungstext eingeben...",
     "invoice_entry_3_placeholder": "Zusätzlichen Rechnungstext eingeben...",
     "invoice_greeting_1_placeholder": "Abschlussgruß eingeben (z.B. Mit freundlichen Grüßen)...",
     "invoice_greeting_2_placeholder": "Zusätzlichen Grußtext eingeben...",
     "invoice_greeting_3_placeholder": "Zusätzlichen Grußtext eingeben...",
-    "delivery_entry_1_placeholder": "Lieferschein-Einleitungstext eingeben...",
+    "delivery_entry_1_placeholder": "Lieferscheineinleitungstext eingeben...",
     "delivery_entry_1_description": "Dieser Text erscheint auf Lieferscheinen oberhalb der Tabelle mit den Artikeln. Erste Zeile.",
     "delivery_entry_2_description": "Dieser Text erscheint auf Lieferscheinen oberhalb der Tabelle mit den Artikeln. Zweite Zeile.",
     "delivery_entry_3_description": "Dieser Text erscheint auf Lieferscheinen oberhalb der Tabelle mit den Artikeln. Dritte Zeile.",
@@ -288,21 +288,21 @@
     },
     "payment_terms": "Zahlungsziel (Tage)",
     "payment_terms_desc": "Wie viele Tage haben Wiederverkäufer, um eine Rechnung zu bezahlen? Zum Beispiel 14: Auf der Rechnung steht „Zahlung innerhalb von 14 Tagen ohne Abzug“. Neu angelegte Wiederverkäufer bekommen diesen Wert eingetragen, und jeder kann ein eigenes Zahlungsziel haben.",
-    "order_prefix": "Bestellnummern-Präfix",
+    "order_prefix": "Bestellnummernpräfix",
     "order_prefix_desc": "Womit sollen die Bestellnummern beginnen? Zum Beispiel BE: Bestellungen heißen dann BE-1, BE-2 … oder, wenn die Nummern jedes Jahr neu beginnen, BE-2026-1. Lässt sich später ändern: Schon vergebene Nummern behalten ihr Präfix, und weitergezählt wird wie bisher.",
     "order_numbers_reset": "Bestellnummern bei Jahreswechsel zurücksetzen",
     "order_numbers_reset_desc": "Sollen die Bestellnummern jedes Jahr wieder bei 1 beginnen? Dann einschalten: Das Jahr kommt in die Nummer, BE-2026-1, BE-2026-2 …, und im nächsten Jahr geht es mit BE-2027-1 weiter. Ausgeschaltet läuft eine Nummer durch: BE-1, BE-2 … Das muss vor der ersten Bestellung entschieden sein; sobald es eine gibt, lässt es sich nicht mehr ändern.",
-    "delivery_note_prefix": "Lieferschein-Präfix",
+    "delivery_note_prefix": "Lieferscheinpräfix",
     "delivery_note_prefix_desc": "Womit sollen die Lieferscheinnummern beginnen? Zum Beispiel LS: Lieferscheine heißen dann LS-1, LS-2 … Darf nicht leer sein; eine Änderung gilt für neue Nummern, weitergezählt wird wie bisher.",
     "delivery_note_reset": "Lieferscheinnummern bei Jahreswechsel zurücksetzen",
     "delivery_note_numbers_reset_desc": "Sollen die Lieferscheinnummern jedes Jahr wieder bei 1 beginnen? Dann einschalten: Das Jahr des Lieferscheindatums kommt in die Nummer, LS-2026-1, LS-2026-2 … Ausgeschaltet läuft eine Nummer durch: LS-1, LS-2 … Das muss vor dem ersten Lieferschein entschieden sein; sobald es einen gibt, lässt es sich nicht mehr ändern.",
-    "invoice_prefix": "Rechnungsnummern-Präfix",
+    "invoice_prefix": "Rechnungsnummernpräfix",
     "invoice_prefix_desc": "Womit sollen die Rechnungsnummern beginnen? Zum Beispiel RE: Rechnungen heißen dann RE-1, RE-2 … Darf nicht leer sein; eine Änderung gilt für neue Nummern, weitergezählt wird wie bisher.",
-    "correction_prefix": "Korrekturrechnung-Präfix",
+    "correction_prefix": "Korrekturrechnungspräfix",
     "invoice_reset": "Rechnungsnummern bei Jahreswechsel zurücksetzen",
     "invoice_numbers_reset_desc": "Sollen die Rechnungsnummern jedes Jahr wieder bei 1 beginnen? Dann einschalten: Das Jahr des Rechnungsdatums kommt in die Nummer, RE-2026-1, RE-2026-2 …, ebenso bei Korrektur- und Stornorechnungen (RK-2026-1 …). Ausgeschaltet läuft eine Nummer durch: RE-1, RE-2 … Das muss vor der ersten Rechnung entschieden sein; sobald es eine gibt, lässt es sich nicht mehr ändern.",
     "offer_settings": {
-      "title": "Angebots-Einstellungen",
+      "title": "Angebotseinstellungen",
       "description": "Konfiguration der Preisstaffeln für Angebote an Wiederverkäufer. Es können bis zu drei Staffeln definiert werden."
     },
     "offer_tiers": "Preisstaffeln",
@@ -313,13 +313,13 @@
     "offer_prices_are_per_pu": "Preise im Angebot pro VPE anzeigen",
     "offer_prices_are_per_pu_desc": "Sollen Wiederverkäufer auf dem Angebot den Preis einer ganzen VPE sehen statt pro kg, Stück oder Bund? Dann einschalten: Das Angebot rechnet jeden Preis auf die VPE um, z. B. Salat 0,80 € pro Stück bei 12 Stück je VPE → 9,60 € je VPE. Bestellungen und Rechnungen rechnen weiter pro kg, Stück oder Bund. Derselbe Schalter steht auch auf der Angebotsseite.",
     "footer": {
-      "title": "Dokumenten-Fußzeilen"
+      "title": "Dokumentenfußzeilen"
     },
     "footer_left": "Linke Spalte",
     "footer_middle": "Mittlere Spalte",
     "footer_right": "Rechte Spalte",
     "invoice_text": {
-      "title": "Rechnungs-Textzeilen"
+      "title": "Rechnungstextzeilen"
     },
     "invoice_entry_1": "Einleitungszeile 1",
     "invoice_entry_2": "Einleitungszeile 2",
@@ -328,7 +328,7 @@
     "invoice_greeting_2": "Grußzeile 2",
     "invoice_greeting_3": "Grußzeile 3",
     "offer_text": {
-      "title": "Angebots-Textzeilen"
+      "title": "Angebotstextzeilen"
     },
     "offer_entry_1": "Einleitungszeile 1",
     "offer_entry_2": "Einleitungszeile 2",
@@ -336,7 +336,7 @@
     "offer_entry_1_description": "Dieser Text erscheint auf Angeboten an Wiederverkäufer oberhalb der Tabelle mit den Artikeln. Erste Zeile.",
     "offer_entry_2_description": "Dieser Text erscheint auf Angeboten an Wiederverkäufer oberhalb der Tabelle mit den Artikeln. Zweite Zeile.",
     "offer_entry_3_description": "Dieser Text erscheint auf Angeboten an Wiederverkäufer oberhalb der Tabelle mit den Artikeln. Dritte Zeile.",
-    "offer_entry_1_placeholder": "Angebots-Einleitungstext eingeben...",
+    "offer_entry_1_placeholder": "Angebotseinleitungstext eingeben...",
     "offer_entry_2_placeholder": "Zusätzlichen Angebotstext eingeben...",
     "offer_entry_3_placeholder": "Zusätzlichen Angebotstext eingeben...",
     "offer_greeting_1": "Grußzeile 1",
@@ -351,17 +351,17 @@
     "offer_order_instructions": "Bestellhinweise",
     "offer_order_instructions_description": "Wie sollen Wiederverkäufer bestellen? Dieser Text steht auf dem Angebot unter den Einleitungszeilen, direkt über der Tabelle, z. B.: Bitte die Menge in VPE in die letzte Spalte eintragen und das Angebot bis Donnerstag, 12 Uhr zurückschicken. Bleibt das Feld leer, steht dort nichts.",
     "offer_order_instructions_placeholder": "Bestellhinweise eingeben (z.B. Bestellschluss Donnerstag 12:00 Uhr)...",
-    "correction_invoice_prefix": "Präfix Korrektur- / Storno-Rechnungsnummer",
+    "correction_invoice_prefix": "Präfix Korrektur- / Stornorechnungsnummer",
     "correction_invoice_prefix_desc": "Womit beginnen die Nummern von Storno- und Korrekturrechnungen? Sie werden getrennt von den Rechnungen gezählt, z. B. RK-1, RK-2 … Darf nicht leer sein.",
     "preview": {
       "title": "Vorschau mit aktuellem Text",
-      "description": "Erzeugt eine Beispiel-PDF mit Test-Daten, damit man sehen kann, wie die Dokumente aussehen.",
+      "description": "Erzeugt eine Beispiel-PDF mit Testdaten, damit man sehen kann, wie die Dokumente aussehen.",
       "delivery_note": "Vorschau Lieferschein",
       "invoice": "Vorschau Rechnung",
       "offer": "Vorschau Angebot"
     },
     "delivery_text": {
-      "title": "Lieferschein-Textzeilen"
+      "title": "Lieferscheintextzeilen"
     },
     "delivery_entry_1": "Einleitungszeile 1",
     "delivery_entry_2": "Einleitungszeile 2",
@@ -381,7 +381,7 @@
     "info_sentence_about_trial_subscriptions_desc": "Gibt es etwas, woran das Büro beim Anlegen eines Probe-Abos denken soll? Der Text steht im Dialog für ein neues Abo unter dem Häkchen für Probe-Abos, z. B. „Probe-Abos laufen vier Lieferungen und enden dann von selbst.“ Mitglieder und Interessierte sehen ihn zurzeit nicht.",
     "allows_trial_subscriptions": "Probe-Abos erlauben",
     "trial_subscriptions_have_different_prices": "Probe-Abos haben andere Preise",
-    "trial_subscriptions_have_different_prices_desc": "Kostet ein Probe-Abo etwas anderes als ein normales Abo? Dann einschalten: Die Preise jeder Größe bekommen eine Spalte für den Probe-Preis, bei Solidarpreisen auch für die Probe-Untergrenze, und Probe-Abos bekommen diesen Preis. Ohne eingetragenen Probe-Preis gilt der normale. Kostet ein Probe-Abo gleich viel, ausgeschaltet lassen.",
+    "trial_subscriptions_have_different_prices_desc": "Kostet ein Probe-Abo etwas anderes als ein normales Abo? Dann einschalten: Die Preise jeder Größe bekommen eine Spalte für den Probepreis, bei Solidarpreisen auch für die Probe-Untergrenze, und Probe-Abos bekommen diesen Preis. Ohne eingetragenen Probepreis gilt der normale. Kostet ein Probe-Abo gleich viel, ausgeschaltet lassen.",
     "allowed_trial_subscription_duration": "Erlaubte Dauer der Probe-Abos (Lieferungen)",
     "allowed_trial_subscription_duration_desc": "Wie lange läuft ein Probe-Abo? Gezählt wird in Lieferungen: 4 sind z. B. bei wöchentlicher Lieferung vier Wochen, bei Lieferung alle zwei Wochen acht. Daraus setzt die App das Enddatum neuer Probe-Abos, und die Login-Seite nennt die Zahl auf der Karte für Probe-Abos.",
     "allows_trial_subscriptions_for_trial_members": "Probe-Abos für Probemitglieder",

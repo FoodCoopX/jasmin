@@ -18,15 +18,15 @@
     "terms": "Nutzungsbedingungen",
     "coop_contract": "Zeichnungsvertrag",
     "coop_cancellation": "Kündigung der Mitgliedschaft",
-    "subscription_contract": "Abo-Vertrag"
+    "subscription_contract": "Abovertrag"
   },
   "admin": {
     "title": "Einwilligungsdokumente",
-    "subtitle": "Die Texte, denen Mitglieder zustimmen – Datenschutz, Widerrufsbelehrung, SEPA-Mandat, Zeichnungsvertrag und Abo-Vertrag –, jeweils in Versionen.",
+    "subtitle": "Die Texte, denen Mitglieder zustimmen – Datenschutz, Widerrufsbelehrung, SEPA-Mandat, Zeichnungsvertrag und Abovertrag –, jeweils in Versionen.",
     "filter_kind": "Art",
     "new_version": "Neue Version",
     "publish": "Veröffentlichen",
-    "created": "Einwilligungsdokument-Version erstellt.",
+    "created": "Einwilligungsdokumentversion erstellt.",
     "view_body": "Anzeigen",
     "valid_from": "gültig ab",
     "col_kind": "Art",

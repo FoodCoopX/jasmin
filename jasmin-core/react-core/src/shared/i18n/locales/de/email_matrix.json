@@ -20,13 +20,13 @@
         "invoice": "Rechnung",
         "delivery_note": "Lieferschein",
         "invoice_reminder": "Zahlungserinnerung",
-        "waiting_list_offer": "Wartelisten-Angebot",
+        "waiting_list_offer": "Wartelistenangebot",
         "member_self_cancelled_office": "Selbstkündigung (Hinweis ans Büro)",
         "consent_withdrawn_office": "Einwilligung widerrufen (Hinweis ans Büro)",
         "subscription_renewal_failures_office": "Fehlgeschlagene Verlängerungen (Hinweis ans Büro)"
     },
     "gdpr": {
-        "deletion_confirm": "Lösch-Bestätigung",
+        "deletion_confirm": "Löschbestätigung",
         "deletion_approved": "Löschung freigegeben",
         "deletion_rejected": "Löschung abgelehnt",
         "deletion_pending_admin_office": "Löschantrag (Hinweis ans Büro)"
@@ -35,13 +35,13 @@
         "invoice_reseller": "Rechnung an Wiederverkäufer",
         "invoice_accounting": "Rechnung an Buchhaltung",
         "delivery_note_reseller": "Lieferschein an Wiederverkäufer",
-        "test_send": "Test-Versand: {{template}}",
-        "test_smtp": "Test-Versand: SMTP-Verbindung"
+        "test_send": "Testversand: {{template}}",
+        "test_smtp": "Testversand: SMTP-Verbindung"
     },
     "status": {
         "pending": "Ausstehend",
         "sent": "Gesendet",
-        "failed": "Versand-Fehler",
+        "failed": "Versandfehler",
         "suppressed": "Nicht verschickt",
         "rate_limited": "Stundenlimit erreicht"
     },

@@ -9,7 +9,7 @@
   "col_meaning": "Bedeutung",
   "button": "CSV hochladen",
   "failed": "Upload fehlgeschlagen",
-  "result_title": "Import-Ergebnis",
+  "result_title": "Importergebnis",
   "summary": "{{total}} Zeilen verarbeitet · {{successful}} erfolgreich · {{failed}} fehlgeschlagen",
   "errors_heading": "Fehlgeschlagene Zeilen",
   "col_row": "Zeile",
