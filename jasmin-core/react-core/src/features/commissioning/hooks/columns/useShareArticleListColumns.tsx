@@ -17,6 +17,7 @@ import { ToolTipIcon } from "@shared/ui";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import { useOrganicStatusColumn } from "./useOrganicStatusColumn";
 import type { CrateOption } from "../useCrates";
+import { decimalsOf, packingStep } from "../../utils/packingStep";
 import {
   getShareOptionLabel,
   isFieldDisabled,
@@ -51,7 +52,11 @@ function sizeColumns(
       return {
         title: (
           <span className="text-sm">
-            {t(named ? `commissioning.${field}_${size}` : `commissioning.${field}`)}
+            {t(
+              named
+                ? `commissioning.${field}_${size}`
+                : `commissioning.${field}`,
+            )}
             {show_size_column && size === "S" && (
               <ToolTipIcon title={t("tooltip.weight_per_vegetable_size")} />
             )}
@@ -69,6 +74,57 @@ function sizeColumns(
       } satisfies EditableColumnConfig<TableRecord>;
     }),
   );
+}
+
+/**
+ * The step a share's amount of the article comes in, per unit. An empty cell
+ * shows the default in grey. The tooltip names where the app distributes
+ * amounts itself, which includes the forecast only while it is split by weight.
+ */
+function packingStepColumns(
+  t: TFunction,
+  format: ReturnType<typeof useNumberFormat>["format"],
+  distributes_forecast_by_weight: boolean,
+): EditableColumnConfig<TableRecord>[] {
+  const units = [
+    { field: "kg", unit: "KG" },
+    { field: "pieces", unit: "PCS" },
+    { field: "bunches", unit: "BUNCH" },
+  ] as const;
+  return units.map(({ field, unit }, index) => {
+    const fallback = packingStep(undefined, unit);
+    return {
+      title: (
+        <span className="text-sm">
+          {t(`commissioning.packing_step.${field}`)}
+          {index === 0 && (
+            <ToolTipIcon
+              title={t("tooltip.packing_step", {
+                context: distributes_forecast_by_weight
+                  ? "forecast"
+                  : undefined,
+              })}
+            />
+          )}
+        </span>
+      ),
+      dataIndex: `packing_step_${field}`,
+      key: `packing_step_${field}`,
+      inputType: "positive_decimal3",
+      required: false,
+      align: "center",
+      width: "7em",
+      ...(index === 0 ? { className: "column-group-start" } : {}),
+      render: (value: unknown) =>
+        value === null || value === undefined || value === "" ? (
+          <span className="color-text-tertiary">
+            {format(fallback, decimalsOf(fallback))}
+          </span>
+        ) : (
+          format(Number(value), decimalsOf(Number(value)))
+        ),
+    } satisfies EditableColumnConfig<TableRecord>;
+  });
 }
 
 interface ShareOptionLite {
@@ -98,6 +154,9 @@ interface UseShareArticleListColumnsArgs {
   /** One station or none leaves the packing station column out. */
   number_packing_stations: number;
   packingBulk: boolean;
+  /** Whether a forecast is split across the sizes by weight, in the packing
+   *  step: the step's tooltip names it then. */
+  distributes_forecast_by_weight: boolean;
   renderHarvestNumber: (
     decimals: number,
   ) => (value: unknown, record: TableRecord) => ReactNode;
@@ -118,6 +177,7 @@ export function useShareArticleListColumns({
   show_size_column,
   number_packing_stations,
   packingBulk,
+  distributes_forecast_by_weight,
   renderHarvestNumber,
   renderPurchaseNumber,
 }: UseShareArticleListColumnsArgs): EditableColumnConfig<TableRecord>[] {
@@ -205,22 +265,29 @@ export function useShareArticleListColumns({
               (opt: { value: string }) =>
                 opt.value.toLowerCase() === activeFilter,
             )
-        ).map((opt: { value: string; label: string }, idx: number): EditableColumnConfig<TableRecord> => ({
-          // A fragment, not the span itself: EditableTable sets a checkbox
-          // column's title vertical only when it carries no className.
-          title: (
-            <>
-              <span className="text-label-sm">{getShareOptionLabel(opt.value, t)}</span>
-            </>
-          ),
-          dataIndex: opt.value.toLowerCase(),
-          key: opt.value.toLowerCase(),
-          inputType: "checkbox",
-          required: false,
-          sortable: true,
+        ).map(
+          (
+            opt: { value: string; label: string },
+            idx: number,
+          ): EditableColumnConfig<TableRecord> => ({
+            // A fragment, not the span itself: EditableTable sets a checkbox
+            // column's title vertical only when it carries no className.
+            title: (
+              <>
+                <span className="text-label-sm">
+                  {getShareOptionLabel(opt.value, t)}
+                </span>
+              </>
+            ),
+            dataIndex: opt.value.toLowerCase(),
+            key: opt.value.toLowerCase(),
+            inputType: "checkbox",
+            required: false,
+            sortable: true,
 
-          ...(idx === 0 ? { className: "column-group-start" } : {}),
-        })),
+            ...(idx === 0 ? { className: "column-group-start" } : {}),
+          }),
+        ),
         {
           title: <>{t("commissioning.for_resellers")}</>,
           dataIndex: "is_sold_to_resellers",
@@ -269,7 +336,7 @@ export function useShareArticleListColumns({
                 inputType: "positive_integer",
                 required: false,
                 align: "center",
-                width: "7em",
+                width: "8em",
                 className: "column-group-start",
                 render: (value: unknown) =>
                   value ? `${format(Number(value), 0)} %` : null,
@@ -294,11 +361,12 @@ export function useShareArticleListColumns({
           inputType: "positive_integer",
           required: false,
           align: "center",
-          width: "7em",
+          width: "8em",
           className: "column-group-start",
           render: (value: unknown) =>
             value ? `${format(Number(value), 0)} %` : null,
         },
+        ...packingStepColumns(t, format, distributes_forecast_by_weight),
         {
           title: (
             <span className="text-sm">
@@ -515,6 +583,7 @@ export function useShareArticleListColumns({
     [
       activeFilter,
       crates,
+      distributes_forecast_by_weight,
       format,
       isActiveColumn,
       number_packing_stations,

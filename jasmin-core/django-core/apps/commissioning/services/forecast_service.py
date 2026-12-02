@@ -782,8 +782,9 @@ class ForecastService:
         Weights are each variation's target weight in the week; counts are the
         physical variation demand for the week
         (``get_physical_share_type_variation_totals`` — the same totals used
-        everywhere, folding virtual demand into physical). The split is floored
-        to 0.10 by ``split_forecast_amount_by_weight``.
+        everywhere, folding virtual demand into physical). The split comes in
+        the article's packing step in the forecast's unit
+        (``ShareArticle.packing_step``).
         """
         if not ForecastService._distribute_forecast_by_weight_enabled():
             return {}
@@ -803,7 +804,12 @@ class ForecastService:
                 year=year, delivery_week=delivery_week
             )
         }
-        return split_forecast_amount_by_weight(forecast.amount, weights, counts)
+        return split_forecast_amount_by_weight(
+            forecast.amount,
+            weights,
+            counts,
+            forecast.share_article.packing_step(forecast.unit),
+        )
 
     @staticmethod
     def _distribute_forecast_by_weight_enabled() -> bool:

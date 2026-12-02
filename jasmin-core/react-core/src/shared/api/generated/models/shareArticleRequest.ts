@@ -195,6 +195,24 @@ export interface ShareArticleRequest {
    */
   percentage_added_to_commissioning_list_packing?: number;
   /**
+   * Empty: 0.05.
+   * @nullable
+   * @pattern ^-?\d{0,3}(?:\.\d{0,3})?$
+   */
+  packing_step_kg?: string | null;
+  /**
+   * Empty: 1.
+   * @nullable
+   * @pattern ^-?\d{0,3}(?:\.\d{0,3})?$
+   */
+  packing_step_pieces?: string | null;
+  /**
+   * Empty: 1.
+   * @nullable
+   * @pattern ^-?\d{0,3}(?:\.\d{0,3})?$
+   */
+  packing_step_bunches?: string | null;
+  /**
    * @minLength 1
    * @nullable
    */

@@ -4,8 +4,9 @@
  * (basic, tours, stations), their amount cells and forecast highlight, the
  * per-day planned total and the stock available against it.
  */
-import { renderHook } from "@testing-library/react";
+import { renderHook, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ShareArticleOption } from "../../useShareArticles";
 import {
   baseParams,
   carrotRow,
@@ -267,6 +268,29 @@ describe("useDeliveryDayColumns amount cells", () => {
     const column = findColumn(build(), cellKey("var-l"));
 
     expect(cellText(column, 1234.5, carrotRow)).toBe("1,234.50");
+  });
+
+  it("marks an amount the packing step doesn't divide, a third of a lettuce", () => {
+    const column = findColumn(build(), cellKey("var-l"));
+    const lettuce = { key: "r", unit: "PCS", share_article: "art-lettuce" };
+    const mark = { name: "commissioning.packing_step.off_step" };
+
+    expect(within(renderCell(column, 1.33, lettuce)).getByRole("img", mark)).toBeInTheDocument();
+    expect(within(renderCell(column, 2, lettuce)).queryByRole("img", mark)).toBeNull();
+  });
+
+  it("takes the article's own packing step, halves of a pumpkin", () => {
+    const pumpkin = {
+      value: "art-pumpkin",
+      label: "Pumpkin",
+      packing_step_pieces: "0.500",
+    } as unknown as ShareArticleOption;
+    const column = findColumn(build({ shareArticles: [pumpkin] }), cellKey("var-l"));
+    const row = { key: "r", unit: "PCS", share_article: "art-pumpkin" };
+    const mark = { name: "commissioning.packing_step.off_step" };
+
+    expect(within(renderCell(column, 1.5, row)).queryByRole("img", mark)).toBeNull();
+    expect(within(renderCell(column, 1.25, row)).getByRole("img", mark)).toBeInTheDocument();
   });
 
   it.each([0, "0.00", null, undefined, "", "n/a"])(

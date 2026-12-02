@@ -55,6 +55,7 @@ export const baseArgs = {
   show_size_column: true,
   number_packing_stations: 2,
   packingBulk: false,
+  distributes_forecast_by_weight: false,
   renderHarvestNumber: passThroughNumber,
   renderPurchaseNumber: passThroughNumber,
 };

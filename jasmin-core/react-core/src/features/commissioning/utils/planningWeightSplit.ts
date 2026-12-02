@@ -6,8 +6,9 @@
  * the long-term planning page, which suggests a per-share amount from a target
  * total.
  *
- * KEEP IN SYNC with the Python source: the floor step (0.10 by default), the
- * 99.99 cap, and the "skip missing / ≤ 0 target weight" rule are duplicated
+ * KEEP IN SYNC with the Python source: the step (the article's packing step,
+ * 0.10 by default), the rest of the rounding going to whole sizes, the 99.99
+ * cap, and the "skip missing / ≤ 0 target weight" rule are duplicated
  * here. The split only seeds an EDITABLE suggestion (the office adjusts, then
  * saves; the backend recomputes needed_amount authoritatively), so a sub-0.10
  * divergence from the Python Decimal path is acceptable — but the RULES
@@ -39,7 +40,9 @@ export interface WeightSplitResult {
 
 const DEFAULT_FLOOR_STEP = 0.1;
 const DEFAULT_CAP = 99.99;
-const DEFAULT_CAP_THRESHOLD = 99.9;
+const DEFAULT_CAP_THRESHOLD = 99.999;
+// Float noise below this counts as nothing lost or nothing left.
+const EPSILON = 1e-9;
 
 /**
  * Floor ``value`` down to a multiple of ``step`` (e.g. 0.10). Rounds away float
@@ -94,8 +97,12 @@ export function deliveryWeekNumbers(
  *   perWeightUnit = targetTotal / Σ (count × weight × weeks[size])
  *   amount[size]  = floorToStep(weight[size] × perWeightUnit)
  *
- * so a size that weighs half of another gets half the amount, and the total
- * actually handed out is ≤ ``targetTotal`` (floored, never over-allocates).
+ * so a size that weighs half of another gets half the amount. What the
+ * rounding left over then goes to whole sizes it shortened, one step for every
+ * share of the size: first to the size that lost most of a step (the heavier
+ * one on a tie), as long as the rest covers all of its shares. The total
+ * actually handed out stays
+ * ≤ ``targetTotal``.
  */
 export function suggestPerShareAmounts(
   targetTotal: number,
@@ -134,12 +141,41 @@ export function suggestPerShareAmounts(
   const perWeightUnit = targetTotal / denominator;
 
   const amountsByVariation: Record<string, number> = {};
+  const lost: Record<string, number> = {};
+  for (const v of eligible) {
+    const exact = v.targetWeight * perWeightUnit;
+    amountsByVariation[v.variationId] = floorToStep(exact, floorStep);
+    // Rounded so sizes that lost the same count as a tie, as in the Python.
+    lost[v.variationId] = Number(
+      (exact - amountsByVariation[v.variationId]).toFixed(9),
+    );
+  }
+  const handedOut = (v: VariationWeightCount) =>
+    (v.subscriberCount || 0) * amountsByVariation[v.variationId] * weeksOf(v);
+
+  let rest = targetTotal - eligible.reduce((sum, v) => sum + handedOut(v), 0);
+  // The size that lost most first, the heavier one on a tie.
+  const byLoss = [...eligible].sort(
+    (a, b) =>
+      lost[b.variationId] - lost[a.variationId] ||
+      b.targetWeight - a.targetWeight,
+  );
+  for (const v of byLoss) {
+    const cost = (v.subscriberCount || 0) * floorStep * weeksOf(v);
+    if (lost[v.variationId] > EPSILON && cost > 0 && cost <= rest + EPSILON) {
+      amountsByVariation[v.variationId] = Number(
+        (amountsByVariation[v.variationId] + floorStep).toFixed(6),
+      );
+      rest -= cost;
+    }
+  }
+
   let actualTotal = 0;
   for (const v of eligible) {
-    let amount = floorToStep(v.targetWeight * perWeightUnit, floorStep);
-    if (amount > capThreshold) amount = cap;
-    amountsByVariation[v.variationId] = amount;
-    actualTotal += (v.subscriberCount || 0) * amount * weeksOf(v);
+    if (amountsByVariation[v.variationId] > capThreshold) {
+      amountsByVariation[v.variationId] = cap;
+    }
+    actualTotal += handedOut(v);
   }
 
   return {

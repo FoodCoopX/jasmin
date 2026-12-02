@@ -75,6 +75,7 @@ import {
   ExplainerText,
   LabeledSwitch,
   PastWarningMessage,
+  PageHeader,
 } from "@shared/ui";
 import { hasPurchasedSuffix, isWeekInPast, mondayOfIsoWeek, toApiDate } from "@shared/utils";
 import { useQueryClient } from "@tanstack/react-query";
@@ -885,6 +886,7 @@ export default function PlanningShareContentBase({
     planningMode,
     showForecastClassification,
     shareTypeVariationAmountsSummary,
+    shareArticles: pricingArticles,
   });
 
   const columns = usePlanningHarvestSharesColumns({
@@ -994,7 +996,7 @@ export default function PlanningShareContentBase({
 
   return (
     <div>
-      <h1>{pageTitle}</h1>
+      <PageHeader title={pageTitle} />
 
       <WeekSelector
         selectedYear={selectedYear}

@@ -44869,6 +44869,24 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        packing_step_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 0.05.'
+        packing_step_pieces:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
+        packing_step_bunches:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
         default_crate_harvest:
           type: string
           minLength: 1
@@ -48908,6 +48926,24 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        packing_step_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 0.05.'
+        packing_step_pieces:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
+        packing_step_bunches:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
         default_crate_harvest:
           type: string
           nullable: true
@@ -49361,6 +49397,24 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        packing_step_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 0.05.'
+        packing_step_pieces:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
+        packing_step_bunches:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
         default_crate_harvest:
           type: string
           minLength: 1

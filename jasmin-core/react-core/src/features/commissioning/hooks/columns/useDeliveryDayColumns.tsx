@@ -12,9 +12,12 @@ import {
 } from "@shared/utils";
 import { getShareTypeVariationSizeLabelPure } from "@hooks/index";
 import { useNumberFormat } from "@hooks/useNumberFormat";
+import type { ShareArticleOption } from "../useShareArticles";
 import type { ShareDeliveryDayOption } from "../useShareDeliveryDays";
 import type { ShareTypeVariationOption } from "../useShareTypeVariations";
 import { computePlannedAmountForDay } from "../usePlanningSummaryData";
+import OffStepAmount from "../../components/OffStepAmount";
+import { fitsPackingStep, packingStep } from "../../utils/packingStep";
 import { planningRowUnit } from "../../utils/planningRow";
 import {
   dayAvailableStockKey,
@@ -40,6 +43,9 @@ interface UseDeliveryDayColumnsParams {
    *  Optional so existing callers that don't display planned_amount aren't
    *  forced to pass it. */
   shareTypeVariationAmountsSummary?: Record<string, string>;
+  /** The page's articles: an amount their packing step doesn't divide is
+   *  marked. */
+  shareArticles?: ShareArticleOption[];
 }
 
 export function useDeliveryDayColumns({
@@ -50,11 +56,16 @@ export function useDeliveryDayColumns({
   planningMode,
   showForecastClassification,
   shareTypeVariationAmountsSummary,
+  shareArticles,
 }: UseDeliveryDayColumnsParams) {
   const { t } = useTranslation();
   const { format } = useNumberFormat();
 
   const deliveryDayColumns = useMemo(() => {
+    const articleById = new Map(
+      (shareArticles ?? []).map((article) => [article.value, article]),
+    );
+
     const shouldHighlightEmpty = (record: TableRecord, variationId: string) => {
       if (!record.forecast_share_type_variation_ids) return false;
       return (
@@ -75,10 +86,11 @@ export function useDeliveryDayColumns({
 
       if (isEmpty && !shouldHighlight) return "";
 
-      const displayValue = formatAmountForUnit(
-        numValue,
-        planningRowUnit(record),
-        format,
+      const unit = planningRowUnit(record);
+      const displayValue = formatAmountForUnit(numValue, unit, format);
+      const step = packingStep(
+        articleById.get(String(record.share_article)),
+        unit,
       );
 
       return (
@@ -89,7 +101,14 @@ export function useDeliveryDayColumns({
               : "planning-variation-cell"
           }
         >
-          {!isEmpty && displayValue}
+          {!isEmpty &&
+            (fitsPackingStep(numValue, step) ? (
+              displayValue
+            ) : (
+              <OffStepAmount step={step} unit={unit}>
+                {displayValue}
+              </OffStepAmount>
+            ))}
         </div>
       );
     };
@@ -367,6 +386,7 @@ export function useDeliveryDayColumns({
     planningMode,
     showForecastClassification,
     shareTypeVariationAmountsSummary,
+    shareArticles,
     t,
     format,
   ]);

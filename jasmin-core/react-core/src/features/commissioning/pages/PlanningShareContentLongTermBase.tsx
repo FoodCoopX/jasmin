@@ -1,4 +1,7 @@
-import { AddShareArticleEntry } from "@features/commissioning/components";
+import {
+  AddShareArticleEntry,
+  OffStepAmount,
+} from "@features/commissioning/components";
 import {
   useAmountUnitSizeColumns,
   useSellerColumn,
@@ -7,6 +10,7 @@ import {
   useYearShareTypeVariations,
   variationAmountKey,
 } from "@features/commissioning/hooks";
+import type { ShareArticleOption } from "@features/commissioning/hooks/useShareArticles";
 import type { YearShareTypeVariation } from "@features/commissioning/hooks/useYearShareTypeVariations";
 import {
   getShareTypeVariationSizeLabelPure,
@@ -46,7 +50,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import {
   editableOnlyOnCreate,
   isYearInPast,
@@ -60,6 +64,7 @@ import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { fitsPackingStep, packingStep } from "../utils/packingStep";
 import {
   deliveryWeekNumbers,
   suggestPerShareAmounts,
@@ -222,13 +227,18 @@ function weightCountsForRow(
 }
 
 /** One amount column per size running in the planned year, headed by the size
- *  and, when it runs only part of the year, by its weeks. */
+ *  and, when it runs only part of the year, by its weeks. An amount the
+ *  article's packing step doesn't divide is marked. */
 function useSizeAmountColumns(
   yearShareTypeVariations: YearShareTypeVariation[],
+  shareArticles: ShareArticleOption[],
 ): EditableColumnConfig<TableRecord>[] {
   const { t } = useTranslation();
   const { format } = useNumberFormat();
   return useMemo(() => {
+    const articleById = new Map(
+      shareArticles.map((article) => [article.value, article]),
+    );
     return yearShareTypeVariations.map(
       ({ variation, weeksLabel }): EditableColumnConfig<TableRecord> => ({
         title: (
@@ -262,12 +272,22 @@ function useSizeAmountColumns(
             unit === "PCS" || unit === "BUNCH"
               ? pieceDecimals(numValue)
               : 3;
+          const step = packingStep(
+            articleById.get(String(record.share_article)),
+            unit,
+          );
 
-          return format(numValue, decimals);
+          return fitsPackingStep(numValue, step) ? (
+            format(numValue, decimals)
+          ) : (
+            <OffStepAmount step={step} unit={unit}>
+              {format(numValue, decimals)}
+            </OffStepAmount>
+          );
         },
       }),
     );
-  }, [yearShareTypeVariations, t, format]);
+  }, [yearShareTypeVariations, shareArticles, t, format]);
 }
 
 export default function PlanningShareContentLongTermBase({
@@ -441,14 +461,16 @@ export default function PlanningShareContentLongTermBase({
         selectedYear,
         variationWeightCounts,
       );
-      const unit = values.unit as string;
-      // Piece-based units can't deliver a fractional share — floor to whole.
-      const floorStep = unit === "PCS" || unit === "BUNCH" ? 1 : 0.1;
+      // A picked article sits in the select's field until the row is saved.
+      const articleId = values.share_article ?? values.share_article_name;
+      const article = shareArticles.find(
+        (option) => option.value === articleId,
+      );
       const result = suggestPerShareAmounts(
         Number(values._target_total),
         weeks,
         sizes,
-        { floorStep },
+        { floorStep: packingStep(article, values.unit as string) },
       );
 
       // Fill the per-share amount cells with the suggestion. The "≈ tatsächlich"
@@ -465,11 +487,12 @@ export default function PlanningShareContentLongTermBase({
       }
       form.setFieldsValue(patch);
     },
-    [variationWeightCounts, selectedYear],
+    [variationWeightCounts, selectedYear, shareArticles],
   );
 
-  // Picking an article seeds its unit, and the unit sets the rounding step of
-  // the split, so the target total is split again whenever either changes.
+  // Picking an article seeds its unit, and the article's packing step in that
+  // unit is the step of the split, so the target total is split again whenever
+  // either changes.
   const splitAgainForUnit = useCallback(
     (_articleId: string, _unit: string, form: unknown) => {
       if (effectiveMode === "total") recomputeSuggestion(form as FormInstance);
@@ -501,6 +524,7 @@ export default function PlanningShareContentLongTermBase({
 
   const shareTypeVariationColumns = useSizeAmountColumns(
     yearShareTypeVariations,
+    shareArticles,
   );
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(
@@ -779,7 +803,7 @@ export default function PlanningShareContentLongTermBase({
 
   return (
     <div>
-      <h1>{pageTitle}</h1>
+      <PageHeader title={pageTitle} />
       <YearSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

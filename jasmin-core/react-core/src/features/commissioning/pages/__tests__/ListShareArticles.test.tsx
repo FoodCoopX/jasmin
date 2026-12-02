@@ -339,7 +339,8 @@ describe("ListShareArticles loading and layout", () => {
     // The price buttons' column has no title; the titles after it, all under "commissioning.":
     const titlesAfterPrices = `${UNIT} ${PURCHASED} ${DESCRIPTION} ${VEG_SHARE} ${HONEY_SHARE} for_resellers
       kg_per_piece_S kg_per_piece_M kg_per_piece_L pieces_per_kg_S pieces_per_kg_M pieces_per_kg_L
-      packing_station percentage_added_to_commissioning_list_packing default_kg_per_pu_harvest
+      packing_station percentage_added_to_commissioning_list_packing
+      packing_step.kg packing_step.pieces packing_step.bunches default_kg_per_pu_harvest
       default_pieces_per_pu_harvest default_bunches_per_pu_harvest default_crate_harvest default_commissioning_unit
       default_kg_per_pu_reseller default_pieces_per_pu_reseller default_bunches_per_pu_reseller
       default_crate_reseller default_kg_per_pu_purchase default_pieces_per_pu_purchase default_bunches_per_pu_purchase`

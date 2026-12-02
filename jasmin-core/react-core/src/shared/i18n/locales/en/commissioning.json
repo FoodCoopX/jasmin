@@ -266,7 +266,7 @@
     "missing": "Your name missing or something wrong?"
   },
   "station_contents": {
-    "page_title": "Notices",
+    "page_title": "Share content notices",
     "page_subtitle": "Per delivery station, what the shares hold and what members take loose themselves, to print and put up at the station.",
     "pill": "What's in this week?",
     "in_box": "In the box",
@@ -817,6 +817,11 @@
   "no_active_delivery_days": "No active delivery days",
   "no_active_delivery_days_message": "No active delivery days are configured for the selected period.",
   "no_delivery_days_in_week": "No delivery days this week",
+  "no_station_days": "No delivery station is served on this delivery day.",
+  "download_scopes": {
+    "all_stations": "All delivery stations",
+    "one_station": "One delivery station"
+  },
   "no_offers_created": "No offers created — nothing to offer for this week.",
   "no_offer_groups_found": "No offer groups found — please create at least one before creating offers.",
   "no_other_variations": "No smaller sizes to make this one up from",
@@ -955,6 +960,12 @@
   "no_orders_title": "No orders yet.",
   "number_of_jokers": "Number of jokers",
   "percentage_added_to_commissioning_list_packing": "Additional % for packing stations",
+  "packing_step": {
+    "kg": "Packing step kg",
+    "pieces": "Packing step pieces",
+    "bunches": "Packing step bunches",
+    "off_step": "Doesn't fit the steps of {{step}} the article is packed in."
+  },
   "planning_share_content": "Share planning",
   "list_market_product_groups": "Product groups",
   "list_market_articles": "PLUs",

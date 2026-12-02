@@ -27,7 +27,7 @@ import {
   useCrudListPage,
 } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import { ExplainerText, HideInactiveSwitch, PageHeader } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
 import {
   useActiveShareOptions,
@@ -250,22 +250,20 @@ export default function ListShareArticles() {
     show_size_column,
     number_packing_stations,
     packingBulk,
+    distributes_forecast_by_weight:
+      getSetting("distribute_forecast_by_weight", false) === true,
     renderHarvestNumber,
     renderPurchaseNumber,
   });
 
   return (
     <div>
-      <div className="flex-between">
-        <div>
-          <h1 className="mb-0">
-            {t("commissioning.share_articles")}
-          </h1>
-          <h5>{t("commissioning.share_articles_description")}</h5>
-        </div>
-        <Flex vertical gap={8} align="flex-end">
-          <Flex gap={8}>
-            {canManagePrices && (
+      <PageHeader
+        title={t("commissioning.share_articles")}
+        subtitle={t("commissioning.share_articles_description")}
+        actions={
+          canManagePrices && (
+            <>
               <Button
                 className="download-button"
                 icon={<DownloadIcon />}
@@ -273,8 +271,6 @@ export default function ListShareArticles() {
               >
                 {t("commissioning.export_prices")}
               </Button>
-            )}
-            {canManagePrices && (
               <Button
                 className="download-button"
                 icon={<DownloadIcon />}
@@ -282,19 +278,17 @@ export default function ListShareArticles() {
               >
                 {t("commissioning.share_article_list_csv_export")}
               </Button>
-            )}
-          </Flex>
-          {canManagePrices && (
-            <Button
-              className="download-button"
-              icon={<DownloadIcon />}
-              onClick={() => setAllArticlesExportVisible(true)}
-            >
-              {t("commissioning.export_all_articles_combined")}
-            </Button>
-          )}
-        </Flex>
-      </div>
+              <Button
+                className="download-button"
+                icon={<DownloadIcon />}
+                onClick={() => setAllArticlesExportVisible(true)}
+              >
+                {t("commissioning.export_all_articles_combined")}
+              </Button>
+            </>
+          )
+        }
+      />
 
       <div className="flex-center-y gap-16 mb-16">
         <Radio.Group
