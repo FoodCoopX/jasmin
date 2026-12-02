@@ -1303,9 +1303,9 @@ def _writes(client, reseller, line, offer):
 class TestCustomerOrderingCloses:
     """The customer page closes a week once it lies before the current one, and
     the delivery day's ordering once its deadline has passed: the deadline's
-    weekday of the order's week, at its minute or else at the day's end. The
-    server refuses a customer's writes then. Week 15 of 2026 starts on Monday,
-    6 April."""
+    weekday of the order's week, or of the week before when it comes after the
+    delivery day, at its minute or else at the day's end. The server refuses a
+    customer's writes then. Week 15 of 2026 starts on Monday, 6 April."""
 
     @pytest.fixture()
     def other_offer(self, customer_caller):
@@ -1381,6 +1381,27 @@ class TestCustomerOrderingCloses:
                 url, {"amount": "8.000"}, format="json"
             )
         with time_machine.travel(_local(2026, 4, 8, 0, 0), tick=False):
+            late = customer_caller_client.patch(
+                url, {"amount": "10.000"}, format="json"
+            )
+
+        assert on_time.status_code == status.HTTP_200_OK, on_time.data
+        assert late.status_code == status.HTTP_409_CONFLICT
+        assert late.data["code"] == "order.ordering_deadline_passed"
+
+    def test_a_deadline_after_the_delivery_day_closes_in_the_week_before(
+        self, customer_caller_client, customer_line, order_day
+    ):
+        """The orders go out on Wednesday; a Friday deadline is the Friday
+        before, 3 April, not the Friday after the delivery."""
+        _set_deadline(order_day, 4)
+        url = f"{ORDER_CONTENTS_URL}{customer_line.id}/"
+
+        with time_machine.travel(_local(2026, 4, 3, 23, 59), tick=False):
+            on_time = customer_caller_client.patch(
+                url, {"amount": "8.000"}, format="json"
+            )
+        with time_machine.travel(_local(2026, 4, 6, 12, 0), tick=False):
             late = customer_caller_client.patch(
                 url, {"amount": "10.000"}, format="json"
             )

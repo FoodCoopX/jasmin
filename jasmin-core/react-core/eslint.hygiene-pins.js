@@ -52,7 +52,7 @@ export const functionLengthPins = {
   "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 431,
   "src/features/commissioning/pages/DeliveryNotes.tsx": 454,
   "src/features/commissioning/pages/Forecast.tsx": 427,
-  "src/features/commissioning/pages/Invoices.tsx": 722,
+  "src/features/commissioning/pages/Invoices.tsx": 725,
   "src/features/commissioning/pages/ListResellers.tsx": 412,
   "src/features/commissioning/pages/LoggingStorage.tsx": 450,
   "src/features/commissioning/pages/Orders.tsx": 449,

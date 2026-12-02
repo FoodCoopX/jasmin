@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import ArrayField, RangeBoundary, RangeOperators
@@ -20,6 +22,10 @@ from .mixin import (
     TimeBoundMixin,
     time_bound_valid_range_constraint,
 )
+
+if TYPE_CHECKING:
+    from .resellers import OrderContent
+    from .shares import ShareContent
 
 
 class Season(JasminModel, TimeBoundMixin):
@@ -115,21 +121,32 @@ class Storage(JasminModel):
     ) -> Storage | None:
         """Pick the harvest storage for one packing line.
 
-        When the line comes from long-term storage the produce IS deposited
-        there at harvest. A washed/cleaned line is then moved to short-term by
-        the WASH/CLEAN transfer pair (``_create_theoretical_movements``) — which
-        debits ``long_term_harvest()`` and credits ``short_term_harvest()``. So
-        the harvest storage must NOT depend on washing/cleaning: depositing a
-        washed long-term line straight to short-term would double-count it (the
+        When the line comes from long-term storage (``comes_from_long_term``)
+        the produce IS deposited there at harvest. A washed/cleaned line is
+        then moved to short-term by the WASH/CLEAN transfer pair
+        (``_create_theoretical_movements``) — which debits
+        ``long_term_harvest()`` and credits ``short_term_harvest()``. Depositing
+        a washed line straight to short-term would double-count it (the
         transfer also credits short-term) and leave a phantom negative on
-        long-term that the harvest never offset.
+        long-term that the harvest never offset. A farm without a long-term
+        storage harvests into the short-term one, and no transfer moves it.
 
         Operates on already-fetched instances so a caller fetches both once
         (``short_term_harvest()`` / ``long_term_harvest()``) outside its
         per-row loop — no per-row queries."""
-        if comes_from_long_term:
+        if comes_from_long_term and long_term is not None:
             return long_term
         return short_term
+
+    @staticmethod
+    def comes_from_long_term(line: ShareContent | OrderContent) -> bool:
+        """Whether a planned share or order ``line`` is taken from the
+        long-term harvest storage: marked so, or washed or cleaned. Washing and
+        cleaning move the goods from the long-term storage into the short-term
+        one (the WASH/CLEAN transfer pair), so the short-term stock of an
+        article is washed or cleaned already, and the washing and cleaning
+        lists subtract it as such."""
+        return bool(line.comes_from_long_term_storage or line.washing or line.cleaning)
 
 
 # this model contains everything that can go into shares, like vegetable, fruit, mushrooms, eggs

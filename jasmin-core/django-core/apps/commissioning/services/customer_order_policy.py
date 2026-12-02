@@ -37,6 +37,7 @@ from ..errors import (
     PastWeekError,
 )
 from ..models import OrdersDeliveryDay
+from ..utils.iso_week_utils import compute_rolled_back_week
 from .order_days import ORDER_DAY_FIELDS
 
 if TYPE_CHECKING:
@@ -195,15 +196,21 @@ def ordering_deadline(
 ) -> dt.datetime | None:
     """When customers' ordering for ``order_day`` in ``year``'s
     ``delivery_week`` closes, as their order page works it out
-    (``useOrderingDeadline``): the ``default_last_possible_ordering_day`` of
-    that week, at the minute of ``default_last_possible_ordering_time`` or else
-    at the day's end; ``None`` while the day sets no deadline. An order's own
+    (``useOrderingDeadline``): on the weekday
+    ``default_last_possible_ordering_day``, at the minute of
+    ``default_last_possible_ordering_time`` or else at the day's end; ``None``
+    while the day sets no deadline. A weekday after the delivery day falls in
+    the week before, as the order's work days do, so a Friday deadline for a
+    Tuesday delivery is the Friday before it. An order's own
     ``last_possible_ordering_day`` doesn't move it, as the page doesn't read
     it."""
     last_day = order_day.default_last_possible_ordering_day
     if last_day is None:
         return None
-    day = Week(year, delivery_week).monday() + dt.timedelta(days=last_day)
+    deadline_year, deadline_week = compute_rolled_back_week(
+        year, delivery_week, last_day, order_day.day_number
+    )
+    day = Week(deadline_year, deadline_week).day(last_day)
     last_time = order_day.default_last_possible_ordering_time
     at = last_time.replace(second=0, microsecond=0) if last_time else dt.time.max
     return timezone.make_aware(dt.datetime.combine(day, at))

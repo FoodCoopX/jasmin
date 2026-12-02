@@ -225,9 +225,6 @@ class DocumentationSummaryService:
         actual_manager: Any,
     ) -> dict[StockKey, dict[str, Any]]:
         """Get theoretical current stock map for entities."""
-        if model not in ["harvest", "purchase", "washamount"]:
-            return {}
-
         entity_filter = None
         if single_id:
             try:
@@ -241,6 +238,7 @@ class DocumentationSummaryService:
                 Harvest.DoesNotExist,
                 Purchase.DoesNotExist,
                 WashAmount.DoesNotExist,
+                CleanAmount.DoesNotExist,
             ):
                 pass
 

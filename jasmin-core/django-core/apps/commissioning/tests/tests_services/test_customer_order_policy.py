@@ -348,10 +348,12 @@ class TestReadOnlyFields:
 
 
 class TestOrderingDeadline:
-    """Week 15 of 2026 starts on Monday, 6 April."""
+    """Week 15 of 2026 starts on Monday, 6 April; the orders are delivered on
+    Wednesday (day 2)."""
 
     def test_it_is_the_last_day_of_the_order_week_at_its_minute(self):
         order_day = OrdersDeliveryDay(
+            day_number=2,
             default_last_possible_ordering_day=1,
             default_last_possible_ordering_time=datetime.time(10, 30, 45),
         )
@@ -361,7 +363,9 @@ class TestOrderingDeadline:
         assert deadline == timezone.make_aware(datetime.datetime(2026, 4, 7, 10, 30))
 
     def test_without_a_time_it_is_the_end_of_the_day(self):
-        order_day = OrdersDeliveryDay(default_last_possible_ordering_day=0)
+        order_day = OrdersDeliveryDay(
+            day_number=2, default_last_possible_ordering_day=0
+        )
 
         deadline = ordering_deadline(order_day, 2026, 15)
 
@@ -369,9 +373,43 @@ class TestOrderingDeadline:
             datetime.datetime.combine(datetime.date(2026, 4, 6), datetime.time.max)
         )
 
+    def test_the_delivery_day_itself_is_of_the_order_week(self):
+        order_day = OrdersDeliveryDay(
+            day_number=2,
+            default_last_possible_ordering_day=2,
+            default_last_possible_ordering_time=datetime.time(6, 0),
+        )
+
+        deadline = ordering_deadline(order_day, 2026, 15)
+
+        assert deadline == timezone.make_aware(datetime.datetime(2026, 4, 8, 6, 0))
+
+    def test_a_day_after_the_delivery_day_is_of_the_week_before(self):
+        order_day = OrdersDeliveryDay(
+            day_number=2,
+            default_last_possible_ordering_day=4,
+            default_last_possible_ordering_time=datetime.time(12, 0),
+        )
+
+        deadline = ordering_deadline(order_day, 2026, 15)
+
+        assert deadline == timezone.make_aware(datetime.datetime(2026, 4, 3, 12, 0))
+
+    def test_the_week_before_the_first_week_is_of_the_year_before(self):
+        """Week 1 of 2027 starts on Monday, 4 January; 2026 has 53 weeks."""
+        order_day = OrdersDeliveryDay(
+            day_number=1,
+            default_last_possible_ordering_day=4,
+            default_last_possible_ordering_time=datetime.time(12, 0),
+        )
+
+        deadline = ordering_deadline(order_day, 2027, 1)
+
+        assert deadline == timezone.make_aware(datetime.datetime(2027, 1, 1, 12, 0))
+
     def test_a_day_without_last_day_sets_none(self):
         order_day = OrdersDeliveryDay(
-            default_last_possible_ordering_time=datetime.time(10, 30)
+            day_number=2, default_last_possible_ordering_time=datetime.time(10, 30)
         )
 
         assert ordering_deadline(order_day, 2026, 15) is None

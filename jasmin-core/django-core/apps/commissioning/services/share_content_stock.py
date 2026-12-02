@@ -120,10 +120,11 @@ class ShareContentStock:
                 share_content, variation_totals_by_week
             )
 
+            from_long_term = Storage.comes_from_long_term(share_content)
             storage = Storage.select_harvest(
                 short_term=short_term,
                 long_term=long_term,
-                comes_from_long_term=share_content.comes_from_long_term_storage,
+                comes_from_long_term=from_long_term,
             )
 
             return TheoreticalSourceData(
@@ -156,7 +157,7 @@ class ShareContentStock:
                 # actual-harvest correction lands on, so the actual offsets the
                 # theoretical instead of double-counting on a separate size.
                 harvest_size=share_content.size,
-                comes_from_long_term_storage=share_content.comes_from_long_term_storage,
+                comes_from_long_term_storage=from_long_term,
             )
 
         return build_theoretical_objects_from_rows(

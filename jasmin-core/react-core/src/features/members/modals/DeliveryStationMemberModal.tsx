@@ -2,6 +2,10 @@ import {
   useCommissioningDeliveryStationsDaysRetrieve,
   useCommissioningDeliveryStationsRetrieve,
 } from "@shared/api/generated/commissioning/commissioning";
+import type {
+  DeliveryStation,
+  DeliveryStationDay,
+} from "@shared/api/generated/models";
 import {
   LocationIcon,
   MessengerIcon,
@@ -16,9 +20,57 @@ import {
 import { safeExternalHref } from "@shared/utils/safeUrl";
 import { Descriptions, Image, Modal, Space, Spin, Typography } from "antd";
 import DOMPurify from "dompurify";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 const { Link } = Typography;
+
+/** The weekdays after ``deliveryDay`` on which the share can still be picked
+ *  up, ``extraDays`` of them and at most a week's. */
+function extraPickupWeekdays(
+  t: TFunction,
+  deliveryDay: number | string | null | undefined,
+  extraDays: number | null | undefined,
+): string {
+  if (deliveryDay == null || deliveryDay === "" || !extraDays || extraDays < 1) {
+    return "";
+  }
+  return Array.from({ length: Math.min(extraDays, 6) }, (_, index) =>
+    weekdayLabel(t, (Number(deliveryDay) + index + 1) % 7),
+  ).join(", ");
+}
+
+/** The rows for the further pickup days and for self-service, each only where
+ *  the office set it: a station left at the default says nothing either way. */
+function pickupExtraItems(
+  t: TFunction,
+  stationDay: DeliveryStationDay,
+  station: DeliveryStation | undefined,
+) {
+  const alsoPickupOn = extraPickupWeekdays(
+    t,
+    stationDay.delivery_day_number,
+    stationDay.additional_pickup_days,
+  );
+  return [
+    alsoPickupOn && (
+      <Descriptions.Item
+        key="also_pickup_on"
+        label={t("delivery_stations.also_pickup_on")}
+      >
+        {alsoPickupOn}
+      </Descriptions.Item>
+    ),
+    station?.self_service && (
+      <Descriptions.Item
+        key="self_service"
+        label={t("delivery_stations.self_service")}
+      >
+        {t("common.yes")}
+      </Descriptions.Item>
+    ),
+  ].filter(Boolean);
+}
 
 interface DeliveryStationMemberModalProps {
   /** The station-day to show. ``null`` closes the modal. The rich station data
@@ -118,6 +170,8 @@ export default function DeliveryStationMemberModal({
             >
               {pickup}
             </Descriptions.Item>
+
+            {pickupExtraItems(t, stationDay, station)}
 
             <Descriptions.Item
               label={

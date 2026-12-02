@@ -51,13 +51,13 @@ import {
 } from "@shared/ui";
 import {
   activeAtDateForWeek,
-  dateForWeekDayNumber,
   formatAmountForUnit,
   formatDayLabel,
   formatWeekLabel,
   generatePdfFilename,
   getDayName,
   isWeekInPast,
+  workDayDate,
 } from "@shared/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -185,14 +185,12 @@ export default function PackingListBulk() {
   const calculatePackingDate = useCallback(
     (packingDayNum: number | null) => {
       if (packingDayNum === null) return "";
-      let date = dateForWeekDayNumber(
+      const date = workDayDate(
         selectedYear,
         selectedWeek,
         packingDayNum,
+        selectedDeliveryDay,
       );
-      if (selectedDeliveryDay !== null && packingDayNum > selectedDeliveryDay) {
-        date = date.subtract(1, "week");
-      }
       return isMobile
         ? date.format(`dd, ${mobileDateFormat}`)
         : date.format(`dddd, ${dateFormat}`);

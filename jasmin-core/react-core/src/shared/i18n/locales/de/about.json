@@ -32,7 +32,7 @@
   "feature_selfservice_desc": "Eigene Daten, Abos, Einlagen, Einwilligungen und Kündigung selbst verwalten.",
   "feature_security_title": "Sicher",
   "feature_working_lists_title": "Arbeitslisten für den Betriebsablauf",
-  "feature_working_lists_desc": "Erntelisten, Packlisten, Kommissionierlisten, ...",
+  "feature_working_lists_desc": "Ernteliste, Packlisten, Kommissionierlisten, ...",
   "feature_security_desc": "Zwei-Faktor-Login, Step-up-Bestätigung für sensible Änderungen, Brute-Force- & Rate-Limit-Schutz.",
   "feature_multilingual_title": "Mehrsprachig",
   "feature_multilingual_desc": "Oberfläche und E-Mails auf Deutsch & Englisch (weitere in Vorbereitung).",

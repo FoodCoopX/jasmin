@@ -10,6 +10,13 @@ class CombinedOrderOverviewSerializer(serializers.Serializer):
     order_date = serializers.DateField(allow_null=True)
     order_is_finalized = serializers.BooleanField()
     sum_netto = serializers.CharField(allow_null=True)
+    delivery_sum_netto = serializers.CharField(
+        help_text=(
+            "Net total of this order's own delivery: the invoice's while it "
+            "covers this delivery alone, the delivery note's when a summary "
+            "invoice covers several, else as sum_netto."
+        )
+    )
     # Reseller
     reseller_id = serializers.CharField(allow_null=True)
     reseller_name = serializers.CharField(allow_null=True)

@@ -156,6 +156,7 @@ export default function CustomerOrderPage() {
     oddDefaults,
     selectedYear,
     selectedWeek,
+    selectedDay,
   );
 
   const invalidateOrders = useCallback(

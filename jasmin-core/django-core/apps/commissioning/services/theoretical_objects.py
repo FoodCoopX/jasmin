@@ -618,7 +618,7 @@ def _create_theoretical_movements(
     For WASH/CLEAN movements, behaviour depends on ``comes_from_long_term_storage``:
     * **True** – create two movements: a negative movement for the long-term
       storage (stock leaves) and a positive movement for the short-term
-      storage (stock arrives).
+      storage (stock arrives), as long as the farm has both.
     * **False** – skip WASH/CLEAN movement creation entirely.
     """
     movements_to_create: list[MovementShareArticle] = []
@@ -710,9 +710,16 @@ def _create_theoretical_movements(
             short_term_storage = _cached_storage(
                 "short_term", Storage.short_term_harvest
             )
+            # Without both, the goods stay where the harvest put them
+            # (``Storage.select_harvest``), and nothing moves.
+            if long_term_storage is None or short_term_storage is None:
+                continue
 
-            # Negative movement for the long-term storage (stock leaves)
-            if long_term_storage:
+            # Stock leaves the long-term storage and arrives in the short-term one.
+            for storage, amount in (
+                (long_term_storage, -amt),
+                (short_term_storage, amt),
+            ):
                 movements_to_create.append(
                     MovementShareArticle(
                         date=dt,
@@ -720,24 +727,8 @@ def _create_theoretical_movements(
                         share_article=theoretical.share_article,
                         unit=theoretical.unit,
                         size=theoretical.size,
-                        amount=-amt,
-                        storage=long_term_storage,
-                        is_theoretical=True,
-                        **{spec.movement_fk_field: theoretical},
-                    )
-                )
-
-            # Positive movement for the short-term storage (stock arrives)
-            if short_term_storage:
-                movements_to_create.append(
-                    MovementShareArticle(
-                        date=dt,
-                        movement_type=spec.movement_type,
-                        share_article=theoretical.share_article,
-                        unit=theoretical.unit,
-                        size=theoretical.size,
-                        amount=amt,
-                        storage=short_term_storage,
+                        amount=amount,
+                        storage=storage,
                         is_theoretical=True,
                         **{spec.movement_fk_field: theoretical},
                     )

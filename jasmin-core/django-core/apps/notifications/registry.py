@@ -704,7 +704,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
             EmailVariable(
                 name="review_url",
                 label="Link zur Abo-Verwaltung",
-                description="Link zur Abo-Liste im Büro-Bereich.",
+                description="Link zur Aboliste im Büro-Bereich.",
             ),
         ],
         sample={

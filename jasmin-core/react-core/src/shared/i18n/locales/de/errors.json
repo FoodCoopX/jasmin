@@ -61,7 +61,7 @@
     "cancel_draft": "Abo-Entwürfe können nicht gekündigt werden — bitte stattdessen löschen.",
     "renewal_chain_number_missing": "Das Vorgänger-Abo hat keine Abo-Nummer, die vererbt werden kann — bitte zuerst die Nummerierung des Vorgängers korrigieren und dann erneut verlängern.",
     "term_already_renewed": "Abo {{predecessor}} hat schon eine Folgelaufzeit: {{renewal}} ab {{renewal_valid_from}}. Bestätige oder bearbeite diese – oder lösche sie zuerst –, statt eine weitere anzulegen.",
-    "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches dieses Abo fortsetzt. Verlängere das richtige über „verlängern“ in der Abo-Liste und passe den Entwurf an.",
+    "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches dieses Abo fortsetzt. Verlängere das richtige über „verlängern“ in der Aboliste und passe den Entwurf an.",
     "import": {
       "station_day_incomplete": "Bitte Verteilstation und Liefertag beide angeben – oder beide leer lassen.",
       "already_imported": "Abo {{subscription_number}} ab {{valid_from}} gibt es für Mitglied {{member_number}} schon – die Zeile wurde übersprungen (schon importiert).",

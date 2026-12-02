@@ -32941,6 +32941,11 @@ components:
         sum_netto:
           type: string
           nullable: true
+        delivery_sum_netto:
+          type: string
+          description: 'Net total of this order''s own delivery: the invoice''s while
+            it covers this delivery alone, the delivery note''s when a summary invoice
+            covers several, else as sum_netto.'
         reseller_id:
           type: string
           nullable: true
@@ -33023,6 +33028,7 @@ components:
       - delivery_note_is_finalized
       - delivery_note_number
       - delivery_note_prefix
+      - delivery_sum_netto
       - has_been_paid
       - has_delivery_note
       - has_finalized_invoice

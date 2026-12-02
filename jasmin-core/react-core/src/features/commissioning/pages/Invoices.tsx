@@ -265,7 +265,9 @@ export default function Invoices() {
       }
 
       groups[groupKey].items.push(item);
-      groups[groupKey].totalAmount += parseFloat(item.sum_netto || "0");
+      // A summary invoice's full amount stands at each of its deliveries;
+      // the sum counts each delivery's own share of it.
+      groups[groupKey].totalAmount += parseFloat(item.delivery_sum_netto || "0");
 
       if (item.has_invoice) {
         groups[groupKey].canInvoice = false;
@@ -658,7 +660,10 @@ export default function Invoices() {
             <div className="flex-center-y invoice-group-card__title">
               <span>{group.name}</span>
               <Flex align="center" gap={16}>
-                <Text>{t("commissioning.sum")}</Text>
+                <Text>
+                  {t("commissioning.sum")}
+                  <ToolTipIcon title={t("tooltip.invoice_group_sum")} />
+                </Text>
                 <Text strong className="text-success">
                   {formatCurrency(group.totalAmount)}
                 </Text>

@@ -69,7 +69,10 @@ vi.mock("@hooks/index", async () => {
   return {
     useTenant: () => tenant,
     useDateFormat: () => ({ formatDate: (iso?: string | null) => iso ?? "" }),
-    useCurrency: () => ({ currencySymbol: "€" }),
+    useCurrency: () => ({
+      currencySymbol: "€",
+      formatCurrency: (amount: number) => `${amount.toFixed(2)} €`,
+    }),
     useNumberFormat: () => ({ format: (n: number, d: number) => n.toFixed(d) }),
     useTableRowSelection,
     // No-op stub: the page uses the helper to gate list-query
@@ -386,6 +389,39 @@ describe("Invoices mount", () => {
     // ``data`` is derived via useMemo from ``ordersData``, so the rows
     // are present on the first render — no waiting needed.
     expect(screen.getByTestId("row-count").textContent).toBe("2");
+  });
+});
+
+// ── Grouped by week ─────────────────────────────────────────────────────────
+
+describe("grouped by week", () => {
+  it("counts each delivery of a summary invoice once in the week's sum", async () => {
+    // One summary invoice of 50 € over two deliveries of 25 € in one week.
+    ordersOverviewHookMock.mockReturnValue({
+      data: [
+        makeRow({
+          id: "ord-1",
+          delivery_note_id: "dn-1",
+          delivery_note_date: "2026-05-18",
+          sum_netto: "50.00",
+          delivery_sum_netto: "25.00",
+        }),
+        makeRow({
+          id: "ord-2",
+          delivery_note_id: "dn-2",
+          delivery_note_date: "2026-05-20",
+          sum_netto: "50.00",
+          delivery_sum_netto: "25.00",
+        }),
+      ],
+      refetch: vi.fn(),
+    });
+    renderPage();
+
+    await userEvent.click(screen.getByText("commissioning.group_by_week"));
+
+    expect(screen.getByText("50.00 €")).toBeInTheDocument();
+    expect(screen.queryByText("100.00 €")).not.toBeInTheDocument();
   });
 });
 
