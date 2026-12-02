@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import type { FC } from "react";
 import { Alert, Checkbox, Descriptions, Modal, Tag } from "antd";
 import { usePaperReceivedToggle } from "@hooks/usePaperReceivedToggle";
-import { FailedIcon, PendingIcon, SuccessIcon } from "@shared/icons";
+import { StatusTag } from "@shared/ui";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
@@ -202,19 +202,15 @@ export const AdminConfirmationModalAbos: FC<
           </Descriptions.Item>
           <Descriptions.Item label={t("sepa.mandate_status")}>
             {!hasActiveMandate ? (
-              <Tag color="red" icon={<FailedIcon />}>
-                {t("sepa.mandate_missing")}
-              </Tag>
+              <StatusTag state="failed">{t("sepa.mandate_missing")}</StatusTag>
             ) : requiresSepaPaper && !paperReceived ? (
               // Digitally ready, but the tenant requires the signed paper and it
-              // hasn't been recorded yet — amber, not a contradictory green.
-              <Tag color="orange" icon={<PendingIcon />}>
+              // hasn't been recorded yet — pending, not a contradictory success.
+              <StatusTag state="pending">
                 {t("sepa.mandate_paper_pending")}
-              </Tag>
+              </StatusTag>
             ) : (
-              <Tag color="green" icon={<SuccessIcon />}>
-                {t("sepa.mandate_active")}
-              </Tag>
+              <StatusTag state="success">{t("sepa.mandate_active")}</StatusTag>
             )}
           </Descriptions.Item>
           {billingProfile?.sepa_mandate_reference && (
@@ -255,9 +251,9 @@ export const AdminConfirmationModalAbos: FC<
           </Descriptions.Item>
           <Descriptions.Item label={t("members.current_status")}>
             {subscriptionStatus && (
-              <Tag color={subscriptionStatus.color} icon={subscriptionStatus.icon}>
+              <StatusTag state={subscriptionStatus.state}>
                 {subscriptionStatus.text}
-              </Tag>
+              </StatusTag>
             )}
           </Descriptions.Item>
           {adminConfirmationAuditItems(subscription, t, formatDateTime)}

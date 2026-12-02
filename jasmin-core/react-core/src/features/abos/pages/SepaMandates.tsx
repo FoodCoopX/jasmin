@@ -9,7 +9,7 @@ import {
 import type { BillingProfile } from "@shared/api/generated/models";
 import { PaymentMethodEnum } from "@shared/api/generated/models";
 import { EditIcon } from "@shared/icons";
-import { ExplainerText, SepaMandateStatusTag } from "@shared/ui";
+import { ExplainerText, PageHeader, SepaMandateStatusTag } from "@shared/ui";
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
 import type {
   EditableColumnConfig,
@@ -24,7 +24,7 @@ import { toApiDate } from "@shared/utils/apiDate";
 import SepaMandateImportModal from "@features/abos/modals/SepaMandateImportModal";
 import SepaSetupModal from "@features/members/modals/SepaSetupModal";
 
-const { Paragraph, Text } = Typography;
+const { Paragraph } = Typography;
 
 type SepaMandateRow = BillingProfile & TableRecord;
 
@@ -253,10 +253,10 @@ export default function SepaMandates() {
 
   return (
     <div>
-      <h1>{t("sepa.mandates_title")}</h1>
-      <Text type="secondary" className="d-block mb-16">
-        {t("sepa.mandates_intro")}
-      </Text>
+      <PageHeader
+        title={t("sepa.mandates_title")}
+        subtitle={t("sepa.mandates_intro")}
+      />
       <EditableTable
         columns={columns}
         initialData={data}

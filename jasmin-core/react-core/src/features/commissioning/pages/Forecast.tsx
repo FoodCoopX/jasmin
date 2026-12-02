@@ -52,6 +52,7 @@ import {
   ExplainerText,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import {
   activeAtDateForWeek,
@@ -482,7 +483,7 @@ export default function Forecast() {
 
   return (
     <div>
-      <h1>{t("commissioning.forecast")}</h1>
+      <PageHeader title={t("commissioning.forecast")} />
 
       <WeekSelector
         selectedYear={selectedYear}

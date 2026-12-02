@@ -38,6 +38,7 @@ import {
   ExplainerText,
   HideInactiveSwitch,
   LinkButton,
+  PageHeader,
   StatusButton,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
@@ -438,16 +439,18 @@ export default function ListResellers() {
 
   return (
     <div>
-      <div className="flex-between">
-        <h1>{t("resellers.list_resellers")}</h1>
-        <Button
-          className="download-button"
-          icon={<DownloadIcon />}
-          onClick={() => setCsvModalVisible(true)}
-        >
-          {t("commissioning.csv_export_resellers")}
-        </Button>
-      </div>
+      <PageHeader
+        title={t("resellers.list_resellers")}
+        actions={
+          <Button
+            className="download-button"
+            icon={<DownloadIcon />}
+            onClick={() => setCsvModalVisible(true)}
+          >
+            {t("commissioning.csv_export_resellers")}
+          </Button>
+        }
+      />
 
       <HideInactiveSwitch
         value={list.hideInactive}

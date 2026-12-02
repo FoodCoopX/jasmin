@@ -7,6 +7,7 @@ import SuperAdminSupportTickets from "@features/platform/pages/SuperAdminSupport
 import TenantDetail from "@features/platform/pages/TenantDetail";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useIsDarkTheme } from "@shared/contexts/LocaleContext";
+import LoadingState from "@shared/ui/LoadingState";
 
 export default function SuperAdminApp() {
   const isDark = useIsDarkTheme();
@@ -31,11 +32,7 @@ function SuperAdminRoutes() {
   const isSuperAdminLoggedIn = isAuthenticated && isSuperAdmin;
 
   if (bootstrapping) {
-    return (
-      <div className="flex-center h-screen text-18 color-text-secondary">
-        <div>Loading Platform...</div>
-      </div>
-    );
+    return <LoadingState />;
   }
 
   if (!isSuperAdminLoggedIn) {

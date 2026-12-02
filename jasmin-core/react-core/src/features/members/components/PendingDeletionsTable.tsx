@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, Space, Tag, Tooltip, Typography } from "antd";
 import { ApproveIcon, RejectIcon } from "@shared/icons";
 import { ReadOnlyReportTable } from "@shared/tables";
+import { StatusTag } from "@shared/ui";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -89,11 +90,11 @@ export default function PendingDeletionsTable({
             )}
             {row.current_user_email &&
               row.current_user_email !== row.requested_email && (
-                <Tag color="orange">
+                <StatusTag state="warning">
                   {t("gdpr.email_changed_since", {
                     email: row.current_user_email,
                   })}
-                </Tag>
+                </StatusTag>
               )}
           </Space>
         ),
@@ -117,17 +118,17 @@ export default function PendingDeletionsTable({
         key: "blockers",
         render: (blockers: RetentionBlocker[]) => {
           return blockers.length === 0 ? (
-            <Tag color="green">{t("gdpr.ready")}</Tag>
+            <StatusTag state="success">{t("gdpr.ready")}</StatusTag>
           ) : (
             <Space direction="vertical" size={2}>
               {blockers.map((blocker) => (
-                <Tag
+                <StatusTag
                   key={blocker.code}
-                  color="orange"
+                  state="warning"
                   className="deletion-blocker-tag"
                 >
                   {retentionBlockerText(t, blocker)}
-                </Tag>
+                </StatusTag>
               ))}
             </Space>
           );

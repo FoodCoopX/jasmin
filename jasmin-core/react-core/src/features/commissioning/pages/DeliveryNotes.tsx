@@ -40,7 +40,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { BulkActionButton, ExplainerText, ViewDetailsButton } from "@shared/ui";
+import {
+  BulkActionButton,
+  ExplainerText,
+  ViewDetailsButton,
+  PageHeader,
+} from "@shared/ui";
 import {
   useDateFormat,
   useTableRowSelection,
@@ -445,7 +450,7 @@ export default function DeliveryNotes() {
 
   return (
     <div>
-      <h1>{t("commissioning.delivery_notes")}</h1>
+      <PageHeader title={t("commissioning.delivery_notes")} />
       <div className="flex-row items-start mb-1em">
         <WeekSelector
           selectedYear={selectedYear}

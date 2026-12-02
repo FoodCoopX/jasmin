@@ -22,7 +22,7 @@ import type {
 import { useRoles } from "@shared/auth";
 import { WeekSelector } from "@shared/selectors";
 import { ReadOnlyReportTable, type TotalsRow } from "@shared/tables";
-import { AutoSaveIndicator, ExplainerText } from "@shared/ui";
+import { AutoSaveIndicator, ExplainerText, PageHeader } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useTenant, useYearWeekState } from "@hooks/index";
@@ -250,7 +250,7 @@ export default function Absences() {
 
   return (
     <div>
-      <h1>{t("staff.absences")}</h1>
+      <PageHeader title={t("staff.absences")} />
       {usesHrSystem && isOffice && (
         <div className="mb-12">
           <HrSystemSyncButton

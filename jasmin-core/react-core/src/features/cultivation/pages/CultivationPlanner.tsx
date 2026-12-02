@@ -1,14 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Select,
-  Slider,
-  Space,
-  Spin,
-  Tag,
-  Typography,
-} from "antd";
+import { Alert, Button, Select, Slider, Space, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -29,8 +20,15 @@ import type {
 import { useRoles } from "@shared/auth";
 import { RunIcon, SaveIcon } from "@shared/icons";
 import { YearSelector } from "@shared/selectors";
-import { DndGrid, DraggableChip, usePastelColorMap } from "@shared/ui";
-import { ExplainerText } from "@shared/ui";
+import {
+  DndGrid,
+  DraggableChip,
+  ExplainerText,
+  PageHeader,
+  StatusTag,
+  usePastelColorMap,
+  LoadingState,
+} from "@shared/ui";
 import { JobProgressDrawer } from "@shared/ui/JobProgressDrawer";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -351,8 +349,10 @@ export default function CultivationPlanner() {
 
   return (
     <div>
-      <h1>{t("cultivation.planner")}</h1>
-      <h5>{t("cultivation.planner_description")}</h5>
+      <PageHeader
+        title={t("cultivation.planner")}
+        subtitle={t("cultivation.planner_description")}
+      />
 
       <div className="cultivation-planner__toolbar">
         <YearSelector selectedYear={year} setSelectedYear={setYear} />
@@ -380,7 +380,9 @@ export default function CultivationPlanner() {
             {t("cultivation.choose_solution")}
           </Button>
         )}
-        {solution?.chosen && <Tag color="green">{t("cultivation.chosen")}</Tag>}
+        {solution?.chosen && (
+          <StatusTag state="success">{t("cultivation.chosen")}</StatusTag>
+        )}
         {canEditCultivation && edits && (
           <Button
             type="primary"
@@ -457,7 +459,7 @@ export default function CultivationPlanner() {
       )}
 
       {plotsLoading || solutionFetching ? (
-        <Spin />
+        <LoadingState />
       ) : (
         <DndGrid onPlace={() => undefined}>
           <div className="cultivation-planner__layout">

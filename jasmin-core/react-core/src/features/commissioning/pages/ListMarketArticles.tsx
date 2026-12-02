@@ -21,7 +21,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch, ToolTipIcon } from "@shared/ui";
+import {
+  ExplainerText,
+  HideInactiveSwitch,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import {
   useAmountUnitSizeColumns,
   useIsActiveColumn,
@@ -226,7 +231,7 @@ export default function ListMarketArticles() {
 
   return (
     <div>
-      <h1>{t("commissioning.list_market_articles")}</h1>
+      <PageHeader title={t("commissioning.list_market_articles")} />
       <Flex align="center" gap={16}>
         <MarketProductGroupSelector
           selectedProductGroup={productGroup}

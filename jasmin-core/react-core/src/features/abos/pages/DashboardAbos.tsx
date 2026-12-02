@@ -1,6 +1,6 @@
 import { Card, DatePicker, Divider, Spin, Typography } from "antd";
 import dayjs from "dayjs";
-import { ExplainerText, StatsAreaChart } from "@shared/ui";
+import { ExplainerText, StatsAreaChart, PageHeader } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -177,7 +177,7 @@ export default function DashboardAbos() {
 
   return (
     <div>
-      <h1>{t("statistics.abos_title")}</h1>
+      <PageHeader title={t("statistics.abos_title")} />
 
       <Spin spinning={isLoading}>
         <RangePicker

@@ -10,7 +10,7 @@ import type {
   WeeklyComboMatrixRow,
 } from "@shared/api/generated/models";
 import { WeekSelector } from "@shared/selectors";
-import { ExplainerText, LabeledSwitch } from "@shared/ui";
+import { ExplainerText, LabeledSwitch, PageHeader } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import type { ColumnsType } from "antd/es/table";
 import type { TFunction } from "i18next";
@@ -180,7 +180,7 @@ export default function Jokers() {
 
   return (
     <div>
-      <h1>{t("abos.overview_jokers")}</h1>
+      <PageHeader title={t("abos.overview_jokers")} />
 
       <WeekSelector
         selectedYear={selectedYear}

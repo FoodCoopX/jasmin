@@ -1,4 +1,4 @@
-import { Descriptions, Modal, Tag } from "antd";
+import { Descriptions, Modal } from "antd";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { AdminConfirmationRequest } from "@shared/api/generated/models";
@@ -9,6 +9,7 @@ import {
   adminConfirmationFooter,
 } from "@shared/modals/shared";
 import { useCurrency, useTimeFormat } from "@hooks/index";
+import { StatusTag } from "@shared/ui";
 import { OnboardingConfirmationDateField } from "@features/members/components/OnboardingConfirmationDateField";
 import { useOnboardingConfirmationDate } from "@features/members/hooks/useOnboardingConfirmationDate";
 
@@ -106,9 +107,7 @@ export const AdminConfirmationModalCoopShares: FC<
         )}
         <Descriptions.Item label={t("members.current_status")}>
           {status && (
-            <Tag color={status.color} icon={status.icon}>
-              {status.text}
-            </Tag>
+            <StatusTag state={status.state}>{status.text}</StatusTag>
           )}
         </Descriptions.Item>
         {adminConfirmationAuditItems(coopShare, t, formatDateTime)}

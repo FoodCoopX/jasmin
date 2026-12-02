@@ -3,7 +3,12 @@ import dayjs from "dayjs";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommissioningMemberGrowthStatisticsList } from "@shared/api/generated/commissioning/commissioning";
-import { ExplainerText, StatsAreaChart, type StatsAreaSeries } from "@shared/ui";
+import {
+  ExplainerText,
+  StatsAreaChart,
+  type StatsAreaSeries,
+  PageHeader,
+} from "@shared/ui";
 import { buildMonthAxis } from "@shared/utils";
 import {
   useDateFormat,
@@ -68,7 +73,7 @@ export default function DashboardMembers() {
   return (
     <div>
       <Spin spinning={growthLoading}>
-        <h1>{t("statistics.members_title")}</h1>
+        <PageHeader title={t("statistics.members_title")} />
         <RangePicker
           value={range}
           onChange={(v) => setRange(v && v[0] && v[1] ? [v[0], v[1]] : null)}

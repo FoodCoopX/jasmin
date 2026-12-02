@@ -1,4 +1,4 @@
-import { Button, Flex } from "antd";
+import { Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -26,7 +26,7 @@ import {
   useCrudListPage,
 } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import { ExplainerText, HideInactiveSwitch, PageHeader } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
 import { useTenant, useUnitOptions } from "@hooks/index";
 import { useIsActiveColumn } from "@features/commissioning/hooks";
@@ -185,30 +185,28 @@ export default function ListExtraArticles() {
 
   return (
     <div>
-      <div className="flex-between">
-        <div>
-          <h1 className="mb-0">
-            {t("commissioning.extra_articles")}
-          </h1>
-          <h5>{t("commissioning.extra_articles_description")}</h5>
-        </div>
-        <Flex gap={8}>
-          <Button
-            className="download-button"
-            icon={<DownloadIcon />}
-            onClick={() => setPriceExportVisible(true)}
-          >
-            {t("commissioning.export_prices")}
-          </Button>
-          <Button
-            className="download-button"
-            icon={<DownloadIcon />}
-            onClick={() => setCsvModalVisible(true)}
-          >
-            {t("commissioning.csv_export_extra_articles")}
-          </Button>
-        </Flex>
-      </div>
+      <PageHeader
+        title={t("commissioning.extra_articles")}
+        subtitle={t("commissioning.extra_articles_description")}
+        actions={
+          <>
+            <Button
+              className="download-button"
+              icon={<DownloadIcon />}
+              onClick={() => setPriceExportVisible(true)}
+            >
+              {t("commissioning.export_prices")}
+            </Button>
+            <Button
+              className="download-button"
+              icon={<DownloadIcon />}
+              onClick={() => setCsvModalVisible(true)}
+            >
+              {t("commissioning.csv_export_extra_articles")}
+            </Button>
+          </>
+        }
+      />
 
       <HideInactiveSwitch
         value={list.hideInactive}

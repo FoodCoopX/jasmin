@@ -55,6 +55,7 @@ import {
   LinkButton,
   StatusButton,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import MembersImportModal from "@features/members/modals/MembersImportModal";
 import CoopShareImportModal from "@features/members/modals/CoopShareImportModal";
@@ -741,7 +742,7 @@ export default function Members() {
 
   return (
     <div>
-      <h1>{t("members.list_members")}</h1>
+      <PageHeader title={t("members.list_members")} />
 
       <OnboardingModeBanner />
 

@@ -8,7 +8,6 @@ import {
   Modal,
   Row,
   Space,
-  Spin,
   Tag,
   Tooltip,
   Typography,
@@ -39,6 +38,7 @@ import {
   plainTextToChips,
 } from "@shared/quill/VariableBlot";
 import { notify } from "@shared/utils";
+import { LoadingState } from "@shared/ui";
 
 const { Text, Paragraph } = Typography;
 
@@ -260,7 +260,7 @@ export default function EmailTemplateEditorModal({ slug, onClose }: Props) {
       ]}
     >
       {isLoading || !detail ? (
-        <Spin />
+        <LoadingState />
       ) : (
         <Row gutter={16}>
           <Col span={16}>

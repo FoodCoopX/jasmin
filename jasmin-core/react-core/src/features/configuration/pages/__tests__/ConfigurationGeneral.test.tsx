@@ -68,7 +68,12 @@ vi.mock("@shared/api/generated/tenants/tenants", () => ({
   tenantsTenantsPartialUpdate: vi.fn(),
 }));
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
   AutoSaveIndicator: () => null,
   PictureUploadField: () => null,
   usePictureUpload: () => stable.pictureUpload,

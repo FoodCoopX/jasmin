@@ -47,6 +47,7 @@ import {
   ExplainerText,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
@@ -263,7 +264,7 @@ export default function Offers() {
   if (offerGroupsCount === 0) {
     return (
       <div>
-        <h1>{t("commissioning.offers")}</h1>
+        <PageHeader title={t("commissioning.offers")} />
         <PastWarningMessage width="60em">
           {t("commissioning.no_offer_groups_message")}{" "}
           <Link to="/commissioning/list-offer-groups">
@@ -276,7 +277,7 @@ export default function Offers() {
 
   return (
     <div>
-      <h1>{t("commissioning.offers")}</h1>
+      <PageHeader title={t("commissioning.offers")} />
       <WeekSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

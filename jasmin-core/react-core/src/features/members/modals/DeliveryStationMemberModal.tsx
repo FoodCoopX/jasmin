@@ -12,13 +12,13 @@ import {
   PhoneIcon,
   UserIcon,
 } from "@shared/icons";
-import { DeliveryStationMap } from "@shared/ui";
+import { DeliveryStationMap, LoadingState } from "@shared/ui";
 import {
   formatStationDayLabel,
   weekdayLabel,
 } from "@shared/utils/stationDayLabel";
 import { safeExternalHref } from "@shared/utils/safeUrl";
-import { Descriptions, Image, Modal, Space, Spin, Typography } from "antd";
+import { Descriptions, Image, Modal, Space, Typography } from "antd";
 import DOMPurify from "dompurify";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -144,7 +144,7 @@ export default function DeliveryStationMemberModal({
       }
     >
       {dayLoading || !stationDay ? (
-        <Spin />
+        <LoadingState />
       ) : (
         <Space direction="vertical" size={12} className="w-full">
           {pictureSrc && (

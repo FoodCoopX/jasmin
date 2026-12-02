@@ -19,7 +19,7 @@ import type {
 import { useRoles } from "@shared/auth";
 import { YearSelector } from "@shared/selectors";
 import { ReadOnlyReportTable, type TotalsRow } from "@shared/tables";
-import { AutoSaveIndicator, ExplainerText } from "@shared/ui";
+import { AutoSaveIndicator, ExplainerText, PageHeader } from "@shared/ui";
 import {
   dateForWeekDayNumber,
   generatePdfFilename,
@@ -273,7 +273,7 @@ export default function SaturdayShifts() {
 
   return (
     <div>
-      <h1>{t("staff.saturday_shifts")}</h1>
+      <PageHeader title={t("staff.saturday_shifts")} />
       <AutoSaveIndicator
         saving={savingEmployees.length > 0}
         hasChanges={false}

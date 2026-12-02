@@ -1,8 +1,7 @@
-import { Tag } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Member } from "@shared/api/generated/models";
-import { ProfileHeader } from "@shared/ui";
+import { ProfileHeader, StatusTag } from "@shared/ui";
 import type { ProfileHeaderFact } from "@shared/ui";
 import { useDateFormat } from "@hooks/index";
 
@@ -23,23 +22,31 @@ export default function MemberProfileHeader({
   // this page, so those two states only ever show to the office.
   let status: ReactNode;
   if (member.admin_rejected_at) {
-    status = <Tag color="error">{t("members.membership_status.rejected")}</Tag>;
+    status = (
+      <StatusTag state="failed">
+        {t("members.membership_status.rejected")}
+      </StatusTag>
+    );
   } else if (!member.admin_confirmed) {
     status = (
-      <Tag color="processing">
+      <StatusTag state="pending">
         {t("members.membership_status.awaiting_confirmation")}
-      </Tag>
+      </StatusTag>
     );
   } else if (member.cancelled_effective_at) {
     status = (
-      <Tag color="warning">
+      <StatusTag state="warning">
         {t("members.membership_status.member_until", {
           date: formatDate(member.cancelled_effective_at),
         })}
-      </Tag>
+      </StatusTag>
     );
   } else {
-    status = <Tag color="success">{t("members.membership_status.active")}</Tag>;
+    status = (
+      <StatusTag state="success">
+        {t("members.membership_status.active")}
+      </StatusTag>
+    );
   }
 
   const address = [

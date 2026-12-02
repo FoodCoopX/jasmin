@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { Card, Checkbox, Col, Row, Spin, Typography } from "antd";
+import { Card, Checkbox, Col, Row, Typography } from "antd";
 import {
   commissioningPaymentCyclesPartialUpdate,
   getCommissioningPaymentCyclesListQueryKey,
@@ -11,6 +11,7 @@ import type { PaymentCycle as PaymentCycleType } from "@shared/api/generated/mod
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { paymentCycleLabel } from "@shared/utils/cycleLabels";
+import { LoadingState } from "@shared/ui";
 
 const PAYMENT_CYCLE_OPTIONS = [
   "WEEKLY",
@@ -64,7 +65,7 @@ export default function PaymentCyclesCard() {
         </Typography.Text>
       </div>
       {loading ? (
-        <Spin size="small" />
+        <LoadingState />
       ) : (
         <Row gutter={[16, 8]}>
           {PAYMENT_CYCLE_OPTIONS.map((option) => {

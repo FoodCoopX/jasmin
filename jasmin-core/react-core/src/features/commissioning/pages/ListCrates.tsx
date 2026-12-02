@@ -1,4 +1,4 @@
-import { Button, Flex } from "antd";
+import { Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -23,7 +23,12 @@ import {
   useCrudListPage,
 } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch, ToolTipIcon } from "@shared/ui";
+import {
+  ExplainerText,
+  HideInactiveSwitch,
+  PageHeader,
+  ToolTipIcon,
+} from "@shared/ui";
 import { useNoteColumn, useTenant } from "@hooks/index";
 import {
   useIsActiveColumn,
@@ -129,27 +134,29 @@ export default function ListCrates() {
 
   return (
     <div>
-      <div className="flex-between">
-        <h1>{t("commissioning.list_crates")}</h1>
-        <Flex gap={8}>
-          {sellsToResellers && (
+      <PageHeader
+        title={t("commissioning.list_crates")}
+        actions={
+          <>
+            {sellsToResellers && (
+              <Button
+                className="download-button"
+                icon={<DownloadIcon />}
+                onClick={() => setPriceExportVisible(true)}
+              >
+                {t("commissioning.export_prices")}
+              </Button>
+            )}
             <Button
               className="download-button"
               icon={<DownloadIcon />}
-              onClick={() => setPriceExportVisible(true)}
+              onClick={() => setCsvModalVisible(true)}
             >
-              {t("commissioning.export_prices")}
+              {t("commissioning.csv_export_crates")}
             </Button>
-          )}
-          <Button
-            className="download-button"
-            icon={<DownloadIcon />}
-            onClick={() => setCsvModalVisible(true)}
-          >
-            {t("commissioning.csv_export_crates")}
-          </Button>
-        </Flex>
-      </div>
+          </>
+        }
+      />
 
       <HideInactiveSwitch
         value={list.hideInactive}

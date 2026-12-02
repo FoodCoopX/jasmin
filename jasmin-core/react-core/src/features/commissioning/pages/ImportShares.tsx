@@ -8,7 +8,6 @@ import {
   Flex,
   Space,
   Spin,
-  Tag,
   Upload,
 } from "antd";
 import type { UploadFile } from "antd/es/upload/interface";
@@ -21,7 +20,8 @@ import {
   useTimeFormat,
   useVariationLabel,
 } from "@hooks/index";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader, StatusTag } from "@shared/ui";
+import type { StatusTagState } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ExternalCodeMappingsModal } from "@features/commissioning/modals";
 import {
@@ -80,13 +80,13 @@ interface ShareImportBatch {
   applied_at: string | null;
 }
 
-const STATUS_COLOR: Record<ImportBatchStatus, string> = {
-  uploaded: "default",
-  validated: "blue",
-  preview_ready: "geekblue",
-  applied: "green",
-  failed: "red",
-  superseded: "default",
+const BATCH_STATE: Record<ImportBatchStatus, StatusTagState> = {
+  uploaded: "neutral",
+  validated: "pending",
+  preview_ready: "pending",
+  applied: "success",
+  failed: "failed",
+  superseded: "neutral",
 };
 
 /**
@@ -285,8 +285,10 @@ export default function ImportShares() {
   return (
     <div>
       <div>
-        <h1>{t("import_shares.title")}</h1>
-        <p className="page-subtitle">{t("import_shares.subtitle")}</p>
+        <PageHeader
+          title={t("import_shares.title")}
+          subtitle={t("import_shares.subtitle")}
+        />
 
         <WeekSelector
           selectedYear={selectedYear}
@@ -334,9 +336,9 @@ export default function ImportShares() {
                 week: activeBatch.delivery_week,
                 year: activeBatch.year,
               })}
-              <Tag color={STATUS_COLOR[activeBatch.status]}>
+              <StatusTag state={BATCH_STATE[activeBatch.status]}>
                 {t(`import_shares.status.${activeBatch.status}`)}
-              </Tag>
+              </StatusTag>
             </Space>
           }
           className="mt-16"
@@ -454,9 +456,9 @@ export default function ImportShares() {
                 dataIndex: "status",
                 width: 130,
                 render: (s: ImportBatchStatus) => (
-                  <Tag color={STATUS_COLOR[s]}>
+                  <StatusTag state={BATCH_STATE[s]}>
                     {t(`import_shares.status.${s}`)}
-                  </Tag>
+                  </StatusTag>
                 ),
               },
               {

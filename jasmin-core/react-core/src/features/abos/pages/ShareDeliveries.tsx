@@ -27,7 +27,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, ToolTipIcon } from "@shared/ui";
+import { ExplainerText, ToolTipIcon, PageHeader } from "@shared/ui";
 import { useRoles } from "@shared/auth";
 import {
   useDateFormat,
@@ -410,7 +410,7 @@ export default function ShareDeliveries() {
 
   return (
     <div>
-      <h1>{t("abos.share_deliveries")}</h1>
+      <PageHeader title={t("abos.share_deliveries")} />
       <WeekSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

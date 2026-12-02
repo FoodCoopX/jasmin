@@ -19,6 +19,7 @@ import {
   DndGrid,
   ExplainerText,
   usePastelColorMap,
+  PageHeader,
 } from "@shared/ui";
 import type { DndDragPayload, GridPos } from "@shared/ui";
 import { notify } from "@shared/utils";
@@ -363,7 +364,7 @@ export default function WeeklyStaffPlan() {
 
   return (
     <>
-      <h1>{t("staff.weekly_staff_plan")}</h1>
+      <PageHeader title={t("staff.weekly_staff_plan")} />
       <AutoSaveIndicator
         saving={isSaving}
         hasChanges={false}

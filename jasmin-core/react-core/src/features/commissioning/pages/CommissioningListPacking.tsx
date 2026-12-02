@@ -31,7 +31,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, MobileStack } from "@shared/ui";
+import { ExplainerText, MobileStack, PageHeader } from "@shared/ui";
 import {
   activeAtDateForWeek,
   formatAmountForUnit,
@@ -368,7 +368,7 @@ export default function CommissioningListPacking() {
 
   return (
     <div>
-      <h1>{t("commissioning.commissioning_list_packing")}</h1>
+      <PageHeader title={t("commissioning.commissioning_list_packing")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}

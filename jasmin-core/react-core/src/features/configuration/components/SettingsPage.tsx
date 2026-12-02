@@ -1,13 +1,4 @@
-import {
-  Button,
-  Card,
-  Col,
-  Flex,
-  Row,
-  Space,
-  Spin,
-  Typography,
-} from "antd";
+import { Button, Card, Col, Flex, Row, Space, Typography } from "antd";
 import { ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,7 +9,7 @@ import {
 } from "@shared/api/generated/tenants/tenants";
 import { EditIcon } from "@shared/icons";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
-import { AutoSaveIndicator } from "@shared/ui";
+import { AutoSaveIndicator, LoadingState, PageHeader } from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
 import { blockNonNumericKeys } from "@shared/utils/numberFormat";
 import { useAutoSavedSettings, useTenant } from "@hooks/index";
@@ -50,7 +41,7 @@ const EMPTY_MODAL: RichTextModalState = {
 };
 
 interface SettingsPageProps {
-  /** Page heading rendered as an `<h1>` above the cards. */
+  /** Page title above the cards. */
   title?: string;
   /** Setting categories (label + inputs grouped under cards). */
   settingsConfig: SettingsCategory[];
@@ -273,11 +264,7 @@ export default function SettingsPage({
   );
 
   if (loading) {
-    return (
-      <div className="loading-placeholder">
-        <Spin size="large" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   const helpers: SettingsHelpers = {
@@ -292,7 +279,7 @@ export default function SettingsPage({
 
   return (
     <div>
-      {title && <h1>{title}</h1>}
+      {title && <PageHeader title={title} />}
 
       <AutoSaveIndicator saving={saving} hasChanges={hasChanges} />
 

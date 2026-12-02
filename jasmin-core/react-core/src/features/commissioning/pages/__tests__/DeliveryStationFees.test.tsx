@@ -421,14 +421,6 @@ describe("DeliveryStationFees rows", () => {
     expect(amountsOf("Farm shop")).toEqual([`312 ${BOXES}`, `$1.50 / ${PER_BOX}`, "$468.00"]);
   });
 
-  it("finds a station by its name", async () => {
-    const { user } = await renderLoaded();
-
-    await user.type(screen.getByRole("searchbox", { name: "table.search_placeholder" }), "SCHOOL");
-
-    expect(shownStations()).toEqual(["School"]);
-  });
-
   it("shows the fees read-only, with nothing to add, edit or delete", async () => {
     const { user } = await renderLoaded();
 

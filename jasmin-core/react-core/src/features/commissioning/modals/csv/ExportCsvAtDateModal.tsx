@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
-import { Modal, DatePicker, Button, Spin } from "antd";
-import { EmptyHint } from "@shared/ui";
+import { Modal, DatePicker, Button } from "antd";
+import { EmptyHint, LoadingState } from "@shared/ui";
 import { DownloadIcon } from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import dayjs, { Dayjs } from "dayjs";
@@ -143,11 +143,7 @@ export default function ExportCsvAtDateModal({
         </Button>
       </div>
 
-      {loading && (
-        <div className="csv-export-at-date__loading">
-          <Spin />
-        </div>
-      )}
+      {loading && <LoadingState />}
 
       {!loading && rows && rows.length === 0 && (
         <EmptyHint>{t("common.no_data")}</EmptyHint>

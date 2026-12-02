@@ -51,11 +51,12 @@ import {
   RASTER_PICTURE_ACCEPT,
   ToolTipIcon,
   usePictureUpload,
+  LoadingState,
 } from "@shared/ui";
 import { isFieldDisabled, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Modal, Space, Spin } from "antd";
+import { Button, Modal, Space } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
@@ -838,9 +839,7 @@ export default function ShareTypeVariationModal({
         footer={[<ModalCloseFooter key="close" onClose={onClose} />]}
       >
         {loading ? (
-          <div className="loading-placeholder">
-            <Spin size="large" />
-          </div>
+          <LoadingState />
         ) : (
           <>
             <p className="modal-intro">{t("commissioning.sizes_intro")}</p>

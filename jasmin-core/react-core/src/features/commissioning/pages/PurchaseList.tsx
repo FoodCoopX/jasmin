@@ -22,7 +22,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage, ToolTipIcon } from "@shared/ui";
+import {
+  ExplainerText,
+  PastWarningMessage,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 // Typed wrapper that internally lazy-imports the PDF template + the
 // @react-pdf/renderer library. See PurchaseListPDFGenerator /
@@ -614,7 +619,7 @@ export default function PurchaseList() {
 
   return (
     <div>
-      <h1>{t("commissioning.purchase_list")}</h1>
+      <PageHeader title={t("commissioning.purchase_list")} />
 
       <WeekSelector
         selectedYear={selectedYear}

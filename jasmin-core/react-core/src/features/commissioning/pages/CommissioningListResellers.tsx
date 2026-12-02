@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Spin } from "antd";
+import { Alert, Button, Card } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,7 @@ import type {
   CommissioningDaysWithOrdersRetrieveParams,
   CommissioningListResellersEntry,
 } from "@shared/api/generated/models";
-import { PastWarningMessage } from "@shared/ui";
+import { LoadingState, PageHeader, PastWarningMessage } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ResellerOrderMobileCards } from "@features/commissioning/components/mobileCards";
 import { CommissioningListResellersPDFGenerator } from "@features/commissioning/pdfs";
@@ -175,7 +175,7 @@ export default function CommissioningListResellers() {
 
   return (
     <div>
-      <h1>{t("commissioning.commissioning_list_reseller")}</h1>
+      <PageHeader title={t("commissioning.commissioning_list_reseller")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}
@@ -212,9 +212,7 @@ export default function CommissioningListResellers() {
       ></div>
       <div>
         {loadingResellers ? (
-          <div className="flex-center">
-            <Spin />
-          </div>
+          <LoadingState />
         ) : ordersFailed ? (
           // A failed load is shown as such, never as a day without orders.
           <Alert

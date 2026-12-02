@@ -11,7 +11,6 @@ import {
   Form,
   Input,
   Space,
-  Spin,
   Steps,
   Typography,
 } from "antd";
@@ -26,6 +25,7 @@ import {
   useAuthTwoFactorStatusRetrieve,
 } from "@shared/api/generated/auth-—-two-factor/auth-—-two-factor";
 import { CopyIcon, SuccessIcon, TwoFactorIcon } from "@shared/icons";
+import { LoadingState } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
 import "./TwoFactorPanel.css";
@@ -158,11 +158,7 @@ export default function TwoFactorPanel() {
   // ----- Render ---------------------------------------------------------
 
   if (statusLoading && !status) {
-    return (
-      <div className="two-factor-panel__loading">
-        <Spin />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   const mode: Mode = enrolling ? "enrolling" : status?.enrolled ? "on" : "off";

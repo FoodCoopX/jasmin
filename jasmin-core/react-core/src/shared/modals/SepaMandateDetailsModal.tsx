@@ -1,11 +1,10 @@
-import { Button, Descriptions, Modal, Tag, Typography } from "antd";
+import { Button, Descriptions, Modal, Typography } from "antd";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { SepaMandateStatus } from "@shared/api/generated/models";
 import { useDateFormat } from "@hooks/configuration/useDateFormat";
-import { FailedIcon, SuccessIcon } from "@shared/icons";
 import { isSepaMandateActiveForTerm } from "@shared/utils";
-import { SepaMandateStatusTag } from "@shared/ui";
+import { SepaMandateStatusTag, StatusTag } from "@shared/ui";
 
 const { Text } = Typography;
 
@@ -68,13 +67,9 @@ export const SepaMandateDetailsModal: FC<SepaMandateDetailsModalProps> = ({
           )}
           <Descriptions.Item label={t("sepa.mandate_active_for_term")}>
             {activeForTerm ? (
-              <Tag color="green" icon={<SuccessIcon />}>
-                {t("common.yes")}
-              </Tag>
+              <StatusTag state="success">{t("common.yes")}</StatusTag>
             ) : (
-              <Tag color="red" icon={<FailedIcon />}>
-                {t("common.no")}
-              </Tag>
+              <StatusTag state="failed">{t("common.no")}</StatusTag>
             )}
           </Descriptions.Item>
           <Descriptions.Item label={t("sepa.status")}>

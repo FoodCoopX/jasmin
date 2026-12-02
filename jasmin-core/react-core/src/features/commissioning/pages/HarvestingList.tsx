@@ -34,7 +34,12 @@ import type {
   ApiFunctions,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, MobileStack, PastWarningMessage } from "@shared/ui";
+import {
+  ExplainerText,
+  MobileStack,
+  PastWarningMessage,
+  PageHeader,
+} from "@shared/ui";
 import {
   RelatedDayInfo,
   VariationsTotalsCard,
@@ -210,7 +215,7 @@ export default function HarvestingList() {
 
   return (
     <div>
-      <h1>{t("commissioning.harvesting_list")}</h1>
+      <PageHeader title={t("commissioning.harvesting_list")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}

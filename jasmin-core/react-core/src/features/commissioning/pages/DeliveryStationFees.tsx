@@ -16,7 +16,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import {
   buildCsvString,
   csvDecimal,
@@ -193,8 +193,10 @@ export default function DeliveryStationFees() {
 
   return (
     <div>
-      <h1>{t("commissioning.station_fees")}</h1>
-      <p className="page-subtitle">{t("commissioning.station_fees_subtitle")}</p>
+      <PageHeader
+        title={t("commissioning.station_fees")}
+        subtitle={t("commissioning.station_fees_subtitle")}
+      />
 
       <div className="mb-1em">
         <WeekSelector
@@ -212,7 +214,6 @@ export default function DeliveryStationFees() {
         loading={isFetching}
         permissions={READ_ONLY_PERMISSION}
         pagination={false}
-        showSearchBar={true}
         className="custom-jasmin-table delivery-station-fees__table"
       />
 

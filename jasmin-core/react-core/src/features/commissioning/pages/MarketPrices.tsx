@@ -32,7 +32,7 @@ import type {
   ApiFunctions,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage } from "@shared/ui";
+import { ExplainerText, PastWarningMessage, PageHeader } from "@shared/ui";
 import {
   downloadBlob,
   generatePdfFilename,
@@ -232,7 +232,7 @@ export default function MarketPrices() {
 
   return (
     <div>
-      <h1>{t("commissioning.market_prices")}</h1>
+      <PageHeader title={t("commissioning.market_prices")} />
       <WeekSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

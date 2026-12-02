@@ -30,6 +30,7 @@ import {
   MobileStack,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import { formatAmountForUnit } from "@shared/utils";
@@ -296,7 +297,7 @@ export default function DocumentationHarvest() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_harvest")}</h1>
+      <PageHeader title={t("commissioning.documentation_harvest")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}

@@ -1,7 +1,8 @@
-import { Button, Flex, Input, Spin, Typography } from "antd";
+import { Button, Flex, Input, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { SubscriptionMemberEmailsResponse } from "@shared/api/generated/models";
 import { CopyIcon } from "@shared/icons";
+import { LoadingState } from "@shared/ui";
 import { notify } from "@shared/utils";
 import "./CopyableEmailList.css";
 
@@ -35,7 +36,7 @@ export default function CopyableEmailList({
   }
 
   if (loading) {
-    return <Spin size="small" />;
+    return <LoadingState />;
   }
 
   const emails = (recipients?.members ?? []).map((m) => m.email);

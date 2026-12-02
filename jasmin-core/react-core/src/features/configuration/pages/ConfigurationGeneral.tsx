@@ -11,6 +11,7 @@ import {
   AutoSaveIndicator,
   PictureUploadField,
   usePictureUpload,
+  PageHeader,
 } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { checkBic, checkIban } from "@shared/utils/iban";
@@ -485,7 +486,7 @@ export default function ConfigurationGeneral() {
 
   return (
     <div>
-      <h1>{t("configuration.general")}</h1>
+      <PageHeader title={t("configuration.general")} />
 
       <AutoSaveIndicator saving={saving} hasChanges={hasChanges} />
 

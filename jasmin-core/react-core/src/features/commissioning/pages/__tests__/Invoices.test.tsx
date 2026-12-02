@@ -159,7 +159,17 @@ vi.mock("@shared/selectors", () => ({
   },
 }));
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
+  StatusTag: (
+    await vi.importActual<typeof import("@shared/ui/StatusTag")>(
+      "@shared/ui/StatusTag",
+    )
+  ).default,
   ExplainerText: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="explainer">{children}</div>
   ),

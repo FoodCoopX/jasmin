@@ -1,4 +1,4 @@
-import { Button, Divider, Space, Tag, Timeline, Typography } from "antd";
+import { Button, Divider, Space, Timeline, Typography } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import {
   SuccessIcon,
 } from "@shared/icons";
 import { useCurrency, useDateFormat } from "@hooks/index";
+import { StatusTag } from "@shared/ui";
 import type { PaymentGroup } from "../utils/paymentGroups";
 import { groupChargesByDueDate } from "../utils/paymentGroups";
 
@@ -188,8 +189,12 @@ export default function PaymentPlan({
         <div>
           <Space>
             <Text strong>{formatDate(group.date)}</Text>
-            {isNext && <Tag color="green">{t("members.next_payment")}</Tag>}
-            {group.isPaid && <Tag color="default">{t("members.paid")}</Tag>}
+            {isNext && (
+              <StatusTag state="pending">{t("members.next_payment")}</StatusTag>
+            )}
+            {group.isPaid && (
+              <StatusTag state="success">{t("members.paid")}</StatusTag>
+            )}
           </Space>
           {group.items.map((item, i) => (
             <div key={`${item.label}-${i}`} className="payment-charge-row">
@@ -238,7 +243,7 @@ export default function PaymentPlan({
               <Text strong>{t("members.batch_total")}</Text>
               <Text type="secondary">{label}</Text>
               {isNextBatch && (
-                <Tag color="green">{t("members.next_payment")}</Tag>
+                <StatusTag state="pending">{t("members.next_payment")}</StatusTag>
               )}
             </Space>
             <Text strong className="text-nowrap ml-8">

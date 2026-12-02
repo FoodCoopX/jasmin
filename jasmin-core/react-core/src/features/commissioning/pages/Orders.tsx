@@ -16,7 +16,12 @@ import {
 import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, LabeledSwitch, ToolTipIcon } from "@shared/ui";
+import {
+  ExplainerText,
+  LabeledSwitch,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import { useTenant } from "@hooks/index";
 import { useOrderColumns } from "@features/commissioning/hooks";
 // Imported directly from the source module (not the ``hooks`` barrel) to
@@ -440,7 +445,7 @@ export default function Orders() {
 
   return (
     <div>
-      <h1>{t("commissioning.orders")}</h1>
+      <PageHeader title={t("commissioning.orders")} />
       <div>
         <WeekSelector
           selectedYear={selectedYear}

@@ -21,6 +21,7 @@ import {
   DraggableChip,
   DroppableCell,
   ExplainerText,
+  PageHeader,
   usePastelColorMap,
 } from "@shared/ui";
 import type { DndDragPayload, GridPos } from "@shared/ui";
@@ -346,12 +347,12 @@ export default function DeliveryTours() {
   return (
     <DndGrid onPlace={handlePlace} onRemove={handleRemove}>
       <div className="delivery-tours-page">
-        <h1>{t("commissioning.delivery_tours")}</h1>
-        <p className="text-secondary">
-          {t("commissioning.tour_plan_applies_from", {
+        <PageHeader
+          title={t("commissioning.delivery_tours")}
+          subtitle={t("commissioning.tour_plan_applies_from", {
             week: planStart.isoWeek(),
           })}
-        </p>
+        />
 
         <SharesDeliveryDaySelector
           selectedSharesDeliveryDay={selectedDay}

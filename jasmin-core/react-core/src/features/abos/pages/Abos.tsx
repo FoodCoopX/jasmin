@@ -18,7 +18,7 @@ import { LoggingModal, SepaMandateDetailsModal } from "@shared/modals";
 import type { SepaMandateStatus } from "@shared/api/generated/models";
 import { EditableTable, gatedByPermission } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, ExplainerText } from "@shared/ui";
+import { DateRangeStatusLegend, ExplainerText, PageHeader } from "@shared/ui";
 import { Badge, Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -347,7 +347,7 @@ export default function Abos() {
 
   return (
     <div>
-      <h1>{t("abos.abos")}</h1>
+      <PageHeader title={t("abos.abos")} />
 
       <OnboardingModeBanner />
 

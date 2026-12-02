@@ -19,7 +19,7 @@ import {
   DeliveryStationSelector,
   TourSelector,
 } from "@features/commissioning/selectors";
-import { EmptyHint, MobileStack } from "@shared/ui";
+import { EmptyHint, MobileStack, PageHeader } from "@shared/ui";
 import {
   EditableTable,
   READ_ONLY_PERMISSION,
@@ -369,7 +369,7 @@ export default function PackingListBoxes() {
 
   return (
     <div>
-      <h1>{t("commissioning.packing_list_boxes")}</h1>
+      <PageHeader title={t("commissioning.packing_list_boxes")} />
 
       <MobileStack>
         <WeekSelector

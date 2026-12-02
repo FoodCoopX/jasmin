@@ -210,11 +210,8 @@ describe("ListWeeklyPlanCategory", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        level: 5,
-        name: "staff.weekly_plan_categories_description",
-      }),
-    ).toBeInTheDocument();
+      screen.getByText("staff.weekly_plan_categories_description"),
+    ).toHaveClass("page-subtitle");
     for (const heading of [
       /commissioning\.is_active/,
       "staff.sort_order",

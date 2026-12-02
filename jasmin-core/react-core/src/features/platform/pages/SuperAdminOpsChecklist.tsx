@@ -28,6 +28,7 @@ import {
 } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ApproveIcon, CopyIcon, RunIcon } from "@shared/icons";
+import { LoadingState } from "@shared/ui";
 import axiosService from "@shared/services/api";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
@@ -328,7 +329,7 @@ export default function SuperAdminOpsChecklist() {
       )}
 
       {loading ? (
-        <Spin size="large" />
+        <LoadingState />
       ) : (
         <ReadOnlyReportTable<OpsChecklistItem>
           rowKey="id"

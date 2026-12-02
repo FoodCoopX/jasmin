@@ -1,5 +1,5 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { Modal, Spin } from "antd";
+import { Modal } from "antd";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import {
   useCallback,
@@ -7,14 +7,13 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { useTranslation } from "react-i18next";
 import { EditableTable, gatedByPermission, wrapApiFunctions } from "@shared/tables";
 import type {
   ApiFunctions,
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend } from "@shared/ui";
+import { DateRangeStatusLegend, LoadingState } from "@shared/ui";
 import { useRoles } from "@shared/auth";
 
 type ListHookResult<T> = {
@@ -99,7 +98,6 @@ export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>(
   api,
   onSave,
 }: TimeBoundEditorModalProps<T, TCreate, TUpdate>) {
-  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { isOffice } = useRoles();
   const permissions = useMemo(
@@ -186,14 +184,7 @@ export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>(
       ]}
     >
       {loading ? (
-        <div className="loading-placeholder">
-          <Spin size="large" />
-          {/* AntD wires aria-live on the Spin, but with no text child it
-              announces nothing — give the live region readable status text. */}
-          <span className="sr-only" role="status">
-            {t("common.loading")}
-          </span>
-        </div>
+        <LoadingState />
       ) : (
         <>
           {intro}

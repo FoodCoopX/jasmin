@@ -42,6 +42,7 @@ import {
   ExplainerText,
   LabeledSwitch,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import {
   useActiveStatusColumn,
@@ -480,7 +481,7 @@ export default function ConfigurationDeliveryDays() {
 
   return (
     <div>
-      <h1>{t("configuration.time_management_title")}</h1>
+      <PageHeader title={t("configuration.time_management_title")} />
       <h4>{t("configuration.time_management_for_shares")}</h4>
       <div className="mb-1em">
         <LabeledSwitch

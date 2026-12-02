@@ -19,7 +19,12 @@ vi.mock("../BasicEditableTable", () => ({
   },
 }));
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
   HideInactiveSwitch: ({
     value,
     onChange,
@@ -138,9 +143,10 @@ describe("CrudListPage", () => {
 
     // The header actions share the title's row; the toolbar sits below it.
     const title = screen.getByRole("heading", { level: 1, name: "title" });
-    expect(title.parentElement).toHaveTextContent("Export");
+    const titleRow = title.closest(".page-header");
+    expect(titleRow).toHaveTextContent("Export");
     const sync = screen.getByRole("button", { name: "Sync" });
-    expect(title.parentElement).not.toContainElement(sync);
+    expect(titleRow).not.toContainElement(sync);
     expect(
       title.compareDocumentPosition(sync) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();

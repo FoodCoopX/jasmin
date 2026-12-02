@@ -1,0 +1,16 @@
+/* A page's title row (PageHeader). The title keeps the global h1 look and
+   spacing; with actions, they sit right of the title and wrap below it when
+   the row runs out of room. */
+.page-header--with-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

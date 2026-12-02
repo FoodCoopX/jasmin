@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Flex, Modal, Spin } from "antd";
+import { Button, Flex, Modal } from "antd";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";
@@ -47,7 +47,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, StatusButton, ToolTipIcon } from "@shared/ui";
+import {
+  DateRangeStatusLegend,
+  LoadingState,
+  StatusButton,
+  ToolTipIcon,
+} from "@shared/ui";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import { useRoles } from "@shared/auth";
 
@@ -512,9 +517,7 @@ const DeliveryStationDetailModal: FC<DeliveryStationDetailModalProps> = ({
         footer={[<ModalCloseFooter key="close" onClose={onClose} />]}
       >
         {loading ? (
-          <div className="loading-placeholder">
-            <Spin size="large" />
-          </div>
+          <LoadingState />
         ) : (
           <>
             <p className="modal-intro">{t("delivery.station_days_intro")}</p>

@@ -36,6 +36,7 @@ import {
   MobileStack,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import {
   useIsMobile,
@@ -446,7 +447,7 @@ export default function AdditionalTheoreticalSummaryList(
 
   return (
     <div>
-      <h1>{t(titleKey)}</h1>
+      <PageHeader title={t(titleKey)} />
 
       <MobileStack>
         <WeekSelector

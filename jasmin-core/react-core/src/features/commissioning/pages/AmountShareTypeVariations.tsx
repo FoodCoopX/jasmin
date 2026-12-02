@@ -10,7 +10,12 @@ import type {
   WeeklyComboMatrixRow,
 } from "@shared/api/generated/models";
 import { WeekSelector } from "@shared/selectors";
-import { EmptyHint, ExplainerText, LabeledSwitch } from "@shared/ui";
+import {
+  EmptyHint,
+  ExplainerText,
+  LabeledSwitch,
+  PageHeader,
+} from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import type { ColumnsType } from "antd/es/table";
 import type { TFunction } from "i18next";
@@ -141,11 +146,13 @@ export default function AmountShareTypeVariations({
 
   return (
     <div>
-      <h1>
-        {jokerMode
-          ? t("abos.overview_jokers")
-          : t("commissioning.amount_share_type_variations")}
-      </h1>
+      <PageHeader
+        title={
+          jokerMode
+            ? t("abos.overview_jokers")
+            : t("commissioning.amount_share_type_variations")
+        }
+      />
 
       <WeekSelector
         selectedYear={selectedYear}

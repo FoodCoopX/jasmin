@@ -3,20 +3,13 @@ import { Tooltip } from "antd";
 import { InfoIcon } from "@shared/icons";
 
 interface ToolTipIconProps {
-  title?: string;
-  fallbackText?: string;
+  /** The hint: shown in the tooltip and read out as the icon's name. */
+  title: string;
   style?: CSSProperties;
   className?: string;
 }
 
-const ToolTipIcon = ({
-  title,
-  fallbackText = "Additional information",
-  style,
-  className,
-}: ToolTipIconProps) => {
-  const label = title || fallbackText;
-
+const ToolTipIcon = ({ title, style, className }: ToolTipIconProps) => {
   return (
     // ``trigger`` includes "focus" + the icon is focusable (tabIndex 0) so a
     // keyboard-only user can open the tooltip; ``aria-label`` names the icon by
@@ -24,7 +17,7 @@ const ToolTipIcon = ({
     // icons: the tooltip measures its trigger's box, which an svg element does
     // not offer everywhere.
     <Tooltip
-      title={label}
+      title={title}
       trigger={["hover", "focus"]}
       classNames={{ root: "custom-tooltip" }}
     >
@@ -34,7 +27,7 @@ const ToolTipIcon = ({
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the tooltip opens on focus, so keyboard users reach the hint it holds
         tabIndex={0}
         role="img"
-        aria-label={label}
+        aria-label={title}
       >
         <InfoIcon />
       </span>

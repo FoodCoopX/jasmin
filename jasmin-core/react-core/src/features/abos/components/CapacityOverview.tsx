@@ -15,7 +15,7 @@
  * refetches.
  */
 
-import { Collapse, DatePicker, Tag } from "antd";
+import { Collapse, DatePicker } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,6 +23,7 @@ import type { DeliveryStationDayOption } from "@hooks/useDeliveryStationDays";
 import type { ShareTypeVariationOption } from "@hooks/useAllShareTypeVariations";
 import { useDateFormat, useDateRangePresets } from "@hooks/index";
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
+import { StatusTag } from "@shared/ui";
 import type {
   EditableColumnConfig,
   TableRecord,
@@ -241,15 +242,19 @@ export function CapacityOverview({
         sortable: true,
         render: (value: unknown) => {
           const status = value as CapacityRow["status"];
-          const color =
+          const state =
             status === "full"
-              ? "red"
+              ? "failed"
               : status === "tight"
-                ? "orange"
+                ? "warning"
                 : status === "unknown"
-                  ? "default"
-                  : "green";
-          return <Tag color={color}>{t(`abos.capacity_status_${status}`)}</Tag>;
+                  ? "neutral"
+                  : "success";
+          return (
+            <StatusTag state={state}>
+              {t(`abos.capacity_status_${status}`)}
+            </StatusTag>
+          );
         },
       },
     ],

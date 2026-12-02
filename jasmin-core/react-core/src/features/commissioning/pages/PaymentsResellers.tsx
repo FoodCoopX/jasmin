@@ -1,4 +1,3 @@
-import { Tag } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { isWeekInPast } from "@shared/utils";
@@ -32,6 +31,8 @@ import {
   BulkActionButton,
   ExplainerText,
   LabeledSwitch,
+  PageHeader,
+  StatusTag,
   ToolTipIcon,
 } from "@shared/ui";
 import {
@@ -192,12 +193,12 @@ export default function PaymentsResellers() {
             <div className="button-row">
               <>
                 {record.invoice_cancelled_by ? (
-                  <Tag color="red">
+                  <StatusTag state="cancelled">
                     {t("commissioning.cancelled_by")}
                     {record.invoice_storno_number
                       ? ` ${record.invoice_storno_number}`
                       : ""}
-                  </Tag>
+                  </StatusTag>
                 ) : (
                   !record.has_been_paid && (
                     <BulkActionButton
@@ -258,7 +259,7 @@ export default function PaymentsResellers() {
 
   return (
     <div>
-      <h1>{t("commissioning.payments")}</h1>
+      <PageHeader title={t("commissioning.payments")} />
       <div className="flex-row items-start mb-1em">
         <WeekSelector
           selectedYear={selectedYear}

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Collapse, Flex, Tag } from "antd";
+import { Button, Card, Collapse, Flex } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +17,7 @@ import type {
 } from "@shared/api/generated/models";
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
-import { DisclosureIcon, SuccessIcon } from "@shared/icons";
+import { DisclosureIcon } from "@shared/icons";
 import { ShareTypeVariationModal } from "@features/commissioning/modals";
 import {
   EditableTable,
@@ -30,7 +30,13 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, ExplainerText, ToolTipIcon } from "@shared/ui";
+import {
+  DateRangeStatusLegend,
+  ExplainerText,
+  PageHeader,
+  StatusTag,
+  ToolTipIcon,
+} from "@shared/ui";
 import {
   useActiveShareOptions,
   useActiveStatusColumn,
@@ -564,13 +570,9 @@ export default function ConfigurationShareTypeVariations() {
                 {getShareOptionLabel(option)}
               </span>
               {isActive && (
-                <Tag
-                  icon={<SuccessIcon />}
-                  color="success"
-                  className="share-option-active-tag m-0"
-                >
+                <StatusTag state="success" className="share-option-active-tag m-0">
                   {t("configuration.active")}
-                </Tag>
+                </StatusTag>
               )}
             </Flex>
           ),
@@ -604,7 +606,7 @@ export default function ConfigurationShareTypeVariations() {
 
   return (
     <div>
-      <h1>{t("configuration.share_type_variations")}</h1>
+      <PageHeader title={t("configuration.share_type_variations")} />
       <div className="mt-4em"></div>
       {/* Share Option Sections — wrapped in a titled Card so the light-blue
           ``settings-card-header`` bar matches the visual rhythm of the other

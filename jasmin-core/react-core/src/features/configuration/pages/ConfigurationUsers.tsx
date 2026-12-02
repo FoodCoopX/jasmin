@@ -17,6 +17,7 @@ import {
   DisabledReasonTooltip,
   ExplainerText,
   PastWarningMessage,
+  PageHeader,
 } from "@shared/ui";
 import { getErrorMessage } from "@shared/utils/apiError";
 import {
@@ -450,7 +451,7 @@ export default function ConfigurationUsers() {
 
   return (
     <div>
-      <h1>{t("users.title")}</h1>
+      <PageHeader title={t("users.title")} />
       <div className="mt-2em mb-2em">
         {smtpConfigured === false && (
           <PastWarningMessage width="100%" className="mb-1em">

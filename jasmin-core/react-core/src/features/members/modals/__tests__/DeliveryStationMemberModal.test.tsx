@@ -28,7 +28,14 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
   }),
   useCommissioningDeliveryStationsRetrieve: () => ({ data: loaded.station }),
 }));
-vi.mock("@shared/ui", () => ({ DeliveryStationMap: () => null }));
+vi.mock("@shared/ui", async () => ({
+  DeliveryStationMap: () => null,
+  LoadingState: (
+    await vi.importActual<typeof import("@shared/ui/LoadingState")>(
+      "@shared/ui/LoadingState",
+    )
+  ).default,
+}));
 
 import DeliveryStationMemberModal from "../DeliveryStationMemberModal";
 

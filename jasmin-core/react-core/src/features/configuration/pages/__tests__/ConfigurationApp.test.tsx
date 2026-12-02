@@ -91,7 +91,17 @@ vi.mock("@shared/api/generated/tenants/tenants", () => ({
   useTenantsTenantsPartialUpdate: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
+  LoadingState: (
+    await vi.importActual<typeof import("@shared/ui/LoadingState")>(
+      "@shared/ui/LoadingState",
+    )
+  ).default,
   AutoSaveIndicator: () => null,
 }));
 

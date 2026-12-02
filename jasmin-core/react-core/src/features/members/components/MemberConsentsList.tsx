@@ -29,12 +29,12 @@ import {
   List,
   Modal,
   Space,
-  Spin,
   Tag,
   Typography,
 } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LoadingState } from "@shared/ui";
 
 const { Text } = Typography;
 
@@ -103,7 +103,7 @@ const MemberConsentsList = ({
   };
 
   if (isLoading) {
-    return <Spin />;
+    return <LoadingState />;
   }
 
   if (error) {

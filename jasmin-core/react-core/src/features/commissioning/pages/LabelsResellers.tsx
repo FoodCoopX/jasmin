@@ -1,4 +1,4 @@
-import { Alert, Button, Spin } from "antd";
+import { Alert, Button } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useMemo, useState, type Key } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +38,8 @@ import {
   MobileStack,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
+  LoadingState,
 } from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
 import {
@@ -258,7 +260,7 @@ export default function LabelsResellers() {
 
   return (
     <div>
-      <h1>{t("commissioning.labels.page_title")}</h1>
+      <PageHeader title={t("commissioning.labels.page_title")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}
@@ -334,9 +336,7 @@ export default function LabelsResellers() {
       </div>
 
       {loadingOrders ? (
-        <div className="flex-center">
-          <Spin />
-        </div>
+        <LoadingState />
       ) : ordersFailed ? (
         // A failed load is shown as such, never as a day without orders.
         <Alert

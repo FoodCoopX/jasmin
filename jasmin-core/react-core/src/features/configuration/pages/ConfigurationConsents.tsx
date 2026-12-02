@@ -18,14 +18,19 @@ import type {
 } from "@shared/tables/BasicEditableTable/types";
 import { consentKindTagColor } from "@shared/consent/consentKindColors";
 import { downloadConsentPdf } from "@shared/consent/downloadConsentPdf";
-import { DateRangeStatusLegend, ExplainerText, ToolTipIcon } from "@shared/ui";
+import {
+  DateRangeStatusLegend,
+  ExplainerText,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import { useActiveStatusColumn, useDateFormat, useTenant } from "@hooks/index";
 import {
   ConsentDocumentModal,
   type ConsentDocumentModalMode,
 } from "@features/configuration/modals";
 
-const { Paragraph, Text } = Typography;
+const { Text } = Typography;
 
 export default function ConfigurationConsents() {
   const { t } = useTranslation();
@@ -231,8 +236,10 @@ export default function ConfigurationConsents() {
 
   return (
     <>
-      <h1>{t("consent.admin.title")}</h1>
-      <Paragraph type="secondary">{t("consent.admin.subtitle")}</Paragraph>
+      <PageHeader
+        title={t("consent.admin.title")}
+        subtitle={t("consent.admin.subtitle")}
+      />
 
       <div className="mb-16">
         <Button

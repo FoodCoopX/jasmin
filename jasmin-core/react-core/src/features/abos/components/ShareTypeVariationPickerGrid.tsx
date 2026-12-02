@@ -1,10 +1,11 @@
-import { Badge, Card, Col, Flex, Row, Tag, Typography } from "antd";
+import { Badge, Card, Col, Flex, Row, Typography } from "antd";
 import DOMPurify from "dompurify";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCurrency, useShareTypeVariationSizeOptions } from "@hooks/index";
 import type { ShareTypeVariationOption } from "@hooks/useAllShareTypeVariations";
 import { SelectedIcon } from "@shared/icons";
+import { StatusTag } from "@shared/ui";
 
 const { Title, Text } = Typography;
 
@@ -142,7 +143,9 @@ export default function ShareTypeVariationPickerGrid({
                           )}
                           {soldOut && (
                             <div className="mt-4">
-                              <Tag color="red">{t("abos.sold_out")}</Tag>
+                              <StatusTag state="failed">
+                                {t("abos.sold_out")}
+                              </StatusTag>
                             </div>
                           )}
                           {variation.description && (

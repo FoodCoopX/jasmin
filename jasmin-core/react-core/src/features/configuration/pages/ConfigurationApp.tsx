@@ -1,4 +1,4 @@
-import { Card, Col, Row, Space, Spin } from "antd";
+import { Card, Col, Row, Space } from "antd";
 import {
   Fragment,
   useCallback,
@@ -13,7 +13,7 @@ import {
   tenantsSettingsUpdateCurrentSettingsUpdate,
   tenantsTenantsPartialUpdate,
 } from "@shared/api/generated/tenants/tenants";
-import { AutoSaveIndicator } from "@shared/ui";
+import { AutoSaveIndicator, LoadingState, PageHeader } from "@shared/ui";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
 import { notify } from "@shared/utils";
@@ -448,16 +448,12 @@ export default function ConfigurationApp() {
   );
 
   if (loading) {
-    return (
-      <div className="loading-placeholder">
-        <Spin size="large" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   return (
     <div>
-      <h1>{t("configuration.app")}</h1>
+      <PageHeader title={t("configuration.app")} />
 
       <AutoSaveIndicator saving={saving} hasChanges={hasChanges} />
 

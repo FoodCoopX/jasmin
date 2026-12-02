@@ -111,7 +111,12 @@ vi.mock("@shared/tables", () => ({
   }) => <span data-testid="row-count">{(initialData ?? []).length}</span>,
 }));
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
   ExplainerText: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="explainer">{children}</div>
   ),

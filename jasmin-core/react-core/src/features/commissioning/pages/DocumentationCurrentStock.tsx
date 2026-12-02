@@ -33,6 +33,7 @@ import {
   MobileStack,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import { useRoles } from "@shared/auth";
@@ -338,7 +339,7 @@ export default function DocumentationCurrentStock() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_amounts")}</h1>
+      <PageHeader title={t("commissioning.documentation_amounts")} />
 
       <MobileStack>
         <WeekSelector

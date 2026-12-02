@@ -15,7 +15,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import { Select } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -93,7 +93,7 @@ export default function DocumentationOverview() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_overview")}</h1>
+      <PageHeader title={t("commissioning.documentation_overview")} />
 
       <WeekSelector
         selectedYear={selectedYear}

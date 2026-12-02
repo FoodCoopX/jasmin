@@ -73,7 +73,7 @@ export default function LoginButton() {
     </>
   ) : (
     <Button type="primary" onClick={() => navigate("/login")}>
-      Login
+      {t("common.login")}
     </Button>
   );
 }

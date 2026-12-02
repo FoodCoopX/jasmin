@@ -53,6 +53,7 @@ import {
   ExplainerText,
   ToolTipIcon,
   ViewDetailsButton,
+  PageHeader,
 } from "@shared/ui";
 import {
   useCurrency,
@@ -688,7 +689,7 @@ export default function Invoices() {
 
   return (
     <div>
-      <h1>{t("commissioning.orders_without_invoices")}</h1>
+      <PageHeader title={t("commissioning.orders_without_invoices")} />
       <YearSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

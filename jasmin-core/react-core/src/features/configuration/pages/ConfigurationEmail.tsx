@@ -8,8 +8,6 @@ import {
   Row,
   Select,
   Space,
-  Spin,
-  Tag,
   Typography,
 } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -31,7 +29,14 @@ import {
   SuccessIcon,
   WarningIcon,
 } from "@shared/icons";
-import { AutoSaveIndicator, ExplainerText, LabeledSwitch } from "@shared/ui";
+import {
+  AutoSaveIndicator,
+  ExplainerText,
+  LabeledSwitch,
+  PageHeader,
+  StatusTag,
+  LoadingState,
+} from "@shared/ui";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAutoSave, useTenant } from "@hooks/index";
 import { notify } from "@shared/utils";
@@ -354,16 +359,12 @@ export default function ConfigurationEmail() {
   );
 
   if (loading) {
-    return (
-      <div className="loading-placeholder">
-        <Spin size="large" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   return (
     <div>
-      <h1>{t("configuration.email")}</h1>
+      <PageHeader title={t("configuration.email")} />
       <AutoSaveIndicator saving={saving} hasChanges={hasChanges} />
 
       {/* Verification status */}
@@ -397,13 +398,9 @@ export default function ConfigurationEmail() {
               <>
                 {config.is_active ? t("common.active") : t("common.inactive")}
                 {config.is_verified && (
-                  <Tag
-                    color="green"
-                    icon={<SuccessIcon />}
-                    className="email-verified-tag"
-                  >
+                  <StatusTag state="success" className="email-verified-tag">
                     {t("email_config.verified_tag")}
-                  </Tag>
+                  </StatusTag>
                 )}
               </>
             }

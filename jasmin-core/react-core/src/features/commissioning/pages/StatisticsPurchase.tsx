@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommissioningPurchaseCostByWeekList } from "@shared/api/generated/commissioning/commissioning";
 import type { PurchaseCostByWeek } from "@shared/api/generated/models";
-import { ExplainerText, StatsBarChart } from "@shared/ui";
+import { ExplainerText, StatsBarChart, PageHeader } from "@shared/ui";
 import { formatWeekKey } from "@shared/utils";
 import { useCurrency } from "@hooks/index";
 import StatisticsRangePicker from "../components/StatisticsRangePicker";
@@ -58,7 +58,7 @@ export default function StatisticsPurchase() {
 
   return (
     <div>
-      <h1>{t("commissioning.statistics_purchase")}</h1>
+      <PageHeader title={t("commissioning.statistics_purchase")} />
 
       <Spin spinning={isLoading}>
         <StatisticsRangePicker

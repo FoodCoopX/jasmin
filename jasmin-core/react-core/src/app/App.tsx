@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Suspense, lazy } from "react";
+import { useTranslation } from "react-i18next";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@shared/contexts/AuthContext";
 import { LocaleProvider } from "@shared/contexts/LocaleContext";
@@ -76,6 +77,10 @@ clearCacheOnSessionEnd(queryClient);
 
 function App() {
   const isPlatform = isPlatformDomain();
+  const { t } = useTranslation();
+  // Text rather than the shared LoadingState: its Ant Design spinner would
+  // join the boot bundle.
+  const loadingFallback = <div role="status">{t("common.loading")}</div>;
 
   return (
     <IconDefaults>
@@ -90,9 +95,7 @@ function App() {
               <AuthProvider>
                 <LocaleProvider>
                   <StepUpProvider>
-                    <Suspense
-                      fallback={<div className="page-loading">Loading…</div>}
-                    >
+                    <Suspense fallback={loadingFallback}>
                       <SuperAdminApp />
                     </Suspense>
                     {process.env.NODE_ENV === "development" && (
@@ -109,17 +112,7 @@ function App() {
                 <AuthProvider>
                   <LocaleProvider>
                     <StepUpProvider>
-                      <Suspense
-                        fallback={
-                          <div
-                            className="page-loading"
-                            role="status"
-                            aria-live="polite"
-                          >
-                            Loading…
-                          </div>
-                        }
-                      >
+                      <Suspense fallback={loadingFallback}>
                         <JasminApp />
                       </Suspense>
                       {process.env.NODE_ENV === "development" && (

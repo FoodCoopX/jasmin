@@ -31,6 +31,7 @@ import {
   ExplainerText,
   HideInactiveSwitch,
   IconActionButton,
+  PageHeader,
   ToolTipIcon,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
@@ -277,16 +278,18 @@ export default function ListDeliveryStations() {
 
   return (
     <div>
-      <div className="flex-between">
-        <h1>{t("delivery_stations.list_delivery_stations")}</h1>
-        <Button
-          className="download-button"
-          icon={<DownloadIcon />}
-          onClick={() => setCsvModalVisible(true)}
-        >
-          {t("commissioning.csv_export_delivery_stations")}
-        </Button>
-      </div>
+      <PageHeader
+        title={t("delivery_stations.list_delivery_stations")}
+        actions={
+          <Button
+            className="download-button"
+            icon={<DownloadIcon />}
+            onClick={() => setCsvModalVisible(true)}
+          >
+            {t("commissioning.csv_export_delivery_stations")}
+          </Button>
+        }
+      />
 
       <HideInactiveSwitch
         value={list.hideInactive}

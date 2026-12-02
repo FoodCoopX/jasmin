@@ -1,6 +1,5 @@
-import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
-import { CancelledIcon, PendingIcon, SuccessIcon } from "@shared/icons";
+import type { StatusTagState } from "@shared/ui";
 
 export interface AdminConfirmableRecord {
   admin_confirmed?: boolean;
@@ -14,13 +13,12 @@ export interface AdminConfirmableRecord {
 
 export interface AdminConfirmationStatus {
   text: string;
-  color: string;
-  icon: ReactNode;
+  state: StatusTagState;
 }
 
 /**
  * Three-branch admin confirmation status used by abos and members:
- * confirmed → green, cancelled → red, otherwise pending → orange.
+ * confirmed, cancelled, otherwise pending.
  */
 export function getAdminConfirmationStatus(
   record: AdminConfirmableRecord | null | undefined,
@@ -28,22 +26,10 @@ export function getAdminConfirmationStatus(
 ): AdminConfirmationStatus | null {
   if (!record) return null;
   if (record.admin_confirmed) {
-    return {
-      text: t("members.admin_confirmed"),
-      color: "green",
-      icon: <SuccessIcon />,
-    };
+    return { text: t("members.admin_confirmed"), state: "success" };
   }
   if (record.cancelled_at) {
-    return {
-      text: t("members.cancelled"),
-      color: "red",
-      icon: <CancelledIcon />,
-    };
+    return { text: t("members.cancelled"), state: "cancelled" };
   }
-  return {
-    text: t("members.admin_pending"),
-    color: "orange",
-    icon: <PendingIcon />,
-  };
+  return { text: t("members.admin_pending"), state: "pending" };
 }

@@ -1,7 +1,7 @@
-import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import type { CombinedOrderOverview } from "@shared/api/generated/models";
 import { FinalizedIcon } from "@shared/icons";
+import { StatusTag } from "@shared/ui";
 
 interface InvoiceNumberCellProps {
   row: CombinedOrderOverview;
@@ -25,10 +25,10 @@ export default function InvoiceNumberCell({ row }: InvoiceNumberCellProps) {
       )}
       {row.invoice_number}
       {row.invoice_cancelled_by ? (
-        <Tag color="red" bordered={false}>
+        <StatusTag state="cancelled" bordered={false}>
           {t("commissioning.storno_short")}
           {row.invoice_storno_number ? ` ${row.invoice_storno_number}` : ""}
-        </Tag>
+        </StatusTag>
       ) : null}
     </>
   );

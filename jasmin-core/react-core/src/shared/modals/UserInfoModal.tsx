@@ -1,8 +1,10 @@
-import { Button, Descriptions, Modal, Space, Tag } from "antd";
+import { Button, Descriptions, Modal, Space } from "antd";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDateFormat, useInvitationDisabledReason } from "@hooks/index";
 import DisabledReasonTooltip from "@shared/ui/DisabledReasonTooltip";
+import StatusTag from "@shared/ui/StatusTag";
+import type { StatusTagState } from "@shared/ui/StatusTag";
 import type {
   AccountStatus,
   LinkedUserInfo,
@@ -40,12 +42,12 @@ interface UserInfoModalProps {
   extra?: ReactNode;
 }
 
-const STATUS_TAG_COLOR: Record<AccountStatus | "no_user", string> = {
-  active: "green",
-  pending_approval: "gold",
-  pending_invitation: "blue",
-  inactive: "default",
-  no_user: "red",
+const ACCOUNT_TAG_STATE: Record<AccountStatus | "no_user", StatusTagState> = {
+  active: "success",
+  pending_approval: "pending",
+  pending_invitation: "pending",
+  inactive: "neutral",
+  no_user: "failed",
 };
 
 const UserInfoModal: FC<UserInfoModalProps> = ({
@@ -112,9 +114,9 @@ const UserInfoModal: FC<UserInfoModalProps> = ({
           {email || "—"}
         </Descriptions.Item>
         <Descriptions.Item label={t("members.user_status")}>
-          <Tag color={STATUS_TAG_COLOR[accountStatus]}>
+          <StatusTag state={ACCOUNT_TAG_STATE[accountStatus]}>
             {t(`users.${statusKey}`)}
-          </Tag>
+          </StatusTag>
           <div className="mt-8 text-12 color-text-secondary">
             {t(`users.${descriptionKey}`)}
           </div>
@@ -123,9 +125,9 @@ const UserInfoModal: FC<UserInfoModalProps> = ({
           <Descriptions.Item label={t("users.invitation_expires")}>
             {formatDateWithFallback(invitationExpiresAt)}
             {isInvitationExpired && (
-              <Tag color="red" className="ml-8">
+              <StatusTag state="failed" className="ml-8">
                 {t("users.invitation_expired")}
-              </Tag>
+              </StatusTag>
             )}
           </Descriptions.Item>
         ) : null}

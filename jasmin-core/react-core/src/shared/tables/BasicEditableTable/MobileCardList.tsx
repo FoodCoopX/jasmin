@@ -1,4 +1,4 @@
-import { Button, Popconfirm, Space, Spin, Tag } from "antd";
+import { Button, Popconfirm, Space, Tag } from "antd";
 import type { Key, ReactNode } from "react";
 import { Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ import type {
   TablePermissions,
   TableRecord,
 } from "./types";
+import LoadingState from "@shared/ui/LoadingState";
 
 /** Shown when a column has no value for a record; the caller drops such fields. */
 export const EMPTY_DISPLAY = "–";
@@ -163,11 +164,7 @@ function MobileCardList<T extends TableRecord>({
   }, [flat, primaryFields]);
 
   if (loading) {
-    return (
-      <div className="mobile-card-list-loading">
-        <Spin />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   const activeData = data.filter(

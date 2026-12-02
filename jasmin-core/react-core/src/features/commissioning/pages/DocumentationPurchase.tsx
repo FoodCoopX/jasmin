@@ -33,6 +33,7 @@ import {
   ExplainerText,
   MobileStack,
   PastWarningMessage,
+  PageHeader,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
@@ -333,7 +334,7 @@ export default function DocumentationPurchase() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_purchase")}</h1>
+      <PageHeader title={t("commissioning.documentation_purchase")} />
 
       <MobileStack>
         <WeekSelector

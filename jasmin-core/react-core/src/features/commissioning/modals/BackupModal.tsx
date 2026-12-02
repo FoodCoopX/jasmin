@@ -1,4 +1,4 @@
-import { Modal, Spin } from "antd";
+import { Modal } from "antd";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import type { Key, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,6 +29,7 @@ import type {
   SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { LoadingState } from "@shared/ui";
 
 interface BackupDataRecord extends TableRecord {
   share_article_name?: string;
@@ -363,9 +364,7 @@ export default function BackupModal({
           />
         </div>
       ) : (
-        <div className="loading-placeholder">
-          <Spin size="large" />
-        </div>
+        <LoadingState />
       )}
     </Modal>
   );
