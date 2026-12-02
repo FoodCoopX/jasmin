@@ -525,7 +525,7 @@ describe("PackingListBulk choosing the week, day and station", () => {
     expect(lastListRequest()).toMatchObject({ day_number: FRIDAY, delivery_station: SCHOOL.id });
   });
 
-  it("asks for a station and loads no list on a day without stations", async () => {
+  it("says the day serves no delivery station and loads no list on a day without stations", async () => {
     farm.stationsByDeliveryDay = { "day-tue": [FARM_SHOP, MARKET], "day-fri": [] };
     renderPage();
     await screen.findByText("Carrots");
@@ -533,10 +533,13 @@ describe("PackingListBulk choosing the week, day and station", () => {
     await choose(DAY, fridayLabel);
 
     expect(
-      await screen.findByText("commissioning.please_select_delivery_station"),
+      await screen.findByText("commissioning.no_station_days"),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("commissioning.please_select_delivery_station"),
+    ).not.toBeInTheDocument();
     expect(api.stations).toHaveBeenLastCalledWith({ is_active: true, delivery_day: "day-fri", active_at_date: "2026-10-10" });
-    expect(selectedIn(STATION)).toBe("");
+    expect(screen.queryByRole("combobox", { name: STATION })).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -660,6 +663,22 @@ describe("PackingListBulk packing day", () => {
 describe("PackingListBulk downloads", () => {
   const weekAndDay = "2026_commissioning.KW41_COMMONWEEKDAYTUESDAY";
 
+  it("puts the day's lists under all stations, and the station's beside its selector", async () => {
+    renderPage();
+    await screen.findByText("Carrots");
+
+    const allStations = screen.getByRole("region", {
+      name: "commissioning.download_scopes.all_stations",
+    });
+    const oneStation = screen.getByRole("region", {
+      name: "commissioning.download_scopes.one_station",
+    });
+    expect(within(allStations).getByRole("button", { name: DOWNLOAD_DAY })).toBeInTheDocument();
+    expect(within(allStations).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(within(oneStation).getByRole("button", { name: DOWNLOAD_LIST })).toBeInTheDocument();
+    expect(within(oneStation).getByRole("combobox", { name: STATION })).toBeInTheDocument();
+  });
+
   it("prints the station's packing list as a PDF named after the week and day", async () => {
     renderPage();
     await screen.findByText("Carrots");
@@ -773,13 +792,13 @@ describe("PackingListBulk downloads", () => {
     expect(screen.getByRole("button", { name: DOWNLOAD_DAY })).toBeDisabled();
   });
 
-  it("offers the station's list and the day's lists as its downloads", async () => {
+  it("offers the day's lists and the station's list as its downloads", async () => {
     renderPage();
     await screen.findByText("Carrots");
 
     expect(screen.getAllByRole("button", { name: /download\./ })).toEqual([
-      screen.getByRole("button", { name: DOWNLOAD_LIST }),
       screen.getByRole("button", { name: DOWNLOAD_DAY }),
+      screen.getByRole("button", { name: DOWNLOAD_LIST }),
     ]);
   });
 });

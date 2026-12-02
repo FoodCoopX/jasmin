@@ -9,17 +9,43 @@
   margin-top: 3em;
 }
 
-/* Pulled left so the selector lines up with the day selector above it. */
-.delivery-stations-details__station-selector {
+/* DownloadScopeSection: a station page's downloads grouped by what they
+   cover — every station under the week and day, one station beside its
+   selector. Used by the pickup lists, the notices and the bulk packing
+   list. */
+.download-scope {
+  margin-top: 1.5em;
+}
+
+.download-scope__title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.download-scope__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1em;
+  margin-top: 1em;
+}
+
+/* Pulled left so the selector lines up with the title above it; its own
+   inline margin keeps the buttons apart, which wrap under it on a narrow
+   screen. */
+.download-scope__station-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0.5em;
   margin-top: 1em;
   margin-left: -2em;
 }
 
-.delivery-stations-details__pdf-buttons {
-  display: flex;
-  flex-direction: row;
-  gap: 1em;
-  margin-top: 1em;
+.download-scope__station-row .download-scope__buttons {
+  margin-top: 0;
 }
 
 .delivery-station-fees__table {

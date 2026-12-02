@@ -88,6 +88,7 @@ vi.mock("@hooks/configuration/useIsMobile", () => ({
 const api = vi.hoisted(() => ({
   deliveryDays: vi.fn(),
   shareSizes: vi.fn(),
+  stations: vi.fn(),
   toursOverview: vi.fn(),
 }));
 
@@ -107,6 +108,7 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
   return {
     useCommissioningSharesDeliveryDaysList: queryHook("shares_delivery_days", api.deliveryDays),
     useCommissioningShareTypeVariationsList: queryHook("share_type_variations", api.shareSizes),
+    useCommissioningDeliveryStationsList: queryHook("delivery_stations", api.stations),
     useCommissioningDeliveryStationToursOverviewRetrieve: queryHook(
       "delivery_station_tours_overview",
       api.toursOverview,
@@ -186,6 +188,8 @@ import {
 let farm: {
   deliveryDays: SharesDeliveryDay[];
   shareSizes: ShareTypeVariation[];
+  /** The delivery stations each delivery day serves, by the day's id. */
+  stationsByDeliveryDay: Record<string, { id: string; short_name: string }[]>;
   overviews: Record<string, DeliveryStationsToursOverviewResponse>;
 };
 
@@ -224,6 +228,7 @@ const YEAR = "common.year";
 const DOWNLOAD = /download\.deliveries_overview$/;
 const NO_DELIVERIES = "commissioning.packing_list_no_columns";
 const NO_DAYS_IN_WEEK = "commissioning.no_delivery_days_in_week";
+const NO_STATION_DAYS = "commissioning.no_station_days";
 const EXPLAINER = "explainers.delivery_stations_overview";
 const STATION = "commissioning.delivery_station";
 const NO_BASE = "commissioning.no_base_combination";
@@ -334,6 +339,10 @@ beforeEach(() => {
       shareSize("honey", "S"),
       shareSize("bread", "L", true),
     ],
+    stationsByDeliveryDay: {
+      "day-tue": [{ id: "station-farm-shop", short_name: "Farm shop" }],
+      "day-fri": [{ id: "station-school", short_name: "School" }],
+    },
     overviews: {
       [scope(TUESDAY)]: overview(TUESDAY, TUESDAY_TOURS),
       [scope(FRIDAY)]: overview(FRIDAY, FRIDAY_TOURS),
@@ -346,6 +355,11 @@ beforeEach(() => {
     .mockImplementation(async ({ is_packed_bulk }: CommissioningShareTypeVariationsListParams) =>
       farm.shareSizes.filter((size) => [undefined, size.is_packed_bulk].includes(is_packed_bulk)),
     );
+  api.stations
+    .mockReset()
+    .mockImplementation(async ({ delivery_day }: { delivery_day?: string }) => [
+      ...(farm.stationsByDeliveryDay[delivery_day ?? ""] ?? []),
+    ]);
   api.toursOverview.mockReset().mockImplementation(answerFromFarm);
 });
 
@@ -835,6 +849,17 @@ describe("DeliveryStationsOverview with nothing to show", () => {
     expect(tourHeadings()).toEqual([]);
     expect(queryDownloadButton()).not.toBeInTheDocument();
     expect(screen.getByText(EXPLAINER)).toBeInTheDocument();
+  });
+
+  it("says the day serves no delivery station, rather than that it has no deliveries, when it serves none", async () => {
+    farm.stationsByDeliveryDay["day-tue"] = [];
+    farm.overviews[scope(TUESDAY)] = overview(TUESDAY, []);
+    renderPage();
+
+    expect(await screen.findByText(NO_STATION_DAYS)).toBeInTheDocument();
+    expect(screen.queryByText(NO_DELIVERIES)).not.toBeInTheDocument();
+    expect(tourHeadings()).toEqual([]);
+    expect(queryDownloadButton()).not.toBeInTheDocument();
   });
 
   it("says the week has no delivery days, and asks for no tours, in a week without one", async () => {

@@ -1,9 +1,13 @@
-import { RelatedDayInfo } from "@features/commissioning/components";
+import {
+  DownloadScopeSection,
+  RelatedDayInfo,
+} from "@features/commissioning/components";
 import { PackingListBulkMobileCard } from "@features/commissioning/components/mobileCards";
 import {
   useAmountUnitSizeColumns,
   useCurrentDays,
   useDeliveryStationOfDay,
+  useDeliveryStations,
   useShareArticleColumn,
   useShareDeliveryDays,
 } from "@features/commissioning/hooks";
@@ -46,6 +50,7 @@ import type {
 import {
   ExplainerText,
   MobileStack,
+  PageHeader,
   PastWarningMessage,
   ToolTipIcon,
 } from "@shared/ui";
@@ -215,6 +220,11 @@ export default function PackingListBulk() {
   const weekDate = activeAtDateForWeek(selectedYear, selectedWeek);
   const [selectedDeliveryStation, setSelectedDeliveryStation] =
     useDeliveryStationOfDay(getDeliveryDayId, { activeAtDate: weekDate });
+  const { noStationsListed } = useDeliveryStations(
+    getDeliveryDayId
+      ? { delivery_day: getDeliveryDayId, active_at_date: weekDate }
+      : {},
+  );
 
   const generateFilename = useCallback(
     (prefix: string) =>
@@ -424,7 +434,7 @@ export default function PackingListBulk() {
 
   return (
     <div>
-      <h1>{t("commissioning.packing_list_bulk")}</h1>
+      <PageHeader title={t("commissioning.packing_list_bulk")} />
 
       <MobileStack>
         <WeekSelector
@@ -457,28 +467,11 @@ export default function PackingListBulk() {
         </div>
       )}
 
-      <div className="packing-list-bulk__station-selector">
-        <DeliveryStationSelector
-          selectedDeliveryStation={selectedDeliveryStation}
-          setSelectedDeliveryStation={setSelectedDeliveryStation}
-          delivery_day={getDeliveryDayId}
-          active_at_date={weekDate}
-        />
-      </div>
-
       {!isMobile && (
-        <div className="section-divider flex-row gap-1em">
-          <PackingListBulkPDFGenerator
-            pages={stationPages}
-            year={selectedYear}
-            week={selectedWeek}
-            dayName={dayName}
-            showSize={showSize}
-            filename={filename}
-            buttonText={t("download.packing_list_bulk")}
-            t={t}
-          />
-          <span>
+        <DownloadScopeSection
+          title={t("commissioning.download_scopes.all_stations")}
+        >
+          <div className="download-scope__buttons">
             <PackingListBulkPDFGenerator
               pages={dayPages}
               year={selectedYear}
@@ -493,35 +486,66 @@ export default function PackingListBulk() {
               title={t("tooltip.packing_lists_bulk_day")}
               className="tooltip-icon-beside-button"
             />
-          </span>
-        </div>
+          </div>
+        </DownloadScopeSection>
       )}
 
-      {queryEnabled ? (
-        <EditableTable
-          key={`${selectedYear}-${selectedWeek}-${selectedDeliveryDay}-${selectedDeliveryStation}`}
-          columns={columns}
-          apiFunctions={apiFunctions}
-          initialData={data}
-          loading={isFetching}
-          onSaveSuccess={onSaveSuccess}
-          onDeleteSuccess={onDeleteSuccess}
-          permissions={READ_ONLY_PERMISSION}
-          className={"w-max custom-jasmin-table"}
-          renderMobileCard={(record: TableRecord) => (
-            <PackingListBulkMobileCard
-              key={String(record.key)}
-              record={record}
-            />
-          )}
-        />
-      ) : (
-        <PastWarningMessage>
-          {selectedDeliveryDay === null
-            ? t("commissioning.please_select_delivery_day")
-            : t("commissioning.please_select_delivery_station")}
-        </PastWarningMessage>
-      )}
+      <DownloadScopeSection
+        title={t("commissioning.download_scopes.one_station")}
+      >
+        {noStationsListed ? (
+          <PastWarningMessage>{t("commissioning.no_station_days")}</PastWarningMessage>
+        ) : (
+          <>
+            <div className="download-scope__station-row">
+              <DeliveryStationSelector
+                selectedDeliveryStation={selectedDeliveryStation}
+                setSelectedDeliveryStation={setSelectedDeliveryStation}
+                delivery_day={getDeliveryDayId}
+                active_at_date={weekDate}
+              />
+              {!isMobile && (
+                <PackingListBulkPDFGenerator
+                  pages={stationPages}
+                  year={selectedYear}
+                  week={selectedWeek}
+                  dayName={dayName}
+                  showSize={showSize}
+                  filename={filename}
+                  buttonText={t("download.packing_list_bulk")}
+                  t={t}
+                />
+              )}
+            </div>
+
+            {queryEnabled ? (
+              <EditableTable
+                key={`${selectedYear}-${selectedWeek}-${selectedDeliveryDay}-${selectedDeliveryStation}`}
+                columns={columns}
+                apiFunctions={apiFunctions}
+                initialData={data}
+                loading={isFetching}
+                onSaveSuccess={onSaveSuccess}
+                onDeleteSuccess={onDeleteSuccess}
+                permissions={READ_ONLY_PERMISSION}
+                className={"w-max custom-jasmin-table"}
+                renderMobileCard={(record: TableRecord) => (
+                  <PackingListBulkMobileCard
+                    key={String(record.key)}
+                    record={record}
+                  />
+                )}
+              />
+            ) : (
+              <PastWarningMessage>
+                {selectedDeliveryDay === null
+                  ? t("commissioning.please_select_delivery_day")
+                  : t("commissioning.please_select_delivery_station")}
+              </PastWarningMessage>
+            )}
+          </>
+        )}
+      </DownloadScopeSection>
 
       {!isMobile && (
         <ExplainerText title={t("common.info")}>
