@@ -31,11 +31,10 @@ describe("LanguageMenuItemLabel", () => {
     expect(screen.getByText(name)).toHaveAttribute("lang", language.code);
   });
 
-  it("shows the short label and the flag", () => {
+  it("shows the short label, named in full on hover", () => {
     const entry = renderEntry(false);
 
     expect(entry).toHaveTextContent(GERMAN.label);
-    expect(entry).toHaveTextContent(GERMAN.flag);
     expect(screen.getByText(GERMAN.label)).toHaveAttribute("title", "Deutsch");
   });
 

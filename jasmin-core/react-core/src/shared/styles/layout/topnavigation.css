@@ -135,6 +135,15 @@
   margin-left: auto;
 }
 
+/* Every item of the top bar's button row, and of the preference buttons'
+   row within it, centred on one line. As plain blocks they hold their
+   buttons on the header's tall text line, where each sits on the baseline,
+   and a nested row lands lower than the buttons beside it. */
+.top-navigation-actions .ant-space-item {
+  display: flex;
+  align-items: center;
+}
+
 /* The dividers between the top bar's buttons. Doubled with .ant-divider so
    they outrank AntD's own divider margin. */
 .ant-divider.top-navigation-divider {

@@ -22,7 +22,6 @@ const NAVIGATION_SECTIONS = {
   WAREHOUSE: "warehouse",
   ECONOMICS: "economics",
   CULTIVATION: "cultivation",
-  EXPORTS: "exports",
   CONFIGURATION: "configuration",
   MY_MEMBER_PAGE: "my-member-page",
   MY_STAFF_PAGE: "my-staff-page",
@@ -70,7 +69,6 @@ export function NavigationProvider({
     if (path.includes("/warehouse")) return NAVIGATION_SECTIONS.WAREHOUSE;
     if (path.includes("/economics")) return NAVIGATION_SECTIONS.ECONOMICS;
     if (path.includes("/cultivation")) return NAVIGATION_SECTIONS.CULTIVATION;
-    if (path.includes("/exports")) return NAVIGATION_SECTIONS.EXPORTS;
     return NAVIGATION_SECTIONS.COMMISSIONING; // fallback
   };
 

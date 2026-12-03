@@ -172,7 +172,7 @@ export default function Jokers() {
 
   // Direct URL or stale bookmark — bounce off the page when the tenant has
   // disabled jokers. Sidebar entry is hidden in the same condition by
-  // ``AboSidebar``. All hooks above run first (rules of hooks); the joker
+  // ``SubscriptionSidebar``. All hooks above run first (rules of hooks); the joker
   // queries are additionally gated off via ``enabled`` when jokers are off.
   if (!usesJokers) {
     return <Navigate to="/abos/dashboard" replace />;

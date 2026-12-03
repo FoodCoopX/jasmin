@@ -56,12 +56,6 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@vitejs/plugin-react"
         update-types: ["version-update:semver-major"]
-      # @mui/icons-material peers on its own @mui/material major, so the two
-      # move together.
-      - dependency-name: "@mui/material"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@mui/icons-material"
-        update-types: ["version-update:semver-major"]
       # React 19 is one migration, not five bumps: react, react-dom and the two
       # @types packages have to move together (react-dom 19 against react 18 is
       # an unsatisfiable peer combo), and react-leaflet 5 requires React 19.

@@ -11,12 +11,15 @@ import { usePlanningNavItems } from "./usePlanningNavItems";
 import { usePurchaseNavItems } from "./usePurchaseNavItems";
 import { useWorkListNavItems } from "./useWorkListNavItems";
 
-import AllInclusiveIcon from "@mui/icons-material/AllInclusive";
-import BubbleChartIcon from "@mui/icons-material/BubbleChart";
-import FavoriteIcon from "@mui/icons-material/Favorite";
-import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
-import GrainIcon from "@mui/icons-material/Grain";
-import HdrWeakIcon from "@mui/icons-material/HdrWeak";
+import {
+  AdditionalSharePlanningIcon,
+  AmountsIcon,
+  DataIcon,
+  HarvestingPackingIcon,
+  ResellersIcon,
+  SharePlanningIcon,
+} from "@shared/icons";
+
 interface CommissioningSidebarProps {
   openKeys?: string[];
   onOpenChange?: (keys: string[]) => void;
@@ -53,7 +56,7 @@ export default function CommissioningSidebar({
     {
       key: "commissioning-amounts",
       requireRole: "isStaff",
-      icon: <GrainIcon />,
+      icon: <AmountsIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("commissioning.amounts")}
@@ -126,7 +129,7 @@ export default function CommissioningSidebar({
       key: "commissioning-planning-share-content",
 
       requireRole: "isOffice",
-      icon: <FavoriteIcon />,
+      icon: <SharePlanningIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("commissioning.planning_share_content")}
@@ -199,7 +202,7 @@ export default function CommissioningSidebar({
             key: "commissioning-planning-additional-shares",
 
             requireRole: "isOffice",
-            icon: <FavoriteBorderIcon />,
+            icon: <AdditionalSharePlanningIcon />,
             label: (
               <div className="sidebar-section-header">
                 {t("commissioning.planning_additional_shares")}
@@ -215,7 +218,7 @@ export default function CommissioningSidebar({
             key: "commissioning-resellers",
 
             requireRole: "isOffice",
-            icon: <AllInclusiveIcon />,
+            icon: <ResellersIcon />,
             label: (
               <div className="sidebar-section-header">
                 {t("commissioning.resellers")}
@@ -292,7 +295,7 @@ export default function CommissioningSidebar({
       key: "commissioning-harvesting-packing",
 
       requireRole: "isStaff",
-      icon: <HdrWeakIcon />,
+      icon: <HarvestingPackingIcon />,
 
       label: (
         <div className="sidebar-section-header">
@@ -380,7 +383,7 @@ export default function CommissioningSidebar({
           {
             key: "commissioning-data",
             requireRole: "isStaff",
-            icon: <BubbleChartIcon />,
+            icon: <DataIcon />,
             label: (
               <div className="sidebar-section-header">
                 {t("commissioning.data")}

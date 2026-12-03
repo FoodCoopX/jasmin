@@ -8,8 +8,8 @@ interface LanguageMenuItemLabelProps {
 }
 
 /**
- * A language's entry in the user menu: the flag and short ``label`` for the
- * eye, and the language's own ``name``, in that language, for a screen reader,
+ * A language's entry in the user menu: the short ``label`` for the eye, and
+ * the language's own ``name``, in that language, for a screen reader,
  * which would otherwise spell a label such as "DE" letter by letter. The name
  * is the hover title too. A check mark shows the language in effect.
  */
@@ -19,7 +19,6 @@ export default function LanguageMenuItemLabel({
 }: LanguageMenuItemLabelProps) {
   return (
     <Space>
-      <span aria-hidden>{language.flag}</span>
       <span>
         <span aria-hidden title={language.name}>
           {language.label}

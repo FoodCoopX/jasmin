@@ -1,9 +1,10 @@
 /**
  * The app's icons, named by what they mean rather than by what they show.
- * Every icon outside the navigation's section icons comes from here, so one
- * meaning keeps one glyph across the app and a glyph changes in one place.
+ * Every icon comes from here, so one meaning keeps one glyph across the app
+ * and a glyph changes in one place.
  *
- * They are Lucide's own components under these names, so the bundler keeps
+ * The commissioning section's icon is drawn for this app (`./sections`). The
+ * others are Lucide's own components under these names, so the bundler keeps
  * each in the chunk of the page that uses it. `IconDefaults` at the app's root
  * gives them the house stroke of 1.5 and the class `app-icon`, which sizes
  * them to the surrounding text (1em); they take the text's colour. Lucide hides
@@ -13,7 +14,7 @@
  * icon names itself with its own `aria-label`.
  */
 import type { ReactNode } from "react";
-import { LucideProvider } from "lucide-react";
+import { Heart, LucideProvider, type LucideProps } from "lucide-react";
 
 export function IconDefaults({ children }: { children: ReactNode }) {
   return (
@@ -22,6 +23,93 @@ export function IconDefaults({ children }: { children: ReactNode }) {
     </LucideProvider>
   );
 }
+
+/** The share planning: a filled heart, beside the additional shares' outline. */
+export function SharePlanningIcon(props: LucideProps) {
+  return <Heart fill="currentColor" {...props} />;
+}
+
+// ---- Navigation sections ----------------------------------------------------
+// Members take MembersIcon and the commissioning data DataIcon (below).
+export { CommissioningSectionIcon } from "./sections";
+export {
+  ChartPie as SubscriptionsSectionIcon,
+  Hand as StaffSectionIcon,
+  Tractor as WarehouseSectionIcon,
+  ChartNoAxesCombined as EconomicsSectionIcon,
+  Sprout as CultivationSectionIcon,
+} from "lucide-react";
+
+// ---- Sidebar entries --------------------------------------------------------
+// The pages and groups of the sidebars below the navigation's sections. An
+// entry whose meaning has an icon elsewhere in this file (email, data
+// protection, bank details, download) takes that one.
+export {
+  // Configuration.
+  // The app's modules and what the navigation shows.
+  Blocks as AppConfigurationIcon,
+  SlidersHorizontal as GeneralConfigurationIcon,
+  LayoutTemplate as EmailTemplatesIcon,
+  // The logins and their roles.
+  UserCog as UsersConfigurationIcon,
+  FileCheck as ConsentsIcon,
+  Boxes as ShareTypeVariationsIcon,
+  Package as CommissioningConfigurationIcon,
+  CalendarCog as DeliveryDaysIcon,
+  CalendarOff as DeliveryExceptionsIcon,
+  // Offers, delivery notes and invoices for resellers.
+  Receipt as ResellerDocumentsIcon,
+  Tag as LabelsIcon,
+
+  // Members and subscriptions.
+  Users as MembersIcon,
+  // Members' loans to the farm.
+  HandCoins as LoansIcon,
+  // The emails that went out.
+  MailCheck as EmailLogIcon,
+  Repeat as SubscriptionsIcon,
+  ListOrdered as WaitingListIcon,
+  Truck as ShareDeliveriesIcon,
+  // Weeks a member skips.
+  CircleSlash as JokersIcon,
+  BadgeEuro as ChargesIcon,
+  Landmark as DirectDebitsIcon,
+  Signature as SepaMandatesIcon,
+
+  // Staff.
+  ClipboardList as WeeklyStaffPlanIcon,
+  CalendarX2 as AbsencesIcon,
+  CalendarCheck as SaturdayShiftsIcon,
+  Contact as EmployeesIcon,
+  Shapes as CategoriesIcon,
+
+  // Commissioning. The delivery stations take LocationIcon; the share planning
+  // fills this heart (SharePlanningIcon above).
+  Heart as AdditionalSharePlanningIcon,
+  Handshake as ResellersIcon,
+  Store as MarketsIcon,
+  ShoppingBasket as HarvestingPackingIcon,
+
+  // Amounts of produce and data lists, in commissioning and in cultivation.
+  Carrot as AmountsIcon,
+  Database as DataIcon,
+
+  // Cultivation and supplies.
+  Map as CultivationPlannerIcon,
+  CloudSun as OutdoorsCultivationIcon,
+  House as IndoorsCultivationIcon,
+  ListTodo as WorkingListsIcon,
+  Shovel as PlantingIcon,
+  Wheat as SowingIcon,
+  ShoppingCart as OrderListsIcon,
+  Sprout as SeedlingsIcon,
+  Bean as SeedsIcon,
+  NotebookPen as CultivationDocumentationIcon,
+  FlaskConical as FertilizerIcon,
+  SprayCan as PesticidesIcon,
+  Wrench as ToolsIcon,
+  Archive as OtherSuppliesIcon,
+} from "lucide-react";
 
 // ---- Actions ----------------------------------------------------------------
 export {

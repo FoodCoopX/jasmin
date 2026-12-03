@@ -1,25 +1,28 @@
-import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
-import AppsIcon from "@mui/icons-material/Apps";
-import BarChartIcon from "@mui/icons-material/BarChart";
-import BrowserNotSupportedIcon from "@mui/icons-material/BrowserNotSupported";
-import CreditCardIcon from "@mui/icons-material/CreditCard";
-import MailOutlineIcon from "@mui/icons-material/MailOutline";
-import UnfoldMoreDoubleIcon from "@mui/icons-material/UnfoldMoreDouble";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { filterByRole, useRoles, type RoleGatedItem } from "@shared/auth";
+import {
+  ChargesIcon,
+  DirectDebitsIcon,
+  EmailIcon,
+  JokersIcon,
+  SepaMandatesIcon,
+  ShareDeliveriesIcon,
+  SubscriptionsIcon,
+  WaitingListIcon,
+} from "@shared/icons";
 import { useTenant } from "@hooks/index";
 import SidebarShell from "./SidebarShell";
 
-interface AboSidebarProps {
+interface SubscriptionSidebarProps {
   openKeys?: string[];
   onOpenChange?: (keys: string[]) => void;
 }
 
-export default function AboSidebar({
+export default function SubscriptionSidebar({
   openKeys,
   onOpenChange,
-}: AboSidebarProps) {
+}: SubscriptionSidebarProps) {
   const { t } = useTranslation();
   const flags = useRoles();
   const { getSetting } = useTenant();
@@ -35,7 +38,7 @@ export default function AboSidebar({
       key: "abos-abos",
 
       requireRole: "isOffice",
-      icon: <AppsIcon />,
+      icon: <SubscriptionsIcon />,
       label: <Link to="/abos/abos">{t("abos.shares")}</Link>,
     },
 
@@ -45,7 +48,7 @@ export default function AboSidebar({
             key: "abos-waiting-list",
 
             requireRole: "isOffice",
-            icon: <UnfoldMoreDoubleIcon />,
+            icon: <WaitingListIcon />,
             label: (
               <Link to="/abos/waiting-list-abos">{t("abos.waiting_list")}</Link>
             ),
@@ -56,14 +59,14 @@ export default function AboSidebar({
       key: "abo-emails",
 
       requireRole: "isOffice",
-      icon: <MailOutlineIcon />,
+      icon: <EmailIcon />,
       label: <Link to="/abos/abos-emails">{t("abos.emails")}</Link>,
     },
     {
       key: "abos-deliveries-overview",
 
       requireRole: "isOffice",
-      icon: <BarChartIcon />,
+      icon: <ShareDeliveriesIcon />,
       label: (
         <Link to="/abos/share-deliveries">{t("abos.share_deliveries")}</Link>
       ),
@@ -74,7 +77,7 @@ export default function AboSidebar({
             key: "abos-jokers",
 
             requireRole: "isOffice",
-            icon: <BrowserNotSupportedIcon />,
+            icon: <JokersIcon />,
             label: <Link to="/abos/jokers">{t("abos.overview_jokers")}</Link>,
           },
         ]
@@ -83,21 +86,21 @@ export default function AboSidebar({
       key: "abos-charges",
 
       requireRole: "isOffice",
-      icon: <CreditCardIcon />,
+      icon: <ChargesIcon />,
       label: <Link to="/abos/charges">{t("abos.charges")}</Link>,
     },
     {
       key: "abos-debits",
 
       requireRole: "isOffice",
-      icon: <CreditCardIcon />,
+      icon: <DirectDebitsIcon />,
       label: <Link to="/abos/debits-abos">{t("abos.debits")}</Link>,
     },
     {
       key: "abos-sepa-mandates",
 
       requireRole: "isOffice",
-      icon: <AccountBalanceIcon />,
+      icon: <SepaMandatesIcon />,
       label: (
         <Link to="/abos/sepa-mandates">{t("members.sepa_mandates")}</Link>
       ),

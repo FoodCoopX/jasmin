@@ -10,7 +10,7 @@ import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
  * taken from their browser the wrong one. The pick is kept in this browser
  * and, for a signed-in user, saved to the profile as well.
  *
- * The eye gets each language's ``label`` and flag from ``SUPPORTED_LANGUAGES``;
+ * The eye gets each language's ``label`` from ``SUPPORTED_LANGUAGES``;
  * a screen reader hears its ``name``, in the language itself. The closed
  * select names the language in effect in its description: the combobox
  * rc-select renders is an empty input, and assistive technology doesn't take
@@ -41,23 +41,12 @@ export default function LanguageSwitcher() {
         // options; with two options there is nothing to virtualise, and the
         // list a screen reader walks is the one on screen.
         virtual={false}
-        // The flags make an option wider than the closed select, so the list
-        // takes its own width and opens leftwards from the select's right
-        // edge, where a page puts the switcher.
-        popupMatchSelectWidth={false}
-        placement="bottomRight"
-        options={SUPPORTED_LANGUAGES.map(({ code, label, name, flag }) => ({
+        options={SUPPORTED_LANGUAGES.map(({ code, label, name }) => ({
           value: code,
           label,
-          flag,
           "aria-label": name,
           lang: code,
         }))}
-        optionRender={(option) => (
-          <>
-            <span aria-hidden>{option.data.flag}</span> {option.label}
-          </>
-        )}
       />
       {current && (
         <span id={currentLanguageId} lang={current.code} hidden>

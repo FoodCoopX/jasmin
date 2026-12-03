@@ -1,10 +1,9 @@
 import { useCapability } from "@hooks/index";
 import { useCommissioningDeliveryStationsList } from "@shared/api/generated/commissioning/commissioning";
 import { useRoles, type RoleGatedItem } from "@shared/auth";
+import { LocationIcon } from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-
-import DirectionsBikeIcon from "@mui/icons-material/DirectionsBike";
 
 import { usePackingListVisibility } from "./usePackingListVisibility";
 
@@ -41,7 +40,7 @@ export function useDeliveryStationNavItems() {
       key: "commissioning-delivery-stations",
 
       requireRole: "isStaff",
-      icon: <DirectionsBikeIcon />,
+      icon: <LocationIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("commissioning.delivery_stations")}

@@ -10,6 +10,22 @@
   vertical-align: -0.125em;
 }
 
+/* The top navigation's section icons, beside the section's label. */
+.section-icon,
+.secondary-navigation-menu .app-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+/* A glyph that fills its whole grid, such as the data lists' cylinder, reads
+   larger than its neighbours at the same size. */
+.secondary-navigation-menu .app-icon.secondary-navigation-icon--small {
+  width: 17px;
+  height: 17px;
+  flex-basis: 17px;
+}
+
 /* A Tag's icon keeps its gap to the text; Ant Design spaces only its own
    ``.anticon`` there. */
 .ant-tag > .app-icon + span,
