@@ -42,6 +42,7 @@ from apps.accounts.errors import (
     TwoFactorCodeRequired,
     TwoFactorInvalidCode,
 )
+
 from . import two_factor_service
 
 JasminUser = get_user_model()
