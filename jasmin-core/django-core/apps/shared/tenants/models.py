@@ -232,8 +232,6 @@ class Tenant(TenantMixin, JasminModel):
 
     uid = models.CharField(max_length=20, blank=True, null=True)
 
-    days_until_payment_due = models.IntegerField(default=14)
-
     # ---- SEPA creditor identity (issued once to the organization) ----
     # The dynamic billing settings (strategy, due day, joker handling) live
     # on TenantSettings so they can change over time.
@@ -590,14 +588,6 @@ class TenantSettings(JasminModel):
 
     # reseller invoice & deliver note settings
     payment_terms_reseller_in_days = models.PositiveIntegerField(default=14)
-    # Tenant-level Skonto defaults (per-reseller override on
-    # ``Reseller.early_payment_discount_*``). NULL on both = no Skonto
-    # offered by default; the PDF / ZUGFeRD generators only emit the
-    # discount line when both fields are set.
-    early_payment_discount_percent = models.DecimalField(
-        max_digits=5, decimal_places=2, blank=True, null=True
-    )
-    early_payment_discount_days = models.PositiveIntegerField(blank=True, null=True)
     # The three ``*_numbers_start_new_at_year_change`` flags choose between one
     # running sequence and a per-year one with the year in the prefix. Flipping
     # one after documents of its type exist breaks the visible sequence (RE-1 …
@@ -650,8 +640,6 @@ class TenantSettings(JasminModel):
     min_weeks_to_cancel_before_ending = models.PositiveIntegerField(default=6)
 
     # Subscription changes
-    allows_share_type_variation_change = models.BooleanField(default=False)
-    max_share_type_variation_changes = models.PositiveIntegerField(default=1)
     allows_delivery_station_change = models.BooleanField(default=False)
     max_delivery_station_changes = models.PositiveIntegerField(default=1)
     # The last day a member may take a joker or move a delivery to another

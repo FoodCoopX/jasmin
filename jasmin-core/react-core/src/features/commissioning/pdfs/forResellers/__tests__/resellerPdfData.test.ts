@@ -54,16 +54,16 @@ describe("resolvePaymentTerms", () => {
     });
   });
 
-  it("keeps a reseller discount of zero over the tenant setting", () => {
+  it("keeps a reseller discount of zero", () => {
     const invoice = makeInvoiceReseller({ reseller_early_payment_discount_percent: "0" });
     expect(resolvePaymentTerms(invoice, getSetting).earlyPaymentDiscountPercent).toBe(0);
   });
 
-  it("falls back to the tenant settings", () => {
+  it("falls back to the tenant's days, and offers no discount the reseller has none of", () => {
     expect(resolvePaymentTerms(makeInvoiceReseller(), getSetting)).toEqual({
       days: 30,
-      earlyPaymentDiscountPercent: 2,
-      earlyPaymentDiscountDays: 10,
+      earlyPaymentDiscountPercent: null,
+      earlyPaymentDiscountDays: null,
     });
   });
 

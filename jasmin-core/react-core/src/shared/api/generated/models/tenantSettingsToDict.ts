@@ -28,8 +28,6 @@ Used to type the ``update_current_settings`` PUT response (which
 returns ``new_settings.to_dict()``).
  */
 export interface TenantSettingsToDict {
-  /** @nullable */
-  early_payment_discount_percent: number | null;
   default_tax_rate_articles: number;
   default_tax_rate_crates: number;
   default_tax_rate_shares: number;
@@ -135,12 +133,6 @@ export interface TenantSettingsToDict {
    * @maximum 2147483647
    */
   payment_terms_reseller_in_days?: number;
-  /**
-   * @minimum 0
-   * @maximum 2147483647
-   * @nullable
-   */
-  early_payment_discount_days?: number | null;
   order_numbers_start_new_at_year_change?: boolean;
   /** @maxLength 10 */
   order_number_prefix?: string;
@@ -208,12 +200,6 @@ export interface TenantSettingsToDict {
    * @maximum 2147483647
    */
   min_weeks_to_cancel_before_ending?: number;
-  allows_share_type_variation_change?: boolean;
-  /**
-   * @minimum 0
-   * @maximum 2147483647
-   */
-  max_share_type_variation_changes?: number;
   allows_delivery_station_change?: boolean;
   /**
    * @minimum 0

@@ -43,14 +43,6 @@ export interface TenantPDFSettings {
   phone_number?: string;
   uid?: string;
   payment_terms_reseller_in_days?: number;
-  /**
-   * Tenant-level Skonto default (per-reseller override on
-   * ``Reseller.early_payment_discount_percent``). Both fields must be
-   * set for the Skonto line to render. Either NULL → no Skonto offered
-   * by default.
-   */
-  early_payment_discount_percent?: number | null;
-  early_payment_discount_days?: number | null;
   /** BCP-47 number locale, e.g. "de-DE". Drives decimal/grouping in PDFs. */
   number_locale?: string;
   /** EU 2018/848 Bio-Kontrollstellen-Nr. (e.g. "DE-ÖKO-XXX"). When
@@ -410,12 +402,6 @@ export function buildTenantSettings(
     payment_terms_reseller_in_days: getSetting(
       "payment_terms_reseller_in_days",
     ) as number | undefined,
-    early_payment_discount_percent: getSetting(
-      "early_payment_discount_percent",
-    ) as number | null | undefined,
-    early_payment_discount_days: getSetting(
-      "early_payment_discount_days",
-    ) as number | null | undefined,
     number_locale:
       (getSetting("number_locale", "de-DE") as string) || "de-DE",
     organic_control_number: organicControlNumberOf(tenant, getSetting) || null,

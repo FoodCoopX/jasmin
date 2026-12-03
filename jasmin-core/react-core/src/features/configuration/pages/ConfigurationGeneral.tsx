@@ -352,7 +352,6 @@ export default function ConfigurationGeneral() {
       email: tenant.email || "",
       email_for_orders: tenant.email_for_orders || "",
       website: tenant.website || "",
-      days_until_payment_due: tenant.days_until_payment_due || 14,
       // Public legal-notice ("Impressum") identity block
       legal_form: tenant.legal_form || "",
       register_type: tenant.register_type || "",

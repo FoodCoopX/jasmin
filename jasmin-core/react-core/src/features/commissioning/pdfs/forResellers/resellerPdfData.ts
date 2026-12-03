@@ -54,8 +54,9 @@ export interface ResolvedPaymentTerms {
 }
 
 /**
- * Per-invoice payment terms: the API returns the raw nullable per-reseller
- * columns; resolve per-reseller → tenant setting → hard-coded fallback.
+ * Per-invoice payment terms from the API's raw nullable per-reseller columns:
+ * the days fall back to the tenant setting and then 14; the Skonto is the
+ * reseller's own.
  */
 export function resolvePaymentTerms(
   invoiceRecord: InvoiceReseller | null | undefined,
@@ -67,21 +68,11 @@ export function resolvePaymentTerms(
       (getSetting("payment_terms_reseller_in_days") as number | undefined) ??
       14,
     earlyPaymentDiscountPercent:
-      (invoiceRecord?.reseller_early_payment_discount_percent != null
+      invoiceRecord?.reseller_early_payment_discount_percent != null
         ? Number(invoiceRecord.reseller_early_payment_discount_percent)
-        : null) ??
-      (getSetting("early_payment_discount_percent") as
-        | number
-        | null
-        | undefined) ??
-      null,
+        : null,
     earlyPaymentDiscountDays:
-      invoiceRecord?.reseller_early_payment_discount_days ??
-      (getSetting("early_payment_discount_days") as
-        | number
-        | null
-        | undefined) ??
-      null,
+      invoiceRecord?.reseller_early_payment_discount_days ?? null,
   };
 }
 

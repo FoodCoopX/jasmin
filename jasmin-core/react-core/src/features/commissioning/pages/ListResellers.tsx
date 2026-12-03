@@ -115,16 +115,9 @@ export default function ListResellers() {
   const uploadAllowed =
     (getSetting("allow_upload_for_data_lists", false) as boolean) === true;
 
-  // Tenant-level defaults for the per-reseller payment-condition columns —
-  // customEdit pre-fills these on new rows.
+  // The tenant's payment terms — customEdit pre-fills them on new rows.
   const defaultPaymentTermsDays =
     (getSetting("payment_terms_reseller_in_days") as number | undefined) ?? 14;
-  const defaultEarlyPaymentDiscountPercent = getSetting(
-    "early_payment_discount_percent",
-  ) as number | null | undefined;
-  const defaultEarlyPaymentDiscountDays = getSetting(
-    "early_payment_discount_days",
-  ) as number | null | undefined;
 
   const list = useCrudListPage<ResellerRow>({
     resource: resellersResource,
@@ -253,11 +246,9 @@ export default function ListResellers() {
       if (record.key === -1) {
         const defaultValues: Record<string, unknown> = {
           is_active_reseller: true,
-          // Pre-fill payment conditions from the tenant defaults so the office
-          // only edits these for resellers with custom terms.
+          // Pre-fill the tenant's payment terms so the office only edits them
+          // for resellers with custom terms.
           payment_terms_in_days: defaultPaymentTermsDays,
-          early_payment_discount_percent: defaultEarlyPaymentDiscountPercent,
-          early_payment_discount_days: defaultEarlyPaymentDiscountDays,
         };
         // Pre-select the protected default offer group for new resellers.
         if (defaultOfferGroupId) {
@@ -269,12 +260,7 @@ export default function ListResellers() {
       }
       return record;
     },
-    [
-      defaultPaymentTermsDays,
-      defaultEarlyPaymentDiscountPercent,
-      defaultEarlyPaymentDiscountDays,
-      defaultOfferGroupId,
-    ],
+    [defaultPaymentTermsDays, defaultOfferGroupId],
   );
 
   const columns = useMemo<EditableColumnConfig<ResellerRow>[]>(
