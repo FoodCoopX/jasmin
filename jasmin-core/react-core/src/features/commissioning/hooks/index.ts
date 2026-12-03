@@ -43,6 +43,7 @@ export { useYearShareTypeVariations } from './useYearShareTypeVariations';
 export { useStationContentsPages } from './useStationContentsPages';
 export type { StationContentsSlot } from './useStationContentsPages';
 export { useWeekStationSlots } from './useWeekStationSlots';
+export { useStationPickupWeeksPages } from './useStationPickupWeeksPages';
 export { useStationSheetLabels } from './useStationSheetLabels';
 export type { WeekStationSlot } from './useWeekStationSlots';
 export { useStorages } from './useStorages';

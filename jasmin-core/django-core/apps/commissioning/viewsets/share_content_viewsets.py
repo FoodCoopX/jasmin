@@ -29,6 +29,9 @@ from ..serializers.shares_serializer import (
     PackingListRowSerializer,
 )
 from ..serializers.station_contents_serializer import StationContentsSerializer
+from ..serializers.station_pickup_weeks_serializer import (
+    StationPickupWeeksSerializer,
+)
 from ..services import (
     PackingListBoxesMatrixService,
     PackingListService,
@@ -36,6 +39,8 @@ from ..services import (
 )
 from ..services.planning_slots import PlanningSlot
 from ..services.station_contents import get_station_contents
+from ..services.station_pickup_weeks_service import StationPickupWeeksService
+from ..utils.iso_week_utils import iso_week_range
 from ..utils.query_params import validate_query_params
 
 logger = logging.getLogger(__name__)
@@ -244,7 +249,14 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
     write_permission = IsOffice
     # Read-only GETs — they back the isStaff-gated packing-list and pickup-list
     # pages.
-    read_actions = frozenset({"boxes_matrix", "member_amounts", "station_contents"})
+    read_actions = frozenset(
+        {
+            "boxes_matrix",
+            "member_amounts",
+            "station_contents",
+            "station_pickup_weeks",
+        }
+    )
     # See HarvestSharePlanningViewSet for the rationale.
     serializer_class = inline_serializer(name="PackingListPlaceholder", fields={})
 
@@ -441,6 +453,53 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
 
         return Response(
             StationContentsSerializer(contents).data, status=status.HTTP_200_OK
+        )
+
+    @extend_schema(
+        parameters=[
+            catalogue_param("year", required=True),
+            catalogue_param(
+                "delivery_week",
+                required=True,
+                description="The list's first week.",
+            ),
+            catalogue_param(
+                "num_weeks",
+                required=True,
+                description="How many weeks the list runs over.",
+            ),
+            catalogue_param("day_number", required=True),
+            catalogue_param("delivery_station", required=True),
+        ],
+        responses={200: StationPickupWeeksSerializer},
+        description=(
+            "The pickup list of a delivery station over several weeks: every "
+            "member with a box there on the delivery day in any of the weeks, "
+            "and week by week whether they collect it, skip it with a joker or "
+            "donate it."
+        ),
+    )
+    @action(detail=False, methods=["get"], url_path="station_pickup_weeks")
+    def station_pickup_weeks(self, request: Request) -> Response:
+        params = validate_query_params(
+            request,
+            required=[
+                "year",
+                "delivery_week",
+                "num_weeks",
+                "day_number",
+                "delivery_station",
+            ],
+        )
+        pickup_weeks = StationPickupWeeksService.get_station_member_weeks(
+            weeks=iso_week_range(
+                params["year"], params["delivery_week"], params["num_weeks"]
+            ),
+            day_number=params["day_number"],
+            delivery_station=params["delivery_station"],
+        )
+        return Response(
+            StationPickupWeeksSerializer(pickup_weeks).data, status=status.HTTP_200_OK
         )
 
 

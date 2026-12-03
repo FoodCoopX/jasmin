@@ -36,6 +36,13 @@ class TargetWeights:
                 return window.target_weight
         return None
 
+    def in_week(
+        self, variation_ids: Iterable[str], year: int, week: int
+    ) -> dict[str, Decimal | None]:
+        """Each of ``variation_ids``' target weight in an ISO week."""
+        monday = week_day_to_date(year, week, 0)
+        return {str(each): self.on(each, monday) for each in variation_ids}
+
 
 def target_weights_for(variation_ids: Iterable[str]) -> TargetWeights:
     windows: dict[str, list[ShareTypeVariationTargetWeight]] = defaultdict(list)
@@ -55,12 +62,7 @@ def target_weights_in_week(
 ) -> dict[str, Decimal | None]:
     """Each size's target weight in an ISO week, keyed by its id."""
     variation_ids = {str(each) for each in variation_ids}
-    target_weights = target_weights_for(variation_ids)
-    monday = week_day_to_date(year, week, 0)
-    return {
-        variation_id: target_weights.on(variation_id, monday)
-        for variation_id in variation_ids
-    }
+    return target_weights_for(variation_ids).in_week(variation_ids, year, week)
 
 
 def active_target_weight(on_date: datetime.date, variation_ref: str = "pk") -> Subquery:

@@ -165,7 +165,7 @@
   "large": "groß",
   "for_harvest_share": "für Ernte-Anteile",
   "for_harvest_share_veg_only": "für Gemüse-Anteile",
-  "for_harvest_share_fruits_only": "für Obstanteile",
+  "for_harvest_share_fruits_only": "für Obst-Anteile",
   "description": "Beschreibung",
   "edit_description": "Beschreibung bearbeiten",
   "for_honey_share": "für Honiganteile",
@@ -275,6 +275,16 @@
     "total": "Insgesamt an dieser Station",
     "missing": "Dein Name fehlt oder etwas stimmt nicht?"
   },
+  "pickup_weeks": {
+    "toggle": "Mehrwöchige Abholliste: {{count}} Wochen auf einem Blatt zum Abhaken",
+    "file_name": "{{count}} Wochen"
+  },
+  "pickup_weeks_sheet": {
+    "your_box": "Deine Kiste",
+    "joker": "Joker",
+    "donation_joker": "Spende",
+    "until_week": "bis KW {{week}}"
+  },
   "station_contents": {
     "page_title": "Aushänge Kisteninhalt",
     "page_subtitle": "Pro Verteilstation, was in den Anteilen ist und was lose selbst genommen wird – zum Ausdrucken und Aufhängen an der Station.",
@@ -349,7 +359,7 @@
   "for_offer_group": "für Gruppe {{offer_group_number}}",
   "seller_for_purchase": "für Zukauf: Lieferant",
   "for_veg_shares": "für Gemüse-Anteile",
-  "for_fruit_shares": "für Obstanteile",
+  "for_fruit_shares": "für Obst-Anteile",
   "for_all_veg_shares": "für alle Gemüse-Anteile",
   "for_all_fruit_shares": "für alle Obstanteile",
   "for_all": "für alle",

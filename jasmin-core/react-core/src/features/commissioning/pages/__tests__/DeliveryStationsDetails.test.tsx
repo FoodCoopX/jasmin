@@ -27,6 +27,7 @@ import type {
   DeliveryStation,
   SharesDeliveryDay,
   StationMemberMatrix,
+  StationPickupWeeks,
 } from "@shared/api/generated/models";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
 
@@ -77,6 +78,7 @@ const api = vi.hoisted(() => ({
   deliveryDays: vi.fn(),
   stations: vi.fn(),
   pickups: vi.fn(),
+  pickupWeeks: vi.fn(),
   shareTypes: vi.fn(),
 }));
 
@@ -119,6 +121,10 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
       "share_delivery_details/matrix",
       api.pickups,
     ),
+    getCommissioningPackingListStationPickupWeeksRetrieveQueryOptions: queryOptions(
+      "packing_list/station_pickup_weeks",
+      api.pickupWeeks,
+    ),
     useCommissioningShareTypesList: queryHook("share_types", api.shareTypes),
   };
 });
@@ -129,9 +135,17 @@ vi.mock("@features/commissioning/pdfs", async () => ({
   DeliveryStationDetailsPDFGenerator: (
     await import("@features/commissioning/pdfs/exports/DeliveryStationDetailsPDFGenerator")
   ).default,
+  StationPickupWeeksPDFGenerator: (
+    await import("@features/commissioning/pdfs/exports/StationPickupWeeksPDFGenerator")
+  ).default,
 }));
 vi.mock("@features/commissioning/pdfs/exports/DeliveryStationDetailsPDF", () => ({
   default: function DeliveryStationDetailsPDF() {
+    return null;
+  },
+}));
+vi.mock("@features/commissioning/pdfs/exports/StationPickupWeeksPDF", () => ({
+  default: function StationPickupWeeksPDF() {
     return null;
   },
 }));
@@ -203,6 +217,43 @@ const listAskedFor = (params: ListParams) =>
 
 const answerPickups = async (params: ListParams): Promise<StationMemberMatrix> =>
   farm.pickups[listAskedFor(params)] ?? { columns: [], rows: [] };
+
+/** The farm shop's Tuesdays from week 41 on; nobody collects at the market. */
+const FARM_SHOP_WEEKS: StationPickupWeeks = {
+  weeks: [
+    { year: 2026, delivery_week: 41 },
+    { year: 2026, delivery_week: 42 },
+  ],
+  columns: FARM_SHOP_TUESDAY.columns,
+  rows: [
+    {
+      id: "member-ana",
+      name: "Ana Example",
+      weeks: [
+        { status: "collects", boxes: {} },
+        { status: "joker", boxes: {} },
+      ],
+    },
+  ],
+};
+const answerPickupWeeks = async (params: ListParams): Promise<StationPickupWeeks> =>
+  params.delivery_station === FARM_SHOP.id
+    ? FARM_SHOP_WEEKS
+    : { weeks: FARM_SHOP_WEEKS.weeks, columns: [], rows: [] };
+const FARM_SHOP_WEEKS_PAGE = {
+  stationName: "Farm shop",
+  sheetDate: {
+    week: 41,
+    weekday: "COMMON.WEEKDAY_TUESDAY",
+    date: "commissioning.pickup_weeks_sheet.until_week",
+  },
+  weeks: [
+    { week: 41, date: "06.10.2026" },
+    { week: 42, date: "13.10.2026" },
+  ],
+  columns: FARM_SHOP_WEEKS.columns,
+  rows: FARM_SHOP_WEEKS.rows,
+};
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -362,6 +413,7 @@ beforeEach(() => {
       ...(farm.stationsByDeliveryDay[params.delivery_day ?? ""] ?? []),
     ]);
   api.pickups.mockReset().mockImplementation(answerPickups);
+  api.pickupWeeks.mockReset().mockImplementation(answerPickupWeeks);
   // The sheet labels load the farm's share types.
   api.shareTypes.mockReset().mockResolvedValue([
     { id: "st-fruit", name: "Fruit", share_option: "HARVEST_SHARE_FRUIT" },
@@ -570,7 +622,7 @@ describe("DeliveryStationsDetails choosing the week, day and station", () => {
 // ── Downloads ───────────────────────────────────────────────────────────────
 
 describe("DeliveryStationsDetails downloads", () => {
-  it("explains each of the three downloads in a tooltip", async () => {
+  it("explains each of the three downloads and the sheet over several weeks in a tooltip", async () => {
     renderPage();
     await screen.findByText("Ana Example");
 
@@ -578,6 +630,7 @@ describe("DeliveryStationsDetails downloads", () => {
       "tooltip.pickup_list_single_delivery_station",
       "tooltip.pickup_list_whole_day",
       "tooltip.pickup_list_whole_week",
+      "tooltip.pickup_list_several_weeks",
     ]) {
       expect(screen.getByRole("img", { name: tooltip })).toBeInTheDocument();
     }
@@ -779,6 +832,59 @@ describe("DeliveryStationsDetails downloads", () => {
       ["Market", TUESDAY_ON_THE_SHEET],
       ["School", FRIDAY_ON_THE_SHEET],
       ["Market", FRIDAY_ON_THE_SHEET],
+    ]);
+  });
+});
+
+describe("DeliveryStationsDetails pickup lists over several weeks", () => {
+  const SEVERAL_WEEKS = "commissioning.pickup_weeks.toggle";
+
+  it("loads nothing over several weeks until the box is ticked, then each station's eleven weeks", async () => {
+    renderPage();
+    await screen.findByText("Ana Example");
+    expect(api.pickupWeeks).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("checkbox", { name: SEVERAL_WEEKS }));
+
+    await waitFor(() => expect(api.pickupWeeks).toHaveBeenCalledTimes(2));
+    expect(api.pickupWeeks.mock.calls.map(([params]) => params)).toEqual(
+      [FARM_SHOP, MARKET].map((station) => ({
+        year: 2026,
+        delivery_week: 41,
+        num_weeks: 11,
+        day_number: TUESDAY,
+        delivery_station: station.id,
+      })),
+    );
+    expect(screen.queryByRole("button", { name: WEEK_PDF })).not.toBeInTheDocument();
+  });
+
+  it("prints the day's stations with members on one sheet each, a column per week", async () => {
+    renderPage();
+    await screen.findByText("Ana Example");
+    await userEvent.click(screen.getByRole("checkbox", { name: SEVERAL_WEEKS }));
+    await waitFor(() => expect(download(DAY_PDF)).toBeEnabled());
+
+    await userEvent.click(download(DAY_PDF));
+
+    await waitFor(() => expect(printed.files).toHaveLength(1));
+    expect(printed.files[0]).toContain("commissioning.pickup_weeks.file_name");
+    const props = printedDocument("StationPickupWeeksPDF");
+    expect(props).toMatchObject({ tenant: TENANT_ON_THE_PDF });
+    expect(props.pages).toEqual([FARM_SHOP_WEEKS_PAGE]);
+  });
+
+  it("prints the station's sheet over several weeks", async () => {
+    renderPage();
+    await screen.findByText("Ana Example");
+    await userEvent.click(screen.getByRole("checkbox", { name: SEVERAL_WEEKS }));
+    await waitFor(() => expect(download(STATION_PDF)).toBeEnabled());
+
+    await userEvent.click(download(STATION_PDF));
+
+    await waitFor(() => expect(printed.files).toHaveLength(1));
+    expect(printedDocument("StationPickupWeeksPDF").pages).toEqual([
+      FARM_SHOP_WEEKS_PAGE,
     ]);
   });
 });

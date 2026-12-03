@@ -265,6 +265,16 @@
     "total": "Total at this station",
     "missing": "Your name missing or something wrong?"
   },
+  "pickup_weeks": {
+    "toggle": "Pickup list over several weeks: {{count}} weeks on one sheet to tick off",
+    "file_name": "{{count}} weeks"
+  },
+  "pickup_weeks_sheet": {
+    "your_box": "Your box",
+    "joker": "Joker",
+    "donation_joker": "Donated",
+    "until_week": "to week {{week}}"
+  },
   "station_contents": {
     "page_title": "Share content notices",
     "page_subtitle": "Per delivery station, what the shares hold and what members take loose themselves, to print and put up at the station.",

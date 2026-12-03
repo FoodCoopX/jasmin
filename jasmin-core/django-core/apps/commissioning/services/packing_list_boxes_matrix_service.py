@@ -53,7 +53,7 @@ from ..utils.iso_week_utils import saturday_of_iso_week
 from ..utils.packing_divergence import record_amount
 from ..utils.packing_queries import packing_share_contents
 from ..utils.share_type_variation_amounts import VirtualComponents
-from .target_weights import target_weights_in_week
+from .target_weights import TargetWeights, target_weights_in_week
 
 # (article_id, unit, size, variation_id) -> per-box amount
 _AmountByCell = dict[tuple[str, str, str, str], Decimal]
@@ -171,29 +171,12 @@ class PackingListBoxesMatrixService:
             delivery_station=delivery_station,
             is_packed_bulk=is_packed_bulk,
         )
-
-        virtual_map = cls._virtual_component_map(deliveries, year, delivery_week)
-        variation_by_id: dict[str, Any] = {}
-        member_lines: defaultdict[str, list[_BoxLine]] = defaultdict(list)
-        member_names: dict[str, str] = {}
-        for delivery in deliveries:
-            member = delivery.subscription.member
-            member_names[member.id] = (
-                (member.pickup_name or "").strip() or member.display_name or str(member)
-            )
-            member_lines[member.id].extend(
-                cls._boxlines_for_delivery(delivery, virtual_map, variation_by_id)
-            )
-
-        target_weights = target_weights_in_week(variation_by_id, year, delivery_week)
+        member_names, member_signature_counts, variation_by_id = cls._member_box_counts(
+            deliveries, year, delivery_week
+        )
         combinations: Counter = Counter()
-        member_signature_counts: dict[str, Counter] = {}
-        for member_id, lines in member_lines.items():
-            signature_counts: Counter = Counter()
-            for signature, boxes in cls._boxes_for_group(lines, target_weights):
-                signature_counts[signature] += boxes
-                combinations[signature] += boxes
-            member_signature_counts[member_id] = signature_counts
+        for signature_counts in member_signature_counts.values():
+            combinations.update(signature_counts)
 
         columns = cls._build_columns(combinations, variation_by_id)
         rows: list[dict[str, Any]] = []
@@ -407,6 +390,51 @@ class PackingListBoxesMatrixService:
         return {"columns": columns, "rows": rows}
 
     # ── Shared shippable-delivery query + box-line grouping ───────────────
+    @classmethod
+    def _member_box_counts(
+        cls,
+        deliveries,
+        year: int,
+        delivery_week: int,
+        loaded: (
+            tuple[dict[str, list[tuple[Any, Decimal]]], TargetWeights] | None
+        ) = None,
+    ) -> tuple[dict[str, str], dict[str, Counter], dict[str, Any]]:
+        """Each member's boxes among ``deliveries`` (which select their
+        member and variation): the members' names, their box counts by
+        combination signature, and the variations met. The list hangs at the
+        station, so a member who gave a pickup name is named by it.
+        ``loaded`` holds the week's virtual components and the target weights,
+        where a caller reading many weeks loads them once for all."""
+        virtual_map, loaded_weights = loaded or (
+            cls._virtual_component_map(deliveries, year, delivery_week),
+            None,
+        )
+        variation_by_id: dict[str, Any] = {}
+        member_lines: defaultdict[str, list[_BoxLine]] = defaultdict(list)
+        member_names: dict[str, str] = {}
+        for delivery in deliveries:
+            member = delivery.subscription.member
+            member_names[member.id] = (
+                (member.pickup_name or "").strip() or member.display_name or str(member)
+            )
+            member_lines[member.id].extend(
+                cls._boxlines_for_delivery(delivery, virtual_map, variation_by_id)
+            )
+
+        target_weights = (
+            target_weights_in_week(variation_by_id, year, delivery_week)
+            if loaded_weights is None
+            else loaded_weights.in_week(variation_by_id, year, delivery_week)
+        )
+        member_signature_counts: dict[str, Counter] = {}
+        for member_id, lines in member_lines.items():
+            signature_counts: Counter = Counter()
+            for signature, boxes in cls._boxes_for_group(lines, target_weights):
+                signature_counts[signature] += boxes
+            member_signature_counts[member_id] = signature_counts
+        return member_names, member_signature_counts, variation_by_id
+
     @staticmethod
     def _shippable_box_deliveries(
         *,

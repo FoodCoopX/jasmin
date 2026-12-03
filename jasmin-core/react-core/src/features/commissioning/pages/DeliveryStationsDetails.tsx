@@ -1,4 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
+import { Checkbox } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +17,10 @@ import {
   DownloadScopeSection,
   ImportSharesModeBanner,
 } from "@features/commissioning/components";
-import { DeliveryStationDetailsPDFGenerator } from "@features/commissioning/pdfs";
+import {
+  DeliveryStationDetailsPDFGenerator,
+  StationPickupWeeksPDFGenerator,
+} from "@features/commissioning/pdfs";
 import type { StationPageData } from "@features/commissioning/pdfs/exports/DeliveryStationDetailsPDF";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
@@ -35,9 +39,11 @@ import {
   useDeliveryStationOfDay,
   useDeliveryStations,
   useShareDeliveryDays,
+  useStationPickupWeeksPages,
   useStationSheetLabels,
   useWeekStationSlots,
 } from "@features/commissioning/hooks";
+import { PICKUP_WEEKS_PER_SHEET } from "@features/commissioning/utils/pickupWeeksSheet";
 import {
   activeAtDateForWeek,
   formatDayLabel,
@@ -244,6 +250,20 @@ export default function DeliveryStationsDetails() {
     [allStationsWeekQueries, weekSlots, sheetDate],
   );
 
+  // A sheet over several weeks, for farms that hang one up for a stretch of
+  // weeks instead of a new one each week.
+  const [printsSeveralWeeks, setPrintsSeveralWeeks] = useState(false);
+  const pickupWeeks = useStationPickupWeeksPages({
+    year: selectedYear,
+    week: selectedWeek,
+    dayNumber: selectedDeliveryDay,
+    stations: deliveryStations,
+    enabled: printsSeveralWeeks,
+  });
+  const weeksInFilename = printsSeveralWeeks
+    ? t("commissioning.pickup_weeks.file_name", { count: PICKUP_WEEKS_PER_SHEET })
+    : undefined;
+
   // With one delivery day in the week, the week's PDFs would be the day's.
   const hasSeveralDeliveryDays = dayNumbers.length > 1;
   const packingMode = getSetting("packing_mode", "BOXES") as PackingModeEnum;
@@ -323,30 +343,58 @@ export default function DeliveryStationsDetails() {
           suffix={t("commissioning.delivery_day")}
         />
       </div>
+      <div className="mt-1em">
+        <Checkbox
+          checked={printsSeveralWeeks}
+          onChange={(event) => setPrintsSeveralWeeks(event.target.checked)}
+        >
+          {t("commissioning.pickup_weeks.toggle", {
+            count: PICKUP_WEEKS_PER_SHEET,
+          })}
+        </Checkbox>
+        <ToolTipIcon title={t("tooltip.pickup_list_several_weeks")} />
+      </div>
       <DownloadScopeSection
         title={t("commissioning.download_scopes.all_stations")}
       >
         <div className="download-scope__buttons">
-          <DeliveryStationDetailsPDFGenerator
-            pages={allStationsDayPages}
-            packingMode={packingMode}
-            tenant={tenantInfo}
-            filename={generatePdfFilename([
-              t("commissioning.pickup_lists"),
-              selectedYear,
-              formatWeekLabel(selectedWeek, t),
-              formatDayLabel(selectedDeliveryDay, t),
-              t("commissioning.all_day"),
-            ])}
-            buttonText={t("download.all_pdf_for_this_day")}
-            t={t}
-          />
+          {printsSeveralWeeks ? (
+            <StationPickupWeeksPDFGenerator
+              pages={pickupWeeks.dayPages}
+              tenant={tenantInfo}
+              filename={generatePdfFilename([
+                t("commissioning.pickup_lists"),
+                selectedYear,
+                formatWeekLabel(selectedWeek, t),
+                weeksInFilename,
+                formatDayLabel(selectedDeliveryDay, t),
+                t("commissioning.all_day"),
+              ])}
+              buttonText={t("download.all_pdf_for_this_day")}
+              t={t}
+            />
+          ) : (
+            <DeliveryStationDetailsPDFGenerator
+              pages={allStationsDayPages}
+              packingMode={packingMode}
+              tenant={tenantInfo}
+              filename={generatePdfFilename([
+                t("commissioning.pickup_lists"),
+                selectedYear,
+                formatWeekLabel(selectedWeek, t),
+                formatDayLabel(selectedDeliveryDay, t),
+                t("commissioning.all_day"),
+              ])}
+              buttonText={t("download.all_pdf_for_this_day")}
+              t={t}
+            />
+          )}
           <ToolTipIcon
             title={t("tooltip.pickup_list_whole_day")}
             className="tooltip-icon-beside-button"
           />
 
-          {hasSeveralDeliveryDays && (
+          {hasSeveralDeliveryDays && !printsSeveralWeeks && (
             <>
               <DeliveryStationDetailsPDFGenerator
                 pages={allStationsWeekPages}
@@ -388,20 +436,37 @@ export default function DeliveryStationsDetails() {
                 preserveSelection
               />
               <div className="download-scope__buttons">
-                <DeliveryStationDetailsPDFGenerator
-                  pages={currentStationPages}
-                  packingMode={packingMode}
-                  tenant={tenantInfo}
-                  filename={generatePdfFilename([
-                    t("commissioning.pickup_list"),
-                    selectedYear,
-                    formatWeekLabel(selectedWeek, t),
-                    formatDayLabel(selectedDeliveryDay, t),
-                    selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
-                  ])}
-                  buttonText={t("download.delivery_details_station")}
-                  t={t}
-                />
+                {printsSeveralWeeks ? (
+                  <StationPickupWeeksPDFGenerator
+                    pages={pickupWeeks.stationPages(selectedDeliveryStation)}
+                    tenant={tenantInfo}
+                    filename={generatePdfFilename([
+                      t("commissioning.pickup_list"),
+                      selectedYear,
+                      formatWeekLabel(selectedWeek, t),
+                      weeksInFilename,
+                      formatDayLabel(selectedDeliveryDay, t),
+                      selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
+                    ])}
+                    buttonText={t("download.delivery_details_station")}
+                    t={t}
+                  />
+                ) : (
+                  <DeliveryStationDetailsPDFGenerator
+                    pages={currentStationPages}
+                    packingMode={packingMode}
+                    tenant={tenantInfo}
+                    filename={generatePdfFilename([
+                      t("commissioning.pickup_list"),
+                      selectedYear,
+                      formatWeekLabel(selectedWeek, t),
+                      formatDayLabel(selectedDeliveryDay, t),
+                      selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
+                    ])}
+                    buttonText={t("download.delivery_details_station")}
+                    t={t}
+                  />
+                )}
                 <ToolTipIcon
                   title={t("tooltip.pickup_list_single_delivery_station")}
                   className="tooltip-icon-beside-button"

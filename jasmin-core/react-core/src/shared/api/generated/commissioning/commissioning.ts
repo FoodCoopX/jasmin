@@ -125,6 +125,7 @@ import type {
   CommissioningPackingListListParams,
   CommissioningPackingListMemberAmountsRetrieveParams,
   CommissioningPackingListStationContentsRetrieveParams,
+  CommissioningPackingListStationPickupWeeksRetrieveParams,
   CommissioningPaymentCyclesListParams,
   CommissioningPlotsListParams,
   CommissioningPurchaseCostByWeekListParams,
@@ -411,6 +412,7 @@ import type {
   SharesDeliveryDayRequest,
   StationContents,
   StationMemberMatrix,
+  StationPickupWeeks,
   StockComparison,
   Storage,
   StorageLoggingEntry,
@@ -20320,6 +20322,96 @@ export function useCommissioningPackingListStationContentsRetrieve<TData = Await
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCommissioningPackingListStationContentsRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * The pickup list of a delivery station over several weeks: every member with a box there on the delivery day in any of the weeks, and week by week whether they collect it, skip it with a joker or donate it.
+ */
+export const commissioningPackingListStationPickupWeeksRetrieve = (
+    params: CommissioningPackingListStationPickupWeeksRetrieveParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<StationPickupWeeks>(
+      {url: `/api/commissioning/packing_list/station_pickup_weeks/`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getCommissioningPackingListStationPickupWeeksRetrieveQueryKey = (params?: CommissioningPackingListStationPickupWeeksRetrieveParams,) => {
+    return [
+    `/api/commissioning/packing_list/station_pickup_weeks/`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getCommissioningPackingListStationPickupWeeksRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCommissioningPackingListStationPickupWeeksRetrieveQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>> = ({ signal }) => commissioningPackingListStationPickupWeeksRetrieve(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CommissioningPackingListStationPickupWeeksRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>>
+export type CommissioningPackingListStationPickupWeeksRetrieveQueryError = ErrorResponse
+
+
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCommissioningPackingListStationPickupWeeksRetrieveQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
