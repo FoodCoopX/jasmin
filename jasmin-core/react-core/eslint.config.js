@@ -101,7 +101,7 @@ export default [
       // even when our handler only uses one or two of them.
       'no-unused-vars': [
         'error',
-        { args: 'none', varsIgnorePattern: '^[A-Z_]' },
+        { args: 'none', varsIgnorePattern: '^_' },
       ],
     },
   },
@@ -124,7 +124,7 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^_' }],
       // See the ts/tsx block.
       'react-refresh/only-export-components': [
         'error',
@@ -175,7 +175,7 @@ export default [
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' },
+        { varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
       ],
       // See the js/jsx block: forbid bare console.log/info/debug.
       'no-console': ['error', { allow: ['warn', 'error'] }],

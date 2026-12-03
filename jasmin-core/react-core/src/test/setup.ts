@@ -14,6 +14,7 @@ import { afterAll, afterEach, beforeAll, expect, vi } from "vitest";
 import { cleanup, configure } from "@testing-library/react";
 
 declare module "vitest" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- merging with vitest's Assertion needs its type parameter
   interface Assertion<T = any> {
     toHaveNoViolations: AxeMatchers["toHaveNoViolations"];
   }

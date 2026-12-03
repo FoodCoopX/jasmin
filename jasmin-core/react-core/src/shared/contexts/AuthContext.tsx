@@ -151,7 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ``useContext`` (NOT ``useTenant``) because the super-admin domain
   // mounts ``AuthProvider`` WITHOUT a ``TenantProvider`` wrapper, so the
   // hook returning undefined is the expected case there. Tenant
-  // subdomains always have both providers (see ``App.jsx``).
+  // subdomains always have both providers (see ``App.tsx``).
   const tenantCtx = useContext(TenantContext);
 
   // Keep React state in sync with the underlying tokenStore.

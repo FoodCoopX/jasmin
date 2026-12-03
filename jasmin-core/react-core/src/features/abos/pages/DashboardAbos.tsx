@@ -1,4 +1,4 @@
-import { Card, DatePicker, Divider, Spin, Typography } from "antd";
+import { Card, DatePicker, Spin, Typography } from "antd";
 import dayjs from "dayjs";
 import { ExplainerText, StatsAreaChart, PageHeader } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";

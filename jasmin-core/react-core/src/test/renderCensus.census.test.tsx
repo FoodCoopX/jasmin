@@ -64,7 +64,7 @@ function makeShell(children: ReactElement) {
       mutations: { retry: false },
     },
   });
-  // Mirror the App.jsx provider stack so pages that call useAuth/useTenant/
+  // Mirror the App.tsx provider stack so pages that call useAuth/useTenant/
   // useModal/etc. can mount. Boot HTTP calls (silent refresh, tenant config,
   // permissions) all hit the permissive MSW catch-all and resolve to {} / [].
   return (

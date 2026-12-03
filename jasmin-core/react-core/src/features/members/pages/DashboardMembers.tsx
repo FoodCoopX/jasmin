@@ -1,4 +1,4 @@
-import { Card, DatePicker, Spin, Typography } from "antd";
+import { Card, DatePicker, Spin } from "antd";
 import dayjs from "dayjs";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,7 +17,6 @@ import {
 } from "@hooks/index";
 
 const { RangePicker } = DatePicker;
-const { Text } = Typography;
 
 export default function DashboardMembers() {
   const { t } = useTranslation();

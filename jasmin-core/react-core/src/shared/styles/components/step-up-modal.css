@@ -1,5 +1,5 @@
 /* Step-up authentication modal.
-   The modal renders above the AntD ConfigProvider (mounted in App.jsx),
+   The modal renders above the AntD ConfigProvider (mounted in App.tsx),
    so it doesn't inherit the tenant's colorPrimary token. Override the
    primary button colour here using the globally available CSS variables. */
 
