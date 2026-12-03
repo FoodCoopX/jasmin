@@ -1,18 +1,18 @@
-import type { ReactNode } from "react";
-import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Image, Text, View } from "@react-pdf/renderer";
+import type { Styles } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
-import { getShareTypeVariationSizeLabelPure } from "@hooks/useShareTypeVariationSizeOptions";
-import { listStyles as styles } from "./listPdfBase";
-import { pdfTheme } from "./pdfTheme";
+import type { ReactNode } from "react";
+import { pdfImageSource } from "../pdfImage";
+import { sheetStyles } from "./sheetBase";
 
-// ─── Tenant header info ────────────────────────────────────────────────────
-//
-// Optional branded strip rendered above the list title — logo on the
-// left, tenant name + contact on the right. Mirrors the shape used by
-// ``DeliveryStationDetailsPDF.TenantInfo`` so pages that already build
-// a ``tenantInfo`` object (e.g. ``DeliveryStationsDetails.tsx``) can
-// reuse it across multiple list PDFs without massaging shapes.
+// NOTE: ``ListPDFGenerator`` lives in ./ListPDFGenerator.tsx, not here, so
+// the click-to-load button doesn't drag ``@react-pdf/renderer`` (eagerly
+// imported in this file) into every page's eager bundle. The pieces here are
+// only used INSIDE PDF document components, which are themselves dynamically
+// imported.
 
+/** The farm as a sheet names it: name and logo in the head, phone and email
+ *  where the foot says whom to tell. */
 export interface TenantInfo {
   name?: string;
   logoUrl?: string | null;
@@ -20,242 +20,212 @@ export interface TenantInfo {
   phone?: string;
 }
 
-const headerStyles = StyleSheet.create({
-  // Category chip rendered above the title — a green-outlined pill that
-  // names the document type (e.g. "WASCH-LISTE") so the kind of sheet is
-  // legible at a glance while the title line carries the context (KW, day).
-  pill: {
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderColor: pdfTheme.colors.brand,
-    borderRadius: 3,
-    paddingVertical: 2,
-    paddingHorizontal: 6,
-    marginBottom: 5,
-  },
-  pillText: {
-    fontSize: 8,
-    fontWeight: 700,
-    color: pdfTheme.colors.brand,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
-  // Empty bordered square for "done"/"✓" columns — something to physically
-  // tick on the printed sheet.
-  tickBox: {
-    width: 11,
-    height: 11,
-    borderWidth: 1,
-    borderColor: pdfTheme.colors.border.strong,
-    borderRadius: 2,
-    alignSelf: "center",
-  },
-  // Header row: title content on the LEFT, tenant block on the RIGHT.
-  // The whole row is rendered inside the existing ``styles.header``
-  // wrapper (which carries the section's bottom border + spacing).
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 12,
-  },
-  // ``flex: 1`` so the title takes whatever space the tenant block
-  // doesn't claim. Wrapper exists to give the children a flex
-  // constraint without callers having to know about the layout.
-  titleColumn: {
-    flex: 1,
-  },
-  // Right-side tenant block — logo on top, name and contact stacked
-  // below it, everything right-aligned so the logo sits in the
-  // corner regardless of how short the contact lines are.
-  tenantColumn: {
-    alignItems: "flex-end",
-    maxWidth: 200,
-  },
-  logo: {
-    width: 50,
-    height: 50,
-    objectFit: "contain",
-    marginBottom: 3,
-  },
-  tenantName: {
-    fontSize: 10,
-    fontWeight: 700,
-    color: pdfTheme.colors.brand,
-    textAlign: "right",
-  },
-  tenantContact: {
-    fontSize: 8,
-    color: "#666",
-    textAlign: "right",
-  },
-});
+// ─── Sheet head and foot ────────────────────────────────────────────────────
 
-// NOTE: ``ListPDFGenerator`` lives in ./ListPDFGenerator.tsx, not here,
-// so the click-to-load button doesn't drag ``@react-pdf/renderer``
-// (eagerly imported in this file for the header/footer helpers) into
-// every page's eager bundle. Header and footer stay here because they're
-// only used INSIDE PDF document components, which are themselves
-// dynamically imported — so their transitive @react-pdf dependency never
-// leaks into the eager bundle.
+/** The week a sheet is for: its number printed large, and under it the
+ *  weekday and the date, or the year where no single date fits. */
+export interface SheetDate {
+  week: number;
+  weekday?: string;
+  date?: string;
+}
 
-// ─── PDF Footer with page numbers ──────────────────────────────────────────
-
-export function ListPDFFooter({ t }: { t: TFunction }) {
+/**
+ * A printed sheet's head: the farm's logo and name over the sheet's title, its
+ * week large on the right, and a green rule under both. On a sheet hung at a
+ * station the title is the station and ``question`` says what the sheet
+ * answers.
+ */
+export function SheetHeader({
+  tenant,
+  title,
+  subtitle,
+  question,
+  sheetDate,
+  t,
+}: {
+  tenant: TenantInfo;
+  title: string;
+  subtitle?: string;
+  question?: string;
+  sheetDate?: SheetDate;
+  t: TFunction;
+}) {
   return (
-    <View style={styles.footer} fixed>
-      <Text
-        style={styles.pageNumber}
-        render={({ pageNumber, totalPages }) =>
-          `${t("common.page")} ${pageNumber} ${t("common.of")} ${totalPages}`
-        }
-      />
+    <View>
+      <View style={sheetStyles.head}>
+        {tenant.logoUrl && (
+          <Image
+            src={pdfImageSource(tenant.logoUrl)}
+            style={sheetStyles.logo}
+          />
+        )}
+        <View style={sheetStyles.headMain}>
+          {tenant.name && (
+            <Text style={sheetStyles.farmName}>{tenant.name}</Text>
+          )}
+          <Text style={sheetStyles.title}>{title}</Text>
+          {subtitle && <Text style={sheetStyles.subtitle}>{subtitle}</Text>}
+          {question && <Text style={sheetStyles.question}>{question}</Text>}
+        </View>
+        {sheetDate && (
+          <View style={sheetStyles.headWeek}>
+            <Text style={sheetStyles.weekLabel}>{t("commissioning.KW")}</Text>
+            <Text style={sheetStyles.week}>{sheetDate.week}</Text>
+            {(sheetDate.weekday || sheetDate.date) && (
+              <View style={sheetStyles.weekDay}>
+                {sheetDate.weekday && (
+                  <Text style={sheetStyles.weekday}>{sheetDate.weekday}</Text>
+                )}
+                {sheetDate.date && (
+                  <Text style={sheetStyles.date}>{sheetDate.date}</Text>
+                )}
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+      <View style={sheetStyles.headRule} />
     </View>
   );
 }
 
-// ─── PDF Header with title ──────────────────────────────────────────────────
-
-export function ListPDFHeader({
-  children,
-  tenant,
-  pill,
+/**
+ * A printed sheet's foot, on every page: whom to tell when something is wrong
+ * (``lead`` in bold over ``text``), or ``text`` alone as a quiet line naming
+ * the sheet; on the right the page, counted through the document, or through
+ * one station's pages where ``pages`` is ``"station"``, after ``pagePrefix``.
+ */
+export function SheetFooter({
+  lead,
+  text,
+  pages,
+  pagePrefix,
+  t,
 }: {
-  children: ReactNode;
-  /**
-   * Optional branded strip — when it carries a logo, name, email or
-   * phone, those render on the RIGHT side of the header, with the title
-   * content (``children``) taking the remaining width on the left.
-   * Omit on internal-only PDFs where the brand isn't useful (e.g.
-   * harvest worksheets). ``styles.header`` keeps its existing
-   * spacing + bottom border; this just splits the inside into two
-   * columns when tenant info is present.
-   */
-  tenant?: TenantInfo;
-  /**
-   * Optional category label rendered as a green-outlined pill above the
-   * title (e.g. the translated list name). Lets the title line carry
-   * just the context (KW, day, station).
-   */
-  pill?: string;
+  lead?: string;
+  text?: string;
+  pages?: "document" | "station";
+  pagePrefix?: string;
+  t: TFunction;
 }) {
-  const hasTenant = !!(
-    tenant &&
-    (tenant.logoUrl || tenant.name || tenant.email || tenant.phone)
-  );
-  const titleBlock = (
-    <>
-      {pill && (
-        <View style={headerStyles.pill}>
-          <Text style={headerStyles.pillText}>{pill}</Text>
-        </View>
-      )}
-      {children}
-    </>
-  );
   return (
-    <View style={styles.header}>
-      {hasTenant ? (
-        <View style={headerStyles.headerRow}>
-          <View style={headerStyles.titleColumn}>{titleBlock}</View>
-          <View style={headerStyles.tenantColumn}>
-            {tenant!.logoUrl && (
-              <Image src={tenant!.logoUrl} style={headerStyles.logo} />
-            )}
-            {tenant!.name && (
-              <Text style={headerStyles.tenantName}>{tenant!.name}</Text>
-            )}
-            {tenant!.email && (
-              <Text style={headerStyles.tenantContact}>{tenant!.email}</Text>
-            )}
-            {tenant!.phone && (
-              <Text style={headerStyles.tenantContact}>{tenant!.phone}</Text>
-            )}
-          </View>
-        </View>
-      ) : (
-        titleBlock
+    <View style={sheetStyles.foot} fixed>
+      <View style={sheetStyles.footMain}>
+        {lead ? (
+          <>
+            <Text style={sheetStyles.footLead}>{lead}</Text>
+            {text && <Text style={sheetStyles.footText}>{text}</Text>}
+          </>
+        ) : (
+          text && <Text style={sheetStyles.footPlain}>{text}</Text>
+        )}
+      </View>
+      {pages && (
+        <Text
+          style={sheetStyles.footPage}
+          render={({
+            pageNumber,
+            totalPages,
+            subPageNumber,
+            subPageTotalPages,
+          }) => {
+            const [page, total] =
+              pages === "station"
+                ? [subPageNumber, subPageTotalPages]
+                : [pageNumber, totalPages];
+            const counted = `${t("common.page")} ${page} ${t("common.of")} ${total}`;
+            return pagePrefix ? `${pagePrefix} · ${counted}` : counted;
+          }}
+        />
       )}
     </View>
+  );
+}
+
+// ─── Headed section ─────────────────────────────────────────────────────────
+
+/** A section whose heading, a ``fixed`` child, repeats on every page the
+ *  section runs over. react-pdf never moves a fixed element to keep room
+ *  after it, so such a heading could stand alone at a page's foot; the empty
+ *  mark in front moves the whole section to the next page instead when less
+ *  than ``room`` points, the heading and a first row, are left. The mark is
+ *  a child of the parent too, so the parent sets no ``gap``: the sections
+ *  space themselves through ``style``. */
+export function HeadedSection({
+  room,
+  style,
+  children,
+}: {
+  room: number;
+  style?: Style;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <View minPresenceAhead={room} />
+      <View style={style}>{children}</View>
+    </>
   );
 }
 
 // ─── Tick box ───────────────────────────────────────────────────────────────
 
-/** Empty bordered square for "done"/"✓" columns — gives staff something to
- *  physically tick on the printed sheet. */
-export function TickBox() {
-  return <View style={headerStyles.tickBox} />;
+/** The printed sheets' square to tick. */
+export function SheetTickBox() {
+  return <View style={sheetStyles.tickBox} />;
 }
 
-// ─── Variations totals card ────────────────────────────────────────────────
+// ─── Figures ────────────────────────────────────────────────────────────────
 
-/** One row in the ``VariationsTotalsCard``, declared next to its renderer
- * so the type and the renderer stay in sync. ``id`` accepts
- * ``string | number`` because the upstream ``VariationsTotalEntry``
- * type in the page layer uses numeric ids — used only as a React
- * key in the renderer, where both are valid. */
+type Style = Styles[string];
+
+/**
+ * A number set so that the decimal marks of a column stand one under another:
+ * its whole part flush right in a box ``wholeWidth`` wide, then its decimal
+ * part in one ``fractionWidth`` wide. A number too long for its box widens it
+ * rather than running over the next one. The whole part's box is a View
+ * around the Text, since a Text aligns its lines only within the width it
+ * measured for itself. Goes inside a row whose baseline it shares with what
+ * follows, a unit say.
+ */
+export function SheetFigures({
+  whole,
+  fraction,
+  wholeWidth,
+  fractionWidth,
+  style,
+  wholeStyle = style,
+}: {
+  whole: string;
+  fraction: string;
+  wholeWidth: number;
+  fractionWidth: number;
+  style?: Style;
+  /** The whole part's own style, where it differs: a dash for no number. */
+  wholeStyle?: Style | Style[];
+}) {
+  const fractionBox = { minWidth: fractionWidth, flexShrink: 0 };
+  return (
+    <>
+      <View
+        style={{ minWidth: wholeWidth, flexShrink: 0, alignItems: "flex-end" }}
+      >
+        <Text style={wholeStyle}>{whole}</Text>
+      </View>
+      <Text style={style ? [style, fractionBox] : fractionBox}>{fraction}</Text>
+    </>
+  );
+}
+
+// ─── Variation totals ───────────────────────────────────────────────────────
+
+/** A share size and how many boxes of it go out, as a sheet's summary lists
+ *  them. ``id`` takes ``string | number`` because the page layer's
+ *  ``VariationsTotalEntry`` uses numeric ids. */
 export interface VariationTotal {
   id?: string | number;
   size: string;
+  shareTypeName?: string;
   totalQuantity: number | string;
-}
-
-const variationsCardStyles = StyleSheet.create({
-  card: {
-    marginBottom: 12,
-    padding: 8,
-    backgroundColor: "#f9f9f9",
-    borderRadius: 4,
-  },
-  title: {
-    fontSize: 11,
-    fontWeight: 700,
-    marginBottom: 5,
-  },
-  row: {
-    flexDirection: "row",
-    fontSize: 10,
-    marginBottom: 2,
-  },
-  label: {
-    width: 80,
-    fontWeight: 500,
-  },
-  value: {
-    fontWeight: 400,
-  },
-});
-
-/**
- * Grey rounded card listing each variation size and its total quantity.
- * Used as page-1 content on HarvestingListPDF and rendered between
- * header and table on PackingListPDF. Renders ``null`` for empty /
- * undefined input so callers can pass through directly without a
- * length check.
- */
-export function VariationsTotalsCard({
-  variationsTotals,
-  t,
-}: {
-  variationsTotals: VariationTotal[] | undefined;
-  t: TFunction;
-}) {
-  if (!variationsTotals || variationsTotals.length === 0) return null;
-  return (
-    <View style={variationsCardStyles.card}>
-      <Text style={variationsCardStyles.title}>
-        {t("commissioning.variations_totals")}
-      </Text>
-      {variationsTotals.map((variation, index) => (
-        <View key={variation.id || index} style={variationsCardStyles.row}>
-          <Text style={variationsCardStyles.label}>
-            {getShareTypeVariationSizeLabelPure(variation.size, t)}:
-          </Text>
-          <Text style={variationsCardStyles.value}>
-            {variation.totalQuantity}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
 }

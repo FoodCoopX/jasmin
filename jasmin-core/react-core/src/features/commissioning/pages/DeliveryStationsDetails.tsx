@@ -53,7 +53,7 @@ type StationQuery = { data?: unknown; isLoading: boolean };
  * station has pickups.
  */
 function buildStationPages(
-  stations: { stationName: string; dateLabel: string }[],
+  stations: Pick<StationPageData, "stationName" | "sheetDate">[],
   matrixQueries: StationQuery[],
 ): StationPageData[] | null {
   if (stations.length === 0 || matrixQueries.some((query) => query.isLoading))
@@ -89,9 +89,8 @@ export default function DeliveryStationsDetails() {
     [selectedYear, selectedWeek],
   );
 
-  const { shareDeliveryDays, dayNumbers } = useShareDeliveryDays(
-    shareDeliveryDaysFilters,
-  );
+  const { shareDeliveryDays, dayNumbers, shareDeliveryDayOf } =
+    useShareDeliveryDays(shareDeliveryDaysFilters);
 
   // Select the first delivery day when the selected day isn't one of them
   useEffect(() => {
@@ -103,15 +102,8 @@ export default function DeliveryStationsDetails() {
     }
   }, [dayNumbers, selectedDeliveryDay]);
 
-  const selectedDeliveryDayId = useMemo(() => {
-    if (selectedDeliveryDay === null) {
-      return null;
-    }
-    const deliveryDay = shareDeliveryDays.find(
-      (day) => day.day_number === selectedDeliveryDay,
-    );
-    return deliveryDay?.id ?? null;
-  }, [selectedDeliveryDay, shareDeliveryDays]);
+  const selectedDeliveryDayId =
+    shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;
 
   // The stations the day served in the selected week.
   const weekDate = activeAtDateForWeek(selectedYear, selectedWeek);
@@ -196,7 +188,7 @@ export default function DeliveryStationsDetails() {
   );
   const selectedStationName = selectedStation?.label ?? "";
 
-  const { tints, dateLabel } = useStationSheetLabels(selectedYear, selectedWeek);
+  const { sheetDate } = useStationSheetLabels(selectedYear, selectedWeek);
 
   // Build PDF pages for the current station — reuses the already-fetched
   // matrix.
@@ -210,7 +202,7 @@ export default function DeliveryStationsDetails() {
     return [
       {
         stationName: selectedStationName,
-        dateLabel: dateLabel(selectedDeliveryDay),
+        sheetDate: sheetDate(selectedDeliveryDay),
         columns: matrixColumns,
         rows: matrixRows as unknown as StationPageData["rows"],
       },
@@ -219,7 +211,7 @@ export default function DeliveryStationsDetails() {
     selectedDeliveryStation,
     selectedDeliveryDay,
     selectedStationName,
-    dateLabel,
+    sheetDate,
     matrixColumns,
     matrixRows,
   ]);
@@ -232,11 +224,11 @@ export default function DeliveryStationsDetails() {
         : buildStationPages(
             deliveryStations.map((station) => ({
               stationName: station.label,
-              dateLabel: dateLabel(selectedDeliveryDay),
+              sheetDate: sheetDate(selectedDeliveryDay),
             })),
             allStationsDayQueries,
           ),
-    [allStationsDayQueries, deliveryStations, selectedDeliveryDay, dateLabel],
+    [allStationsDayQueries, deliveryStations, selectedDeliveryDay, sheetDate],
   );
 
   // Build PDF pages for all stations across all days in the week.
@@ -245,11 +237,11 @@ export default function DeliveryStationsDetails() {
       buildStationPages(
         weekSlots.map(({ dayNum, station }) => ({
           stationName: station.label,
-          dateLabel: dateLabel(dayNum),
+          sheetDate: sheetDate(dayNum),
         })),
         allStationsWeekQueries,
       ),
-    [allStationsWeekQueries, weekSlots, dateLabel],
+    [allStationsWeekQueries, weekSlots, sheetDate],
   );
 
   // With one delivery day in the week, the week's PDFs would be the day's.
@@ -338,7 +330,6 @@ export default function DeliveryStationsDetails() {
           <DeliveryStationDetailsPDFGenerator
             pages={allStationsDayPages}
             packingMode={packingMode}
-            tints={tints}
             tenant={tenantInfo}
             filename={generatePdfFilename([
               t("commissioning.pickup_lists"),
@@ -360,7 +351,6 @@ export default function DeliveryStationsDetails() {
               <DeliveryStationDetailsPDFGenerator
                 pages={allStationsWeekPages}
                 packingMode={packingMode}
-                tints={tints}
                 tenant={tenantInfo}
                 filename={generatePdfFilename([
                   t("commissioning.pickup_lists"),
@@ -401,7 +391,6 @@ export default function DeliveryStationsDetails() {
                 <DeliveryStationDetailsPDFGenerator
                   pages={currentStationPages}
                   packingMode={packingMode}
-                  tints={tints}
                   tenant={tenantInfo}
                   filename={generatePdfFilename([
                     t("commissioning.pickup_list"),

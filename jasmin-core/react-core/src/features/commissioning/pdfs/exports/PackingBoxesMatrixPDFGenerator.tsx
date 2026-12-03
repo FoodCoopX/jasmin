@@ -1,37 +1,24 @@
-import type { TFunction } from "i18next";
-
 import type { PackingBoxesMatrixColumn } from "@shared/api/generated/models";
 
 import ListPDFGenerator from "./ListPDFGenerator";
 import type { PackingBoxesMatrixPDFProps } from "./PackingBoxesMatrixPDF";
 
-interface PackingBoxesMatrixPDFGeneratorProps {
+type PackingBoxesMatrixPDFGeneratorProps = Omit<
+  PackingBoxesMatrixPDFProps,
+  "columns" | "data"
+> & {
   columns: PackingBoxesMatrixColumn[] | null;
   data: PackingBoxesMatrixPDFProps["data"] | null;
-  week: number | null;
-  dayName: string;
-  showSize?: boolean;
-  /** Render the per-combination count row (default true; off for the
-   *  per-share matrix of a farm that uploads its weekly share amounts). */
-  showCountRow?: boolean;
-  /** A cell's text; see `PackingBoxesMatrixPDFProps.cellText`. */
-  cellText?: PackingBoxesMatrixPDFProps["cellText"];
   filename: string;
   buttonText: string;
-  t: TFunction;
-}
+};
 
 export default function PackingBoxesMatrixPDFGenerator({
   columns,
   data,
-  week,
-  dayName,
-  showSize,
-  showCountRow,
-  cellText,
   filename,
   buttonText,
-  t,
+  ...documentProps
 }: PackingBoxesMatrixPDFGeneratorProps) {
   return (
     <ListPDFGenerator
@@ -41,14 +28,9 @@ export default function PackingBoxesMatrixPDFGenerator({
       buttonText={buttonText}
       documentLoader={() => import("./PackingBoxesMatrixPDF")}
       documentProps={{
+        ...documentProps,
         columns: columns ?? [],
         data: data ?? [],
-        week,
-        dayName,
-        showSize,
-        showCountRow,
-        cellText,
-        t,
       }}
     />
   );

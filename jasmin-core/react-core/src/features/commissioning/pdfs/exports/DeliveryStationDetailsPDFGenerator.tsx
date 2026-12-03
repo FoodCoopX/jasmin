@@ -6,7 +6,6 @@ import ListPDFGenerator from "./ListPDFGenerator";
 interface DeliveryStationDetailsPDFGeneratorProps {
   pages: StationPageData[] | null;
   packingMode: PackingModeEnum;
-  tints: Record<string, number>;
   tenant: TenantInfo;
   filename: string;
   buttonText: string;
@@ -16,7 +15,6 @@ interface DeliveryStationDetailsPDFGeneratorProps {
 export default function DeliveryStationDetailsPDFGenerator({
   pages,
   packingMode,
-  tints,
   tenant,
   filename,
   buttonText,
@@ -32,7 +30,6 @@ export default function DeliveryStationDetailsPDFGenerator({
       documentProps={{
         pages: pages ?? [],
         packingMode,
-        tints,
         tenant,
         t,
       }}

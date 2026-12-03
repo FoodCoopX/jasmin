@@ -170,11 +170,6 @@ import {
   MARKET,
   SCHOOL,
   CHURCH_HALL,
-  HONEY_M,
-  BREAD_L,
-  BREAD_ONLY,
-  SMALL,
-  MEDIUM_WITH_HONEY,
   FARM_SHOP_TUESDAY,
   MARKET_TUESDAY,
   MARKET_FRIDAY,
@@ -242,11 +237,17 @@ const FRIDAY_LABEL = "commissioning.delivery_day Friday, 09.10.2026";
 const STATION_PDF = /download\.delivery_details_station$/;
 const DAY_PDF = /download\.all_pdf_for_this_day$/;
 const WEEK_PDF = /download\.all_pdf_for_this_week$/;
-// The sheets head each page with its delivery day.
-const TUESDAY_ON_THE_SHEET = "COMMON.WEEKDAY_TUESDAY, 06.10.2026 · commissioning.KW 41";
-const FRIDAY_ON_THE_SHEET = "COMMON.WEEKDAY_FRIDAY, 09.10.2026 · commissioning.KW 41";
-// Each share type's tint: its place among the farm's share types.
-const TINTS = { "st-veg": 0, "st-fruit": 1 };
+// The sheets head each page with its delivery day's week, weekday and date.
+const TUESDAY_ON_THE_SHEET = {
+  week: 41,
+  weekday: "COMMON.WEEKDAY_TUESDAY",
+  date: "06.10.2026",
+};
+const FRIDAY_ON_THE_SHEET = {
+  week: 41,
+  weekday: "COMMON.WEEKDAY_FRIDAY",
+  date: "09.10.2026",
+};
 const TENANT_ON_THE_PDF = {
   name: "Green Acres",
   logoUrl: "https://example.test/logo.png",
@@ -361,7 +362,7 @@ beforeEach(() => {
       ...(farm.stationsByDeliveryDay[params.delivery_day ?? ""] ?? []),
     ]);
   api.pickups.mockReset().mockImplementation(answerPickups);
-  // Listed fruit first: the tints follow the share options' order.
+  // The sheet labels load the farm's share types.
   api.shareTypes.mockReset().mockResolvedValue([
     { id: "st-fruit", name: "Fruit", share_option: "HARVEST_SHARE_FRUIT" },
     { id: "st-veg", name: "Vegetables", share_option: "HARVEST_SHARE" },
@@ -632,13 +633,12 @@ describe("DeliveryStationsDetails downloads", () => {
     const props = printedDocument();
     expect(props).toMatchObject({
       packingMode: "BOXES",
-      tints: TINTS,
       tenant: TENANT_ON_THE_PDF,
     });
     expect(props.pages).toEqual([
       {
         stationName: "Farm shop",
-        dateLabel: TUESDAY_ON_THE_SHEET,
+        sheetDate: TUESDAY_ON_THE_SHEET,
         columns: FARM_SHOP_TUESDAY.columns,
         rows: FARM_SHOP_TUESDAY.rows,
       },
@@ -663,13 +663,13 @@ describe("DeliveryStationsDetails downloads", () => {
     expect(props.pages).toEqual([
       {
         stationName: "Farm shop",
-        dateLabel: TUESDAY_ON_THE_SHEET,
+        sheetDate: TUESDAY_ON_THE_SHEET,
         columns: FARM_SHOP_TUESDAY.columns,
         rows: FARM_SHOP_TUESDAY.rows,
       },
       {
         stationName: "Market",
-        dateLabel: TUESDAY_ON_THE_SHEET,
+        sheetDate: TUESDAY_ON_THE_SHEET,
         columns: MARKET_TUESDAY.columns,
         rows: MARKET_TUESDAY.rows,
       },
@@ -751,8 +751,8 @@ describe("DeliveryStationsDetails downloads", () => {
     const props = printedDocument();
     expect(props).toMatchObject({ tenant: TENANT_ON_THE_PDF });
     expect(
-      (props.pages as { stationName: string; dateLabel: string; rows: unknown[] }[]).map(
-        (page) => [page.stationName, page.dateLabel, page.rows],
+      (props.pages as { stationName: string; sheetDate: unknown; rows: unknown[] }[]).map(
+        (page) => [page.stationName, page.sheetDate, page.rows],
       ),
     ).toEqual([
       ["Farm shop", TUESDAY_ON_THE_SHEET, FARM_SHOP_TUESDAY.rows],
@@ -771,8 +771,8 @@ describe("DeliveryStationsDetails downloads", () => {
 
     await waitFor(() => expect(printed.files).toHaveLength(1));
     expect(
-      (printedDocument().pages as { stationName: string; dateLabel: string }[]).map(
-        (page) => [page.stationName, page.dateLabel],
+      (printedDocument().pages as { stationName: string; sheetDate: unknown }[]).map(
+        (page) => [page.stationName, page.sheetDate],
       ),
     ).toEqual([
       ["Farm shop", TUESDAY_ON_THE_SHEET],

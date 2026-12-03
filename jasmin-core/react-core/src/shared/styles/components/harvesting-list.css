@@ -25,14 +25,25 @@
   font-size: 0.7em;
 }
 
-/* "Needed harvesting crates" under the list: a highlighted card of crate
-   rows on a phone, a narrow table on a desktop. ``.ant-card`` outranks AntD's
-   own card background and margin. */
+/* The crates and the boxes the day needs, side by side above the list on a
+   desktop; a phone stacks them. */
+.harvesting-list-summaries {
+  display: flex;
+  align-items: flex-start;
+  gap: 1em;
+}
+
+/* "Needed harvesting crates": a highlighted card of crate rows.
+   ``.ant-card`` outranks AntD's own card background and margin. */
 .harvesting-crate-summary-card.ant-card {
   background-color: var(--color-highlight);
   margin-top: 1em;
   margin-bottom: 1em;
   font-size: 0.8em;
+}
+
+.harvesting-crate-summary-card .ant-card-head-title {
+  font-size: 0.85em;
 }
 
 .harvesting-crate-summary-row {
@@ -42,6 +53,28 @@
   border-bottom: 1px solid var(--color-highlight-border);
 }
 
-.harvesting-crate-summary-table {
-  width: 22em;
+/* Beside the boxes and lettered as their card is: as far down, a bold title
+   and rows in the page's own size and line height. As wide as its title,
+   which AntD would otherwise cut off with an ellipsis. */
+.harvesting-list-summaries .harvesting-crate-summary-card.ant-card {
+  width: max-content;
+  min-width: 14em;
+  border-color: var(--color-primary);
+  margin-top: 2em;
+  font-size: inherit;
+}
+
+.harvesting-list-summaries .harvesting-crate-summary-card .ant-card-head {
+  min-height: auto;
+  padding: 12px 16px 6px;
+  font-size: inherit;
+}
+
+.harvesting-list-summaries .harvesting-crate-summary-card .ant-card-head-title {
+  font-size: inherit;
+  font-weight: bold;
+}
+
+.harvesting-list-summaries .harvesting-crate-summary-row {
+  line-height: 1.6;
 }

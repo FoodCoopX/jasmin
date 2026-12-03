@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCommissioningSharesDeliveryDaysList } from '@shared/api/generated/commissioning/commissioning';
 import type { SharesDeliveryDay, CommissioningSharesDeliveryDaysListParams } from '@shared/api/generated/models';
@@ -34,6 +34,15 @@ export const useShareDeliveryDays = (params: CommissioningSharesDeliveryDaysList
     return shareDeliveryDays.map(day => day.day_number);
   }, [shareDeliveryDays]);
 
+  // The listed day of a weekday, such as the one a day selector picked.
+  const shareDeliveryDayOf = useCallback(
+    (dayNumber: number | null) =>
+      dayNumber === null
+        ? undefined
+        : shareDeliveryDays.find(day => day.day_number === dayNumber),
+    [shareDeliveryDays],
+  );
+
   const toursByDay = useMemo(() => {
     const toursMap: Record<string, number> = {};
     shareDeliveryDays.forEach(day => {
@@ -45,6 +54,7 @@ export const useShareDeliveryDays = (params: CommissioningSharesDeliveryDaysList
   return {
     shareDeliveryDays,
     dayNumbers,
+    shareDeliveryDayOf,
     shareDeliveryDaysCount: shareDeliveryDays.length,
     // A day has several tours when its stations sit on several. The list
     // carries them (``used_tours``) only when asked with ``need_info_on_tours``

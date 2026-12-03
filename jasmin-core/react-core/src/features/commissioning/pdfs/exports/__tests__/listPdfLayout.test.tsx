@@ -5,11 +5,12 @@
  * ``arrayBuffer()``, jsdom's does not): a long list must flow onto more pages
  * rather than fail or get cut off, and every document must come out as a PDF.
  */
-import { Document, Page, pdf } from "@react-pdf/renderer";
+import { inflateSync } from "node:zlib";
+import { Document, Page, Text, View, pdf } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { PackingBoxesMatrixColumn } from "@shared/api/generated/models";
+import type { HarvestSheetRow } from "@features/commissioning/utils/harvestSheet";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -21,27 +22,21 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
-// boxComboPdf reads its size labels through the hooks barrel, which loads the
-// app's i18n setup; that touches ``document`` and has no place in Node.
+// The size labels are read through the hooks, which load the app's i18n
+// setup; that touches ``document`` and has no place in Node.
 vi.mock("@shared/i18n", () => ({
   default: { t: (key: string) => key, language: "de", on: () => {} },
 }));
 
-import "../../registerRoboto";
-import BaseListPDF from "../BaseListPDF";
+import "../../registerFonts";
 import CleaningListPDF from "../CleaningListPDF";
 import HarvestingListPDF from "../HarvestingListPDF";
+import { HeadedSection } from "../ListPDFSharedComponents";
 import MarketMemberListPDF from "../MarketMemberListPDF";
 import MarketOrderListPDF from "../MarketOrderListPDF";
 import MarketPriceListPDF from "../MarketPriceListPDF";
+import PurchaseListPDF from "../PurchaseListPDF";
 import WashingListPDF from "../WashingListPDF";
-import {
-  ComboColumnHeaderRow,
-  ComboGroupHeaderRow,
-  computeGroupEdges,
-  groupComboColumns,
-} from "../boxComboPdf";
-import { ListPDFHeader } from "../ListPDFSharedComponents";
 
 const t = ((key: string) => key) as unknown as TFunction;
 
@@ -54,101 +49,182 @@ async function layout(document: ReactElement) {
   };
 }
 
+/** How many of the document's pages print any text: each page's content is
+ *  a deflated stream, and only one that prints text shows a text operator.
+ *  Only for documents in the standard fonts, which aren't embedded: an
+ *  embedded font's deflated bytes could show the operator too. */
+async function pagesWithText(document: ReactElement) {
+  const blob = await pdf(document).toBlob();
+  const bytes = Buffer.from(await blob.arrayBuffer());
+  const raw = bytes.toString("latin1");
+  let count = 0;
+  for (const match of raw.matchAll(/stream\r?\n/g)) {
+    const start = match.index + match[0].length;
+    const content = bytes.subarray(start, raw.indexOf("endstream", start));
+    try {
+      if (/\bT[Jj]\b/.test(inflateSync(content).toString("latin1"))) count += 1;
+    } catch {
+      // Not deflated: a font or an image, no page's content.
+    }
+  }
+  return count;
+}
+
+/** What the washing and cleaning lists print besides their rows. */
+const tickListDay = {
+  tenant: { name: "Farm", logoUrl: null },
+  year: 2026,
+  week: 12,
+  dayName: "Tue",
+  decimalChar: ",",
+  t,
+};
+
 const washItems = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
     id: index,
     computed_article_with_size: `Article ${index}`,
-    computed_total_wash_amount_text: `${index},5 kg`,
-    computed_total_clean_amount_text: `${index} kg`,
+    computed_total_amount_text: `${index},50`,
+    computed_unit_label: "kg",
     note: index % 3 === 0 ? "A longer note that has to wrap ".repeat(4) : "",
   }));
 
 // A farm's market range: 384 PLUs in 17 product groups.
 const marketGroups = Array.from({ length: 17 }, (_, group) => ({
   label: `${group + 1} Group ${group + 1}`,
+  number: group + 1,
+  name: `Group ${group + 1}`,
   rows: Array.from({ length: group < 10 ? 23 : 22 }, (_, index) => {
     const plu = group * 100 + index;
     return { id: String(plu), plu_number: plu, name: `Organic produce ${plu} DE/FR` };
   }),
 }));
 
-const columns = [
-  { key: "article", dataIndex: "article", pdf: { include: true, title: "Article", width: "60%" } },
-  { key: "amount", dataIndex: "amount", pdf: { include: true, title: "Amount", width: "40%" } },
-];
+const farm = { name: "Farm", logoUrl: null };
+
+/** ``rowsPerPlot`` rows on each plot, the first ones on none; every fifth
+ *  note wraps over several lines. */
+const harvestRows = (plots: number, rowsPerPlot: number): HarvestSheetRow[] =>
+  Array.from({ length: plots * rowsPerPlot }, (_, index) => {
+    const plot = Math.floor(index / rowsPerPlot);
+    return {
+      key: String(index),
+      article: `Article ${index}`,
+      unitLabel: "kg",
+      shares: { amount: { whole: String(index), fraction: ",50" }, packagingUnits: "2,5" },
+      resellers: index % 2 ? null : { amount: { whole: "4", fraction: ",00" }, packagingUnits: "" },
+      amountPerPu: { whole: "5", fraction: ",00" },
+      crate: "E1",
+      note: index % 5 === 0 ? "A longer note that has to wrap ".repeat(3) : "",
+      plot: plot === 0 ? "" : `Plot ${plot}`,
+      bed: plot === 0 ? "" : String((index % rowsPerPlot) + 1),
+    };
+  });
 
 describe("list PDF layout", () => {
   it("lays a short washing list out on one page", async () => {
     const result = await layout(
-      <WashingListPDF data={washItems(3)} year={2026} week={12} dayName="Tue" t={t} />,
+      <WashingListPDF data={washItems(3)} {...tickListDay} />,
     );
     expect(result).toEqual({ isPdf: true, pages: 1 });
   }, 30_000);
 
   it("flows a long cleaning list onto further pages", async () => {
     const result = await layout(
-      <CleaningListPDF data={washItems(120)} year={2026} week={12} dayName="Tue" t={t} />,
+      <CleaningListPDF data={washItems(120)} {...tickListDay} />,
     );
     expect(result.isPdf).toBe(true);
     expect(result.pages).toBeGreaterThan(2);
   }, 30_000);
 
-  it("lays an empty base list out as one page", async () => {
+  it("lays a purchase list of a few articles out on one page", async () => {
     const result = await layout(
-      <BaseListPDF data={[]} title="List" subtitle="" columns={columns} />,
+      <PurchaseListPDF
+        rows={Array.from({ length: 12 }, (_, index) => ({
+          key: String(index),
+          article: `Article ${index}`,
+          unitLabel: "kg",
+          amountPerPu: { whole: "12", fraction: ",50" },
+          packagingUnits: index % 4 ? { whole: "3", fraction: ",00" } : null,
+          note: index % 3 ? "" : "A longer note that has to wrap ".repeat(3),
+        }))}
+        tenant={farm}
+        year={2026}
+        week={47}
+        nextWeek={{ year: 2026, week: 48 }}
+        supplier="Supplier"
+        t={t}
+      />,
     );
     expect(result).toEqual({ isPdf: true, pages: 1 });
   }, 30_000);
 
-  it("flows a long harvesting list with its first-page totals onto further pages", async () => {
-    const result = await layout(
-      <HarvestingListPDF
-        data={Array.from({ length: 80 }, (_, index) => ({
-          id: String(index),
-          article: `Article ${index}`,
-          amount: `${index} kg`,
-        }))}
-        dataFirstPageOnly={[{ crate_name: "Euro crate", quantity: 4 }]}
-        variationsTotals={[{ id: 1, size: "M", totalQuantity: 30 }]}
-        title="Harvest"
-        subtitle="KW 12"
-        pill="Harvest"
-        columns={columns}
-      />,
+  const harvestingList = (plots: number, rowsPerPlot: number, showsResellers = true) => (
+    <HarvestingListPDF
+      rows={harvestRows(plots, rowsPerPlot)}
+      variationsTotals={[{ id: 1, size: "M", totalQuantity: 30 }]}
+      crates={[{ crate_name: "E1", quantity: 4 }]}
+      showsResellers={showsResellers}
+      tenant={{ name: "Farm", logoUrl: null }}
+      year={2026}
+      week={12}
+      dayName="TUESDAY"
+      t={t}
+    />
+  );
+
+  it("moves a section to the next page rather than leave its repeated heading alone at a page's foot", async () => {
+    // 30 pt left under the blank: room for the heading, not for a row too.
+    const nearlyFullPage = (
+      <Document>
+        <Page size="A4">
+          <View style={{ height: 812 }} />
+          <HeadedSection room={40}>
+            <View fixed style={{ height: 20 }}>
+              <Text>Heading</Text>
+            </View>
+            {[1, 2, 3].map((row) => (
+              <View key={row} wrap={false} style={{ height: 20 }}>
+                <Text>{`Row ${row}`}</Text>
+              </View>
+            ))}
+          </HeadedSection>
+        </Page>
+      </Document>
     );
-    expect(result.isPdf).toBe(true);
-    expect(result.pages).toBeGreaterThan(1);
+    expect(await pagesWithText(nearlyFullPage)).toBe(1);
   }, 30_000);
 
-  it("keeps a market price list of 384 PLUs in 17 groups to 9 pages", async () => {
+  it("lays a short harvesting list out on one landscape page", async () => {
+    expect(await layout(harvestingList(2, 2))).toEqual({ isPdf: true, pages: 1 });
+  }, 30_000);
+
+  it("lays a short harvesting list without resellers out on one landscape page too", async () => {
+    expect(await layout(harvestingList(2, 2, false))).toEqual({ isPdf: true, pages: 1 });
+  }, 30_000);
+
+  it("flows a long harvesting list onto further pages", async () => {
+    const result = await layout(harvestingList(8, 10));
+    expect(result.isPdf).toBe(true);
+    expect(result.pages).toBeGreaterThan(2);
+  }, 30_000);
+
+  it("keeps a market price list of 384 PLUs in 17 groups, their headings repeated, to 10 pages", async () => {
     const result = await layout(
       <MarketPriceListPDF
+        tenant={farm}
         year={2026}
         week={47}
+        subtitle="Changed prices only"
         t={t}
         groups={marketGroups.map((group) => ({
-          label: group.label,
+          ...group,
           rows: group.rows.map((row) => ({
             ...row,
-            price_text: "12,90 €/kg",
+            price_text: "12,90 €",
+            unit_label: "kg",
             is_changed: row.plu_number % 9 === 0,
           })),
-        }))}
-      />,
-    );
-    expect(result.isPdf).toBe(true);
-    expect(result.pages).toBeLessThanOrEqual(9);
-  }, 30_000);
-
-  it("keeps the order list of the same PLUs, with room to write, to 10 pages", async () => {
-    const result = await layout(
-      <MarketOrderListPDF
-        year={2026}
-        week={47}
-        t={t}
-        groups={marketGroups.map((group) => ({
-          label: group.label,
-          rows: group.rows.map((row) => ({ ...row, unit_label: "kg", price_text: "12,90 €" })),
         }))}
       />,
     );
@@ -156,9 +232,28 @@ describe("list PDF layout", () => {
     expect(result.pages).toBeLessThanOrEqual(10);
   }, 30_000);
 
+  it("keeps the order list of the same PLUs, with room to write, to 11 pages", async () => {
+    const result = await layout(
+      <MarketOrderListPDF
+        tenant={farm}
+        year={2026}
+        week={47}
+        subtitle="1 Group 1, 2 Group 2"
+        t={t}
+        groups={marketGroups.map((group) => ({
+          ...group,
+          rows: group.rows.map((row) => ({ ...row, unit_label: "kg", price_text: "12,90 €" })),
+        }))}
+      />,
+    );
+    expect(result.isPdf).toBe(true);
+    expect(result.pages).toBeLessThanOrEqual(11);
+  }, 30_000);
+
   it("keeps a member list of 300 members to 7 pages", async () => {
     const result = await layout(
       <MarketMemberListPDF
+        tenant={farm}
         asOf="12.11.2026"
         t={t}
         members={Array.from({ length: 300 }, (_, index) => ({
@@ -173,44 +268,4 @@ describe("list PDF layout", () => {
     expect(result.pages).toBeLessThanOrEqual(7);
   }, 30_000);
 
-  it("lays the combination header rows out inside a page", async () => {
-    const comboColumns: PackingBoxesMatrixColumn[] = ["S", "M", "L"].map(
-      (size, index) => ({
-        key: `c${index}`,
-        base_variation_id: `v${index}`,
-        base_size: size,
-        base_sort_order: index,
-        base_share_type_id: "veg",
-        base_share_type_name: "Vegetables",
-        base_share_type_short_name: "VEG",
-        base_share_type_sort_index: 0,
-        base_is_packed_bulk: false,
-        add_ons: [
-          { share_type_short_name: "FRU", size: "S" },
-        ] as PackingBoxesMatrixColumn["add_ons"],
-        count: 1,
-      }),
-    );
-    const groups = groupComboColumns(comboColumns, t);
-    const result = await layout(
-      <Document>
-        <Page size="A4">
-          <ListPDFHeader
-            pill="Packing"
-            tenant={{ name: "Farm", email: "a@b.test", phone: "1" }}
-          >
-            {null}
-          </ListPDFHeader>
-          <ComboGroupHeaderRow groups={groups} comboWidth={60} thinBorderBottom />
-          <ComboColumnHeaderRow
-            columns={comboColumns}
-            comboWidth={60}
-            groupEdges={computeGroupEdges(groups)}
-            t={t}
-          />
-        </Page>
-      </Document>,
-    );
-    expect(result).toEqual({ isPdf: true, pages: 1 });
-  }, 30_000);
 });

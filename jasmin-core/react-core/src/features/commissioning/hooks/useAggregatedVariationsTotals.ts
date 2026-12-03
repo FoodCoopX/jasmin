@@ -2,10 +2,14 @@ import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { getCommissioningShareTypeVariationsTotalsRetrieveQueryOptions } from "@shared/api/generated/commissioning/commissioning";
 import type { CommissioningShareTypeVariationsTotalsRetrieveParams } from "@shared/api/generated/models";
+import { useShareTypes } from "@hooks/useShareTypes";
+import { useShareTypeVariations } from "./useShareTypeVariations";
 
 export interface VariationsTotalEntry {
   id: string | number;
   size: string;
+  /** The share type the size belongs to; "" while the variations load. */
+  shareTypeName: string;
   totalQuantity: number;
 }
 
@@ -40,17 +44,23 @@ export interface VariationsTotalsFilters {
 
 /**
  * Fetch share-type-variation totals for one or more delivery days and
- * sum them per variation id. Used by ``VariationsTotalsCard`` for the
- * on-screen summary, and by the HarvestingList PDF generator for the
- * same card on the first PDF page — so both display identical numbers.
+ * sum them per variation id, each with its share type's name, ordered by
+ * share type and then by the sizes' configured order. Used by
+ * ``VariationsTotalsCard`` for the on-screen summary, and by the
+ * HarvestingList for the box counts on its printed sheet — so both display
+ * identical numbers in the same order.
  *
  * Accepts ``delivery_day`` either as a scalar (single day) or an array of
  * day IDs (e.g. when one harvest day serves multiple delivery days), each
  * optionally in a week of its own; issues one query per day via
  * ``useQueries`` and aggregates client-side.
+ *
+ * ``shareOptions``, where given, keeps only the sizes of share types in those
+ * options — the harvest list's, for instance, counts only the harvest shares.
  */
 export function useAggregatedVariationsTotals(
   filters?: VariationsTotalsFilters,
+  shareOptions?: ReadonlySet<string> | null,
 ): { entries: VariationsTotalEntry[]; loading: boolean } {
   const deliveryDays = useMemo(() => {
     const raw = filters?.delivery_day;
@@ -94,6 +104,26 @@ export function useAggregatedVariationsTotals(
       : [],
   });
 
+  // The totals carry only the variation's id and size; its share type's name
+  // and the size's place among the type's sizes come from the variations.
+  const { shareTypeVariations } = useShareTypeVariations({});
+  const { shareTypes } = useShareTypes();
+  const variationMeta = useMemo(() => {
+    const optionOfShareType = new Map(
+      shareTypes.map((shareType) => [shareType.value, shareType.share_option]),
+    );
+    return new Map(
+      shareTypeVariations.map((variation) => [
+        String(variation.id),
+        {
+          shareTypeName: variation.share_type_name ?? "",
+          shareOption: optionOfShareType.get(variation.share_type),
+          sortOrder: variation.sort_order ?? 0,
+        },
+      ]),
+    );
+  }, [shareTypeVariations, shareTypes]);
+
   const entries = useMemo<VariationsTotalEntry[]>(() => {
     const byId = new Map<string, VariationsTotalEntry>();
     queries.forEach((q) => {
@@ -107,12 +137,26 @@ export function useAggregatedVariationsTotals(
         if (existing) {
           existing.totalQuantity += qty;
         } else {
-          byId.set(id, { id, size, totalQuantity: qty });
+          const shareTypeName = variationMeta.get(String(id))?.shareTypeName ?? "";
+          byId.set(id, { id, size, shareTypeName, totalQuantity: qty });
         }
       });
     });
-    return Array.from(byId.values());
-  }, [queries]);
+    const sortOrder = (entry: VariationsTotalEntry) =>
+      variationMeta.get(String(entry.id))?.sortOrder ?? 0;
+    // A size whose share type isn't known yet stays until it is.
+    const inShareOptions = (entry: VariationsTotalEntry) => {
+      const option = variationMeta.get(String(entry.id))?.shareOption;
+      return !shareOptions || !option || shareOptions.has(option);
+    };
+    return Array.from(byId.values())
+      .filter(inShareOptions)
+      .sort(
+        (a, b) =>
+          a.shareTypeName.localeCompare(b.shareTypeName) ||
+          sortOrder(a) - sortOrder(b),
+      );
+  }, [queries, variationMeta, shareOptions]);
 
   const loading = queries.some((q) => q.isLoading);
 

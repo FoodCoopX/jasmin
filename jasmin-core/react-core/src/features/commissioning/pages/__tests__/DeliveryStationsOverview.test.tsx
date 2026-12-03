@@ -929,7 +929,13 @@ describe("DeliveryStationsOverview download", () => {
     expect(printed.documents).toHaveLength(1);
     const [{ template, props }] = printed.documents;
     expect(template).toBe("DeliveryStationsOverviewPDF");
-    expect(props).toMatchObject({ week: 41, dayName: "COMMON.WEEKDAY_TUESDAY" });
+    // The sheet's head: the farm, and the week, day and year.
+    expect(props).toMatchObject({
+      tenant: { name: undefined, logoUrl: null },
+      year: 2026,
+      week: 41,
+      dayName: "COMMON.WEEKDAY_TUESDAY",
+    });
     // The kinds of box in the server's order, without the bread packed in
     // bulk; the PDF groups and orders them itself.
     expect(props.tours).toEqual([

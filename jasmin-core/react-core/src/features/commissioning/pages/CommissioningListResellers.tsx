@@ -23,6 +23,7 @@ import {
   useIsMobile,
   useNoteColumn,
   useNumberFormat,
+  useTenant,
   useVegetableSizeOptions,
   useUnitOptions,
   useYearWeekState,
@@ -58,6 +59,7 @@ export default function CommissioningListResellers() {
   const { getUnitLabel } = useUnitOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { format } = useNumberFormat();
+  const { tenantName, logoUrl } = useTenant();
   const isMobile = useIsMobile();
 
   const listParams = useMemo<CommissioningCommissioningListsResellersListParams>(
@@ -198,6 +200,7 @@ export default function CommissioningListResellers() {
         <div className="section-divider">
           <CommissioningListResellersPDFGenerator
             data={resellers.length > 0 ? resellers : null}
+            tenant={{ name: tenantName, logoUrl }}
             year={selectedYear}
             week={selectedWeek}
             dayName={getDayName(selectedDay, t)}

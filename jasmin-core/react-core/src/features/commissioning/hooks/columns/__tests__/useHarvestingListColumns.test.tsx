@@ -1,8 +1,7 @@
 /**
  * useHarvestingListColumns: the office's grouped share/order columns, the
- * gardener's flat layout and the always-flat PDF columns, their amount cells
- * in the farm's number format at the unit's precision, and what stays
- * editable on which row and screen.
+ * gardener's flat layout, their amount cells in the farm's number format at
+ * the unit's precision, and what stays editable on which row and screen.
  */
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +15,6 @@ import {
   cellText,
   columnIds,
   findColumn,
-  hasColumn,
   isDisabled,
   renderCell,
   titleText,
@@ -66,10 +64,10 @@ vi.mock("@features/commissioning/hooks/useCrates", async () => {
 
 import { useHarvestingListColumns } from "../useHarvestingListColumns";
 
-type View = { isMobile: boolean; isGardenerView: boolean };
-const office: View = { isMobile: false, isGardenerView: false };
-const gardener: View = { isMobile: false, isGardenerView: true };
-const phone: View = { isMobile: true, isGardenerView: true };
+type View = Parameters<typeof useHarvestingListColumns>[0];
+const office: View = { isMobile: false, isGardenerView: false, showsResellers: true };
+const gardener: View = { isMobile: false, isGardenerView: true, showsResellers: true };
+const phone: View = { isMobile: true, isGardenerView: true, showsResellers: true };
 
 const build = (view: View = office) =>
   renderHook(() => useHarvestingListColumns(view)).result.current;
@@ -344,28 +342,30 @@ describe("useHarvestingListColumns amount cells", () => {
     expect(renderCell(column, undefined, radishRow)).toBeEmptyDOMElement();
   });
 
-  it("shows the note and the plot line on lines of their own", () => {
+  it("shows the note alone, without the plot or the bed", () => {
     const column = findColumn(columnsFor(), "note");
 
-    const lines = renderCell(column, carrotRow.note, carrotRow).querySelectorAll(
-      ".text-hint-md",
-    );
-    expect([...lines].map((line) => line.textContent)).toEqual([
+    expect(renderCell(column, carrotRow.note, carrotRow).textContent).toBe(
       "vom Feld 3",
-      "Feld 3, Beet 2",
-    ]);
+    );
+    expect(renderCell(column, null, radishRow)).toBeEmptyDOMElement();
   });
 
-  it("shows only the lines a row has", () => {
-    const column = findColumn(columnsFor(), "note");
-
-    expect(
-      renderCell(column, null, { key: "x", computed_plot_line: "Feld 1" })
-        .querySelectorAll(".text-hint-md"),
-    ).toHaveLength(1);
-    expect(
-      renderCell(column, null, radishRow).querySelectorAll(".text-hint-md"),
-    ).toHaveLength(0);
+  it("adds the plot and the bed after the note where rows name them, each on its own", () => {
+    const withBoth = { ...office, showsPlot: true, showsBed: true };
+    expect(columnIds(columnsFor(withBoth)).slice(-3)).toEqual([
+      "note",
+      "forecast_plot_name",
+      "forecast_bed_number",
+    ]);
+    expect(columnIds(columnsFor({ ...office, showsBed: true })).slice(-2)).toEqual([
+      "note",
+      "forecast_bed_number",
+    ]);
+    const plot = findColumn(columnsFor(withBoth), "forecast_plot_name");
+    expect(cellText(plot, "Feld 3", carrotRow)).toBe("Feld 3");
+    expect(isDisabled(plot, carrotRow)).toBe(true);
+    expect(plot.hideInModal).toBe(true);
   });
 });
 
@@ -415,11 +415,11 @@ describe("useHarvestingListColumns gardener and phone layouts", () => {
   });
 
   it("hides the office's grouped amounts on a phone in office layout", () => {
-    const columns = columnsFor({ isMobile: true, isGardenerView: false });
+    const columns = columnsFor({ ...office, isMobile: true });
 
     for (const child of groupChildren("computed_to_harvest", {
+      ...office,
       isMobile: true,
-      isGardenerView: false,
     })) {
       expect(child.hidden).toBe(true);
     }
@@ -433,6 +433,20 @@ describe("useHarvestingListColumns gardener and phone layouts", () => {
     expect(isDisabled(findColumn(columnsFor(view), "note"), carrotRow)).toBe(
       true,
     );
+  });
+
+  it("names a plot only on the row that starts it", () => {
+    const plot = findColumn(
+      columnsFor({
+        ...gardener,
+        showsPlot: true,
+        plotGroupFirstIds: new Set([carrotRow.id]),
+      }),
+      "forecast_plot_name",
+    );
+
+    expect(cellText(plot, "Feld 3", carrotRow)).toBe("Feld 3");
+    expect(cellText(plot, "Feld 3", { ...carrotRow, id: "next" })).toBe("");
   });
 
   it("adds a size other than medium to the article name", () => {
@@ -451,83 +465,8 @@ describe("useHarvestingListColumns gardener and phone layouts", () => {
   });
 });
 
-describe("useHarvestingListColumns PDF columns", () => {
-  it("prints the flat layout whatever the screen shows", () => {
-    for (const view of [office, gardener]) {
-      expect(columnIds(build(view).pdfColumns)).toEqual([
-        "share_article_name",
-        "amount_share_content_flat",
-        "amount_order_content_flat",
-        "amount_per_pu_pdf",
-        "harvesting_crate_pdf",
-        "note_pdf",
-        "done_pdf",
-      ]);
-    }
-  });
-
-  it("prints the article with its size, the amounts and a tick box", () => {
-    const { pdfColumns } = build();
-
-    expect(findColumn(pdfColumns, "share_article_name").pdf).toMatchObject({
-      include: true,
-      dataKey: "computed_article_with_size",
-      title: "commissioning.vegetables_and_fruits",
-    });
-    expect(findColumn(pdfColumns, "amount_order_content_flat").pdf).toMatchObject({
-      include: true,
-      dataKey: "computed_amount_combined_order_content",
-      title: "commissioning.title_order_content",
-    });
-    expect(findColumn(pdfColumns, "done_pdf").pdf).toMatchObject({
-      include: true,
-      tickBox: true,
-      title: "✓",
-    });
-  });
-
-  it("prints the note and plot line on lines of their own", () => {
-    const { pdfColumns } = build();
-    const pdf = findColumn(pdfColumns, "note_pdf").pdf as {
-      render: (record: unknown) => string;
-    };
-
-    expect(pdf.render(carrotRow)).toBe("vom Feld 3\nFeld 3, Beet 2");
-    expect(pdf.render(radishRow)).toBe("");
-  });
-
-  it("prints the same note from the on-screen note column", () => {
-    const pdf = findColumn(columnsFor(), "note").pdf as {
-      include: boolean;
-      render: (record: unknown) => string;
-    };
-
-    expect(pdf.include).toBe(true);
-    expect(pdf.render({ key: "x", computed_note_line: "frisch" })).toBe("frisch");
-  });
-
-  it("keeps the unit, size and office-only amounts out of the printout", () => {
-    const columns = columnsFor();
-
-    expect(findColumn(columns, "unit").pdf).toEqual({ include: false });
-    expect(findColumn(columns, "size").pdf).toEqual({ include: false });
-    for (const child of groupChildren("computed_to_harvest")) {
-      expect(child.pdf).toEqual({ include: false });
-    }
-    for (const child of groupChildren("amount_harvesting_list")) {
-      expect(child.pdf).toMatchObject({ include: true, title: "commissioning.amount" });
-    }
-  });
-
-  it("has no grouped amount columns in the printout", () => {
-    expect(hasColumn(build().pdfColumns, "computed_to_harvest")).toBe(false);
-  });
-});
-
 describe("useHarvestingListColumns on a farm that doesn't sell to resellers", () => {
-  beforeEach(() => {
-    tenantState.settings = { show_size_column: true, sells_to_resellers: false };
-  });
+  const withoutResellers: View = { ...office, showsResellers: false };
 
   const shareAmounts = [
     "theoretical_harvest_amount_share_content",
@@ -538,7 +477,7 @@ describe("useHarvestingListColumns on a farm that doesn't sell to resellers", ()
   ];
 
   it("turns every amount group into its share-content column alone", () => {
-    expect(columnIds(columnsFor())).toEqual([
+    expect(columnIds(columnsFor(withoutResellers))).toEqual([
       "share_article_name",
       "unit",
       "size",
@@ -550,7 +489,7 @@ describe("useHarvestingListColumns on a farm that doesn't sell to resellers", ()
   });
 
   it("titles each such column after its group and gives it the pair's width", () => {
-    const columns = columnsFor();
+    const columns = columnsFor(withoutResellers);
 
     expect(titleText(findColumn(columns, "computed_to_harvest_share_content").title)).toBe(
       "commissioning.to_harvest",
@@ -565,14 +504,14 @@ describe("useHarvestingListColumns on a farm that doesn't sell to resellers", ()
   });
 
   it("keeps the additional harvest editable", () => {
-    const column = findColumn(columnsFor(), "amount_share_content");
+    const column = findColumn(columnsFor(withoutResellers), "amount_share_content");
 
     expect(column.inputType).toBe("negative_integer");
     expect(isDisabled(column, carrotRow)).toBe(false);
   });
 
   it("shows only the share-content amount flat, without the share qualifier", () => {
-    const columns = columnsFor(gardener);
+    const columns = columnsFor({ ...gardener, showsResellers: false });
 
     expect(columnIds(columns)).toEqual([
       "share_article_name",
@@ -586,32 +525,5 @@ describe("useHarvestingListColumns on a farm that doesn't sell to resellers", ()
     expect(titleText(findColumn(columns, "amount_share_content_flat").title)).toBe(
       "commissioning.amount_harvesting_list",
     );
-  });
-
-  it("prints only the share-content amount, titled as the harvesting amount", () => {
-    const { pdfColumns } = build();
-
-    expect(columnIds(pdfColumns)).toEqual([
-      "share_article_name",
-      "amount_share_content_flat",
-      "amount_per_pu_pdf",
-      "harvesting_crate_pdf",
-      "note_pdf",
-      "done_pdf",
-    ]);
-    expect(findColumn(pdfColumns, "amount_share_content_flat").pdf).toMatchObject({
-      title: "commissioning.amount_harvesting_list",
-    });
-  });
-
-  it("fills the printed page, the note taking the resellers' amount's width", () => {
-    const widthOf = (columns: ReturnType<typeof build>["pdfColumns"]) =>
-      columns.reduce((sum, column) => sum + parseFloat(String(column.pdf?.width)), 0);
-
-    expect(widthOf(build().pdfColumns)).toBe(100);
-    expect(findColumn(build().pdfColumns, "note_pdf").pdf).toMatchObject({ width: "37%" });
-
-    tenantState.settings = { show_size_column: true, sells_to_resellers: true };
-    expect(widthOf(build().pdfColumns)).toBe(100);
   });
 });

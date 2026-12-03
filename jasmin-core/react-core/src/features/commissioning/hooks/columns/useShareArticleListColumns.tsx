@@ -262,32 +262,25 @@ export function useShareArticleListColumns({
         ...(activeFilter === "all"
           ? visibleShareOptions
           : visibleShareOptions.filter(
-              (opt: { value: string }) =>
-                opt.value.toLowerCase() === activeFilter,
+              (opt) => opt.value.toLowerCase() === activeFilter,
             )
-        ).map(
-          (
-            opt: { value: string; label: string },
-            idx: number,
-          ): EditableColumnConfig<TableRecord> => ({
-            // A fragment, not the span itself: EditableTable sets a checkbox
-            // column's title vertical only when it carries no className.
-            title: (
-              <>
-                <span className="text-label-sm">
-                  {getShareOptionLabel(opt.value, t)}
-                </span>
-              </>
-            ),
-            dataIndex: opt.value.toLowerCase(),
-            key: opt.value.toLowerCase(),
-            inputType: "checkbox",
-            required: false,
-            sortable: true,
-
-            ...(idx === 0 ? { className: "column-group-start" } : {}),
-          }),
-        ),
+        ).map((opt, idx): EditableColumnConfig<TableRecord> => ({
+          // A fragment, not the span itself: EditableTable sets a checkbox
+          // column's title vertical only when it carries no className.
+          title: (
+            <>
+              <span className="text-label-sm">
+                {getShareOptionLabel(opt.value, t)}
+              </span>
+            </>
+          ),
+          dataIndex: opt.value.toLowerCase(),
+          key: opt.value.toLowerCase(),
+          inputType: "checkbox",
+          required: false,
+          sortable: true,
+          ...(idx === 0 ? { className: "column-group-start" } : {}),
+        })),
         {
           title: <>{t("commissioning.for_resellers")}</>,
           dataIndex: "is_sold_to_resellers",

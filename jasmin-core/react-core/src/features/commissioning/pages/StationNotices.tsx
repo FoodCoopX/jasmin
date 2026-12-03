@@ -35,9 +35,8 @@ export default function StationNotices() {
     }),
     [selectedYear, selectedWeek],
   );
-  const { shareDeliveryDays, dayNumbers } = useShareDeliveryDays(
-    shareDeliveryDaysFilters,
-  );
+  const { shareDeliveryDays, dayNumbers, shareDeliveryDayOf } =
+    useShareDeliveryDays(shareDeliveryDaysFilters);
 
   // Keep the selection on one of the week's delivery days.
   useEffect(() => {
@@ -49,13 +48,8 @@ export default function StationNotices() {
     }
   }, [dayNumbers, selectedDeliveryDay]);
 
-  const selectedDeliveryDayId = useMemo(() => {
-    if (selectedDeliveryDay === null) return null;
-    return (
-      shareDeliveryDays.find((day) => day.day_number === selectedDeliveryDay)
-        ?.id ?? null
-    );
-  }, [selectedDeliveryDay, shareDeliveryDays]);
+  const selectedDeliveryDayId =
+    shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;
 
   // The stations the day served in the selected week.
   const weekDate = activeAtDateForWeek(selectedYear, selectedWeek);

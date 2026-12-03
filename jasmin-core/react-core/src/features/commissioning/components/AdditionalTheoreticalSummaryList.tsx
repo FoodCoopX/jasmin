@@ -42,9 +42,11 @@ import {
   useIsMobile,
   useNoteColumn,
   useNumberFormat,
+  useTenant,
   useVegetableSizeOptions,
   useUnitOptions,
 } from "@hooks/index";
+import type { TenantInfo } from "@features/commissioning/pdfs/exports/ListPDFSharedComponents";
 import {
   useAmountUnitSizeColumns,
   useDocumentationSummaryPage,
@@ -96,6 +98,10 @@ export interface AdditionalTheoreticalSummaryListConfig {
       year: number;
       week: number;
       dayName: string;
+      /** The farm, for the printed list's head. */
+      tenant: TenantInfo;
+      /** The tenant's decimal mark, at which the printed amounts line up. */
+      decimalChar: string;
       filename: string;
       t: TFunction;
     },
@@ -170,7 +176,8 @@ export default function AdditionalTheoreticalSummaryList(
   });
   const { getUnitLabel } = useUnitOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
-  const { format } = useNumberFormat();
+  const { format, separators } = useNumberFormat();
+  const { tenantName, logoUrl } = useTenant();
   const { noteColumn } = useNoteColumn();
   const { amountUnitSizeColumns } = useAmountUnitSizeColumns({
     showAmount: false,
@@ -212,10 +219,15 @@ export default function AdditionalTheoreticalSummaryList(
       const totalAmount = Math.max(toProcessAmount + additional, 0);
 
       const unit = record.unit as string;
+      const unitLabel = getUnitLabel(unit);
       // Formatting at the unit's precision also drops float noise such as
       // 0.1 + 0.3 = 0.4000000000000001.
-      const totalAmountText = totalAmount
-        ? `${formatAmountForUnit(totalAmount, unit, format)} ${getUnitLabel(unit)}`
+      const totalAmountFigures = totalAmount
+        ? formatAmountForUnit(totalAmount, unit, format)
+        : "";
+      const totalAmountText = totalAmountFigures
+        ? // lint-allow: no-raw-decimal -- formatted by formatAmountForUnit above
+          `${totalAmountFigures} ${unitLabel}`
         : "";
 
       const sizeLabel =
@@ -230,7 +242,9 @@ export default function AdditionalTheoreticalSummaryList(
         computed_to_process: toProcessAmount,
         computed_article_with_size: articleWithSize,
         [totalAmountTextField]: totalAmountText,
-        computed_unit_label: getUnitLabel(record.unit as string),
+        // The total without its unit, which the printed list sets apart.
+        computed_total_amount_text: totalAmountFigures,
+        computed_unit_label: unitLabel,
       } as TableRecord;
     });
   }, [
@@ -280,18 +294,8 @@ export default function AdditionalTheoreticalSummaryList(
       {
         ...shareArticleColumn,
         disabled: (record: TableRecord) => record.key != -1,
-        pdf: {
-          include: true,
-          width: "35%",
-          align: "left",
-          dataKey: "computed_article_with_size",
-          title: t("commissioning.vegetables_and_fruits"),
-        },
       },
-      ...amountUnitSizeColumns.map((col) => ({
-        ...col,
-        pdf: { include: false },
-      })),
+      ...amountUnitSizeColumns,
       {
         title: <>{t(theoreticalColumnTitleKey)}</>,
         dataIndex: theoreticalField,
@@ -304,7 +308,6 @@ export default function AdditionalTheoreticalSummaryList(
         hideInModal: true,
         hidden: isMobile || isGardenerView,
         render: renderAmount,
-        pdf: { include: false },
       },
       {
         title: <>{t("commissioning.still_in_stock")}</>,
@@ -319,7 +322,6 @@ export default function AdditionalTheoreticalSummaryList(
         readOnly: true,
         hideInModal: true,
         render: renderAmount,
-        pdf: { include: false },
       },
       {
         title: <>{t(toProcessColumnTitleKey)}</>,
@@ -333,7 +335,6 @@ export default function AdditionalTheoreticalSummaryList(
         hidden: isMobile || isGardenerView,
         readOnly: true,
         render: renderAmount,
-        pdf: { include: false },
       },
       {
         title: (
@@ -352,7 +353,6 @@ export default function AdditionalTheoreticalSummaryList(
         hidden: isMobile || isGardenerView,
         render: (_: unknown, record: TableRecord) =>
           amountCellText(record[additionalField], record.unit as string, format),
-        pdf: { include: false },
       },
       {
         title: <>{t(amountColumnTitleKey)}</>,
@@ -364,22 +364,10 @@ export default function AdditionalTheoreticalSummaryList(
         align: "center",
         disabled: true,
         readOnly: true,
-        pdf: {
-          include: true,
-          width: "30%",
-          align: "center",
-          title: t("commissioning.amount"),
-        },
       },
       {
         ...noteColumn,
         disabled: isMobile || isGardenerView,
-        pdf: {
-          include: true,
-          width: "35%",
-          align: "left",
-          title: t("commissioning.note"),
-        },
       },
     ],
     [
@@ -490,6 +478,8 @@ export default function AdditionalTheoreticalSummaryList(
           year: selectedYear,
           week: selectedWeek,
           dayName: getDayName(selectedDay, t),
+          tenant: { name: tenantName, logoUrl },
+          decimalChar: separators.decimalChar,
           filename: generateFilename,
           t,
         })}

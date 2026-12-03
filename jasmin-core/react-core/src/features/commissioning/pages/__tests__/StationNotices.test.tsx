@@ -215,9 +215,12 @@ function renderPage() {
 const STATION_NOTICE = /download\.station_contents_station$/;
 const DAY_NOTICE = /download\.station_contents_day$/;
 const WEEK_NOTICE = /download\.station_contents_week$/;
-// The sheets head each page with its delivery day.
-const TUESDAY_ON_THE_SHEET =
-  "COMMON.WEEKDAY_TUESDAY, 06.10.2026 · commissioning.KW 41";
+// The sheets head each page with its delivery day's week, weekday and date.
+const TUESDAY_ON_THE_SHEET = {
+  week: 41,
+  weekday: "COMMON.WEEKDAY_TUESDAY",
+  date: "06.10.2026",
+};
 const TENANT_ON_THE_PDF = {
   name: "Green Acres",
   logoUrl: "https://example.test/logo.png",
@@ -262,11 +265,6 @@ beforeEach(() => {
     .mockImplementation(async (params: { delivery_day?: string }) => [
       ...(farm.stationsByDeliveryDay[params.delivery_day ?? ""] ?? []),
     ]);
-  // Listed fruit first: the tints follow the share options' order.
-  api.shareTypes.mockReset().mockResolvedValue([
-    { id: "st-fruit", name: "Fruit", share_option: "HARVEST_SHARE_FRUIT" },
-    { id: "st-veg", name: "Vegetables", share_option: "HARVEST_SHARE" },
-  ]);
   api.stationContents
     .mockReset()
     .mockImplementation(
@@ -375,7 +373,7 @@ describe("StationNotices", () => {
       {
         key: `${TUESDAY}-${FARM_SHOP.id}`,
         stationName: "Farm shop",
-        dateLabel: TUESDAY_ON_THE_SHEET,
+        sheetDate: TUESDAY_ON_THE_SHEET,
         marksKind: false,
         // Without a control number the farm marks nothing organic.
         organicControlNumber: "",

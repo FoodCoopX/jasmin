@@ -1,24 +1,20 @@
-import type { TFunction } from "i18next";
-
 import type { DeliveryStationsOverviewPDFProps } from "./DeliveryStationsOverviewPDF";
 import ListPDFGenerator from "./ListPDFGenerator";
 
-interface DeliveryStationsOverviewPDFGeneratorProps {
+type DeliveryStationsOverviewPDFGeneratorProps = Omit<
+  DeliveryStationsOverviewPDFProps,
+  "tours"
+> & {
   tours: DeliveryStationsOverviewPDFProps["tours"] | null;
-  week: number;
-  dayName: string;
   filename: string;
   buttonText: string;
-  t: TFunction;
-}
+};
 
 export default function DeliveryStationsOverviewPDFGenerator({
   tours,
-  week,
-  dayName,
   filename,
   buttonText,
-  t,
+  ...documentProps
 }: DeliveryStationsOverviewPDFGeneratorProps) {
   return (
     <ListPDFGenerator
@@ -27,12 +23,7 @@ export default function DeliveryStationsOverviewPDFGenerator({
       filename={filename}
       buttonText={buttonText}
       documentLoader={() => import("./DeliveryStationsOverviewPDF")}
-      documentProps={{
-        tours: tours ?? [],
-        week,
-        dayName,
-        t,
-      }}
+      documentProps={{ ...documentProps, tours: tours ?? [] }}
     />
   );
 }

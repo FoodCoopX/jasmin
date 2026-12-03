@@ -485,10 +485,8 @@ export default function LoggingStorage() {
 
       <Divider className="logging-storage-divider" />
 
-      <PageHeader
-        title={t("commissioning.internal_workflow")}
-        subtitle={t("commissioning.workflow_explanation")}
-      />
+      <h2>{t("commissioning.internal_workflow")}</h2>
+      <p className="page-subtitle">{t("commissioning.workflow_explanation")}</p>
 
       <div className="mb-1em">
         <YearSelector

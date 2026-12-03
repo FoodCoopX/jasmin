@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { generatePdfFilename } from "@shared/utils";
 import { formatWeekLabel } from "@shared/utils/weekLabels";
+import { useTenant } from "@hooks/index";
 import { isPickedGroup } from "@features/commissioning/hooks";
 import {
   MarketOrderListPDFGenerator,
@@ -41,6 +42,11 @@ export default function MarketWeekListsPrint({
   week: number;
 }) {
   const { t } = useTranslation();
+  const { tenantName, logoUrl } = useTenant();
+  const tenant = useMemo(
+    () => ({ name: tenantName, logoUrl }),
+    [tenantName, logoUrl],
+  );
   const [changedOnly, setChangedOnly] = useState(false);
 
   // Every group of either list, counted by its active prices this week.
@@ -104,6 +110,7 @@ export default function MarketWeekListsPrint({
       <MarketPriceListPDFGenerator
         groups={printedPriceGroups}
         isReady={isReady}
+        tenant={tenant}
         year={year}
         week={week}
         subtitle={priceSubtitle || undefined}
@@ -119,6 +126,7 @@ export default function MarketWeekListsPrint({
       <MarketOrderListPDFGenerator
         groups={printedOrderGroups}
         isReady={isReady}
+        tenant={tenant}
         year={year}
         week={week}
         subtitle={pickedGroups.join(", ") || undefined}

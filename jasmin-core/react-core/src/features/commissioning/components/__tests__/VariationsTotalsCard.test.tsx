@@ -29,6 +29,7 @@ vi.mock("react-i18next", () => ({
 const server = vi.hoisted(() => ({
   totalsByDay: {} as Record<string, ShareTypeVariationTotalRow[]>,
   variations: [] as Partial<ShareTypeVariation>[],
+  shareTypes: [] as { id: string; name: string; share_option: string }[],
   totalsRequests: [] as Record<string, unknown>[],
 }));
 
@@ -51,6 +52,12 @@ vi.mock(
     }),
     useCommissioningShareTypeVariationsList: () => ({
       data: server.variations,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }),
+    useCommissioningShareTypesList: () => ({
+      data: server.shareTypes,
       isLoading: false,
       error: null,
       refetch: vi.fn(),
@@ -87,9 +94,13 @@ const listedRows = () =>
 beforeEach(() => {
   server.totalsByDay = {};
   server.variations = [
-    { id: "veg-m", size: "M", share_type_name: "Vegetables", sort_order: 2 },
-    { id: "veg-s", size: "S", share_type_name: "Vegetables", sort_order: 1 },
-    { id: "bread-l", size: "L", share_type_name: "Bread", sort_order: 1 },
+    { id: "veg-m", size: "M", share_type: "st-veg", share_type_name: "Vegetables", sort_order: 2 },
+    { id: "veg-s", size: "S", share_type: "st-veg", share_type_name: "Vegetables", sort_order: 1 },
+    { id: "bread-l", size: "L", share_type: "st-bread", share_type_name: "Bread", sort_order: 1 },
+  ];
+  server.shareTypes = [
+    { id: "st-veg", name: "Vegetables", share_option: "HARVEST_SHARE" },
+    { id: "st-bread", name: "Bread", share_option: "BREAD_SHARE" },
   ];
   server.totalsRequests = [];
 });
@@ -115,6 +126,21 @@ describe("VariationsTotalsCard", () => {
       { year: 2026, delivery_week: 41, delivery_day: "day-tue" },
       { year: 2026, delivery_week: 41, delivery_day: "day-fri" },
     ]);
+  });
+
+  it("counts only the share types of the share options it is given", async () => {
+    server.totalsByDay = {
+      "day-tue": [row("veg-s", "S", 12), row("bread-l", "L", 3)],
+    };
+
+    renderCard({
+      filters: { year: 2026, delivery_week: 41, delivery_day: "day-tue" },
+      shareOptions: new Set(["HARVEST_SHARE"]),
+    });
+
+    await waitFor(() =>
+      expect(listedRows()).toEqual(["Vegetables commissioning.S: 12"]),
+    );
   });
 
   it("asks for a delivery day given with its own week in that week", async () => {

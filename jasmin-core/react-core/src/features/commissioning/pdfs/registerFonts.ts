@@ -1,13 +1,18 @@
 /**
- * Register the Roboto font family for @react-pdf/renderer, once per app.
+ * Register the PDF font families for @react-pdf/renderer, once per app:
+ * Roboto for the documents sent to resellers, Inter for the printed lists.
+ * A family's files are only fetched when a document uses it.
  *
- * Don't register Roboto from a CDN such as cdnjs.cloudflare.com: (1) GDPR —
+ * Don't register a font from a CDN such as cdnjs.cloudflare.com: (1) GDPR —
  * fetching from a US CDN sends the user's IP to Cloudflare every time a PDF is
  * opened; (2) reliability — PDF rendering fails on network outages.
  *
- * This module imports the .woff files from `@fontsource/roboto` and registers
- * them locally. Vite emits them into `dist/assets/woff/` so they're served
- * from the same origin as the app — no third-party request.
+ * This module imports the .woff files from `@fontsource/roboto` and
+ * `@fontsource/inter` and registers them locally. Vite emits them into
+ * `dist/assets/woff/` so they're served from the same origin as the app — no
+ * third-party request. Inter is the static package, not the variable one the
+ * app's pages use: react-pdf takes one file per weight and can't pick a
+ * weight out of a variable font.
  *
  * Import this module once for its side effect; subsequent imports are no-ops
  * because ES module evaluation runs once.
@@ -18,6 +23,11 @@
 // is lazy, so no visit that renders no PDF downloads the polyfill.
 import "./bufferGlobal";
 import { Font } from "@react-pdf/renderer";
+import inter400 from "@fontsource/inter/files/inter-latin-400-normal.woff?url";
+import inter400italic from "@fontsource/inter/files/inter-latin-400-italic.woff?url";
+import inter500 from "@fontsource/inter/files/inter-latin-500-normal.woff?url";
+import inter600 from "@fontsource/inter/files/inter-latin-600-normal.woff?url";
+import inter700 from "@fontsource/inter/files/inter-latin-700-normal.woff?url";
 import roboto300 from "@fontsource/roboto/files/roboto-latin-300-normal.woff?url";
 import roboto400 from "@fontsource/roboto/files/roboto-latin-400-normal.woff?url";
 import roboto400italic from "@fontsource/roboto/files/roboto-latin-400-italic.woff?url";
@@ -47,5 +57,16 @@ Font.register({
     { src: toFsPath(roboto500), fontWeight: 500 },
     { src: toFsPath(roboto700), fontWeight: 700 },
     { src: toFsPath(roboto700italic), fontWeight: 700, fontStyle: "italic" },
+  ],
+});
+
+Font.register({
+  family: "Inter",
+  fonts: [
+    { src: toFsPath(inter400), fontWeight: 400 },
+    { src: toFsPath(inter400italic), fontWeight: 400, fontStyle: "italic" },
+    { src: toFsPath(inter500), fontWeight: 500 },
+    { src: toFsPath(inter600), fontWeight: 600 },
+    { src: toFsPath(inter700), fontWeight: 700 },
   ],
 });

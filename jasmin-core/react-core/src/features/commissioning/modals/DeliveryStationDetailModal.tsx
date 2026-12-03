@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Flex, Modal } from "antd";
+import { Flex, Modal } from "antd";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import { useCallback, useMemo, useState } from "react";
 import type { FC } from "react";

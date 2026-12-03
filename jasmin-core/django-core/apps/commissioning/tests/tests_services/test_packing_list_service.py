@@ -17,6 +17,7 @@ from apps.commissioning.services.default_share_content_service import (
 )
 from apps.commissioning.services.packing_list_service import PackingListService
 from apps.commissioning.tests.factories import (
+    ContactEntityFactory,
     DeliveryStationDayFactory,
     DeliveryStationFactory,
     ShareArticleFactory,
@@ -623,6 +624,74 @@ class TestGetPackingListBulk:
             station_day_b.delivery_station.id,
         }
         assert all(row["total_amount"] == 10.0 for row in result)
+
+    @patch(
+        "apps.commissioning.services.packing_list_service.batch_get_physical_variation_totals_for_week"
+    )
+    def test_names_each_station_plainly_and_orders_by_name(
+        self, mock_variation_totals, tenant
+    ):
+        """A station's name is its short name, else its contact's name, else
+        empty, never its number; the rows come station by station in name
+        order."""
+        variation = ShareTypeVariationFactory()
+        delivery_day = SharesDeliveryDayFactory(day_number=2, default_packing_day=2)
+        station_day_short = DeliveryStationDayFactory(delivery_day=delivery_day)
+        station_day_contact = DeliveryStationDayFactory(delivery_day=delivery_day)
+        station_day_unnamed = DeliveryStationDayFactory(delivery_day=delivery_day)
+        short_named = station_day_short.delivery_station
+        short_named.short_name = "Zentrum"
+        short_named.number = None
+        short_named.save()
+        contact_named = station_day_contact.delivery_station
+        contact_named.short_name = ""
+        contact_named.contact = ContactEntityFactory(company_name="Almhof")
+        contact_named.save()
+        unnamed = station_day_unnamed.delivery_station
+        unnamed.short_name = None
+        unnamed.contact = None
+        unnamed.save()
+
+        share = ShareFactory(
+            year=2026,
+            delivery_week=15,
+            delivery_day=delivery_day,
+            share_type_variation=variation,
+        )
+        share.packing_day = 2
+        share.save()
+        article = ShareArticleFactory()
+        for station in (short_named, contact_named, unnamed):
+            ShareContentFactory(
+                share=share,
+                share_article=article,
+                delivery_station=station,
+                amount=Decimal("2"),
+                unit="KG",
+                size="M",
+            )
+        mock_variation_totals.return_value = _bulk_station_totals(
+            delivery_day,
+            {
+                short_named.id: {variation.pk: 1},
+                contact_named.id: {variation.pk: 1},
+                unnamed.id: {variation.pk: 1},
+            },
+        )
+
+        result = PackingListService.get_packing_list_bulk(
+            year=2026,
+            delivery_week=15,
+            day_number=2,
+            share_type=str(variation.share_type_id),
+            is_past=False,
+        )
+
+        assert [row["delivery_station_name"] for row in result] == [
+            "",
+            "Almhof",
+            "Zentrum",
+        ]
 
     @patch(
         "apps.commissioning.services.packing_list_service.batch_get_physical_variation_totals_for_week"

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import DiffCell from "@shared/ui/DiffCell";
 import type {
   EditableColumnConfig,
-  SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { itemLineNetto } from "@shared/utils/lineNetto";

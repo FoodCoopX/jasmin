@@ -34,7 +34,6 @@ export { default as StationContentsPDF } from "./exports/StationContentsPDF";
 export { default as StationContentsPDFGenerator } from "./exports/StationContentsPDFGenerator";
 export { default as HarvestingListPDF } from "./exports/HarvestingListPDF";
 export { default as HarvestingListPDFGenerator } from "./exports/HarvestingListPDFGenerator";
-export { default as BaseListPDF } from "./exports/BaseListPDF";
 export { default as MarketPriceListPDFGenerator } from "./exports/MarketPriceListPDFGenerator";
 export { default as MarketOrderListPDFGenerator } from "./exports/MarketOrderListPDFGenerator";
 export { default as MarketMemberListPDFGenerator } from "./exports/MarketMemberListPDFGenerator";

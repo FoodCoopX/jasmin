@@ -22,11 +22,9 @@ import type {
   CommissioningDeliveryStationsListParams,
   CommissioningDeliveryToursListParams,
   CommissioningSharesDeliveryDaysListParams,
-  DeliveryStation,
   DeliveryTourResponse,
   DeliveryToursUpdateRequest,
   DeliveryTourUpdateRequest,
-  SharesDeliveryDay,
 } from "@shared/api/generated/models";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
 

@@ -183,7 +183,7 @@ export default function DeliveryStationsOverview() {
   );
 
   const { t } = useTranslation();
-  const { getSetting } = useTenant();
+  const { getSetting, tenantName, logoUrl } = useTenant();
   const usesExternalDemand = getSetting(
     "uploads_weekly_share_amount",
     false,
@@ -197,8 +197,8 @@ export default function DeliveryStationsOverview() {
   );
 
   const {
-    shareDeliveryDays,
     dayNumbers,
+    shareDeliveryDayOf,
     pending: daysPending,
     noDaysListed: weekHasNoDays,
     error: daysError,
@@ -225,10 +225,8 @@ export default function DeliveryStationsOverview() {
 
   // The day's stations tell a day that serves none apart from one with
   // nothing to deliver.
-  const selectedDeliveryDayId = dayInWeek
-    ? (shareDeliveryDays.find((day) => day.day_number === selectedDeliveryDay)
-        ?.id ?? null)
-    : null;
+  const selectedDeliveryDayId =
+    shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;
   const { noStationsListed } = useDeliveryStations(
     selectedDeliveryDayId
       ? {
@@ -342,6 +340,8 @@ export default function DeliveryStationsOverview() {
               columns: tour.columns,
               stations: tour.stations,
             }))}
+            tenant={{ name: tenantName, logoUrl }}
+            year={selectedYear}
             week={selectedWeek}
             dayName={
               selectedDeliveryDay !== null

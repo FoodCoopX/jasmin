@@ -20,7 +20,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
-  DocumentationSummaryRow,
   Reseller,
   ShareArticle,
   Storage,

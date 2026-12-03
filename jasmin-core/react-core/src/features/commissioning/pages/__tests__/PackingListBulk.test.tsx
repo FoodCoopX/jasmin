@@ -692,9 +692,11 @@ describe("PackingListBulk downloads", () => {
     const [{ template, props }] = printed.documents;
     expect(template).toBe("PackingListBulkPDF");
     expect(props).toMatchObject({
+      tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" },
       year: 2026,
       week: 41,
       dayName: "COMMON.WEEKDAY_TUESDAY",
+      decimalChar: ",",
       showSize: false,
     });
     expect(props.pages).toEqual([
@@ -733,7 +735,12 @@ describe("PackingListBulk downloads", () => {
     );
     const [{ template, props }] = printed.documents;
     expect(template).toBe("PackingListBulkPDF");
-    expect(props).toMatchObject({ week: 41, dayName: "COMMON.WEEKDAY_TUESDAY" });
+    expect(props).toMatchObject({
+      tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" },
+      week: 41,
+      dayName: "COMMON.WEEKDAY_TUESDAY",
+      decimalChar: ",",
+    });
     expect(props.pages).toEqual([
       {
         deliveryStationName: "Farm shop",

@@ -54,6 +54,7 @@
     "saturday_shifts_pdf": "Samstagsdienste (PDF)",
     "saturday_shifts_pdf_title": "Samstagsdienste {{year}}",
     "absent_mark": "abwesend",
+    "inactive_mark": "inaktiv",
     "sum": "Summe",
     "hr_system_tag": "aus Zeiterfassung",
     "cell_absent": "{{day}}, {{category}}, Zeile {{row}}: {{employee}}, abwesend",

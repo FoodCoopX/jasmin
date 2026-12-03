@@ -30,12 +30,12 @@ async function loadImages(
   logoUrl: string | null,
   bioLogoUrl: string | null,
 ): Promise<Record<string, string | null>> {
-  const { convertLogoToBase64 } = await import("../forResellers/pdfBase");
+  const { pdfImageDataUrl } = await import("../pdfImage");
   const images: Record<string, string | null> = {};
   const fields = new Set(layout.elements.map((element) => element.field));
   const [farmLogo, organicLogo] = await Promise.all([
-    fields.has("farm_logo") && logoUrl ? convertLogoToBase64(logoUrl) : null,
-    fields.has("organic_logo") && bioLogoUrl ? convertLogoToBase64(bioLogoUrl) : null,
+    fields.has("farm_logo") && logoUrl ? pdfImageDataUrl(logoUrl) : null,
+    fields.has("organic_logo") && bioLogoUrl ? pdfImageDataUrl(bioLogoUrl) : null,
   ]);
   const qrElements = layout.elements.filter(
     (element) => element.field === "qr_code" && element.text.trim(),

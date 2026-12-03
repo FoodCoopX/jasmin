@@ -50,6 +50,7 @@ import {
 import { useUnitOptions } from "@hooks/useUnitOptions";
 import {
   isPickedGroup,
+  marketProductGroupHeading,
   marketProductGroupLabel,
   useMarketArticles,
   useMarketOrderListGroups,
@@ -212,20 +213,21 @@ export default function MarketPrices() {
     const groups = new Map<string, MarketPriceListGroup>();
     for (const price of prices) {
       if (!price.is_active) continue;
-      const label = marketProductGroupLabel(
+      const heading = marketProductGroupHeading(
         price.product_group_number,
         price.product_group_name,
         t,
       );
-      const group = groups.get(label) ?? { label, rows: [] };
+      const group = groups.get(heading.label) ?? { ...heading, rows: [] };
       group.rows.push({
         id: price.id,
         plu_number: price.plu_number,
         name: [price.name, price.origin].filter(Boolean).join(" "),
-        price_text: `${formatCurrency(Number(price.gross_price))}/${getUnitLabel(price.unit)}`,
+        price_text: formatCurrency(Number(price.gross_price)),
+        unit_label: getUnitLabel(price.unit),
         is_changed: price.is_changed,
       });
-      groups.set(label, group);
+      groups.set(heading.label, group);
     }
     return [...groups.values()];
   }, [prices, t, formatCurrency, getUnitLabel]);

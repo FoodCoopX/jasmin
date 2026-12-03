@@ -1,27 +1,14 @@
-import type { TFunction } from "i18next";
 import ArticleAmountTickListPDF, {
-  washAmountAccessor,
-  type ArticleAmountTickItem,
+  type ArticleAmountTickListPDFProps,
 } from "./ArticleAmountTickListPDF";
 
-// The washing worksheet is the shared ``ArticleAmountTickListPDF`` pinned to the
-// washing variant (pill + ``computed_total_wash_amount_text``). Kept as a public
-// entry point so callers importing the document directly stay stable.
+// The washing worksheet is the shared ``ArticleAmountTickListPDF`` under the
+// washing list's title.
 
-export interface WashingListPDFProps {
-  data: ArticleAmountTickItem[];
-  year: number;
-  week: number;
-  dayName: string;
-  t: TFunction;
-}
+export type WashingListPDFProps = Omit<ArticleAmountTickListPDFProps, "titleKey">;
 
 const WashingListPDF = (props: WashingListPDFProps) => (
-  <ArticleAmountTickListPDF
-    {...props}
-    pillKey="commissioning.washing_list"
-    amountAccessor={washAmountAccessor}
-  />
+  <ArticleAmountTickListPDF {...props} titleKey="commissioning.washing_list" />
 );
 
 export default WashingListPDF;

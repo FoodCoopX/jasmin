@@ -16,6 +16,7 @@ export { useScaleTaxCodes } from './useScaleTaxCodes';
 export { useMarketArticles } from './useMarketArticles';
 export {
   isPickedGroup,
+  marketProductGroupHeading,
   marketProductGroupLabel,
   useMarketOrderListGroups,
 } from './useMarketOrderListGroups';

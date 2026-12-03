@@ -108,25 +108,6 @@ export interface EditableColumnConfig<T extends Record<string, unknown> = Record
   defaultSortOrder?: "ascend" | "descend";
   onCell?: (record: T, index?: number) => Record<string, unknown>;
   children?: EditableColumnConfig<T>[];
-  /** Optional per-column PDF export config consumed by `utils/pdfColumns.tsx`. */
-  pdf?: EditableColumnPdfConfig;
-}
-
-/** Per-column PDF export config used by list-PDF generators. */
-export interface EditableColumnPdfConfig {
-  /** When true, include the column in the PDF output. */
-  include?: boolean;
-  /** Column width as percent string (e.g. "24%") or number. */
-  width?: string | number;
-  align?: "left" | "center" | "right";
-  /** Header label rendered in the PDF (may differ from on-screen title). */
-  title?: ReactNode;
-  /** Field on the row to read for the PDF cell value. Defaults to dataIndex. */
-  dataKey?: string;
-  /** Optional override styles for the header cell. */
-  headerStyle?: CSSProperties;
-  /** Render an empty bordered "tick box" cell (printable ✓/done square). */
-  tickBox?: boolean;
 }
 
 // ─── API Functions ──────────────────────────────────────────────────────────

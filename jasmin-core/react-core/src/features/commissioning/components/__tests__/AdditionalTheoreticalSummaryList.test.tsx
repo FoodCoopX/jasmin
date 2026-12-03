@@ -48,6 +48,7 @@ const tenantSettings = vi.hoisted(() => ({ values: {} as Record<string, unknown>
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({
+    tenantName: "Green Acres", logoUrl: "https://example.test/logo.png",
     getSetting: (key: string, defaultValue?: unknown) =>
       key in tenantSettings.values ? tenantSettings.values[key] : defaultValue,
   });
@@ -968,20 +969,19 @@ describe.each(PAGES)("$name worksheet download", (page) => {
     const [{ template, props }] = printed.documents;
     expect(template).toBe("ArticleAmountTickListPDF");
     expect(props).toMatchObject({
-      year: 2026, week: 41, dayName: "COMMON.WEEKDAY_TUESDAY", pillKey: page.title,
+      year: 2026, week: 41, dayName: "COMMON.WEEKDAY_TUESDAY", titleKey: page.title,
+      tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" }, decimalChar: ",",
     });
-    const amountPrinted = props.amountAccessor as (row: Record<string, unknown>) => unknown;
     const lines = (props.data as Record<string, unknown>[]).map((row) => [
-      row.computed_article_with_size, amountPrinted(row), row.note,
+      row.computed_article_with_size, `${row.computed_total_amount_text} ${row.computed_unit_label}`, row.note,
     ]);
-    expect(lines).toEqual(
-      expect.arrayContaining([
-        ["Carrots", "30,00 commissioning.units.kg", "Scrub the soil off"],
-        ["Lettuce (commissioning.large)", "60,0 commissioning.units.pcs", ""],
-        ["Beetroot", "15,00 commissioning.units.kg", ""],
-        [page.ownArticle.name, page.ownTotal, ""],
-      ]),
-    );
+    expect(lines).toEqual(expect.arrayContaining([
+      ["Carrots", "30,00 commissioning.units.kg", "Scrub the soil off"],
+      ["Lettuce (commissioning.large)", "60,0 commissioning.units.pcs", ""],
+      ["Beetroot", "15,00 commissioning.units.kg", ""],
+      [page.ownArticle.name, page.ownTotal, ""],
+      ["Radishes", " commissioning.units.bunch", ""], // the stock covers them: no amount
+    ]));
     expect(lines.map(([name]) => name)).not.toContain("Potatoes");
   });
 });

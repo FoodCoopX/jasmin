@@ -5,7 +5,6 @@ import {
   type VariationsTotalEntry,
   type VariationsTotalsFilters,
 } from "@features/commissioning/hooks/useAggregatedVariationsTotals";
-import { useShareTypeVariations } from "@features/commissioning/hooks/useShareTypeVariations";
 import { getShareTypeVariationSizeLabelPure } from "@hooks/index";
 import ToolTipIcon from "@shared/ui/ToolTipIcon";
 
@@ -14,6 +13,8 @@ export type { VariationsTotalEntry, VariationsTotalsFilters };
 interface VariationsTotalsCardProps {
   /** Filters used to fetch totals internally. */
   filters?: VariationsTotalsFilters;
+  /** Only the sizes of share types in these share options. */
+  shareOptions?: ReadonlySet<string> | null;
   title?: string;
   tooltip?: string;
   /** When true, only entries with totalQuantity > 0 are rendered. Default: true. */
@@ -34,6 +35,7 @@ interface VariationsTotalsCardProps {
  */
 export default function VariationsTotalsCard({
   filters,
+  shareOptions,
   title,
   tooltip,
   hideZero = true,
@@ -41,41 +43,18 @@ export default function VariationsTotalsCard({
   className,
 }: VariationsTotalsCardProps) {
   const { t } = useTranslation();
-  const { entries: aggregated } = useAggregatedVariationsTotals(filters);
-
-  // The aggregated entries carry only variation id + size, so we look up each
-  // variation's share-type name and sort_order to (a) show the share type as a
-  // small label per row and (b) order rows by share type first, then by the
-  // variation's sort_order — grouping e.g. all "Ernteanteil" sizes together in
-  // their configured order rather than the raw size ordering from the API.
-  const { shareTypeVariations } = useShareTypeVariations({});
-  const variationMeta = useMemo(
-    () =>
-      new Map(
-        shareTypeVariations.map((variation) => [
-          String(variation.id),
-          {
-            shareTypeName: variation.share_type_name ?? "",
-            sortOrder: variation.sort_order ?? 0,
-          },
-        ]),
-      ),
-    [shareTypeVariations],
+  // The entries come grouped by share type, its sizes in their configured
+  // order — all "Ernteanteil" sizes together.
+  const { entries: aggregated } = useAggregatedVariationsTotals(
+    filters,
+    shareOptions,
   );
 
-  const entries = useMemo(() => {
-    const filtered = hideZero
-      ? aggregated.filter((v) => v.totalQuantity > 0)
-      : aggregated;
-    return [...filtered].sort((a, b) => {
-      const metaA = variationMeta.get(String(a.id));
-      const metaB = variationMeta.get(String(b.id));
-      const nameA = metaA?.shareTypeName ?? "";
-      const nameB = metaB?.shareTypeName ?? "";
-      if (nameA !== nameB) return nameA.localeCompare(nameB);
-      return (metaA?.sortOrder ?? 0) - (metaB?.sortOrder ?? 0);
-    });
-  }, [aggregated, hideZero, variationMeta]);
+  const entries = useMemo(
+    () =>
+      hideZero ? aggregated.filter((v) => v.totalQuantity > 0) : aggregated,
+    [aggregated, hideZero],
+  );
 
   const cardClassName = ["variations-totals-card", className]
     .filter(Boolean)
@@ -93,22 +72,17 @@ export default function VariationsTotalsCard({
         </div>
       ) : (
         <ul className="variations-totals-card-list">
-          {entries.map((variation) => {
-            const shareTypeName = variationMeta.get(
-              String(variation.id),
-            )?.shareTypeName;
-            return (
-              <li key={String(variation.id)}>
-                {shareTypeName && (
-                  <span className="variations-totals-card-share-type">
-                    {shareTypeName}{" "}
-                  </span>
-                )}
-                {getShareTypeVariationSizeLabelPure(variation.size, t)}:{" "}
-                {variation.totalQuantity}
-              </li>
-            );
-          })}
+          {entries.map((variation) => (
+            <li key={String(variation.id)}>
+              {variation.shareTypeName && (
+                <span className="variations-totals-card-share-type">
+                  {variation.shareTypeName}{" "}
+                </span>
+              )}
+              {getShareTypeVariationSizeLabelPure(variation.size, t)}:{" "}
+              {variation.totalQuantity}
+            </li>
+          ))}
         </ul>
       )}
     </div>

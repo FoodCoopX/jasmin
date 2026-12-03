@@ -1,5 +1,5 @@
 import { StyleSheet } from "@react-pdf/renderer";
-import "../registerRoboto";
+import "../registerFonts";
 import { DocumentTypeEnum } from "@shared/api/generated/models";
 import { formatNumber } from "@shared/utils/numberFormat";
 import { organicControlNumberOf } from "@shared/utils/organicControlNumber";
@@ -28,7 +28,7 @@ export function isCreditNote(documentType?: string | null): boolean {
 export interface TenantPDFSettings {
   logo?: string | null;
   /** EU 2018/848 organic-certification mark. Data URL (loaded via
-   * ``convertLogoToBase64`` in the generators). Rendered next to the
+   * ``pdfImageDataUrl`` in the generators). Rendered next to the
    * organic-control-number disclosure on invoice / delivery-note PDFs.
    * ``null``/``undefined`` → no mark image; the text-only disclosure
    * still appears when the tenant has an ``organic_control_number``. */
@@ -385,28 +385,6 @@ export function taxBreakdownFromBackend(
   return parsed;
 }
 
-
-/**
- * Convert a remote image URL to a base64 data URL for embedding in PDFs.
- */
-export async function convertLogoToBase64(
-  logoUrl: string,
-): Promise<string | null> {
-  try {
-    const response = await fetch(logoUrl);
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  } catch (err) {
-    // The document is still valid without its logo, so it renders without.
-    console.warn("Failed to convert logo:", err);
-    return null;
-  }
-}
 
 /**
  * Build tenant settings object for PDF components from useTenant() data.

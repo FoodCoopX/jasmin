@@ -10,7 +10,7 @@ import { getCommissioningMembersListQueryOptions } from "@shared/api/generated/c
 import type { Member } from "@shared/api/generated/models";
 import { generatePdfFilename } from "@shared/utils";
 import { todayApiDate } from "@shared/utils/apiDate";
-import { useDateFormat } from "@hooks/index";
+import { useDateFormat, useTenant } from "@hooks/index";
 import { MarketMemberListPDFGenerator } from "@features/commissioning/pdfs";
 import type { MarketMemberListItem } from "@features/commissioning/pdfs/exports/MarketMemberListPDF";
 
@@ -46,19 +46,21 @@ export default function MarketMemberListPrint() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { formatDate } = useDateFormat();
+  const { tenantName, logoUrl } = useTenant();
 
   const loadDocumentProps = useCallback(async () => {
-    const members = await queryClient.fetchQuery(
+    const members = await queryClient.query(
       // ``is_active=false`` is an anonymised member.
       getCommissioningMembersListQueryOptions({ is_active: true }),
     );
     const today = todayApiDate();
     return {
       members: currentMembersByName(members, today),
+      tenant: { name: tenantName, logoUrl },
       asOf: formatDate(today) ?? today,
       t,
     };
-  }, [queryClient, formatDate, t]);
+  }, [queryClient, formatDate, tenantName, logoUrl, t]);
 
   return (
     <MarketMemberListPDFGenerator

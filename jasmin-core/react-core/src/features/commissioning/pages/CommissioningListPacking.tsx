@@ -263,7 +263,7 @@ export default function CommissioningListPacking() {
     showAmount: false,
   });
 
-  const { format } = useNumberFormat();
+  const { format, separators } = useNumberFormat();
 
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(() => {
     const totalAmountColumn: EditableColumnConfig<TableRecord> = {
@@ -305,7 +305,7 @@ export default function CommissioningListPacking() {
   const isMobile = useIsMobile();
   const { getUnitLabel } = useUnitOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
-  const { getSetting } = useTenant();
+  const { getSetting, tenantName, logoUrl } = useTenant();
   // Mirror the on-screen size column (``useAmountUnitSizeColumns``): hidden
   // unless the tenant's ``show_size_column`` setting is truthy.
   const showSize = Boolean(getSetting("show_size_column"));
@@ -389,9 +389,11 @@ export default function CommissioningListPacking() {
           <CommissioningListPackingPDFGenerator
             groups={pdfGroups}
             isReady={allRowsLoaded}
+            tenant={{ name: tenantName, logoUrl }}
             year={selectedYear}
             week={selectedWeek}
             dayName={dayName}
+            decimalChar={separators.decimalChar}
             showSize={showSize}
             filename={generateFilename}
             buttonText={t("download.commissioning_list_packing")}

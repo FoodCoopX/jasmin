@@ -118,7 +118,6 @@ function component(
 
 const SMALL_LABEL = "commissioning.S";
 const LARGE_LABEL = "commissioning.L";
-const QUANTITY = /^commissioning\.quantity:?$/;
 const SAVE = "common.save";
 const CANCEL = "common.cancel";
 
