@@ -20,4 +20,4 @@ apps/commissioning/viewsets/shares_viewsets.py: 2247
 apps/notifications/registry.py: 1051
 apps/payments/services.py: 1233
 apps/shared/super_admin/viewsets.py: 1160
-config/settings.py: 1287
+config/settings.py: 1288

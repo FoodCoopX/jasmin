@@ -523,6 +523,7 @@ SHARED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     # NOTE: ``auditlog`` is in TENANT_APPS only. Adding it to SHARED_APPS
     # too (so Tenant + TenantSettings could be audited) fails:
     # auditlog.LogEntry has a hard FK to ``settings.AUTH_USER_MODEL``
