@@ -156,12 +156,8 @@
   gap: 1em;
 }
 
-/* Status / link icon library (ButtonLibrary). One class owns the shared
-   `font-size: 1em`; a color modifier maps to a design token so the color isn't
-   re-declared inline on every icon. */
-.lib-status-icon {
-  font-size: 1em;
-}
+/* Status / link icon library (ButtonLibrary): a colour modifier maps to a
+   design token so the colour isn't re-declared inline on every icon. */
 .lib-status-icon--future-blue {
   color: var(--color-future-blue);
 }

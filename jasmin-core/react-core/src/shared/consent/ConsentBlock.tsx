@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Card, Checkbox, Skeleton, Space, Typography } from "antd";
 import dayjs from "dayjs";
@@ -11,6 +10,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import { CommissioningConsentDocumentsCurrentRetrieveKind } from "@shared/api/generated/models/commissioningConsentDocumentsCurrentRetrieveKind";
 import { useDateFormat, useTenant } from "@hooks/index";
+import { PrintIcon } from "@shared/icons";
 import { getErrorCode } from "@shared/utils/apiError";
 
 type ConsentKind = CommissioningConsentDocumentsCurrentRetrieveKind;
@@ -244,7 +244,7 @@ export default function ConsentBlock({
               )}
               <Button
                 size="small"
-                icon={<PrinterOutlined />}
+                icon={<PrintIcon />}
                 onClick={handlePrint}
               >
                 {t("consent.print.action")}

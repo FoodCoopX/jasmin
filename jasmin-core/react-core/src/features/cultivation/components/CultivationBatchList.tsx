@@ -18,6 +18,7 @@ import {
   type CrudResource,
   permissionsWithDeletable,
 } from "@shared/tables";
+import { ToolTipIcon } from "@shared/ui";
 import type {
   EditableColumnConfig,
   SelectOption,
@@ -160,7 +161,12 @@ export default function CultivationBatchList({
         width: "7em",
       },
       {
-        title: <>{t("cultivation.amount_of_beds")}</>,
+        title: (
+          <>
+            {t("cultivation.amount_of_beds")}
+            <ToolTipIcon title={t("tooltip.batch_amount_of_beds")} />
+          </>
+        ),
         dataIndex: "amount_of_beds",
         key: "amount_of_beds",
         inputType: "positive_decimal2",
@@ -204,7 +210,12 @@ export default function CultivationBatchList({
         width: "7em",
       },
       {
-        title: <>{t("cultivation.is_final")}</>,
+        title: (
+          <>
+            {t("cultivation.is_final")}
+            <ToolTipIcon title={t("tooltip.batch_is_final")} />
+          </>
+        ),
         dataIndex: "is_final",
         key: "is_final",
         inputType: "checkbox",

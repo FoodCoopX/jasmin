@@ -163,6 +163,10 @@ describe("EditableTable cell errors for screen readers", () => {
 
     await waitFor(() => expect(nameInput).toHaveAccessibleDescription("table.required"));
     expect(nameInput).toBeInvalid();
+    // The banner names the empty field instead of a general failure.
+    expect(
+      screen.getByText("table.required_missing — table.save_failed_hint"),
+    ).toBeInTheDocument();
   });
 
   it("describes a cell the table refused by the table's own reason", async () => {

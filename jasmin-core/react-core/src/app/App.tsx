@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Suspense, lazy } from "react";
+import { useTranslation } from "react-i18next";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "@shared/contexts/AuthContext";
 import { LocaleProvider } from "@shared/contexts/LocaleContext";
@@ -15,6 +16,7 @@ import { TenantProvider, isPlatformDomain } from "@shared/contexts/TenantContext
 // a barrel drags each module it re-exports that has a top-level side effect
 // (a ``memo``, ``lazy`` or ``createContext`` call, a CSS import) into the
 // boot bundle, and with them the Ant Design components they use.
+import { IconDefaults } from "@shared/icons";
 import ErrorBoundary from "@shared/ui/ErrorBoundary";
 import { StepUpProvider } from "@shared/auth/StepUpProvider";
 import LiveAnnouncer from "@shared/ui/LiveAnnouncer";
@@ -75,50 +77,26 @@ clearCacheOnSessionEnd(queryClient);
 
 function App() {
   const isPlatform = isPlatformDomain();
+  const { t } = useTranslation();
+  // Text rather than the shared LoadingState: its Ant Design spinner would
+  // join the boot bundle.
+  const loadingFallback = <div role="status">{t("common.loading")}</div>;
 
   return (
-    <BrowserRouter>
-      <QueryClientProvider client={queryClient}>
-        <OfflineBanner />
-        <NewVersionBanner />
-        <LiveAnnouncer />
-        {isPlatform ? (
-          // Platform domain - no TenantProvider needed
-          <ErrorBoundary context="super admin">
-            <AuthProvider>
-              <LocaleProvider>
-                <StepUpProvider>
-                  <Suspense
-                    fallback={<div className="page-loading">Loading…</div>}
-                  >
-                    <SuperAdminApp />
-                  </Suspense>
-                  {process.env.NODE_ENV === "development" && (
-                    <ReactQueryDevtools initialIsOpen={false} />
-                  )}
-                </StepUpProvider>
-              </LocaleProvider>
-            </AuthProvider>
-          </ErrorBoundary>
-        ) : (
-          // Tenant domain - with TenantProvider
-          <ErrorBoundary>
-            <TenantProvider>
+    <IconDefaults>
+      <BrowserRouter>
+        <QueryClientProvider client={queryClient}>
+          <OfflineBanner />
+          <NewVersionBanner />
+          <LiveAnnouncer />
+          {isPlatform ? (
+            // Platform domain - no TenantProvider needed
+            <ErrorBoundary context="super admin">
               <AuthProvider>
                 <LocaleProvider>
                   <StepUpProvider>
-                    <Suspense
-                      fallback={
-                        <div
-                          className="page-loading"
-                          role="status"
-                          aria-live="polite"
-                        >
-                          Loading…
-                        </div>
-                      }
-                    >
-                      <JasminApp />
+                    <Suspense fallback={loadingFallback}>
+                      <SuperAdminApp />
                     </Suspense>
                     {process.env.NODE_ENV === "development" && (
                       <ReactQueryDevtools initialIsOpen={false} />
@@ -126,11 +104,29 @@ function App() {
                   </StepUpProvider>
                 </LocaleProvider>
               </AuthProvider>
-            </TenantProvider>
-          </ErrorBoundary>
-        )}
-      </QueryClientProvider>
-    </BrowserRouter>
+            </ErrorBoundary>
+          ) : (
+            // Tenant domain - with TenantProvider
+            <ErrorBoundary>
+              <TenantProvider>
+                <AuthProvider>
+                  <LocaleProvider>
+                    <StepUpProvider>
+                      <Suspense fallback={loadingFallback}>
+                        <JasminApp />
+                      </Suspense>
+                      {process.env.NODE_ENV === "development" && (
+                        <ReactQueryDevtools initialIsOpen={false} />
+                      )}
+                    </StepUpProvider>
+                  </LocaleProvider>
+                </AuthProvider>
+              </TenantProvider>
+            </ErrorBoundary>
+          )}
+        </QueryClientProvider>
+      </BrowserRouter>
+    </IconDefaults>
   );
 }
 

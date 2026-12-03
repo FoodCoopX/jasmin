@@ -1,4 +1,3 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -10,13 +9,14 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { DeliveryStationFees } from "@shared/api/generated/models";
 import ExportCsvDateRangeModal from "@features/commissioning/modals/csv/ExportCsvDateRangeModal";
+import { DownloadIcon } from "@shared/icons";
 import { WeekSelector } from "@shared/selectors";
 import { EditableTable, READ_ONLY_PERMISSION } from "@shared/tables";
 import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import {
   buildCsvString,
   csvDecimal,
@@ -193,7 +193,10 @@ export default function DeliveryStationFees() {
 
   return (
     <div>
-      <h1>{t("commissioning.station_fees")}</h1>
+      <PageHeader
+        title={t("commissioning.station_fees")}
+        subtitle={t("commissioning.station_fees_subtitle")}
+      />
 
       <div className="mb-1em">
         <WeekSelector
@@ -211,13 +214,12 @@ export default function DeliveryStationFees() {
         loading={isFetching}
         permissions={READ_ONLY_PERMISSION}
         pagination={false}
-        showSearchBar={true}
         className="custom-jasmin-table delivery-station-fees__table"
       />
 
       <Button
         className="download-button mt-1em"
-        icon={<DownloadOutlined />}
+        icon={<DownloadIcon />}
         onClick={() => setCsvModalOpen(true)}
       >
         {t("commissioning.download_csv")}

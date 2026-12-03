@@ -101,6 +101,28 @@ class ShareWeightsByWeekSerializer(serializers.Serializer):
     )
 
 
+class TargetWeightPeriodSerializer(serializers.Serializer):
+    """The target weight a share type size has in the planned week, and since
+    when it holds; directly adjacent windows of the same weight count as one."""
+
+    share_type_variation = serializers.CharField()
+    target_weight = serializers.DecimalField(max_digits=5, decimal_places=3)
+    since = serializers.DateField()
+    weeks = serializers.IntegerField(
+        help_text="The weeks before the planned one since `since` in which the "
+        "size had contents."
+    )
+
+
+class TargetWeightAveragesSerializer(serializers.Serializer):
+    """Each size's average kg per share since its current target weight began,
+    under the keys of the historical averages. A size without a target weight
+    in the planned week is in neither field."""
+
+    averages = serializers.DictField(child=serializers.FloatField())
+    periods = TargetWeightPeriodSerializer(many=True)
+
+
 class ShareWeightsSummarySerializer(serializers.Serializer):
     """One share type size's weighed boxes over a date range, for the weight
     statistics; weights in kg as 3dp strings, each weight taken of a share one

@@ -514,7 +514,7 @@ describe("ListCrates new crate", () => {
     await typeInto(user, SHORT_NAME, "PB");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(input(NAME)).toBeInvalid();
     expect(input(SHORT_NAME)).not.toBeInvalid();
     expect(api.createCrate).not.toHaveBeenCalled();
@@ -528,7 +528,7 @@ describe("ListCrates new crate", () => {
     await typeInto(user, NOTE, "For potatoes");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(input(NOTE)).toHaveValue("For potatoes");
     expect(api.createCrate).not.toHaveBeenCalled();
   });

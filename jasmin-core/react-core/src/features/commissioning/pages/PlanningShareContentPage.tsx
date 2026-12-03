@@ -1,4 +1,3 @@
-import { Spin } from "antd";
 import dayjs from "dayjs";
 import { toApiDate } from "@shared/utils";
 import { todayApiDate } from "@shared/utils/apiDate";
@@ -10,6 +9,7 @@ import {
   PLANNING_BY_SLUG,
   type PlanningMode,
 } from "@shared/planning/planningShareOptions";
+import { LoadingState } from "@shared/ui";
 import PlanningShareContentBase from "./PlanningShareContentBase";
 import PlanningShareContentLongTermBase from "./PlanningShareContentLongTermBase";
 
@@ -59,7 +59,7 @@ export default function PlanningShareContentPage({
   }
 
   if (loading) {
-    return <Spin />;
+    return <LoadingState />;
   }
 
   // Derive from the ShareType that governs TODAY (the currently-active one, or

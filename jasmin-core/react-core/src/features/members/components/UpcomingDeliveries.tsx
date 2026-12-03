@@ -1,4 +1,3 @@
-import { EditOutlined } from "@ant-design/icons";
 import { Button, Tag, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +6,7 @@ import type {
   ShareDelivery,
 } from "@shared/api/generated/models";
 import { useDateFormat, useShareTypeVariationSizeOptions } from "@hooks/index";
+import { EditIcon } from "@shared/icons";
 import { DELIVERY_DAY_SHORT_KEYS } from "@shared/utils/weekdayNames";
 import DeliveryOptinSwitch from "./DeliveryOptinSwitch";
 import {
@@ -29,6 +29,9 @@ interface UpcomingDeliveriesProps {
   currentWeek: number;
   currentYear: number;
   onEditDelivery: (delivery: ShareDelivery) => void;
+  /** Whether a coming delivery offers the edit. Omit to offer it on every
+   *  coming one. */
+  canEditDelivery?: (delivery: ShareDelivery) => boolean;
   /** On-off opt-in toggle for ``requires_optin`` deliveries. Omit to hide
    *  the toggle (e.g. read-only contexts). */
   onToggleOptin?: (delivery: ShareDelivery, optIn: boolean) => void;
@@ -51,6 +54,7 @@ const UpcomingDeliveries = ({
   currentWeek,
   currentYear,
   onEditDelivery,
+  canEditDelivery,
   onToggleOptin,
   togglingOptinId,
 }: UpcomingDeliveriesProps) => {
@@ -173,10 +177,10 @@ const UpcomingDeliveries = ({
           )}
         </span>
         <span className="delivery-row__action">
-          {!isPast && (
+          {!isPast && (canEditDelivery?.(delivery) ?? true) && (
             <Button
               size="small"
-              icon={<EditOutlined />}
+              icon={<EditIcon />}
               onClick={() => onEditDelivery(delivery)}
               aria-label={t("members.edit_delivery")}
             />

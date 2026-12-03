@@ -48,6 +48,7 @@ from .views import (
     share_weights_by_week,
     share_weights_summary,
     subscription_member_emails,
+    target_weight_share_type_variation_averages,
 )
 from .views.waiting_list_offer_views import (
     WaitingListOfferAcceptView,
@@ -436,6 +437,11 @@ urlpatterns = [
         "historical_share_type_variation_averages/",
         historical_share_type_variation_averages,
         name="historical_share_type_variation_averages",
+    ),
+    path(
+        "target_weight_share_type_variation_averages/",
+        target_weight_share_type_variation_averages,
+        name="target_weight_share_type_variation_averages",
     ),
     path(
         "orders_overview/",

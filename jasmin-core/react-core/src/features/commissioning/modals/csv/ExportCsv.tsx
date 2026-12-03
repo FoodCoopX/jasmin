@@ -1,8 +1,8 @@
 import { useState, useMemo, useCallback } from "react";
 import type { ReactNode } from "react";
 import { Modal, Button } from "antd";
-import { DownloadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+import { DownloadIcon } from "@shared/icons";
 import {
   buildCsvString,
   csvDecimal,
@@ -137,7 +137,7 @@ export default function ExportCsv({
         <Button
           key="export"
           type="primary"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           disabled={noneSelected}
           onClick={handleExport}
         >

@@ -337,9 +337,12 @@ describe("LoggingStorage page", () => {
     renderPage();
     await cellarLedgerShown();
 
-    for (const heading of ["commissioning.storage_logging", "commissioning.internal_workflow"]) {
-      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
-    }
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual([
+      "commissioning.storage_logging",
+    ]);
+    expect(
+      screen.getByRole("heading", { level: 2, name: "commissioning.internal_workflow" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("commissioning.storage_logging_explanation")).toBeInTheDocument();
     expect(screen.getByText("commissioning.workflow_explanation")).toBeInTheDocument();
     expect(screen.getByText(/explainers\.logging_storage/)).toBeInTheDocument();

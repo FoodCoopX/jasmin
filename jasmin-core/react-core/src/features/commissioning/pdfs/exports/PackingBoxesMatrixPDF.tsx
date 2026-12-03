@@ -1,37 +1,157 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 
 import type { PackingBoxesMatrixColumn } from "@shared/api/generated/models";
+import { splitAtDecimalMark } from "@features/commissioning/utils/splitNumber";
 
 import {
-  ComboColumnHeaderRow,
-  ComboGroupHeaderRow,
+  ComboGroupRow,
+  comboAddOnLabel,
+  comboBaseLabel,
   comboColumnWidth,
-  computeGroupEdges,
+  comboEdge,
   formatComboCount,
   groupComboColumns,
-  groupEdgeStyles,
+  groupFirstKeys,
   pickComboOrientation,
 } from "./boxComboPdf";
-import { listStyles } from "./listPdfBase";
-import { ListPDFFooter, ListPDFHeader, TickBox } from "./ListPDFSharedComponents";
+import {
+  SheetFigures,
+  SheetFooter,
+  SheetHeader,
+  SheetTickBox,
+  type TenantInfo,
+} from "./ListPDFSharedComponents";
+import { pdfTheme } from "./pdfTheme";
+import { sheetStyles } from "./sheetBase";
 
-// Fixed pt column widths; the NOTE column flexes to absorb slack, and the
-// combination columns take a dynamic pt width (see comboColumnWidth).
-const ARTICLE_WIDTH = 130;
-const UNIT_WIDTH = 42;
-const SIZE_WIDTH = 38;
-const DONE_WIDTH = 30;
+const { sheet } = pdfTheme.colors;
+
+// Fixed pt column widths; the note column takes the rest, and each
+// combination column a width of its own (see comboColumnWidth), never more
+// than COMBO_IDEAL.
+const ARTICLE_WIDTH = 102;
+const UNIT_WIDTH = 39;
+const SIZE_WIDTH = 39;
+const DONE_WIDTH = 54;
 const NOTE_MIN_WIDTH = 55;
+const COMBO_IDEAL = 42;
 
-const localStyles = StyleSheet.create({
-  colArticle: { width: ARTICLE_WIDTH },
-  colUnit: { width: UNIT_WIDTH },
-  colSize: { width: SIZE_WIDTH },
-  colDone: { width: DONE_WIDTH },
-  colNote: { flex: 1, minWidth: NOTE_MIN_WIDTH },
-  countRow: { backgroundColor: "#eef2f7", fontWeight: 700 },
-  countLabel: { fontWeight: 700 },
+const styles = StyleSheet.create({
+  table: {
+    borderBottomWidth: 0.75,
+    borderBottomColor: sheet.accent,
+  },
+  row: { flexDirection: "row" },
+  article: { width: ARTICLE_WIDTH, paddingRight: 6 },
+  unit: { width: UNIT_WIDTH, alignItems: "center" },
+  size: { width: SIZE_WIDTH, alignItems: "center" },
+  rest: { flex: 1, minWidth: NOTE_MIN_WIDTH },
+  note: {
+    flex: 1,
+    minWidth: NOTE_MIN_WIDTH,
+    paddingLeft: 9,
+    borderLeftWidth: 0.75,
+    borderLeftColor: sheet.groupRule,
+  },
+  noteCell: {
+    alignSelf: "stretch",
+    justifyContent: "center",
+    paddingVertical: 3,
+  },
+  done: { width: DONE_WIDTH, alignItems: "center" },
+
+  columnLabels: {
+    flexDirection: "row",
+    borderBottomWidth: 1.1,
+    borderBottomColor: sheet.accent,
+  },
+  label: {
+    justifyContent: "flex-end",
+    paddingBottom: 6,
+  },
+  combo: {
+    alignItems: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 1.5,
+  },
+  comboSize: {
+    fontSize: 13.5,
+    fontWeight: 700,
+    color: sheet.ink,
+  },
+  addOns: {
+    minHeight: 10.5,
+    alignItems: "center",
+  },
+  addOn: {
+    fontSize: 7.5,
+    fontWeight: 500,
+    color: sheet.muted,
+    textAlign: "center",
+  },
+
+  articleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 22.5,
+  },
+  rowRule: {
+    borderTopWidth: 0.75,
+    borderTopColor: sheet.rowRule,
+  },
+  articleName: {
+    paddingVertical: 3,
+    fontSize: 10.5,
+    fontWeight: 500,
+    color: sheet.ink,
+  },
+  quiet: {
+    fontSize: 9,
+    color: sheet.secondary,
+  },
+  noteText: {
+    fontSize: 9,
+    lineHeight: 1.25,
+    color: sheet.muted,
+  },
+  // An amount's cell, its figures centred in the column.
+  cell: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  amount: {
+    fontSize: 10.5,
+    fontWeight: 500,
+    color: sheet.ink,
+  },
+
+  countRow: {
+    flexDirection: "row",
+    minHeight: 27,
+    borderTopWidth: 1.1,
+    borderTopColor: sheet.accent,
+  },
+  countLabel: {
+    justifyContent: "center",
+  },
+  countLabelText: {
+    fontSize: 9.75,
+    fontWeight: 700,
+    color: sheet.ink,
+  },
+  count: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  countText: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: sheet.ink,
+  },
 });
 
 export interface PackingBoxesMatrixItem {
@@ -46,8 +166,13 @@ export interface PackingBoxesMatrixItem {
 export interface PackingBoxesMatrixPDFProps {
   columns: PackingBoxesMatrixColumn[];
   data: PackingBoxesMatrixItem[];
-  week: number | null;
+  tenant: TenantInfo;
+  year: number;
+  week: number;
   dayName: string;
+  /** The tour or delivery station the boxes are for, where the day's amounts
+   *  differ between them; printed under the title. */
+  scope?: string;
   /** Hide the size column when the tenant's ``show_size_column`` is off. */
   showSize?: boolean;
   /** Render the trailing per-combination count row. On for the packing boxes
@@ -57,24 +182,175 @@ export interface PackingBoxesMatrixPDFProps {
   /** A cell's text, as the page shows it — an amount in the tenant's number
    *  format. Defaults to a plain box count. */
   cellText?: (value: unknown, item: PackingBoxesMatrixItem) => string;
+  /** The tenant's decimal mark, at which the amounts of a column line up. */
+  decimalMark?: string;
   t: TFunction;
 }
 
-/** The matrix as one page, oriented by its column count. */
-const PackingBoxesMatrixPage = ({
+interface TableLayout {
+  columns: PackingBoxesMatrixColumn[];
+  comboWidth: number;
+  firstOfShareType: Set<string>;
+  showSize: boolean;
+}
+
+const comboCell = (layout: TableLayout, column: PackingBoxesMatrixColumn) =>
+  [
+    comboEdge(layout.firstOfShareType.has(column.key)),
+    { width: layout.comboWidth },
+  ];
+
+/** The cells before the combinations: the article, its unit and its size. */
+function LeadingCells({
+  layout,
+  article,
+  unit,
+  size,
+}: {
+  layout: TableLayout;
+  article: ReactNode;
+  unit: ReactNode;
+  size: ReactNode;
+}) {
+  return (
+    <>
+      <View style={[styles.article, styles.label]}>{article}</View>
+      <View style={[styles.unit, styles.label]}>{unit}</View>
+      {layout.showSize && <View style={[styles.size, styles.label]}>{size}</View>}
+    </>
+  );
+}
+
+function ColumnLabels({ layout, t }: { layout: TableLayout; t: TFunction }) {
+  const label = (text: string) => (
+    <Text style={sheetStyles.columnLabel}>{text}</Text>
+  );
+  return (
+    <View style={styles.columnLabels} fixed>
+      <LeadingCells
+        layout={layout}
+        article={label(t("commissioning.vegetables_and_fruits"))}
+        unit={label(t("commissioning.unit"))}
+        size={label(t("commissioning.size"))}
+      />
+      {layout.columns.map((column) => (
+        <View key={column.key} style={[styles.combo, ...comboCell(layout, column)]}>
+          <Text style={styles.comboSize}>{comboBaseLabel(column, t)}</Text>
+          <View style={styles.addOns}>
+            {column.add_ons.map((addOn) => (
+              <Text key={addOn.variation_id} style={styles.addOn}>
+                {comboAddOnLabel(addOn, t)}
+              </Text>
+            ))}
+          </View>
+        </View>
+      ))}
+      <View style={[styles.note, styles.label]}>
+        {label(t("commissioning.note"))}
+      </View>
+      <View style={[styles.done, styles.label]}>
+        {label(t("commissioning.done"))}
+      </View>
+    </View>
+  );
+}
+
+function AmountCell({ text, decimalMark }: { text: string; decimalMark: string }) {
+  const { whole, fraction } = splitAtDecimalMark(text, decimalMark);
+  return (
+    <SheetFigures
+      whole={whole}
+      fraction={fraction}
+      wholeWidth={13.5}
+      fractionWidth={18}
+      style={styles.amount}
+    />
+  );
+}
+
+function ArticleRow({
+  item,
+  first,
+  layout,
+  cellText,
+  decimalMark,
+}: {
+  item: PackingBoxesMatrixItem;
+  first: boolean;
+  layout: TableLayout;
+  cellText: (value: unknown, item: PackingBoxesMatrixItem) => string;
+  decimalMark: string;
+}) {
+  return (
+    <View
+      style={first ? styles.articleRow : [styles.articleRow, styles.rowRule]}
+      wrap={false}
+    >
+      <View style={styles.article}>
+        <Text style={styles.articleName}>{item.share_article_name || ""}</Text>
+      </View>
+      <View style={styles.unit}>
+        <Text style={styles.quiet}>{item.unit_label || ""}</Text>
+      </View>
+      {layout.showSize && (
+        <View style={styles.size}>
+          <Text style={styles.quiet}>{item.size_label || ""}</Text>
+        </View>
+      )}
+      {layout.columns.map((column) => (
+        <View key={column.key} style={[styles.cell, ...comboCell(layout, column)]}>
+          <AmountCell
+            text={cellText(item[column.key], item)}
+            decimalMark={decimalMark}
+          />
+        </View>
+      ))}
+      <View style={[styles.note, styles.noteCell]}>
+        <Text style={styles.noteText}>{item.note || ""}</Text>
+      </View>
+      <View style={styles.done}>
+        <SheetTickBox />
+      </View>
+    </View>
+  );
+}
+
+function CountRow({ layout, t }: { layout: TableLayout; t: TFunction }) {
+  const leadingWidth =
+    ARTICLE_WIDTH + UNIT_WIDTH + (layout.showSize ? SIZE_WIDTH : 0);
+  return (
+    <View style={styles.countRow} wrap={false}>
+      <View style={[styles.countLabel, { width: leadingWidth }]}>
+        <Text style={styles.countLabelText}>{t("commissioning.box_count")}</Text>
+      </View>
+      {layout.columns.map((column) => (
+        <View key={column.key} style={[styles.count, ...comboCell(layout, column)]}>
+          <Text style={styles.countText}>{formatComboCount(column.count)}</Text>
+        </View>
+      ))}
+      <View style={styles.note} />
+      <View style={styles.done} />
+    </View>
+  );
+}
+
+/** The packing list of the boxes: a row per article with its amount in one
+ *  box of each combination, and under them how many boxes of each to pack. */
+const PackingBoxesMatrixPDF = ({
   columns,
   data,
+  tenant,
+  year,
   week,
   dayName,
+  scope,
   showSize = true,
   showCountRow = true,
   cellText = (value) => formatComboCount(value),
+  decimalMark = "",
   t,
 }: PackingBoxesMatrixPDFProps) => {
   const groups = groupComboColumns(columns, t);
-  // Per-column-key: is it the FIRST (green left line) and/or LAST (green right
-  // line) column of its base share_type group?
-  const groupEdge = computeGroupEdges(groups);
   const fixedWidth =
     ARTICLE_WIDTH + UNIT_WIDTH + (showSize ? SIZE_WIDTH : 0) + DONE_WIDTH;
   const orientation = pickComboOrientation({
@@ -82,263 +358,57 @@ const PackingBoxesMatrixPage = ({
     fixedWidth,
     flexMinWidth: NOTE_MIN_WIDTH,
   });
-  const comboWidth = comboColumnWidth({
-    orientation,
-    comboCount: columns.length,
-    fixedWidth,
-    flexMinWidth: NOTE_MIN_WIDTH,
-  });
+  const layout: TableLayout = {
+    columns,
+    comboWidth: comboColumnWidth({
+      orientation,
+      comboCount: columns.length,
+      fixedWidth,
+      flexMinWidth: NOTE_MIN_WIDTH,
+      comboIdeal: COMBO_IDEAL,
+    }),
+    firstOfShareType: groupFirstKeys(groups),
+    showSize,
+  };
+  const listName = t("commissioning.packing_list_boxes");
   return (
-    <Page size="A4" orientation={orientation} style={listStyles.page}>
-      <ListPDFHeader pill={t("commissioning.packing_list_boxes")}>
-          <Text style={listStyles.title}>
-            {t("commissioning.KW")} {week} · {dayName}
-          </Text>
-        </ListPDFHeader>
-
-        <View style={listStyles.table}>
-          {/* Parent header: each base share_type name spans its combinations */}
-          <ComboGroupHeaderRow
+    <Document>
+      <Page size="A4" orientation={orientation} style={sheetStyles.page}>
+        <SheetHeader
+          tenant={{ name: tenant.name, logoUrl: tenant.logoUrl }}
+          title={listName}
+          subtitle={scope}
+          sheetDate={{ week, weekday: dayName, date: String(year) }}
+          t={t}
+        />
+        <View style={styles.table}>
+          <ComboGroupRow
             groups={groups}
-            comboWidth={comboWidth}
-            leading={
-              <>
-                <View style={[listStyles.cell, localStyles.colArticle]}>
-                  <Text></Text>
-                </View>
-                <View style={[listStyles.cell, localStyles.colUnit]}>
-                  <Text></Text>
-                </View>
-                {showSize && (
-                  <View style={[listStyles.cell, localStyles.colSize]}>
-                    <Text></Text>
-                  </View>
-                )}
-              </>
-            }
-            trailing={
-              <>
-                <View style={[listStyles.cell, localStyles.colNote]}>
-                  <Text></Text>
-                </View>
-                <View style={[listStyles.cell, localStyles.colDone]}>
-                  <Text></Text>
-                </View>
-              </>
-            }
+            comboWidth={layout.comboWidth}
+            leading={<View style={{ width: fixedWidth - DONE_WIDTH }} />}
+            trailing={<View style={styles.rest} />}
           />
-
-          {/* Column headers */}
-          <ComboColumnHeaderRow
-            columns={columns}
-            comboWidth={comboWidth}
-            groupEdges={groupEdge}
-            t={t}
-            leading={
-              <>
-                <View
-                  style={[
-                    listStyles.cell,
-                    localStyles.colArticle,
-                    listStyles.cellLeft,
-                  ]}
-                >
-                  <Text>{t("commissioning.vegetables_and_fruits")}</Text>
-                </View>
-                <View
-                  style={[
-                    listStyles.cell,
-                    localStyles.colUnit,
-                    listStyles.cellCenter,
-                  ]}
-                ></View>
-                {showSize && (
-                  <View
-                    style={[
-                      listStyles.cell,
-                      localStyles.colSize,
-                      listStyles.cellCenter,
-                    ]}
-                  ></View>
-                )}
-              </>
-            }
-            trailing={
-              <>
-                <View
-                  style={[
-                    listStyles.cell,
-                    localStyles.colNote,
-                    listStyles.cellLeft,
-                  ]}
-                >
-                  <Text></Text>
-                </View>
-                <View
-                  style={[
-                    listStyles.cell,
-                    localStyles.colDone,
-                    listStyles.cellCenter,
-                  ]}
-                >
-                  <Text>{"✓"}</Text>
-                </View>
-              </>
-            }
-          />
-
-          {/* Article rows */}
+          <ColumnLabels layout={layout} t={t} />
           {data.map((item, index) => (
-            <View
-              key={item.id || index}
-              style={listStyles.tableRow}
-              wrap={false}
-            >
-              <View
-                style={[
-                  listStyles.cell,
-                  localStyles.colArticle,
-                  listStyles.cellLeft,
-                ]}
-              >
-                <Text>{item.share_article_name || ""}</Text>
-              </View>
-              <View
-                style={[
-                  listStyles.cell,
-                  localStyles.colUnit,
-                  listStyles.cellCenter,
-                ]}
-              >
-                <Text>{item.unit_label || ""}</Text>
-              </View>
-              {showSize && (
-                <View
-                  style={[
-                    listStyles.cell,
-                    localStyles.colSize,
-                    listStyles.cellCenter,
-                  ]}
-                >
-                  <Text>{item.size_label || ""}</Text>
-                </View>
-              )}
-              {columns.map((column) => (
-                <View
-                  key={column.key}
-                  style={[
-                    listStyles.cell,
-                    { width: comboWidth },
-                    listStyles.cellCenter,
-                    ...groupEdgeStyles(groupEdge, column.key),
-                  ]}
-                >
-                  <Text>{cellText(item[column.key], item)}</Text>
-                </View>
-              ))}
-              <View
-                style={[
-                  listStyles.cell,
-                  localStyles.colNote,
-                  listStyles.cellLeft,
-                ]}
-              >
-                <Text>{item.note || ""}</Text>
-              </View>
-              <View
-                style={[
-                  listStyles.cell,
-                  localStyles.colDone,
-                  listStyles.cellCenter,
-                ]}
-              >
-                <TickBox />
-              </View>
-            </View>
+            <ArticleRow
+              key={item.id ?? index}
+              item={item}
+              first={index === 0}
+              layout={layout}
+              cellText={cellText}
+              decimalMark={decimalMark}
+            />
           ))}
-
-          {/* Box-count row (per combination in the current scope) — last row.
-              Hidden on the per-share matrix, which has no box count. */}
-          {showCountRow && (
-          <View
-            style={[listStyles.tableRow, localStyles.countRow]}
-            wrap={false}
-          >
-            <View
-              style={[
-                listStyles.cell,
-                localStyles.colArticle,
-                listStyles.cellLeft,
-              ]}
-            >
-              <Text style={localStyles.countLabel}>
-                {t("commissioning.box_count")}
-              </Text>
-            </View>
-            <View
-              style={[
-                listStyles.cell,
-                localStyles.colUnit,
-                listStyles.cellCenter,
-              ]}
-            >
-              <Text></Text>
-            </View>
-            {showSize && (
-              <View
-                style={[
-                  listStyles.cell,
-                  localStyles.colSize,
-                  listStyles.cellCenter,
-                ]}
-              >
-                <Text></Text>
-              </View>
-            )}
-            {columns.map((column) => (
-              <View
-                key={column.key}
-                style={[
-                  listStyles.cell,
-                  { width: comboWidth },
-                  listStyles.cellCenter,
-                  ...groupEdgeStyles(groupEdge, column.key),
-                ]}
-              >
-                <Text>{column.count || ""}</Text>
-              </View>
-            ))}
-            <View
-              style={[
-                listStyles.cell,
-                localStyles.colNote,
-                listStyles.cellLeft,
-              ]}
-            >
-              <Text></Text>
-            </View>
-            <View
-              style={[
-                listStyles.cell,
-                localStyles.colDone,
-                listStyles.cellCenter,
-              ]}
-            >
-              <Text></Text>
-            </View>
-          </View>
-          )}
+          {showCountRow && <CountRow layout={layout} t={t} />}
         </View>
-
-        <ListPDFFooter t={t} />
+        <SheetFooter
+          text={`${listName} · ${t("commissioning.KW")} ${week}/${year} · ${dayName}`}
+          pages="document"
+          t={t}
+        />
       </Page>
+    </Document>
   );
 };
-
-const PackingBoxesMatrixPDF = (props: PackingBoxesMatrixPDFProps) => (
-  <Document>
-    <PackingBoxesMatrixPage {...props} />
-  </Document>
-);
 
 export default PackingBoxesMatrixPDF;

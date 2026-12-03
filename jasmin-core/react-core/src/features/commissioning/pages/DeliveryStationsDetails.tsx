@@ -1,4 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
+import { Checkbox } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,24 +14,36 @@ import type {
   StationMemberMatrix,
 } from "@shared/api/generated/models";
 import {
+  DownloadScopeSection,
   ImportSharesModeBanner,
-  StationContentsDownloads,
 } from "@features/commissioning/components";
-import { DeliveryStationDetailsPDFGenerator } from "@features/commissioning/pdfs";
+import {
+  DeliveryStationDetailsPDFGenerator,
+  StationPickupWeeksPDFGenerator,
+} from "@features/commissioning/pdfs";
 import type { StationPageData } from "@features/commissioning/pdfs/exports/DeliveryStationDetailsPDF";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage, ToolTipIcon } from "@shared/ui";
+import {
+  EmptyHint,
+  ExplainerText,
+  PageHeader,
+  PastWarningMessage,
+  ToolTipIcon,
+} from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useTenant, useYearWeekState } from "@hooks/index";
 import {
   useBoxCombinationColumns,
+  useDeliveryStationOfDay,
   useDeliveryStations,
   useShareDeliveryDays,
+  useStationPickupWeeksPages,
   useStationSheetLabels,
   useWeekStationSlots,
 } from "@features/commissioning/hooks";
+import { PICKUP_WEEKS_PER_SHEET } from "@features/commissioning/utils/pickupWeeksSheet";
 import {
   activeAtDateForWeek,
   formatDayLabel,
@@ -46,7 +59,7 @@ type StationQuery = { data?: unknown; isLoading: boolean };
  * station has pickups.
  */
 function buildStationPages(
-  stations: { stationName: string; dateLabel: string }[],
+  stations: Pick<StationPageData, "stationName" | "sheetDate">[],
   matrixQueries: StationQuery[],
 ): StationPageData[] | null {
   if (stations.length === 0 || matrixQueries.some((query) => query.isLoading))
@@ -66,9 +79,6 @@ export default function DeliveryStationsDetails() {
   const [selectedDeliveryDay, setSelectedDeliveryDay] = useState<number | null>(
     null,
   );
-  const [selectedDeliveryStation, setSelectedDeliveryStation] = useState<
-    string | null
-  >(null);
 
   const { t } = useTranslation();
   const { tenantName, logoUrl, tenant, getSetting } = useTenant();
@@ -85,9 +95,8 @@ export default function DeliveryStationsDetails() {
     [selectedYear, selectedWeek],
   );
 
-  const { shareDeliveryDays, dayNumbers } = useShareDeliveryDays(
-    shareDeliveryDaysFilters,
-  );
+  const { shareDeliveryDays, dayNumbers, shareDeliveryDayOf } =
+    useShareDeliveryDays(shareDeliveryDaysFilters);
 
   // Select the first delivery day when the selected day isn't one of them
   useEffect(() => {
@@ -99,8 +108,20 @@ export default function DeliveryStationsDetails() {
     }
   }, [dayNumbers, selectedDeliveryDay]);
 
-  const isQueryEnabled =
-    selectedDeliveryDay !== null && selectedDeliveryStation !== null;
+  const selectedDeliveryDayId =
+    shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;
+
+  // The stations the day served in the selected week.
+  const weekDate = activeAtDateForWeek(selectedYear, selectedWeek);
+  const [selectedDeliveryStation, setSelectedDeliveryStation, isStationOfDay] =
+    useDeliveryStationOfDay(selectedDeliveryDayId, { activeAtDate: weekDate });
+  const { deliveryStations, noStationsListed } = useDeliveryStations(
+    selectedDeliveryDayId
+      ? { delivery_day: selectedDeliveryDayId, active_at_date: weekDate }
+      : {},
+  );
+
+  const isQueryEnabled = selectedDeliveryDay !== null && isStationOfDay;
 
   // --- Combination matrix (members × box combinations) for the table AND
   // the pickup-list PDFs — both render the same box-combination columns. ---
@@ -134,25 +155,6 @@ export default function DeliveryStationsDetails() {
   const loading = isQueryEnabled && matrixFetching;
   // A failed load is shown as such, never as a station nobody collects at.
   const matrixFailed = isQueryEnabled && !loading && matrixError;
-
-  // Compute selectedDeliveryDayId early (needed for station selector and bulk PDFs)
-  const selectedDeliveryDayId = useMemo(() => {
-    if (selectedDeliveryDay === null) {
-      return null;
-    }
-    const deliveryDay = shareDeliveryDays.find(
-      (day) => day.day_number === selectedDeliveryDay,
-    );
-    return deliveryDay?.id ?? null;
-  }, [selectedDeliveryDay, shareDeliveryDays]);
-
-  // The stations the day served in the selected week (for the bulk PDFs).
-  const weekDate = activeAtDateForWeek(selectedYear, selectedWeek);
-  const { deliveryStations } = useDeliveryStations(
-    selectedDeliveryDayId
-      ? { delivery_day: selectedDeliveryDayId, active_at_date: weekDate }
-      : {},
-  );
 
   // Bulk fetch: the combination matrix for every station on the selected day,
   // fired once the day's stations are known — independent of the station on
@@ -192,7 +194,7 @@ export default function DeliveryStationsDetails() {
   );
   const selectedStationName = selectedStation?.label ?? "";
 
-  const { tints, dateLabel } = useStationSheetLabels(selectedYear, selectedWeek);
+  const { sheetDate } = useStationSheetLabels(selectedYear, selectedWeek);
 
   // Build PDF pages for the current station — reuses the already-fetched
   // matrix.
@@ -206,7 +208,7 @@ export default function DeliveryStationsDetails() {
     return [
       {
         stationName: selectedStationName,
-        dateLabel: dateLabel(selectedDeliveryDay),
+        sheetDate: sheetDate(selectedDeliveryDay),
         columns: matrixColumns,
         rows: matrixRows as unknown as StationPageData["rows"],
       },
@@ -215,7 +217,7 @@ export default function DeliveryStationsDetails() {
     selectedDeliveryStation,
     selectedDeliveryDay,
     selectedStationName,
-    dateLabel,
+    sheetDate,
     matrixColumns,
     matrixRows,
   ]);
@@ -228,11 +230,11 @@ export default function DeliveryStationsDetails() {
         : buildStationPages(
             deliveryStations.map((station) => ({
               stationName: station.label,
-              dateLabel: dateLabel(selectedDeliveryDay),
+              sheetDate: sheetDate(selectedDeliveryDay),
             })),
             allStationsDayQueries,
           ),
-    [allStationsDayQueries, deliveryStations, selectedDeliveryDay, dateLabel],
+    [allStationsDayQueries, deliveryStations, selectedDeliveryDay, sheetDate],
   );
 
   // Build PDF pages for all stations across all days in the week.
@@ -241,12 +243,26 @@ export default function DeliveryStationsDetails() {
       buildStationPages(
         weekSlots.map(({ dayNum, station }) => ({
           stationName: station.label,
-          dateLabel: dateLabel(dayNum),
+          sheetDate: sheetDate(dayNum),
         })),
         allStationsWeekQueries,
       ),
-    [allStationsWeekQueries, weekSlots, dateLabel],
+    [allStationsWeekQueries, weekSlots, sheetDate],
   );
+
+  // A sheet over several weeks, for farms that hang one up for a stretch of
+  // weeks instead of a new one each week.
+  const [printsSeveralWeeks, setPrintsSeveralWeeks] = useState(false);
+  const pickupWeeks = useStationPickupWeeksPages({
+    year: selectedYear,
+    week: selectedWeek,
+    dayNumber: selectedDeliveryDay,
+    stations: deliveryStations,
+    enabled: printsSeveralWeeks,
+  });
+  const weeksInFilename = printsSeveralWeeks
+    ? t("commissioning.pickup_weeks.file_name", { count: PICKUP_WEEKS_PER_SHEET })
+    : undefined;
 
   // With one delivery day in the week, the week's PDFs would be the day's.
   const hasSeveralDeliveryDays = dayNumbers.length > 1;
@@ -297,9 +313,9 @@ export default function DeliveryStationsDetails() {
   if (usesExternalDemand) {
     return (
       <div>
-        <h1>
-          {t("commissioning.delivery_notes_delivery_stations_details_title")}
-        </h1>
+        <PageHeader
+          title={t("commissioning.delivery_notes_delivery_stations_details_title")}
+        />
         <ImportSharesModeBanner messageKey="commissioning.pickup_lists_import_unavailable" />
       </div>
     );
@@ -307,10 +323,10 @@ export default function DeliveryStationsDetails() {
 
   return (
     <div>
-      <h1>
-        {t("commissioning.delivery_notes_delivery_stations_details_title")}
-      </h1>
-      <p className="page-subtitle">{t("commissioning.pickup_lists_subtitle")}</p>
+      <PageHeader
+        title={t("commissioning.delivery_notes_delivery_stations_details_title")}
+        subtitle={t("commissioning.pickup_lists_subtitle")}
+      />
       <div>
         <WeekSelector
           selectedYear={selectedYear}
@@ -327,117 +343,163 @@ export default function DeliveryStationsDetails() {
           suffix={t("commissioning.delivery_day")}
         />
       </div>
-      <div className="delivery-stations-details__station-selector">
-        <DeliveryStationSelector
-          selectedDeliveryStation={selectedDeliveryStation}
-          setSelectedDeliveryStation={setSelectedDeliveryStation}
-          delivery_day={selectedDeliveryDayId}
-          active_at_date={weekDate}
-          preserveSelection
-        />
+      <div className="mt-1em">
+        <Checkbox
+          checked={printsSeveralWeeks}
+          onChange={(event) => setPrintsSeveralWeeks(event.target.checked)}
+        >
+          {t("commissioning.pickup_weeks.toggle", {
+            count: PICKUP_WEEKS_PER_SHEET,
+          })}
+        </Checkbox>
+        <ToolTipIcon title={t("tooltip.pickup_list_several_weeks")} />
       </div>
-
-      <div className="delivery-stations-details__pdf-buttons">
-        <DeliveryStationDetailsPDFGenerator
-          pages={currentStationPages}
-          packingMode={packingMode}
-          tints={tints}
-          tenant={tenantInfo}
-          filename={generatePdfFilename([
-            t("commissioning.pickup_list"),
-            selectedYear,
-            formatWeekLabel(selectedWeek, t),
-            formatDayLabel(selectedDeliveryDay, t),
-            selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
-          ])}
-          buttonText={t("download.delivery_details_station")}
-          t={t}
-        />
-        <ToolTipIcon
-          title={t("tooltip.pickup_list_single_delivery_station")}
-          className="tooltip-icon-beside-button"
-        />
-
-        <DeliveryStationDetailsPDFGenerator
-          pages={allStationsDayPages}
-          packingMode={packingMode}
-          tints={tints}
-          tenant={tenantInfo}
-          filename={generatePdfFilename([
-            t("commissioning.pickup_lists"),
-            selectedYear,
-            formatWeekLabel(selectedWeek, t),
-            formatDayLabel(selectedDeliveryDay, t),
-            t("commissioning.all_day"),
-          ])}
-          buttonText={t("download.all_pdf_for_this_day")}
-          t={t}
-        />
-        <ToolTipIcon
-          title={t("tooltip.pickup_list_whole_day")}
-          className="tooltip-icon-beside-button"
-        />
-
-        {hasSeveralDeliveryDays && (
-          <>
-            <DeliveryStationDetailsPDFGenerator
-              pages={allStationsWeekPages}
-              packingMode={packingMode}
-              tints={tints}
+      <DownloadScopeSection
+        title={t("commissioning.download_scopes.all_stations")}
+      >
+        <div className="download-scope__buttons">
+          {printsSeveralWeeks ? (
+            <StationPickupWeeksPDFGenerator
+              pages={pickupWeeks.dayPages}
               tenant={tenantInfo}
               filename={generatePdfFilename([
                 t("commissioning.pickup_lists"),
                 selectedYear,
                 formatWeekLabel(selectedWeek, t),
-                t("commissioning.whole_week"),
+                weeksInFilename,
+                formatDayLabel(selectedDeliveryDay, t),
+                t("commissioning.all_day"),
               ])}
-              buttonText={t("download.all_pdf_for_this_week")}
+              buttonText={t("download.all_pdf_for_this_day")}
               t={t}
             />
-            <ToolTipIcon
-              title={t("tooltip.pickup_list_whole_week")}
-              className="tooltip-icon-beside-button"
+          ) : (
+            <DeliveryStationDetailsPDFGenerator
+              pages={allStationsDayPages}
+              packingMode={packingMode}
+              tenant={tenantInfo}
+              filename={generatePdfFilename([
+                t("commissioning.pickup_lists"),
+                selectedYear,
+                formatWeekLabel(selectedWeek, t),
+                formatDayLabel(selectedDeliveryDay, t),
+                t("commissioning.all_day"),
+              ])}
+              buttonText={t("download.all_pdf_for_this_day")}
+              t={t}
             />
+          )}
+          <ToolTipIcon
+            title={t("tooltip.pickup_list_whole_day")}
+            className="tooltip-icon-beside-button"
+          />
+
+          {hasSeveralDeliveryDays && !printsSeveralWeeks && (
+            <>
+              <DeliveryStationDetailsPDFGenerator
+                pages={allStationsWeekPages}
+                packingMode={packingMode}
+                tenant={tenantInfo}
+                filename={generatePdfFilename([
+                  t("commissioning.pickup_lists"),
+                  selectedYear,
+                  formatWeekLabel(selectedWeek, t),
+                  t("commissioning.whole_week"),
+                ])}
+                buttonText={t("download.all_pdf_for_this_week")}
+                t={t}
+              />
+              <ToolTipIcon
+                title={t("tooltip.pickup_list_whole_week")}
+                className="tooltip-icon-beside-button"
+              />
+            </>
+          )}
+        </div>
+      </DownloadScopeSection>
+
+      <DownloadScopeSection
+        title={t("commissioning.download_scopes.one_station")}
+      >
+        {noStationsListed ? (
+          <PastWarningMessage>
+            {t("commissioning.no_station_days")}
+          </PastWarningMessage>
+        ) : (
+          <>
+            <div className="download-scope__station-row">
+              <DeliveryStationSelector
+                selectedDeliveryStation={selectedDeliveryStation}
+                setSelectedDeliveryStation={setSelectedDeliveryStation}
+                delivery_day={selectedDeliveryDayId}
+                active_at_date={weekDate}
+                preserveSelection
+              />
+              <div className="download-scope__buttons">
+                {printsSeveralWeeks ? (
+                  <StationPickupWeeksPDFGenerator
+                    pages={pickupWeeks.stationPages(selectedDeliveryStation)}
+                    tenant={tenantInfo}
+                    filename={generatePdfFilename([
+                      t("commissioning.pickup_list"),
+                      selectedYear,
+                      formatWeekLabel(selectedWeek, t),
+                      weeksInFilename,
+                      formatDayLabel(selectedDeliveryDay, t),
+                      selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
+                    ])}
+                    buttonText={t("download.delivery_details_station")}
+                    t={t}
+                  />
+                ) : (
+                  <DeliveryStationDetailsPDFGenerator
+                    pages={currentStationPages}
+                    packingMode={packingMode}
+                    tenant={tenantInfo}
+                    filename={generatePdfFilename([
+                      t("commissioning.pickup_list"),
+                      selectedYear,
+                      formatWeekLabel(selectedWeek, t),
+                      formatDayLabel(selectedDeliveryDay, t),
+                      selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
+                    ])}
+                    buttonText={t("download.delivery_details_station")}
+                    t={t}
+                  />
+                )}
+                <ToolTipIcon
+                  title={t("tooltip.pickup_list_single_delivery_station")}
+                  className="tooltip-icon-beside-button"
+                />
+              </div>
+            </div>
+
+            {isQueryEnabled &&
+            !loading &&
+            !matrixFailed &&
+            matrixColumns.length === 0 ? (
+              <EmptyHint>{t("commissioning.packing_list_no_columns")}</EmptyHint>
+            ) : (
+              <ReadOnlyReportTable
+                columns={columns}
+                dataSource={matrixRows}
+                pagination={false}
+                loading={loading}
+                className="custom-jasmin-table w-max mt-2em"
+                rowKey="id"
+                bordered
+                emptyText={
+                  matrixFailed
+                    ? t("common.error_loading_data")
+                    : selectedDeliveryStation
+                      ? t("table.no_data")
+                      : t("commissioning.select_delivery_station")
+                }
+              />
+            )}
           </>
         )}
-      </div>
-
-      {/* The members' notices, for the same three scopes. */}
-      <StationContentsDownloads
-        year={selectedYear}
-        week={selectedWeek}
-        dayNumber={selectedDeliveryDay}
-        station={selectedStation}
-        dayStations={deliveryStations}
-        weekSlots={weekSlots}
-        showWeek={hasSeveralDeliveryDays}
-      />
-
-      {isQueryEnabled &&
-      !loading &&
-      !matrixFailed &&
-      matrixColumns.length === 0 ? (
-        <PastWarningMessage>
-          {t("commissioning.packing_list_no_columns")}
-        </PastWarningMessage>
-      ) : (
-        <ReadOnlyReportTable
-          columns={columns}
-          dataSource={matrixRows}
-          pagination={false}
-          loading={loading}
-          className="custom-jasmin-table w-max mt-2em"
-          rowKey="id"
-          bordered
-          emptyText={
-            matrixFailed
-              ? t("common.error_loading_data")
-              : selectedDeliveryStation
-                ? t("table.no_data")
-                : t("commissioning.select_delivery_station")
-          }
-        />
-      )}
+      </DownloadScopeSection>
 
       <ExplainerText title={t("common.info")}>
         {t("explainers.delivery_stations_details")}

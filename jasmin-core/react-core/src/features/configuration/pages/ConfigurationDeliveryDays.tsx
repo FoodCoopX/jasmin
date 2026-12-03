@@ -1,4 +1,3 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -25,6 +24,7 @@ import type {
   SharesDeliveryDay,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { SelectedIcon } from "@shared/icons";
 import {
   EditableTable,
   gatedByPermissionOnlyEdit,
@@ -42,6 +42,7 @@ import {
   ExplainerText,
   LabeledSwitch,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import {
   useActiveStatusColumn,
@@ -142,7 +143,12 @@ function useOrderDayColumns(
             disabled: isFieldDisabled,
           },
           {
-            title: t("configuration.default_last_possible_ordering_day"),
+            title: (
+              <>
+                {t("configuration.default_last_possible_ordering_day")}
+                <ToolTipIcon title={t("tooltip.ordering_deadline_day")} />
+              </>
+            ),
             key: "ordering_day",
             dataIndex: "ordering_day",
             align: "center",
@@ -351,6 +357,7 @@ export default function ConfigurationDeliveryDays() {
             title: (
               <div className="checkbox-column-title">
                 {t("configuration.in_use")}
+                <ToolTipIcon title={t("tooltip.delivery_day_in_use")} />
               </div>
             ),
             dataIndex: "can_be_deleted",
@@ -362,7 +369,11 @@ export default function ConfigurationDeliveryDays() {
             readOnly: true,
             render: (_: unknown, record: TableRecord) => {
               return record.can_be_deleted === false ? (
-                <CheckOutlined className="icon-check-success" />
+                <SelectedIcon
+                  className="icon-check-success"
+                  role="img"
+                  aria-label={t("configuration.in_use")}
+                />
               ) : null;
             },
           },
@@ -470,7 +481,7 @@ export default function ConfigurationDeliveryDays() {
 
   return (
     <div>
-      <h1>{t("configuration.time_management_title")}</h1>
+      <PageHeader title={t("configuration.time_management_title")} />
       <h4>{t("configuration.time_management_for_shares")}</h4>
       <div className="mb-1em">
         <LabeledSwitch
@@ -519,7 +530,13 @@ export default function ConfigurationDeliveryDays() {
         </>
       )}
       <ExplainerText title={t("common.info")}>
-        {t("explainers.configuration_time_management")}
+        {t(
+          offersDeliveryStations
+            ? "explainers.configuration_time_management"
+            : "explainers.configuration_time_management_synced",
+        )}
+        {sellsToResellers &&
+          `\n\n${t("explainers.configuration_time_management_orders")}`}
       </ExplainerText>
     </div>
   );

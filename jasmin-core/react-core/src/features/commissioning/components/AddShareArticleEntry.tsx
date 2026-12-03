@@ -1,9 +1,9 @@
-import { PlusOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useState } from "react";
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { ShareArticleModal } from '@features/commissioning/modals';
+import { AddIcon } from "@shared/icons";
 
 interface AddShareArticleEntryProps {
   disabled?: boolean;
@@ -32,7 +32,7 @@ const AddShareArticleEntry: FC<AddShareArticleEntryProps> = ({
       />
       <Button
         type="dashed"
-        icon={<PlusOutlined />}
+        icon={<AddIcon />}
         onClick={() => setIsOpen(true)}
         disabled={disabled}
         className="new-share-article-entry-button"

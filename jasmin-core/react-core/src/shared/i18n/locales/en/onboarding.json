@@ -113,7 +113,7 @@
     "invitation_disabled": "Onboarding mode is on, and no member invitations are sent while it is. Turn it off to invite the member.",
     "offer_spot_disabled": "Onboarding mode is on, and no waiting-list offers are sent while it is. Turn it off to offer the spot.",
     "reject_warning_title": "Onboarding mode is on: no rejection email is sent.",
-    "reject_warning_body": "The applicant is not notified. The rejection is recorded immediately and cannot be undone from this screen.",
+    "reject_warning_body": "The applicant is not notified. The rejection is recorded immediately and cannot be undone from this screen. Open subscription applications are rejected too and their waiting-list places freed; a member-portal login is deactivated.",
     "reject_reason_label": "Reason (stored, not sent)"
   },
   "confirmation_date": {

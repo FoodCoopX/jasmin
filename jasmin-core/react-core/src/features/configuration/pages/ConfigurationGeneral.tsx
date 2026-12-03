@@ -11,6 +11,7 @@ import {
   AutoSaveIndicator,
   PictureUploadField,
   usePictureUpload,
+  PageHeader,
 } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { checkBic, checkIban } from "@shared/utils/iban";
@@ -168,6 +169,7 @@ export default function ConfigurationGeneral() {
           {
             key: "email",
             label: t("tenant.email"),
+            description: t("tenant.email_desc"),
             type: "input",
             defaultValue: "",
           },
@@ -176,6 +178,7 @@ export default function ConfigurationGeneral() {
                 {
                   key: "email_for_orders",
                   label: t("tenant.email_for_orders"),
+                  description: t("tenant.email_for_orders_desc"),
                   type: "input" as const,
                   defaultValue: "",
                 },
@@ -196,6 +199,7 @@ export default function ConfigurationGeneral() {
           {
             key: "fiscal_year_start_month",
             label: t("tenant.organization.fiscal_year_start_month"),
+            description: t("tenant.organization.fiscal_year_start_month_desc"),
             type: "select",
             options: monthOptions(t),
             defaultValue: 1,
@@ -205,6 +209,7 @@ export default function ConfigurationGeneral() {
                 {
                   key: "uid",
                   label: t("tenant.organization.uid"),
+                  description: t("tenant.organization.uid_desc"),
                   type: "input" as const,
                 },
               ]
@@ -347,7 +352,6 @@ export default function ConfigurationGeneral() {
       email: tenant.email || "",
       email_for_orders: tenant.email_for_orders || "",
       website: tenant.website || "",
-      days_until_payment_due: tenant.days_until_payment_due || 14,
       // Public legal-notice ("Impressum") identity block
       legal_form: tenant.legal_form || "",
       register_type: tenant.register_type || "",
@@ -481,7 +485,7 @@ export default function ConfigurationGeneral() {
 
   return (
     <div>
-      <h1>{t("configuration.general")}</h1>
+      <PageHeader title={t("configuration.general")} />
 
       <AutoSaveIndicator saving={saving} hasChanges={hasChanges} />
 

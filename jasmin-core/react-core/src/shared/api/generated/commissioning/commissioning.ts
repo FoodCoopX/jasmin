@@ -125,6 +125,7 @@ import type {
   CommissioningPackingListListParams,
   CommissioningPackingListMemberAmountsRetrieveParams,
   CommissioningPackingListStationContentsRetrieveParams,
+  CommissioningPackingListStationPickupWeeksRetrieveParams,
   CommissioningPaymentCyclesListParams,
   CommissioningPlotsListParams,
   CommissioningPurchaseCostByWeekListParams,
@@ -161,6 +162,7 @@ import type {
   CommissioningStorageLoggingListParams,
   CommissioningStoragesListParams,
   CommissioningSubscriptionMemberEmailsRetrieveParams,
+  CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams,
   CommissioningTheoreticalCleanAmountsListParams,
   CommissioningTheoreticalHarvestsListParams,
   CommissioningTheoreticalPurchaseAmountsListParams,
@@ -387,6 +389,7 @@ import type {
   ShareContentRequest,
   ShareDayPlanningRow,
   ShareDelivery,
+  ShareDeliveryMemberChangeRequest,
   ShareDeliveryOverview,
   ShareDeliveryOverviewRequest,
   ShareDeliveryRequest,
@@ -410,6 +413,7 @@ import type {
   SharesDeliveryDayRequest,
   StationContents,
   StationMemberMatrix,
+  StationPickupWeeks,
   StockComparison,
   Storage,
   StorageLoggingEntry,
@@ -418,6 +422,7 @@ import type {
   SubscriptionCreateRequest,
   SubscriptionMemberEmailsResponse,
   SubscriptionRequest,
+  TargetWeightAverages,
   TheoreticalCleanAmount,
   TheoreticalCleanAmountRequest,
   TheoreticalHarvest,
@@ -20331,6 +20336,96 @@ export function useCommissioningPackingListStationContentsRetrieve<TData = Await
 
 
 /**
+ * The pickup list of a delivery station over several weeks: every member with a box there on the delivery day in any of the weeks, and week by week whether they collect it, skip it with a joker or donate it.
+ */
+export const commissioningPackingListStationPickupWeeksRetrieve = (
+    params: CommissioningPackingListStationPickupWeeksRetrieveParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<StationPickupWeeks>(
+      {url: `/api/commissioning/packing_list/station_pickup_weeks/`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getCommissioningPackingListStationPickupWeeksRetrieveQueryKey = (params?: CommissioningPackingListStationPickupWeeksRetrieveParams,) => {
+    return [
+    `/api/commissioning/packing_list/station_pickup_weeks/`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getCommissioningPackingListStationPickupWeeksRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCommissioningPackingListStationPickupWeeksRetrieveQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>> = ({ signal }) => commissioningPackingListStationPickupWeeksRetrieve(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CommissioningPackingListStationPickupWeeksRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>>
+export type CommissioningPackingListStationPickupWeeksRetrieveQueryError = ErrorResponse
+
+
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useCommissioningPackingListStationPickupWeeksRetrieve<TData = Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningPackingListStationPickupWeeksRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningPackingListStationPickupWeeksRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCommissioningPackingListStationPickupWeeksRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
  * Per-delivery-station bulk packing list. For each (delivery_station, share_article) returns the total physical amount needed (amount_per_share × physical_share_type_variation_count summed across every variation, with virtual share_type_variations resolved into their physical components). Rows are summed across ALL share_types by default — the bulk list is a per-article warehouse total that ignores share_type; pass share_type to scope to one. Pass delivery_station to scope the result to a single station; omit it to get rows for every station.
  */
 export const commissioningPackingListBulkList = (
@@ -24906,6 +25001,68 @@ const {mutation: mutationOptions} = options ?
       > => {
 
       const mutationOptions = getCommissioningShareDeliveryDestroyMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
+ * A member's own change to one of their deliveries: take or give back a joker or a donation joker, or move the delivery to another station day (with ``apply_to_future`` the following weeks too). Allowed up to and including ``member_change_deadline``; a station change only while the tenant allows it, a joker only while the subscription has one left. Office users may call it too and get the same rules.
+ */
+export const commissioningShareDeliveryMemberChangeCreate = (
+    id: string,
+    shareDeliveryMemberChangeRequest: ShareDeliveryMemberChangeRequest,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<ShareDelivery>(
+      {url: `/api/commissioning/share_delivery/${id}/member_change/`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: shareDeliveryMemberChangeRequest, signal
+    },
+      );
+    }
+  
+
+
+export const getCommissioningShareDeliveryMemberChangeCreateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, TError,{id: string;data: ShareDeliveryMemberChangeRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, TError,{id: string;data: ShareDeliveryMemberChangeRequest}, TContext> => {
+
+const mutationKey = ['commissioningShareDeliveryMemberChangeCreate'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, {id: string;data: ShareDeliveryMemberChangeRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  commissioningShareDeliveryMemberChangeCreate(id,data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningShareDeliveryMemberChangeCreateMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>>
+    export type CommissioningShareDeliveryMemberChangeCreateMutationBody = ShareDeliveryMemberChangeRequest
+    export type CommissioningShareDeliveryMemberChangeCreateMutationError = ErrorResponse
+
+    export const useCommissioningShareDeliveryMemberChangeCreate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>, TError,{id: string;data: ShareDeliveryMemberChangeRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningShareDeliveryMemberChangeCreate>>,
+        TError,
+        {id: string;data: ShareDeliveryMemberChangeRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningShareDeliveryMemberChangeCreateMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -30097,6 +30254,104 @@ export function useCommissioningSubscriptionMemberEmailsRetrieve<TData = Awaited
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCommissioningSubscriptionMemberEmailsRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * 
+    The averages of the historical endpoint, each size's over the weeks before
+    the given one since the target weight it has in that week began: the weeks
+    of an earlier, different target weight leave the average out.
+    
+ * @summary Get share variation averages since the current target weights
+ */
+export const commissioningTargetWeightShareTypeVariationAveragesRetrieve = (
+    params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<TargetWeightAverages>(
+      {url: `/api/commissioning/target_weight_share_type_variation_averages/`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryKey = (params?: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams,) => {
+    return [
+    `/api/commissioning/target_weight_share_type_variation_averages/`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>> = ({ signal }) => commissioningTargetWeightShareTypeVariationAveragesRetrieve(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>>
+export type CommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryError = ErrorResponse
+
+
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get share variation averages since the current target weights
+ */
+
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -1,10 +1,10 @@
-import { LockOutlined, SafetyOutlined, UserOutlined } from "@ant-design/icons";
 import { useSubscriptionTerm, useTenant } from "@hooks/index";
 import {
   FriendlyCaptcha,
   type FriendlyCaptchaHandle,
 } from "@shared/auth/FriendlyCaptcha";
 import { useAuth } from "@shared/contexts/AuthContext";
+import { PasswordIcon, TwoFactorIcon, UserIcon } from "@shared/icons";
 import { AboutModal } from "@shared/modals";
 import { LanguageSwitcher } from "@shared/ui";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -245,7 +245,7 @@ const LoginPage = () => {
                       // Visible label is commented out (placeholder-only design)
                       // — give the field an accessible name for SR users.
                       aria-label={t("auth.login_card.email")}
-                      prefix={<UserOutlined />}
+                      prefix={<UserIcon />}
                       placeholder={
                         isSuperAdminDomain
                           ? `${t("auth.login_card.super_admin")} ${t("auth.login_card.email")}`
@@ -267,7 +267,7 @@ const LoginPage = () => {
                   >
                     <Input.Password
                       aria-label={t("auth.login_card.password")}
-                      prefix={<LockOutlined />}
+                      prefix={<PasswordIcon />}
                       placeholder={t("auth.login_card.password")}
                       autoComplete="current-password"
                     />
@@ -323,7 +323,7 @@ const LoginPage = () => {
                     ]}
                   >
                     <Input
-                      prefix={<SafetyOutlined />}
+                      prefix={<TwoFactorIcon />}
                       placeholder="123456"
                       inputMode="numeric"
                       autoComplete="one-time-code"

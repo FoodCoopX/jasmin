@@ -9,4 +9,5 @@
 .about-feature-icon {
   margin-top: 4px;
   font-size: 16px;
+  color: var(--color-success);
 }

@@ -1,9 +1,9 @@
-import { DownloadOutlined, UploadOutlined } from "@ant-design/icons";
 import { Alert, Button, Modal, Upload } from "antd";
 import type { RcFile } from "antd/es/upload";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commissioningDataImportCreate } from "@shared/api/generated/commissioning/commissioning";
+import { DownloadIcon, UploadIcon } from "@shared/icons";
 import { getErrorMessage, messageForErrorCode } from "@shared/utils/apiError";
 import {
   isTemplateColumn,
@@ -198,7 +198,7 @@ export default function DownloadCsvTemplateButton({
       <div className="mb-1em">
         <Button
           className="csv-template-button"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           onClick={handleClick}
         >
           {t("download.csv_template")}
@@ -214,7 +214,7 @@ export default function DownloadCsvTemplateButton({
         >
           <Button
             className="csv-template-button"
-            icon={<UploadOutlined />}
+            icon={<UploadIcon />}
             loading={uploading}
           >
             {t("csv_upload.validate")}
@@ -231,7 +231,7 @@ export default function DownloadCsvTemplateButton({
         >
           <Button
             className="csv-template-button"
-            icon={<UploadOutlined />}
+            icon={<UploadIcon />}
             loading={uploading}
           >
             {t("csv_upload.button")}

@@ -17,6 +17,7 @@ import {
   adminConfirmationFooter,
 } from "@shared/modals/shared";
 import { useDateFormat, useTenant, useTimeFormat } from "@hooks/index";
+import { StatusTag } from "@shared/ui";
 import { OnboardingConfirmationDateField } from "@features/members/components/OnboardingConfirmationDateField";
 import { useOnboardingConfirmationDate } from "@features/members/hooks/useOnboardingConfirmationDate";
 import type { MemberRecord } from "@features/members/pages/types";
@@ -122,6 +123,9 @@ export const AdminConfirmationModalMembers: FC<
             reason={member.admin_rejection_reason}
           />
         )}
+        {!isTerminal && !onboardingMode && (
+          <p className="modal-intro">{t("members.confirm_member_intro")}</p>
+        )}
 
         <Descriptions
           column={1}
@@ -166,9 +170,9 @@ export const AdminConfirmationModalMembers: FC<
 
           <Descriptions.Item label={t("members.current_status")}>
             {memberStatus && (
-              <Tag color={memberStatus.color} icon={memberStatus.icon}>
+              <StatusTag state={memberStatus.state}>
                 {memberStatus.text}
-              </Tag>
+              </StatusTag>
             )}
           </Descriptions.Item>
           {requiresMembershipPaper && (

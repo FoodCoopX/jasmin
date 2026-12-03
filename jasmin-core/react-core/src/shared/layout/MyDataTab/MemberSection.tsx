@@ -8,8 +8,6 @@ import {
   Form,
   Input,
   Space,
-  Spin,
-  Tag,
   Typography,
 } from "antd";
 import dayjs from "dayjs";
@@ -25,6 +23,7 @@ import type {
   PatchedMyMemberDataUpdateRequest,
 } from "@shared/api/generated/models";
 import { useDateFormat } from "@hooks/index";
+import { LoadingState, StatusTag } from "@shared/ui";
 import { notify } from "@shared/utils";
 import StoredOrEditField from "./StoredOrEditField";
 
@@ -83,7 +82,7 @@ export default function MemberSection({ onSaved }: { onSaved: () => void }) {
     },
   });
 
-  if (isLoading) return <Spin />;
+  if (isLoading) return <LoadingState />;
   if (error || !data) {
     return (
       <Alert
@@ -265,7 +264,7 @@ function CoopSharesList({ shares }: { shares: readonly MyDataCoopShare[] }) {
               {share.paid_at ? (
                 formatDateWithFallback(share.paid_at)
               ) : (
-                <Tag color="orange">{t("profile.unpaid")}</Tag>
+                <StatusTag state="warning">{t("profile.unpaid")}</StatusTag>
               )}
             </span>
           </Space>

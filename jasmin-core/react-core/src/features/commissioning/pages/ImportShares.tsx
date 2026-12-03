@@ -8,15 +8,20 @@ import {
   Flex,
   Space,
   Spin,
-  Tag,
   Upload,
 } from "antd";
-import { InboxOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd/es/upload/interface";
 
+import { UploadFileIcon } from "@shared/icons";
 import { WeekSelector } from "@shared/selectors";
 import { useYearWeekState } from "@hooks/useYearWeekState";
-import { ExplainerText } from "@shared/ui";
+import {
+  deliveryDayLabel,
+  useTimeFormat,
+  useVariationLabel,
+} from "@hooks/index";
+import { ExplainerText, PageHeader, StatusTag } from "@shared/ui";
+import type { StatusTagState } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ExternalCodeMappingsModal } from "@features/commissioning/modals";
 import {
@@ -26,7 +31,10 @@ import {
   getCommissioningShareImportBatchesListQueryKey,
   useCommissioningShareImportBatchesList,
 } from "@shared/api/generated/commissioning/commissioning";
-import type { ShareImportUploadRequest } from "@shared/api/generated/models";
+import type {
+  ShareImportRowError,
+  ShareImportUploadRequest,
+} from "@shared/api/generated/models";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 
@@ -38,9 +46,14 @@ type ImportBatchStatus =
   | "failed"
   | "superseded";
 
+/** A diff row as the batch stores it. The rows of older batches carry only
+ *  the ids, without the labels. */
 interface DiffRow {
   variation_id: string;
   delivery_station_day_id: string;
+  variation_label?: string;
+  station_name?: string;
+  delivery_day_number?: number;
   quantity?: number;
   old_quantity?: number;
   new_quantity?: number;
@@ -61,19 +74,19 @@ interface ShareImportBatch {
   status: ImportBatchStatus;
   row_count: number;
   error_count: number;
-  validation_report: Record<string, string[]>;
+  validation_errors: Record<string, ShareImportRowError[]>;
   diff_report: DiffReport;
   created_at: string;
   applied_at: string | null;
 }
 
-const STATUS_COLOR: Record<ImportBatchStatus, string> = {
-  uploaded: "default",
-  validated: "blue",
-  preview_ready: "geekblue",
-  applied: "green",
-  failed: "red",
-  superseded: "default",
+const BATCH_STATE: Record<ImportBatchStatus, StatusTagState> = {
+  uploaded: "neutral",
+  validated: "pending",
+  preview_ready: "pending",
+  applied: "success",
+  failed: "failed",
+  superseded: "neutral",
 };
 
 /**
@@ -87,11 +100,11 @@ function failedBatchFromError(err: unknown): ShareImportBatch | null {
   if (!body || typeof body !== "object") return null;
   const nested = (body as { batch?: unknown }).batch;
   const candidate = nested && typeof nested === "object" ? nested : body;
-  const { id, validation_report: report } = candidate as {
+  const { id, validation_errors: errors } = candidate as {
     id?: unknown;
-    validation_report?: unknown;
+    validation_errors?: unknown;
   };
-  if (typeof id !== "string" || typeof report !== "object" || report === null) {
+  if (typeof id !== "string" || typeof errors !== "object" || errors === null) {
     return null;
   }
   return candidate as ShareImportBatch;
@@ -99,6 +112,8 @@ function failedBatchFromError(err: unknown): ShareImportBatch | null {
 
 export default function ImportShares() {
   const { t } = useTranslation();
+  const { formatDateTime } = useTimeFormat();
+  const variationLabel = useVariationLabel();
 
   const { selectedYear, setSelectedYear, selectedWeek, setSelectedWeek } =
     useYearWeekState();
@@ -146,7 +161,7 @@ export default function ImportShares() {
       await fetchBatches();
       notify.success(
         t("import_shares.uploaded", {
-          status: (data as unknown as ShareImportBatch).status,
+          status: t(`import_shares.status.${data.status}`),
         }),
       );
     } catch (err: unknown) {
@@ -169,7 +184,9 @@ export default function ImportShares() {
       setActiveBatch(data as unknown as ShareImportBatch);
       await fetchBatches();
       notify.success(
-        `${action}: ${(data as unknown as ShareImportBatch).status}`,
+        action === "preview"
+          ? t("import_shares.preview_done")
+          : t("import_shares.apply_done"),
       );
     } catch (err: unknown) {
       // A validation failure answers 400 with the batch that failed. Showing
@@ -192,21 +209,41 @@ export default function ImportShares() {
 
   const errorRows = useMemo(() => {
     if (!activeBatch) return [];
-    return Object.entries(activeBatch.validation_report).map(
-      ([row, errs]) => ({ key: row, row, errors: errs.join("; ") }),
+    // A code without a text of its own, or a reason stored as plain text,
+    // shows the server's English message.
+    const errorText = (error: ShareImportRowError) => {
+      if (!error.code) return error.message;
+      const key = `import_shares.row_errors.${error.code}`;
+      const text = t(key, error.params);
+      return text === key ? error.message : text;
+    };
+    return Object.entries(activeBatch.validation_errors).map(
+      ([row, errors]) => ({
+        key: row,
+        row: row === "file" ? t("import_shares.columns.file") : row,
+        errors: errors.map(errorText).join("; "),
+      }),
     );
-  }, [activeBatch]);
+  }, [activeBatch, t]);
 
   const diffSection = (title: string, rows: DiffRow[] | undefined) => {
     if (!rows || rows.length === 0) return null;
     const cols = [
       {
         title: t("import_shares.columns.variation"),
-        dataIndex: "variation_id",
+        key: "variation",
+        render: (_: unknown, row: DiffRow) =>
+          row.variation_label
+            ? variationLabel(row.variation_label)
+            : row.variation_id,
       },
       {
         title: t("import_shares.columns.station_day"),
-        dataIndex: "delivery_station_day_id",
+        key: "station_day",
+        render: (_: unknown, row: DiffRow) =>
+          row.station_name != null && row.delivery_day_number != null
+            ? `${deliveryDayLabel(t, row.delivery_day_number)} - ${row.station_name}`
+            : row.delivery_station_day_id,
       },
       ...(rows[0].quantity !== undefined
         ? [
@@ -248,7 +285,10 @@ export default function ImportShares() {
   return (
     <div>
       <div>
-        <h1>{t("import_shares.title")}</h1>
+        <PageHeader
+          title={t("import_shares.title")}
+          subtitle={t("import_shares.subtitle")}
+        />
 
         <WeekSelector
           selectedYear={selectedYear}
@@ -272,7 +312,7 @@ export default function ImportShares() {
         style={{ width: "30%", marginTop: 16 }}
       >
         <p className="ant-upload-drag-icon">
-          <InboxOutlined />
+          <UploadFileIcon className="import-shares__drop-icon" />
         </p>
         <p className="ant-upload-text">{t("import_shares.drop_hint")}</p>
       </Upload.Dragger>
@@ -291,13 +331,14 @@ export default function ImportShares() {
         <Card
           title={
             <Space>
-              {t("import_shares.batch")} {activeBatch.id}
-              <Tag color={STATUS_COLOR[activeBatch.status]}>
-                {t(
-                  `import_shares.status.${activeBatch.status}`,
-                  activeBatch.status,
-                )}
-              </Tag>
+              {t("import_shares.batch_title", {
+                file: activeBatch.original_filename ?? t("import_shares.batch"),
+                week: activeBatch.delivery_week,
+                year: activeBatch.year,
+              })}
+              <StatusTag state={BATCH_STATE[activeBatch.status]}>
+                {t(`import_shares.status.${activeBatch.status}`)}
+              </StatusTag>
             </Space>
           }
           className="mt-16"
@@ -415,9 +456,9 @@ export default function ImportShares() {
                 dataIndex: "status",
                 width: 130,
                 render: (s: ImportBatchStatus) => (
-                  <Tag color={STATUS_COLOR[s]}>
+                  <StatusTag state={BATCH_STATE[s]}>
                     {t(`import_shares.status.${s}`)}
-                  </Tag>
+                  </StatusTag>
                 ),
               },
               {
@@ -437,15 +478,20 @@ export default function ImportShares() {
               {
                 title: t("import_shares.columns.created"),
                 dataIndex: "created_at",
-                render: (v: string) => new Date(v).toLocaleString(),
+                render: (v: string) => formatDateTime(v),
               },
             ]}
           />
         </Spin>
       </Card>
 
-      <ExplainerText maxWidth="75%">
+      <ExplainerText title={t("common.info")} maxWidth="75%">
         <Flex vertical gap="1em">
+          <div>
+            <strong>{t("import_shares.explainer.apply_heading")}</strong>
+            <div>{t("import_shares.explainer.apply_body")}</div>
+          </div>
+
           <div>
             <strong>{t("import_shares.explainer.reimport_heading")}</strong>
             <div>{t("import_shares.explainer.reimport_body")}</div>

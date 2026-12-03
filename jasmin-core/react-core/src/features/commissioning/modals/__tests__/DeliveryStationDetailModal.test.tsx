@@ -656,7 +656,7 @@ describe("DeliveryStationDetailModal new station day", () => {
 
     await save();
 
-    const banner = "table.save_failed_generic — table.save_failed_hint";
+    const banner = "table.required_missing — table.save_failed_hint";
     expect(await screen.findByText(banner)).toBeInTheDocument();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(3);
     expect(api.create).not.toHaveBeenCalled();

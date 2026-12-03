@@ -1,5 +1,5 @@
 import { StyleSheet } from "@react-pdf/renderer";
-import "../registerRoboto";
+import "../registerFonts";
 import { DocumentTypeEnum } from "@shared/api/generated/models";
 import { formatNumber } from "@shared/utils/numberFormat";
 import { organicControlNumberOf } from "@shared/utils/organicControlNumber";
@@ -28,7 +28,7 @@ export function isCreditNote(documentType?: string | null): boolean {
 export interface TenantPDFSettings {
   logo?: string | null;
   /** EU 2018/848 organic-certification mark. Data URL (loaded via
-   * ``convertLogoToBase64`` in the generators). Rendered next to the
+   * ``pdfImageDataUrl`` in the generators). Rendered next to the
    * organic-control-number disclosure on invoice / delivery-note PDFs.
    * ``null``/``undefined`` → no mark image; the text-only disclosure
    * still appears when the tenant has an ``organic_control_number``. */
@@ -43,14 +43,6 @@ export interface TenantPDFSettings {
   phone_number?: string;
   uid?: string;
   payment_terms_reseller_in_days?: number;
-  /**
-   * Tenant-level Skonto default (per-reseller override on
-   * ``Reseller.early_payment_discount_percent``). Both fields must be
-   * set for the Skonto line to render. Either NULL → no Skonto offered
-   * by default.
-   */
-  early_payment_discount_percent?: number | null;
-  early_payment_discount_days?: number | null;
   /** BCP-47 number locale, e.g. "de-DE". Drives decimal/grouping in PDFs. */
   number_locale?: string;
   /** EU 2018/848 Bio-Kontrollstellen-Nr. (e.g. "DE-ÖKO-XXX"). When
@@ -387,28 +379,6 @@ export function taxBreakdownFromBackend(
 
 
 /**
- * Convert a remote image URL to a base64 data URL for embedding in PDFs.
- */
-export async function convertLogoToBase64(
-  logoUrl: string,
-): Promise<string | null> {
-  try {
-    const response = await fetch(logoUrl);
-    const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result as string);
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-  } catch (err) {
-    // The document is still valid without its logo, so it renders without.
-    console.warn("Failed to convert logo:", err);
-    return null;
-  }
-}
-
-/**
  * Build tenant settings object for PDF components from useTenant() data.
  */
 export function buildTenantSettings(
@@ -432,12 +402,6 @@ export function buildTenantSettings(
     payment_terms_reseller_in_days: getSetting(
       "payment_terms_reseller_in_days",
     ) as number | undefined,
-    early_payment_discount_percent: getSetting(
-      "early_payment_discount_percent",
-    ) as number | null | undefined,
-    early_payment_discount_days: getSetting(
-      "early_payment_discount_days",
-    ) as number | null | undefined,
     number_locale:
       (getSetting("number_locale", "de-DE") as string) || "de-DE",
     organic_control_number: organicControlNumberOf(tenant, getSetting) || null,

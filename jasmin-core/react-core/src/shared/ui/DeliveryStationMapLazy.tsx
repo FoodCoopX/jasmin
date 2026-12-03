@@ -1,7 +1,7 @@
-import { Spin } from "antd";
 import { Suspense, lazy } from "react";
 
 import type { DeliveryStationMapProps } from "./DeliveryStationMap";
+import LoadingState from "./LoadingState";
 
 // Leaflet (+ react-leaflet + its CSS) weighs ~45 kB gzip. The @shared/ui
 // barrel sits on the app-boot path (App.tsx imports it), so a plain re-export
@@ -24,7 +24,7 @@ export default function DeliveryStationMapLazy(props: DeliveryStationMapProps) {
             justifyContent: "center",
           }}
         >
-          <Spin />
+          <LoadingState />
         </div>
       }
     >

@@ -1,9 +1,9 @@
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import { Button, Card } from "antd";
 import DOMPurify from "dompurify";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useTenant } from "@hooks/index";
+import { BackIcon } from "@shared/icons";
 import DefaultPrivacyPolicyTemplate from "./DefaultPrivacyPolicyTemplate";
 
 export default function PrivacyPolicyPage() {
@@ -27,7 +27,7 @@ export default function PrivacyPolicyPage() {
       <Card className="public-legal-card">
         <Button
           type="link"
-          icon={<ArrowLeftOutlined />}
+          icon={<BackIcon />}
           onClick={() => navigate(-1)}
           className="p-0 mb-16"
         >

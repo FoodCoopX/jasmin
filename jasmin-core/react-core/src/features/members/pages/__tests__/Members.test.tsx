@@ -209,7 +209,12 @@ vi.mock("@features/members/modals/ExportCsvMemberRegister", () => ({
 // The column factory references LinkButton/StatusButton/ToolTipIcon/etc. inside
 // ``render`` callbacks that the stubbed EditableTable never invokes, but the
 // module-level imports still resolve, so we provide light stubs for all of them.
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
   SummaryStatsCard: () => <div data-testid="summary-stats-card" />,
   DownloadCsvTemplateButton: () => <div data-testid="download-csv-template" />,
   ExplainerText: ({ children }: { children?: React.ReactNode }) => (

@@ -402,7 +402,7 @@ describe("ShareDays loading", () => {
     await loaded();
 
     expect(
-      screen.getByRole("heading", { name: "configuration.time_management_title" }),
+      screen.getByRole("heading", { name: "commissioning.share_delivery_days" }),
     ).toBeInTheDocument();
     expect(selectedIn(YEAR)).toBe("2026");
     expect(selectedIn(WEEK)).toBe("commissioning.week_short 41");

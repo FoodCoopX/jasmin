@@ -1,12 +1,12 @@
 /* Card head colour variants for Ant Design <Card> headers. */
 
-/* Used in ConfigurationGeneral.jsx (tenant section) */
+/* Used in ConfigurationGeneral.tsx (tenant section) */
 .tenant-card-header .ant-card-head {
   background-color: #b4ebf4ff;
   border-bottom: 2px solid #96dfeaff;
 }
 
-/* Used in ConfigurationGeneral.jsx (settings section) */
+/* Used in ConfigurationGeneral.tsx (settings section) */
 .settings-card-header .ant-card-head {
   background-color: #f0f5ff;
   border-bottom: 2px solid #d6e4ff;

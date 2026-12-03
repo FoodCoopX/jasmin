@@ -1,4 +1,3 @@
-import { StopOutlined } from "@ant-design/icons";
 import { Alert, DatePicker, Form, Input, Modal, Space, Typography } from "antd";
 import dayjs from "dayjs";
 import type { Dayjs } from "dayjs";
@@ -8,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { commissioningAbosCancelCreate } from "@shared/api/generated/commissioning/commissioning";
+import { CancelIcon } from "@shared/icons";
 import { notify, toApiDate } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { getNextSunday } from "@shared/utils/nextSunday";
@@ -143,7 +143,7 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
           onPrimary={handleSubmit}
           loading={loading}
           primaryDanger
-          primaryIcon={<StopOutlined />}
+          primaryIcon={<CancelIcon />}
           primaryLabel={t("members.cancel_abo_primary")}
         />
       }
@@ -188,6 +188,7 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
               <li>
                 {t("members.cancel_abo_warning_charges")}
               </li>
+              <li>{t("members.cancel_abo_warning_no_email")}</li>
             </ul>
           }
         />

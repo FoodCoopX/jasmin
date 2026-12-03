@@ -56,6 +56,15 @@ const noRawInputNumber = {
     'Use NumberInput (@shared/ui/NumberInput): AntD InputNumber ignores the tenant decimal separator, so a typed 2,50 becomes 250.',
 }
 
+// Lucide drops its aria-hidden for an icon with an aria-label but sets no role,
+// and without role="img" an svg is not announced as an image of that name.
+const labelledIconNeedsRole = {
+  selector:
+    "JSXOpeningElement[name.name=/Icon$/]:has(JSXAttribute[name.name='aria-label']):not(:has(JSXAttribute[name.name='role']))",
+  message:
+    'An icon with an aria-label also takes role="img": Lucide sets no role, so the label would name nothing a screen reader announces.',
+}
+
 export default [
   {
     ignores: [
@@ -82,7 +91,7 @@ export default [
       // even when our handler only uses one or two of them.
       'no-unused-vars': [
         'error',
-        { args: 'none', varsIgnorePattern: '^[A-Z_]' },
+        { args: 'none', varsIgnorePattern: '^_' },
       ],
     },
   },
@@ -105,7 +114,7 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^_' }],
       // See the ts/tsx block.
       'react-refresh/only-export-components': [
         'error',
@@ -114,7 +123,12 @@ export default [
       // Bare `console.log` / `info` / `debug` is forbidden (debug leftovers
       // mustn't ship). `warn` / `error` are allowed.
       'no-console': ['error', { allow: ['warn', 'error'] }],
-      'no-restricted-syntax': ['error', ...noInlineI18nFallback, noRawInputNumber],
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        noRawInputNumber,
+        labelledIconNeedsRole,
+      ],
     },
   },
   ...tseslint.configs.recommended.map((config) => ({
@@ -150,11 +164,16 @@ export default [
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^_' },
+        { varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
       ],
       // See the js/jsx block: forbid bare console.log/info/debug.
       'no-console': ['error', { allow: ['warn', 'error'] }],
-      'no-restricted-syntax': ['error', ...noInlineI18nFallback, noRawInputNumber],
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        noRawInputNumber,
+        labelledIconNeedsRole,
+      ],
     },
   },
   // A route table declares each page as a local `lazy()` component beside the
@@ -167,7 +186,13 @@ export default [
   // NumberInput is the one place that wraps AntD's InputNumber.
   {
     files: ['src/shared/ui/NumberInput.tsx'],
-    rules: { 'no-restricted-syntax': ['error', ...noInlineI18nFallback] },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...noInlineI18nFallback,
+        labelledIconNeedsRole,
+      ],
+    },
   },
   // Accessibility (jsx-a11y): static, build-time catch of the machine-detectable
   // a11y issues in hand-written JSX — missing alt, label-less controls, bad ARIA,

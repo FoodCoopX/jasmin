@@ -23,6 +23,7 @@ from ..serializers import (
     PurchaseCostByWeekSerializer,
     ShareWeightsByWeekSerializer,
     ShareWeightsSummarySerializer,
+    TargetWeightAveragesSerializer,
 )
 from ..services import (
     ShareContentService,
@@ -31,6 +32,7 @@ from ..services import (
     calculate_member_growth_statistics,
     calculate_share_weights_by_week,
     calculate_share_weights_summary,
+    calculate_target_weight_share_type_variation_averages,
 )
 from ..utils.query_params import validate_query_params
 
@@ -228,6 +230,37 @@ def member_dashboard_statistics(request: Request) -> Response:
     )
 
 
+# Which sizes' averages a request asks for, and for which week.
+_VARIATION_AVERAGE_PARAMETERS = [
+    catalogue_param("year", required=True),
+    catalogue_param("delivery_week", required=True),
+    catalogue_param(
+        "share_type_variation_ids",
+        required=False,
+        description="Comma-separated list of share type variation IDs. "
+        "Pass this OR `share_option` (+ optional `active_at_date`).",
+        examples=[
+            OpenApiExample(
+                "Multiple Variations",
+                value="var-123,var-456,var-789",
+            )
+        ],
+    ),
+    catalogue_param(
+        "share_option",
+        required=False,
+        description="Resolve variation IDs server-side from share_option "
+        "(e.g. HARVEST_SHARE). Use this to avoid a client-side waterfall.",
+    ),
+    catalogue_param(
+        "active_at_date",
+        required=False,
+        description="When using `share_option`: only consider variations active "
+        "at this date. Ignored if `share_type_variation_ids` given.",
+    ),
+]
+
+
 @extend_schema(
     summary="Get historical share variation averages",
     description="""
@@ -235,32 +268,7 @@ def member_dashboard_statistics(request: Request) -> Response:
     Useful for predicting future share contents based on historical patterns.
     """,
     parameters=[
-        catalogue_param("year", required=True),
-        catalogue_param("delivery_week", required=True),
-        catalogue_param(
-            "share_type_variation_ids",
-            required=False,
-            description="Comma-separated list of share type variation IDs. "
-            "Pass this OR `share_option` (+ optional `active_at_date`).",
-            examples=[
-                OpenApiExample(
-                    "Multiple Variations",
-                    value="var-123,var-456,var-789",
-                )
-            ],
-        ),
-        catalogue_param(
-            "share_option",
-            required=False,
-            description="Resolve variation IDs server-side from share_option "
-            "(e.g. HARVEST_SHARE). Use this to avoid a client-side waterfall.",
-        ),
-        catalogue_param(
-            "active_at_date",
-            required=False,
-            description="When using `share_option`: only consider variations active "
-            "at this date. Ignored if `share_type_variation_ids` given.",
-        ),
+        *_VARIATION_AVERAGE_PARAMETERS,
         catalogue_param("years_back", required=False),
     ],
     responses={
@@ -297,6 +305,34 @@ def historical_share_type_variation_averages(request: Request) -> Response:
 
     # Serialize and return
     return Response(averages, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    summary="Get share variation averages since the current target weights",
+    description="""
+    The averages of the historical endpoint, each size's over the weeks before
+    the given one since the target weight it has in that week began: the weeks
+    of an earlier, different target weight leave the average out.
+    """,
+    parameters=_VARIATION_AVERAGE_PARAMETERS,
+    responses={
+        200: TargetWeightAveragesSerializer,
+        400: ErrorResponseSerializer,
+    },
+)
+@api_view(["GET"])
+@permission_classes([IsStaff])
+def target_weight_share_type_variation_averages(request: Request) -> Response:
+    """Each size's average share contents since its current target weight."""
+    params = _parse_variation_average_params(request)
+    data = calculate_target_weight_share_type_variation_averages(
+        share_type_variation_ids=params["variation_ids"],
+        year=params["year"],
+        delivery_week=params["delivery_week"],
+    )
+    return Response(
+        TargetWeightAveragesSerializer(data).data, status=status.HTTP_200_OK
+    )
 
 
 def _parse_variation_average_params(request: Request) -> dict:

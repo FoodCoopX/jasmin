@@ -19,7 +19,7 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
-  const tenant = makeUseTenantMock({});
+  const tenant = makeUseTenantMock({ tenantName: "Sunny Acre Farm", logoUrl: null });
   return { useTenant: () => tenant };
 });
 
@@ -63,6 +63,7 @@ function member(overrides: Record<string, unknown>) {
 
 type Loaded = {
   members: { id: string; last_name: string; first_name: string; member_number: number }[];
+  tenant: { name?: string; logoUrl?: string | null };
   asOf: string;
 };
 
@@ -127,5 +128,6 @@ describe("MarketMemberListPrint", () => {
       member_number: 5,
     });
     expect(loaded.asOf).toBe(dayjs().format("DD.MM.YYYY"));
+    expect(loaded.tenant).toEqual({ name: "Sunny Acre Farm", logoUrl: null });
   });
 });

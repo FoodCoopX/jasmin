@@ -1,4 +1,4 @@
-import {  Checkbox, Form, Input, Modal, Select } from "antd";
+import { Checkbox, Form, Input, Modal } from "antd";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CUSTOMER_COMPATIBLE_ROLES, ROLES, type Role } from "@shared/auth/roles";

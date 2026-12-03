@@ -44,14 +44,16 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Any
 
-from ..models import ShareDelivery, ShareTypeVariation
+from django.db.models import QuerySet
+
+from ..models import ShareContent, ShareDelivery, ShareTypeVariation
 from ..models.choices import ShareTypeVariationSizeOptions
 from ..utils.delivery_utils import tour_station_ids
 from ..utils.iso_week_utils import saturday_of_iso_week
 from ..utils.packing_divergence import record_amount
 from ..utils.packing_queries import packing_share_contents
 from ..utils.share_type_variation_amounts import VirtualComponents
-from .target_weights import target_weights_in_week
+from .target_weights import TargetWeights, target_weights_in_week
 
 # (article_id, unit, size, variation_id) -> per-box amount
 _AmountByCell = dict[tuple[str, str, str, str], Decimal]
@@ -95,7 +97,14 @@ class PackingListBoxesMatrixService:
         delivery_station: str | None = None,
         tour: int | None = None,
         is_packed_bulk: bool | None = None,
+        packing_station: int | None = None,
     ) -> dict[str, Any]:
+        """The day's box combinations, with the articles packed into them.
+
+        ``packing_station`` narrows the rows to the articles packed at that
+        station. The columns and their box counts stay those of the whole day,
+        since every box passes through each station.
+        """
         active_at_date = saturday_of_iso_week(year, delivery_week)
 
         tour_stations: list[str] | None = None
@@ -113,15 +122,21 @@ class PackingListBoxesMatrixService:
             is_packed_bulk=is_packed_bulk,
         )
 
-        amount_by_cell, article_meta = cls._collect_amounts(
-            year=year,
-            delivery_week=delivery_week,
-            day_number=day_number,
+        contents = packing_share_contents(
+            year,
+            delivery_week,
+            day_number,
             is_past=is_past,
+            is_packed_bulk=is_packed_bulk,
             delivery_station=delivery_station,
             tour_station_ids=tour_stations,
-            is_packed_bulk=is_packed_bulk,
+        )
+        if packing_station is not None:
+            contents = contents.filter(packing_station=packing_station)
+        amount_by_cell, article_meta = cls._collect_amounts(
+            contents,
             variation_ids=list(variation_by_id.keys()),
+            one_station=delivery_station is not None,
         )
 
         columns = cls._build_columns(combinations, variation_by_id)
@@ -156,29 +171,12 @@ class PackingListBoxesMatrixService:
             delivery_station=delivery_station,
             is_packed_bulk=is_packed_bulk,
         )
-
-        virtual_map = cls._virtual_component_map(deliveries, year, delivery_week)
-        variation_by_id: dict[str, Any] = {}
-        member_lines: defaultdict[str, list[_BoxLine]] = defaultdict(list)
-        member_names: dict[str, str] = {}
-        for delivery in deliveries:
-            member = delivery.subscription.member
-            member_names[member.id] = (
-                (member.pickup_name or "").strip() or member.display_name or str(member)
-            )
-            member_lines[member.id].extend(
-                cls._boxlines_for_delivery(delivery, virtual_map, variation_by_id)
-            )
-
-        target_weights = target_weights_in_week(variation_by_id, year, delivery_week)
+        member_names, member_signature_counts, variation_by_id = cls._member_box_counts(
+            deliveries, year, delivery_week
+        )
         combinations: Counter = Counter()
-        member_signature_counts: dict[str, Counter] = {}
-        for member_id, lines in member_lines.items():
-            signature_counts: Counter = Counter()
-            for signature, boxes in cls._boxes_for_group(lines, target_weights):
-                signature_counts[signature] += boxes
-                combinations[signature] += boxes
-            member_signature_counts[member_id] = signature_counts
+        for signature_counts in member_signature_counts.values():
+            combinations.update(signature_counts)
 
         columns = cls._build_columns(combinations, variation_by_id)
         rows: list[dict[str, Any]] = []
@@ -392,6 +390,51 @@ class PackingListBoxesMatrixService:
         return {"columns": columns, "rows": rows}
 
     # ── Shared shippable-delivery query + box-line grouping ───────────────
+    @classmethod
+    def _member_box_counts(
+        cls,
+        deliveries,
+        year: int,
+        delivery_week: int,
+        loaded: (
+            tuple[dict[str, list[tuple[Any, Decimal]]], TargetWeights] | None
+        ) = None,
+    ) -> tuple[dict[str, str], dict[str, Counter], dict[str, Any]]:
+        """Each member's boxes among ``deliveries`` (which select their
+        member and variation): the members' names, their box counts by
+        combination signature, and the variations met. The list hangs at the
+        station, so a member who gave a pickup name is named by it.
+        ``loaded`` holds the week's virtual components and the target weights,
+        where a caller reading many weeks loads them once for all."""
+        virtual_map, loaded_weights = loaded or (
+            cls._virtual_component_map(deliveries, year, delivery_week),
+            None,
+        )
+        variation_by_id: dict[str, Any] = {}
+        member_lines: defaultdict[str, list[_BoxLine]] = defaultdict(list)
+        member_names: dict[str, str] = {}
+        for delivery in deliveries:
+            member = delivery.subscription.member
+            member_names[member.id] = (
+                (member.pickup_name or "").strip() or member.display_name or str(member)
+            )
+            member_lines[member.id].extend(
+                cls._boxlines_for_delivery(delivery, virtual_map, variation_by_id)
+            )
+
+        target_weights = (
+            target_weights_in_week(variation_by_id, year, delivery_week)
+            if loaded_weights is None
+            else loaded_weights.in_week(variation_by_id, year, delivery_week)
+        )
+        member_signature_counts: dict[str, Counter] = {}
+        for member_id, lines in member_lines.items():
+            signature_counts: Counter = Counter()
+            for signature, boxes in cls._boxes_for_group(lines, target_weights):
+                signature_counts[signature] += boxes
+            member_signature_counts[member_id] = signature_counts
+        return member_names, member_signature_counts, variation_by_id
+
     @staticmethod
     def _shippable_box_deliveries(
         *,
@@ -684,35 +727,21 @@ class PackingListBoxesMatrixService:
     @classmethod
     def _collect_amounts(
         cls,
+        contents: QuerySet[ShareContent],
         *,
-        year: int,
-        delivery_week: int,
-        day_number: int,
-        is_past: bool,
-        delivery_station: str | None,
-        tour_station_ids: list[str] | None,
-        is_packed_bulk: bool | None,
         variation_ids: list[str],
+        one_station: bool,
     ) -> tuple[_AmountByCell, _ArticleMeta]:
         """Per-(article, unit, size, variation) amount map + per-article-row
-        metadata. One query, no N+1.
+        metadata from the day's packing ``contents``. One query, no N+1.
+        ``one_station`` says the contents are a single delivery station's.
         """
         amount_by_cell: _AmountByCell = {}
         article_meta: _ArticleMeta = {}
         if not variation_ids:
             return amount_by_cell, article_meta
 
-        contents = packing_share_contents(
-            year,
-            delivery_week,
-            day_number,
-            is_past=is_past,
-            is_packed_bulk=is_packed_bulk,
-            delivery_station=delivery_station,
-            tour_station_ids=tour_station_ids,
-        ).filter(share__share_type_variation_id__in=variation_ids)
-
-        rows = contents.values(
+        rows = contents.filter(share__share_type_variation_id__in=variation_ids).values(
             "share_article__id",
             "share_article__name",
             "unit",
@@ -750,7 +779,7 @@ class PackingListBoxesMatrixService:
                 article_meta[article_key]["_has_base"] = True
             variation_id = row["share__share_type_variation_id"]
             amount = row["amount"] or Decimal("0")
-            if delivery_station is None:
+            if not one_station:
                 guard_key = (*article_key, variation_id, row["share__delivery_day_id"])
                 record_amount(
                     seen,

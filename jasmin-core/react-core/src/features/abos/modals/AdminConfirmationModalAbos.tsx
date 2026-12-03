@@ -2,11 +2,7 @@ import { useCallback, useMemo } from "react";
 import type { FC } from "react";
 import { Alert, Checkbox, Descriptions, Modal, Tag } from "antd";
 import { usePaperReceivedToggle } from "@hooks/usePaperReceivedToggle";
-import {
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
-} from "@ant-design/icons";
+import { StatusTag } from "@shared/ui";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
@@ -139,6 +135,7 @@ export const AdminConfirmationModalAbos: FC<
   const subscriptionStatus = getAdminConfirmationStatus(subscription, t);
   const deliveries = calculateDeliveryDays(subscription);
   const isRejected = !!subscription.admin_rejected_at;
+  const isTerminal = subscription.admin_confirmed || isRejected;
 
   return (
     <Modal
@@ -150,7 +147,7 @@ export const AdminConfirmationModalAbos: FC<
       open={isOpen}
       onCancel={onClose}
       footer={adminConfirmationFooter({
-        isTerminal: subscription.admin_confirmed || isRejected,
+        isTerminal,
         onClose,
         onConfirm,
         confirmLabel: t("members.confirm_abo"),
@@ -170,9 +167,12 @@ export const AdminConfirmationModalAbos: FC<
             reason={subscription.admin_rejection_reason}
           />
         )}
+        {!isTerminal && (
+          <p className="modal-intro">{t("members.confirm_abo_intro")}</p>
+        )}
         {/* The subscription confirm admits a not-yet-confirmed member with
             today's date; only the member confirm takes a manual date. */}
-        {onboardingMode && !subscription.admin_confirmed && !isRejected && (
+        {onboardingMode && !isTerminal && (
           <Alert
             type="info"
             showIcon
@@ -202,19 +202,15 @@ export const AdminConfirmationModalAbos: FC<
           </Descriptions.Item>
           <Descriptions.Item label={t("sepa.mandate_status")}>
             {!hasActiveMandate ? (
-              <Tag color="red" icon={<CloseCircleOutlined />}>
-                {t("sepa.mandate_missing")}
-              </Tag>
+              <StatusTag state="failed">{t("sepa.mandate_missing")}</StatusTag>
             ) : requiresSepaPaper && !paperReceived ? (
               // Digitally ready, but the tenant requires the signed paper and it
-              // hasn't been recorded yet — amber, not a contradictory green.
-              <Tag color="orange" icon={<ClockCircleOutlined />}>
+              // hasn't been recorded yet — pending, not a contradictory success.
+              <StatusTag state="pending">
                 {t("sepa.mandate_paper_pending")}
-              </Tag>
+              </StatusTag>
             ) : (
-              <Tag color="green" icon={<CheckCircleOutlined />}>
-                {t("sepa.mandate_active")}
-              </Tag>
+              <StatusTag state="success">{t("sepa.mandate_active")}</StatusTag>
             )}
           </Descriptions.Item>
           {billingProfile?.sepa_mandate_reference && (
@@ -255,9 +251,9 @@ export const AdminConfirmationModalAbos: FC<
           </Descriptions.Item>
           <Descriptions.Item label={t("members.current_status")}>
             {subscriptionStatus && (
-              <Tag color={subscriptionStatus.color} icon={subscriptionStatus.icon}>
+              <StatusTag state={subscriptionStatus.state}>
                 {subscriptionStatus.text}
-              </Tag>
+              </StatusTag>
             )}
           </Descriptions.Item>
           {adminConfirmationAuditItems(subscription, t, formatDateTime)}

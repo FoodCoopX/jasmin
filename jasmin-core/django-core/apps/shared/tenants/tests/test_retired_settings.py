@@ -1,11 +1,15 @@
 """Retired tenant settings: gone from the API, accepted and ignored on write.
 
 ``require_admin_approval_for_gdpr_deletion`` (every deletion request waits for
-an admin's approval anyway) and ``uses_pledge_round`` (nothing reads it) are no
-longer model fields, but their columns stay with a database default so that a
-kept release which still reads and writes them keeps working. A frontend built
-before the retirement echoes them back on every autosave, so a write carrying
-them must still save what else it changes.
+an admin's approval anyway), ``uses_pledge_round``,
+``allows_share_type_variation_change`` and ``max_share_type_variation_changes``
+(nothing reads them) and the tenant-wide Skonto (a reseller's Skonto is its
+own) are no longer model fields, but their columns stay, the ``NOT NULL`` ones
+with a database default, so that a kept release which still reads and writes
+them keeps working. A frontend built before the retirement echoes them back on
+every autosave, so a write carrying them must still save what else it changes.
+
+``Tenant.days_until_payment_due`` (nothing reads it) is retired the same way.
 """
 
 from __future__ import annotations
@@ -16,9 +20,27 @@ import pytest
 from django.db import connection
 from django.utils import timezone
 
-from apps.shared.tenants.models import TenantSettings
+from apps.shared.tenants.models import Tenant, TenantSettings
 
-RETIRED = ("require_admin_approval_for_gdpr_deletion", "uses_pledge_round")
+# Each retired column with the value a new settings version stores in it.
+RETIRED_DEFAULTS = {
+    "require_admin_approval_for_gdpr_deletion": True,
+    "uses_pledge_round": False,
+    "allows_share_type_variation_change": False,
+    "max_share_type_variation_changes": 1,
+    "early_payment_discount_percent": None,
+    "early_payment_discount_days": None,
+}
+RETIRED = tuple(RETIRED_DEFAULTS)
+# What an old frontend might echo back, each unlike its default.
+RETIRED_ECHO = {
+    "require_admin_approval_for_gdpr_deletion": False,
+    "uses_pledge_round": True,
+    "allows_share_type_variation_change": True,
+    "max_share_type_variation_changes": 3,
+    "early_payment_discount_percent": 2.0,
+    "early_payment_discount_days": 10,
+}
 
 
 def _ensure_settings(tenant) -> TenantSettings:
@@ -38,16 +60,15 @@ def _put(api_client, tenant, settings_payload):
     )
 
 
-def _stored_retired_values(settings_id: str) -> tuple[bool, bool]:
+def _stored_retired_values(settings_id: str) -> dict[str, object]:
     with connection.cursor() as cursor:
         cursor.execute(
-            "SELECT require_admin_approval_for_gdpr_deletion, uses_pledge_round "
-            "FROM tenants_tenantsettings WHERE id = %s",
+            f"SELECT {', '.join(RETIRED)} FROM tenants_tenantsettings WHERE id = %s",
             [settings_id],
         )
         row = cursor.fetchone()
     assert row is not None
-    return row[0], row[1]
+    return dict(zip(RETIRED, row, strict=True))
 
 
 def test_retired_settings_are_not_model_fields():
@@ -66,11 +87,7 @@ class TestRetiredSettingsOnWrite:
         resp = _put(
             api_client,
             tenant,
-            {
-                "payment_terms_reseller_in_days": new_terms,
-                "require_admin_approval_for_gdpr_deletion": False,
-                "uses_pledge_round": True,
-            },
+            {"payment_terms_reseller_in_days": new_terms, **RETIRED_ECHO},
         )
 
         assert resp.status_code == 200, resp.data
@@ -83,18 +100,29 @@ class TestRetiredSettingsOnWrite:
     ):
         _ensure_settings(tenant)
 
-        resp = _put(
-            api_client,
-            tenant,
-            {
-                "require_admin_approval_for_gdpr_deletion": False,
-                "uses_pledge_round": True,
-            },
-        )
+        resp = _put(api_client, tenant, RETIRED_ECHO)
 
         assert resp.status_code == 200, resp.data
         new_version = TenantSettings.objects.get(tenant=tenant, valid_until=None)
-        assert _stored_retired_values(new_version.id) == (True, False)
+        assert _stored_retired_values(new_version.id) == RETIRED_DEFAULTS
+
+
+def test_tenant_days_until_payment_due_is_not_a_model_field():
+    assert "days_until_payment_due" not in {field.name for field in Tenant._meta.fields}
+
+
+@pytest.mark.django_db
+def test_tenant_days_until_payment_due_keeps_its_old_default_in_the_database():
+    """A new tenant row leaves the column out, so the database supplies the 14
+    the old model wrote."""
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_default FROM information_schema.columns"
+            " WHERE table_schema = 'public' AND table_name = 'tenants_tenant'"
+            " AND column_name = 'days_until_payment_due'"
+        )
+        row = cursor.fetchone()
+    assert row == ("14",)
 
 
 @pytest.mark.django_db

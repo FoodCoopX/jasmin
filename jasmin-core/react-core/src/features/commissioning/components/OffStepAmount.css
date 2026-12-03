@@ -1,0 +1,9 @@
+/* A planned amount the article's packing step doesn't divide. */
+.amount-off-step {
+  color: var(--color-warning-text);
+  white-space: nowrap;
+}
+
+.amount-off-step__mark {
+  margin-inline-start: 4px;
+}

@@ -32,7 +32,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, ExplainerText } from "@shared/ui";
+import {
+  DateRangeStatusLegend,
+  ExplainerText,
+  PageHeader,
+  StatusTag,
+} from "@shared/ui";
 import {
   useAllShareTypeVariations,
   useDateFormat,
@@ -448,13 +453,13 @@ export default function WaitingListAbos() {
           if (record.key === -1) return null;
           if (record.waiting_list_status === "spot_available") {
             return (
-              <Tag color="blue">
+              <StatusTag state="pending">
                 {record.notification_expires_at
                   ? t("abos.offered_until", {
                       date: formatDate(record.notification_expires_at),
                     })
                   : t("abos.offered")}
-              </Tag>
+              </StatusTag>
             );
           }
           const { claimable, variationFull, stationFull } =
@@ -473,7 +478,7 @@ export default function WaitingListAbos() {
           }
           return (
             <Space>
-              <Tag color="green">{t("abos.available_now")}</Tag>
+              <StatusTag state="success">{t("abos.available_now")}</StatusTag>
               {isOffice && allowsWaitingList && (
                 <WaitingListOfferButton
                   onClick={() => setOfferRecord(record)}
@@ -527,7 +532,7 @@ export default function WaitingListAbos() {
 
   return (
     <div>
-      <h1>{t("abos.waiting_list")}</h1>
+      <PageHeader title={t("abos.waiting_list")} />
 
       <CapacityOverview
         variations={allShareTypeVariations}

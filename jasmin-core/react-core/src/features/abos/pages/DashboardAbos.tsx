@@ -1,6 +1,6 @@
-import { Card, DatePicker, Divider, Spin, Typography } from "antd";
+import { Card, DatePicker, Spin, Typography } from "antd";
 import dayjs from "dayjs";
-import { ExplainerText, StatsAreaChart } from "@shared/ui";
+import { ExplainerText, StatsAreaChart, PageHeader } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -177,7 +177,7 @@ export default function DashboardAbos() {
 
   return (
     <div>
-      <h1>{t("statistics.abos_title")}</h1>
+      <PageHeader title={t("statistics.abos_title")} />
 
       <Spin spinning={isLoading}>
         <RangePicker
@@ -192,7 +192,7 @@ export default function DashboardAbos() {
           title={t("statistics.chart_active_subscriptions_by_variation")}
         >
           <Text type="secondary">
-            {t("statistics.chart_active_subscriptions_by_variation")}
+            {t("statistics.chart_active_subscriptions_by_variation_hint")}
           </Text>
           <StatsAreaChart
             data={chartData}
@@ -222,7 +222,6 @@ export default function DashboardAbos() {
           className="dark-green-border mt-1em"
           title={t("statistics.chart_income_by_month")}
         >
-          <Text type="secondary">{t("statistics.chart_income_by_month")}</Text>
           <StatsAreaChart
             data={income.data}
             series={income.series}

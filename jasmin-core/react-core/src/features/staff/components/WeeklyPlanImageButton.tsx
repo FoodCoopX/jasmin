@@ -1,9 +1,9 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { WeeklyPlanCategoryGrid } from "@shared/api/generated/models";
+import { DownloadIcon } from "@shared/icons";
 import {
   dateForWeekDayNumber,
   downloadBlob,
@@ -85,7 +85,7 @@ export default function WeeklyPlanImageButton({
     <Button
       type="primary"
       className="download-button"
-      icon={<DownloadOutlined />}
+      icon={<DownloadIcon />}
       onClick={handleClick}
       loading={rendering}
       disabled={disabled}

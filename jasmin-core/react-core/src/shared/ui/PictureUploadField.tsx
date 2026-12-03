@@ -1,7 +1,7 @@
-import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
 import { Button, Image, Space, Upload } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { DeleteIcon, UploadIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 import "./PictureUploadField.css";
 
@@ -103,7 +103,7 @@ export default function PictureUploadField({
         return false;
       }}
     >
-      <Button icon={<UploadOutlined />} loading={uploading}>
+      <Button icon={<UploadIcon />} loading={uploading}>
         {pictureUrl ? t("common.replace") : t("common.upload")}
       </Button>
     </Upload>
@@ -113,7 +113,7 @@ export default function PictureUploadField({
     pictureUrl && showDelete && onDelete ? (
       <Button
         danger
-        icon={<DeleteOutlined />}
+        icon={<DeleteIcon />}
         loading={uploading}
         onClick={onDelete}
       >

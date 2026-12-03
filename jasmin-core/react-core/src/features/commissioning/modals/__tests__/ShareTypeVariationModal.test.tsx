@@ -357,6 +357,9 @@ const VALID_FROM = "configuration.valid_from";
 const VALID_UNTIL = "configuration.valid_until";
 const SORT_ORDER = "commissioning.sort_order";
 const CAPACITY = "commissioning.capacity";
+// The components button names whether the size is virtual.
+const PHYSICAL_SIZE_COMPONENTS = "commissioning.virtual_components_button.physical";
+const VIRTUAL_SIZE_COMPONENTS = "commissioning.virtual_components_button.virtual";
 
 async function startNewVariation() {
   await userEvent.click(
@@ -832,9 +835,7 @@ describe("ShareTypeVariationModal details", () => {
     await loaded();
 
     await userEvent.click(
-      within(rowWithCapacity(100)).getByRole("button", {
-        name: "commissioning.configure_virtual_components",
-      }),
+      within(rowWithCapacity(100)).getByRole("button", { name: PHYSICAL_SIZE_COMPONENTS }),
     );
 
     expect(screen.getByTestId("components-modal")).toHaveTextContent("v-m");
@@ -842,7 +843,7 @@ describe("ShareTypeVariationModal details", () => {
   });
 
   it("offers no components to a size with no smaller one beside it, unless it has some", async () => {
-    const composition = { name: "commissioning.configure_virtual_components" };
+    const composition = { name: /^commissioning\.virtual_components_button\./ };
     serverRows = [
       ...serverRows,
       variation({ id: "v-xs", size: "XS", sort_order: 0, capacity: 20, variation_type: "virtual" }),
@@ -855,18 +856,21 @@ describe("ShareTypeVariationModal details", () => {
     for (const capacity of [60, 50]) {
       expect(within(rowWithCapacity(capacity)).queryByRole("button", composition)).toBeNull();
     }
-    for (const capacity of [100, 40, 20]) {
-      expect(within(rowWithCapacity(capacity)).getByRole("button", composition)).toBeInTheDocument();
+    for (const capacity of [100, 40]) {
+      expect(
+        within(rowWithCapacity(capacity)).getByRole("button", { name: PHYSICAL_SIZE_COMPONENTS }),
+      ).toBeInTheDocument();
     }
+    expect(
+      within(rowWithCapacity(20)).getByRole("button", { name: VIRTUAL_SIZE_COMPONENTS }),
+    ).toBeInTheDocument();
   });
 
   it("reloads the packing mode once components turn a size virtual or physical", async () => {
     renderModal();
     await loaded();
     await userEvent.click(
-      within(rowWithCapacity(100)).getByRole("button", {
-        name: "commissioning.configure_virtual_components",
-      }),
+      within(rowWithCapacity(100)).getByRole("button", { name: PHYSICAL_SIZE_COMPONENTS }),
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Save components" }));

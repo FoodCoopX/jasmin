@@ -38,6 +38,7 @@ export function stationDay(
   return {
     delivery_station: STATION.id,
     delivery_station_short_name: STATION.short_name ?? "",
+    delivery_station_is_active: true,
     delivery_station_name: STATION.contact?.name ?? null,
     coords_lat: null,
     coords_lon: null,

@@ -41,7 +41,6 @@ OFFICE_ONLY_FIELDS = (
     "sepa_creditor_name",
     "sepa_creditor_bic",
     "email_for_orders",
-    "days_until_payment_due",
 )
 
 SHARED_FIELDS = (

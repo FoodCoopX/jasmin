@@ -22,7 +22,7 @@ import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { gatedByPermissionOnlyEdit } from "@shared/tables/tablePermissions";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import { useInvalidateAfterTableMutation, useUnitOptions } from "@hooks/index";
 import {
   useShareArticleColumn,
@@ -258,11 +258,7 @@ export default function DefaultShareArticlesInShare() {
 
   return (
     <div>
-      <div>
-        <h1 className="mb-0">
-          {t("commissioning.default_share_articles_in_share")}
-        </h1>
-      </div>
+      <PageHeader title={t("commissioning.default_share_articles_in_share")} />
 
       {defaultsFailed && (
         <Alert

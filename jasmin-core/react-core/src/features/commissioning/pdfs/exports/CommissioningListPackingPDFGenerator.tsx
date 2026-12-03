@@ -1,4 +1,3 @@
-import type { TFunction } from "i18next";
 import type { CommissioningListPackingPDFProps } from "./CommissioningListPackingPDF";
 import ListPDFGenerator from "./ListPDFGenerator";
 
@@ -6,29 +5,23 @@ import ListPDFGenerator from "./ListPDFGenerator";
 // ListPDFGenerator's docstring. The lazy factory keeps
 // @react-pdf/renderer + the PDF template out of the page's eager bundle.
 
-interface CommissioningListPackingPDFGeneratorProps {
+type CommissioningListPackingPDFGeneratorProps = Omit<
+  CommissioningListPackingPDFProps,
+  "groups"
+> & {
   groups: CommissioningListPackingPDFProps["groups"] | null;
   /** False while some of the groups' rows are still loading. */
   isReady?: boolean;
-  year: number;
-  week: number | null;
-  dayName: string;
-  showSize?: boolean;
   filename: string;
   buttonText: string;
-  t: TFunction;
-}
+};
 
 export default function CommissioningListPackingPDFGenerator({
   groups,
   isReady,
-  year,
-  week,
-  dayName,
-  showSize,
   filename,
   buttonText,
-  t,
+  ...documentProps
 }: CommissioningListPackingPDFGeneratorProps) {
   return (
     <ListPDFGenerator
@@ -39,7 +32,7 @@ export default function CommissioningListPackingPDFGenerator({
       filename={filename}
       buttonText={buttonText}
       documentLoader={() => import("./CommissioningListPackingPDF")}
-      documentProps={{ groups: groups ?? [], year, week, dayName, showSize, t }}
+      documentProps={{ ...documentProps, groups: groups ?? [] }}
     />
   );
 }

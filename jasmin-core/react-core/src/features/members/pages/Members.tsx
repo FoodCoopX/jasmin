@@ -10,6 +10,7 @@ import {
 import type { Member } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
 import { ROLES } from "@shared/auth/roles";
+import { DownloadIcon, SelectedIcon } from "@shared/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Space } from "antd";
 import { useCallback, useMemo, useState } from "react";
@@ -54,6 +55,7 @@ import {
   LinkButton,
   StatusButton,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import MembersImportModal from "@features/members/modals/MembersImportModal";
 import CoopShareImportModal from "@features/members/modals/CoopShareImportModal";
@@ -375,7 +377,8 @@ export default function Members() {
                 onboardingMode && value === true
                   ? { member_number: null }
                   : undefined,
-              render: (value: unknown) => (value ? "✓" : ""),
+              render: (value: unknown) =>
+                value ? <SelectedIcon role="img" aria-label={t("table.yes")} /> : "",
             },
           ] satisfies EditableColumnConfig<MemberRecord>[])
         : []),
@@ -739,7 +742,7 @@ export default function Members() {
 
   return (
     <div>
-      <h1>{t("members.list_members")}</h1>
+      <PageHeader title={t("members.list_members")} />
 
       <OnboardingModeBanner />
 
@@ -752,6 +755,7 @@ export default function Members() {
           <Button
             onClick={() => setExportCsvVisible(true)}
             className="download-button"
+            icon={<DownloadIcon />}
           >
             {t("members.export_member_register")}
           </Button>

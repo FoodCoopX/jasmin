@@ -118,17 +118,6 @@ export interface TenantSettings {
    * @maximum 2147483647
    */
   payment_terms_reseller_in_days?: number;
-  /**
-   * @nullable
-   * @pattern ^-?\d{0,3}(?:\.\d{0,2})?$
-   */
-  early_payment_discount_percent?: string | null;
-  /**
-   * @minimum 0
-   * @maximum 2147483647
-   * @nullable
-   */
-  early_payment_discount_days?: number | null;
   order_numbers_start_new_at_year_change?: boolean;
   /** @maxLength 10 */
   order_number_prefix?: string;
@@ -196,18 +185,17 @@ export interface TenantSettings {
    * @maximum 2147483647
    */
   min_weeks_to_cancel_before_ending?: number;
-  allows_share_type_variation_change?: boolean;
-  /**
-   * @minimum 0
-   * @maximum 2147483647
-   */
-  max_share_type_variation_changes?: number;
   allows_delivery_station_change?: boolean;
   /**
    * @minimum 0
    * @maximum 2147483647
    */
   max_delivery_station_changes?: number;
+  /**
+   * @minimum 0
+   * @maximum 32767
+   */
+  member_changes_deadline_days_before_delivery?: number;
   default_planning_granularity?: DefaultPlanningGranularityEnum;
   uploads_weekly_share_amount?: boolean;
   /** @pattern ^-?\d{0,3}(?:\.\d{0,2})?$ */

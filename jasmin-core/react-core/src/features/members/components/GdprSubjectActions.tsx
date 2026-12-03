@@ -1,4 +1,3 @@
-import { DeleteOutlined, DownloadOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Divider, Space, Typography } from "antd";
 import { useState } from "react";
@@ -10,6 +9,7 @@ import {
   gdprAdminResellersSubjectAccessRetrieve,
 } from "@shared/api/generated/gdpr/gdpr";
 import { useRoles } from "@shared/auth";
+import { DeleteIcon, DownloadIcon } from "@shared/icons";
 import { useCapability } from "@hooks/index";
 import { downloadBlob, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -69,7 +69,7 @@ export default function GdprSubjectActions({
     <>
       <Space wrap>
         <Button
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           loading={exporting}
           onClick={handleExport}
         >
@@ -77,7 +77,7 @@ export default function GdprSubjectActions({
         </Button>
         <Button
           danger
-          icon={<DeleteOutlined />}
+          icon={<DeleteIcon />}
           onClick={() => setEraseOpen(true)}
         >
           {t("gdpr.office_actions.erase")}

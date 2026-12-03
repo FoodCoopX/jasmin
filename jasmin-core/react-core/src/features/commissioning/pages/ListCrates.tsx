@@ -1,5 +1,4 @@
-import { DownloadOutlined } from "@ant-design/icons";
-import { Button, Flex } from "antd";
+import { Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,6 +10,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { Crate } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { DownloadIcon } from "@shared/icons";
 import {
   CratePriceModal,
   ExportCsv,
@@ -23,7 +23,12 @@ import {
   useCrudListPage,
 } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import {
+  ExplainerText,
+  HideInactiveSwitch,
+  PageHeader,
+  ToolTipIcon,
+} from "@shared/ui";
 import { useNoteColumn, useTenant } from "@hooks/index";
 import {
   useIsActiveColumn,
@@ -102,7 +107,12 @@ export default function ListCrates() {
         sortable: true,
       },
       {
-        title: <>{t("resellers.short_name")}</>,
+        title: (
+          <>
+            {t("resellers.short_name")}
+            <ToolTipIcon title={t("tooltip.crate_short_name")} />
+          </>
+        ),
         dataIndex: "short_name",
         key: "short_name",
         inputType: "text",
@@ -124,27 +134,29 @@ export default function ListCrates() {
 
   return (
     <div>
-      <div className="flex-between">
-        <h1>{t("commissioning.list_crates")}</h1>
-        <Flex gap={8}>
-          {sellsToResellers && (
+      <PageHeader
+        title={t("commissioning.list_crates")}
+        actions={
+          <>
+            {sellsToResellers && (
+              <Button
+                className="download-button"
+                icon={<DownloadIcon />}
+                onClick={() => setPriceExportVisible(true)}
+              >
+                {t("commissioning.export_prices")}
+              </Button>
+            )}
             <Button
               className="download-button"
-              icon={<DownloadOutlined />}
-              onClick={() => setPriceExportVisible(true)}
+              icon={<DownloadIcon />}
+              onClick={() => setCsvModalVisible(true)}
             >
-              {t("commissioning.export_prices")}
+              {t("commissioning.csv_export_crates")}
             </Button>
-          )}
-          <Button
-            className="download-button"
-            icon={<DownloadOutlined />}
-            onClick={() => setCsvModalVisible(true)}
-          >
-            {t("commissioning.csv_export_crates")}
-          </Button>
-        </Flex>
-      </div>
+          </>
+        }
+      />
 
       <HideInactiveSwitch
         value={list.hideInactive}

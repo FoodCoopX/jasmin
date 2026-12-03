@@ -1,5 +1,4 @@
-import { CheckOutlined, SendOutlined } from "@ant-design/icons";
-import { Button } from "antd";
+import { Button, Tooltip } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -29,6 +28,7 @@ import { DeliveryNotePDFButtons } from "@features/commissioning/pdfs";
 // generateDeliveryNotePDF.tsx's docstring for the architecture.
 import { generateAndUploadDeliveryNotePDF } from "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF";
 import { uploadPdfsWarningOnFailure } from "@features/commissioning/pdfs/forResellers/uploadPdfsWarningOnFailure";
+import { FinalizedIcon, SendIcon } from "@shared/icons";
 import { ResellerSelector, WeekSelector } from "@shared/selectors";
 import {
   EditableTable,
@@ -40,7 +40,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { BulkActionButton, ExplainerText, ViewDetailsButton } from "@shared/ui";
+import {
+  BulkActionButton,
+  ExplainerText,
+  ViewDetailsButton,
+  PageHeader,
+} from "@shared/ui";
 import {
   useDateFormat,
   useTableRowSelection,
@@ -229,7 +234,7 @@ export default function DeliveryNotes() {
             <>
               {record.order_is_finalized ? (
                 <>
-                  <CheckOutlined aria-hidden className="icon-check-success" />
+                  <FinalizedIcon className="icon-check-success" />
                   <span className="sr-only">
                     {t("commissioning.finalized")}
                   </span>
@@ -284,7 +289,7 @@ export default function DeliveryNotes() {
             <>
               {record.delivery_note_is_finalized ? (
                 <>
-                  <CheckOutlined aria-hidden className="icon-check-success" />
+                  <FinalizedIcon className="icon-check-success" />
                   <span className="sr-only">
                     {t("commissioning.finalized")}
                   </span>
@@ -331,25 +336,29 @@ export default function DeliveryNotes() {
                     // email is an opt-in advance-notice). Backend
                     // rejects with 400 if the reseller has no
                     // invoice_email configured.
-                    <Button
-                      type="primary"
-                      size="small"
-                      icon={<SendOutlined />}
-                      loading={
-                        sendingDeliveryNoteId === record.delivery_note_id
-                      }
-                      disabled={
-                        sendingDeliveryNoteId !== null &&
-                        sendingDeliveryNoteId !== record.delivery_note_id
-                      }
-                      onClick={() =>
-                        handleSendDeliveryNoteToReseller(
-                          record.delivery_note_id,
-                        )
-                      }
+                    <Tooltip
+                      title={t("tooltip.send_delivery_note_to_reseller")}
                     >
-                      {t("commissioning.send_delivery_note_to_reseller")}
-                    </Button>
+                      <Button
+                        type="primary"
+                        size="small"
+                        icon={<SendIcon />}
+                        loading={
+                          sendingDeliveryNoteId === record.delivery_note_id
+                        }
+                        disabled={
+                          sendingDeliveryNoteId !== null &&
+                          sendingDeliveryNoteId !== record.delivery_note_id
+                        }
+                        onClick={() =>
+                          handleSendDeliveryNoteToReseller(
+                            record.delivery_note_id,
+                          )
+                        }
+                      >
+                        {t("commissioning.send_delivery_note_to_reseller")}
+                      </Button>
+                    </Tooltip>
                   )}
                 {!record.has_delivery_note && (
                   <BulkActionButton
@@ -441,7 +450,7 @@ export default function DeliveryNotes() {
 
   return (
     <div>
-      <h1>{t("commissioning.delivery_notes")}</h1>
+      <PageHeader title={t("commissioning.delivery_notes")} />
       <div className="flex-row items-start mb-1em">
         <WeekSelector
           selectedYear={selectedYear}

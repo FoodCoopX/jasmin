@@ -1,5 +1,5 @@
 import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
-import "../registerRoboto";
+import "../registerFonts";
 import {
   A4_MM,
   isImageField,

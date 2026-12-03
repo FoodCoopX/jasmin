@@ -15,6 +15,7 @@ import type {
 import { useRoles } from "@shared/auth";
 import { DocumentationHarvestMobileCard } from "@features/commissioning/components/mobileCards";
 import { ExportCsvHarvest } from "@features/commissioning/modals";
+import { DownloadIcon } from "@shared/icons";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { StorageSelector } from "@features/commissioning/selectors";
 import { EditableTable, wrapApiFunctions } from "@shared/tables";
@@ -29,6 +30,7 @@ import {
   MobileStack,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import { formatAmountForUnit } from "@shared/utils";
@@ -52,6 +54,12 @@ const shareArticleFilters = {
   is_active: true,
   is_purchased: false,
 };
+
+/** The amount the plan expects to be harvested: the planned amount plus its
+ *  manual correction. */
+const expectedHarvest = (row: DocumentationSummaryRecord) =>
+  (row.theoretical_harvest_amount ?? 0) +
+  (row.additional_theoretical_harvest_amount ?? 0);
 
 export default function DocumentationHarvest() {
   const { isStaff } = useRoles();
@@ -210,18 +218,11 @@ export default function DocumentationHarvest() {
               align: "center",
               disabled: true,
               readOnly: true,
-              render: (_: unknown, record: Record<string, unknown>) => {
-                const theoretical_amount =
-                  (record.theoretical_harvest_amount as number) || 0;
-                const additional_amount =
-                  (record.additional_theoretical_harvest_amount as number) || 0;
-                const totalAmount = theoretical_amount + additional_amount;
+              render: (_: unknown, record: TableRecord) => {
+                const row = record as DocumentationSummaryRecord;
+                const totalAmount = expectedHarvest(row);
                 return totalAmount > 0
-                  ? formatAmountForUnit(
-                      totalAmount,
-                      record.unit as string,
-                      format,
-                    )
+                  ? formatAmountForUnit(totalAmount, row.unit, format)
                   : "";
               },
             },
@@ -296,7 +297,7 @@ export default function DocumentationHarvest() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_harvest")}</h1>
+      <PageHeader title={t("commissioning.documentation_harvest")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}
@@ -347,16 +348,18 @@ export default function DocumentationHarvest() {
               apiFunction={(payload) =>
                 commissioningHarvestBulkSetAsExpectedCreate({
                   // A row without an article can't be set as expected — the
-                  // button is enabled only for rows with a theoretical amount.
+                  // button is enabled only for rows with an expected amount.
                   selectedData: payload.ids.flatMap((id) => {
                     const row = data.find((item) => item.id === id);
                     if (!row?.share_article) return [];
                     return [
                       {
                         id: row.share_article,
-                        theoretical_harvest_amount: String(
-                          row.theoretical_harvest_amount,
-                        ),
+                        // The harvested amount replaces the day's whole plan,
+                        // its manual correction included: booking the plan
+                        // alone would take the correction back out of stock.
+                        theoretical_harvest_amount:
+                          expectedHarvest(row).toFixed(2),
                         theoretical_harvest_unit: row.unit,
                         theoretical_harvest_size: row.size,
                         year: selectedYear,
@@ -381,8 +384,8 @@ export default function DocumentationHarvest() {
                 selectedRowKeys.some((key) => {
                   const row = data.find((item) => item.id === key);
                   return (
-                    row?.theoretical_harvest_amount == null ||
-                    row.theoretical_harvest_amount === 0 ||
+                    !row ||
+                    expectedHarvest(row) <= 0 ||
                     Number(row.harvest_amount) > 0
                   );
                 })
@@ -440,6 +443,7 @@ export default function DocumentationHarvest() {
           <Button
             onClick={() => setCsvExportVisible(true)}
             className="download-button"
+            icon={<DownloadIcon />}
           >
             {t("commissioning.export_harvest_csv")}
           </Button>

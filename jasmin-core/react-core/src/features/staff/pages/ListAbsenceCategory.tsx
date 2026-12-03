@@ -32,16 +32,21 @@ const absenceCategoriesResource: CrudResource<AbsenceCategoryRow> = {
 
 // The default category takes every absence without a category of its own, so
 // it stays switched on; the backend refuses otherwise.
-const IS_DEFAULT_LOCKED = {
-  disabled: (record: TableRecord) => Boolean(record.is_default),
-};
+const isDefaultLocked = (record: TableRecord) => Boolean(record.is_default);
 
 export default function ListAbsenceCategory() {
   const { t } = useTranslation();
   // Writes here are office-only on the backend (AbsenceCategoryViewSet,
   // IsOffice); `canEdit` would offer gardener/staff a save the API refuses.
   const { isOffice } = useRoles();
-  const isActiveColumn = useIsActiveColumn(IS_DEFAULT_LOCKED);
+  const isActiveOptions = useMemo(
+    () => ({
+      disabled: isDefaultLocked,
+      tooltipTitle: t("tooltip.is_active_absence_categories"),
+    }),
+    [t],
+  );
+  const isActiveColumn = useIsActiveColumn(isActiveOptions);
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
     [isOffice],

@@ -2,7 +2,7 @@ import {
   useBoxCombinationColumns,
   usePlanningAxes,
 } from "@features/commissioning/hooks";
-import { useYearWeekState } from "@hooks/index";
+import { useTenant, useYearWeekState } from "@hooks/index";
 import { useCommissioningShareDeliveryBoxCombinationMatrixRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import type {
   CommissioningShareDeliveryBoxCombinationMatrixRetrieveParams,
@@ -11,9 +11,10 @@ import type {
 } from "@shared/api/generated/models";
 import { WeekSelector } from "@shared/selectors";
 import {
+  EmptyHint,
   ExplainerText,
   LabeledSwitch,
-  PastWarningMessage,
+  PageHeader,
 } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import type { ColumnsType } from "antd/es/table";
@@ -52,6 +53,11 @@ export default function AmountShareTypeVariations({
   const [showDeliveryStations, setShowDeliveryStations] = useState(false);
 
   const { t } = useTranslation();
+  // Where the share amounts are imported, the counts are the imported ones.
+  const { getSetting } = useTenant();
+  const importsShareAmounts = Boolean(
+    getSetting("uploads_weekly_share_amount", false),
+  );
 
   // Both the shipping and the joker view render the SAME whole-week box matrix
   // (``box_combination_matrix`` branches server-side: box combinations for
@@ -140,11 +146,13 @@ export default function AmountShareTypeVariations({
 
   return (
     <div>
-      <h1>
-        {jokerMode
-          ? t("abos.overview_jokers")
-          : t("commissioning.amount_share_type_variations")}
-      </h1>
+      <PageHeader
+        title={
+          jokerMode
+            ? t("abos.overview_jokers")
+            : t("commissioning.amount_share_type_variations")
+        }
+      />
 
       <WeekSelector
         selectedYear={selectedYear}
@@ -154,9 +162,7 @@ export default function AmountShareTypeVariations({
       />
 
       {noColumns ? (
-        <PastWarningMessage>
-          {t("commissioning.packing_list_no_columns")}
-        </PastWarningMessage>
+        <EmptyHint>{t("commissioning.packing_list_no_columns")}</EmptyHint>
       ) : (
         <>
           {toursExist && (
@@ -202,7 +208,11 @@ export default function AmountShareTypeVariations({
       <ExplainerText title={t("common.info")}>
         {jokerMode
           ? t("explainers.amount_jokers")
-          : t("explainers.amount_share_type_variations")}
+          : t(
+              importsShareAmounts
+                ? "explainers.amount_share_type_variations_imported"
+                : "explainers.amount_share_type_variations",
+            )}
       </ExplainerText>
     </div>
   );

@@ -20,12 +20,14 @@ export default function ConfigurationSubscriptions() {
           {
             key: "subscriptions_end_at_end_of_season",
             label: t("settings.commissioning.end_at_season_end"),
+            description: t("settings.commissioning.end_at_season_end_desc"),
             type: "checkbox",
             defaultValue: false,
           },
           {
             key: "season_start_week",
             label: t("settings.commissioning.season_start_week"),
+            description: t("settings.commissioning.season_start_week_desc"),
             // Stored as ISO calendar week so the same value drives
             // every year's ``valid_until`` derivation in Abos.tsx
             // (Monday of that week → -1 day → preceding Sunday).
@@ -38,6 +40,7 @@ export default function ConfigurationSubscriptions() {
           {
             key: "subscriptions_end_after_one_year",
             label: t("settings.commissioning.end_after_year"),
+            description: t("settings.commissioning.end_after_year_desc"),
             type: "checkbox",
             defaultValue: false,
           },
@@ -45,7 +48,7 @@ export default function ConfigurationSubscriptions() {
           {
             key: "subscriptions_are_auto_renewed",
             label: t("settings.commissioning.auto_renewed"),
-
+            description: t("settings.commissioning.auto_renewed_desc"),
             type: "checkbox",
             defaultValue: false,
           },
@@ -119,6 +122,34 @@ export default function ConfigurationSubscriptions() {
             defaultValue: 14,
             min: 0,
           },
+          {
+            key: "allows_delivery_station_change",
+            label: t("settings.commissioning.allows_delivery_station_change"),
+            description: t(
+              "settings.commissioning.allows_delivery_station_change_desc",
+            ),
+            type: "checkbox",
+            defaultValue: false,
+          },
+          {
+            // One deadline for a member's jokers and station changes, so it
+            // shows while either of them is on.
+            key: "member_changes_deadline_days_before_delivery",
+            label: t(
+              "settings.commissioning.member_changes_deadline_days_before_delivery",
+            ),
+            description: t(
+              "settings.commissioning.member_changes_deadline_days_before_delivery_desc",
+            ),
+            type: "number",
+            defaultValue: 3,
+            min: 0,
+            step: 1,
+            precision: 0,
+            visibleIf: (getValue) =>
+              Boolean(getValue("uses_jokers", true)) ||
+              Boolean(getValue("allows_delivery_station_change", false)),
+          },
         ],
       },
       {
@@ -128,6 +159,7 @@ export default function ConfigurationSubscriptions() {
           {
             key: "uses_jokers",
             label: t("settings.commissioning.uses_jokers"),
+            description: t("settings.commissioning.uses_jokers_desc"),
             type: "checkbox",
             defaultValue: true,
           },
@@ -148,6 +180,7 @@ export default function ConfigurationSubscriptions() {
           {
             key: "uses_donation_jokers",
             label: t("settings.commissioning.donation_jokers"),
+            description: t("settings.commissioning.donation_jokers_desc"),
             type: "checkbox",
             defaultValue: false,
             // Donation jokers are a sub-feature of jokers; hide the

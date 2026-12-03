@@ -119,12 +119,10 @@ class Reseller(JasminModel):
     organic_control_number = models.CharField(max_length=50, blank=True, null=True)
 
     # ── Payment conditions ──────────────────────────────────────────────
-    # Per-reseller overrides for the tenant-level defaults
-    # (``TenantSettings.payment_terms_reseller_in_days`` etc.). All three
-    # are nullable — NULL means "fall back to the tenant default", a
-    # concrete value means "this reseller has their own terms". See the
-    # ``get_payment_terms_days`` / ``get_early_payment_discount`` helpers
-    # below for the resolution order.
+    # The payment terms override the tenant's
+    # (``TenantSettings.payment_terms_reseller_in_days``) where set; see
+    # ``get_payment_terms_days``. Skonto is the reseller's own: NULL means
+    # none is offered.
     payment_terms_in_days = models.PositiveIntegerField(blank=True, null=True)
     early_payment_discount_percent = models.DecimalField(
         max_digits=5,
@@ -163,45 +161,15 @@ class Reseller(JasminModel):
     def __str__(self) -> str:
         return str(self.contact)
 
-    # ── Payment-condition resolution ────────────────────────────────────
-    # ``get_payment_terms_days`` / ``get_early_payment_discount`` are the
-    # canonical entry points the PDF + ZUGFeRD generators call.
-    # Resolution order:
-    #   1. Per-reseller override on this row (NULL = not set)
-    #   2. Tenant-level default from the current ``TenantSettings``
-    #   3. Hard-coded safety value (14 days, no Skonto) so a fresh tenant
-    #      without a settings row can still issue invoices.
-    #
-    # The Skonto helper returns ``(percent, days)`` as a paired tuple so
-    # the caller can early-out cleanly: ``percent is None`` means "no
-    # discount offered".
     def get_payment_terms_days(self) -> int:
+        """The reseller's own payment terms, else the tenant's, else 14 days
+        so a tenant without a settings row can still issue invoices."""
         if self.payment_terms_in_days is not None:
             return self.payment_terms_in_days
         settings = self._current_tenant_settings()
         if settings is not None:
             return settings.payment_terms_reseller_in_days
         return 14
-
-    def get_early_payment_discount(self) -> tuple[Decimal | None, int | None]:
-        # Per-reseller takes precedence — including the case where the
-        # office explicitly cleared the discount on a reseller whose
-        # tenant default offers one.
-        if (
-            self.early_payment_discount_percent is not None
-            or self.early_payment_discount_days is not None
-        ):
-            return (
-                self.early_payment_discount_percent,
-                self.early_payment_discount_days,
-            )
-        settings = self._current_tenant_settings()
-        if settings is None:
-            return (None, None)
-        return (
-            settings.early_payment_discount_percent,
-            settings.early_payment_discount_days,
-        )
 
     @staticmethod
     def _current_tenant_settings():

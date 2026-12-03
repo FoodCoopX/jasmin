@@ -9,7 +9,7 @@ import {
 } from "@shared/api/generated/gdpr/gdpr";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import type { AdminPendingDeletion } from "@shared/api/generated/models";
 import DecidedDeletionsTable from "@features/members/components/DecidedDeletionsTable";
 import PendingDeletionsTable from "@features/members/components/PendingDeletionsTable";
@@ -68,7 +68,7 @@ export default function GdprDeletionRequests() {
 
   return (
     <>
-      <h1>{t("members.dsgvo_deletion")}</h1>
+      <PageHeader title={t("members.dsgvo_deletion")} />
       <Space direction="vertical" size="middle" className="w-full">
         <PendingDeletionsTable onRejectRequested={setRejectTarget} />
         <DecidedDeletionsTable />

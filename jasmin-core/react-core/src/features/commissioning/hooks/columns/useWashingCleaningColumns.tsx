@@ -9,11 +9,24 @@ export const useWashingCleaningColumns = () => {
   const { t } = useTranslation();
   const { showsWashing, showsCleaning } = useWashingCleaningVisibility();
 
+  // Washing and cleaning take the goods out of the long-term storage into the
+  // short-term one, so a washed or cleaned line comes from the long-term
+  // storage, as the server books it either way. The long-term tick comes with
+  // them; unticking one (they exclude each other, so it leaves neither) gives
+  // the row back the mark it was loaded with, unless that mark came with
+  // washing or cleaning too.
   const handleWashingCleaningChange = useMemo(() => {
-    return (value: unknown, _record: TableRecord, _form: FormInstance, fieldName: string): Record<string, unknown> | undefined => {
-      if (value === true) {
-        if (fieldName === "washing") return { cleaning: false };
-        if (fieldName === "cleaning") return { washing: false };
+    return (value: unknown, record: TableRecord, _form: FormInstance, fieldName: string): Record<string, unknown> | undefined => {
+      if (value !== true) {
+        const ownMark =
+          !record.washing && !record.cleaning && !!record.comes_from_long_term_storage;
+        return { comes_from_long_term_storage: ownMark };
+      }
+      if (fieldName === "washing") {
+        return { cleaning: false, comes_from_long_term_storage: true };
+      }
+      if (fieldName === "cleaning") {
+        return { washing: false, comes_from_long_term_storage: true };
       }
       return undefined;
     };
@@ -61,6 +74,7 @@ export const useWashingCleaningColumns = () => {
             key: "comes_from_long_term_storage",
             inputType: "checkbox",
             required: false,
+            disabled: (record: TableRecord) => !!record.washing || !!record.cleaning,
           },
         ] satisfies EditableColumnConfig<TableRecord>[]
       ).filter(

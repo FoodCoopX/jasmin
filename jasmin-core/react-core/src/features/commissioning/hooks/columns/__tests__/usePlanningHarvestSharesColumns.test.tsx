@@ -444,6 +444,7 @@ describe("usePlanningHarvestSharesColumns backup button", () => {
     const button = screen.getByRole("button");
     expect(button.style.backgroundColor).toBe("var(--color-success-bg)");
     expect(button.style.color).toBe("var(--color-success-text)");
+    expect(button).toHaveAccessibleName("commissioning.backup_button.present");
   });
 
   it("leaves a row without a backup unmarked", () => {
@@ -452,5 +453,6 @@ describe("usePlanningHarvestSharesColumns backup button", () => {
     const button = screen.getByRole("button");
     expect(button.style.backgroundColor).toBe("");
     expect(button.style.color).toBe("");
+    expect(button).toHaveAccessibleName("commissioning.backup_button.absent");
   });
 });

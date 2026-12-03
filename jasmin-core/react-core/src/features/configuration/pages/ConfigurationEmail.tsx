@@ -1,10 +1,3 @@
-import {
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
-  EyeInvisibleOutlined,
-  LockOutlined,
-  SendOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -15,8 +8,6 @@ import {
   Row,
   Select,
   Space,
-  Spin,
-  Tag,
   Typography,
 } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -31,7 +22,21 @@ import {
   useTenantsEmailConfigSavePartialUpdate,
   useTenantsEmailConfigTestCreate,
 } from "@shared/api/generated/tenants/tenants";
-import { AutoSaveIndicator, LabeledSwitch } from "@shared/ui";
+import {
+  HiddenIcon,
+  PasswordIcon,
+  SendIcon,
+  SuccessIcon,
+  WarningIcon,
+} from "@shared/icons";
+import {
+  AutoSaveIndicator,
+  ExplainerText,
+  LabeledSwitch,
+  PageHeader,
+  StatusTag,
+  LoadingState,
+} from "@shared/ui";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useAutoSave, useTenant } from "@hooks/index";
 import { notify } from "@shared/utils";
@@ -312,6 +317,7 @@ export default function ConfigurationEmail() {
           {
             key: "accounting_email",
             label: t("email_config.accounting_email"),
+            description: t("email_config.accounting_email_desc"),
             type: "input",
             defaultValue: t("email_config.accounting_email_placeholder"),
           },
@@ -353,16 +359,12 @@ export default function ConfigurationEmail() {
   );
 
   if (loading) {
-    return (
-      <div className="loading-placeholder">
-        <Spin size="large" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   return (
     <div>
-      <h1>{t("configuration.email")}</h1>
+      <PageHeader title={t("configuration.email")} />
       <AutoSaveIndicator saving={saving} hasChanges={hasChanges} />
 
       {/* Verification status */}
@@ -372,11 +374,7 @@ export default function ConfigurationEmail() {
           type={config.is_verified ? "success" : "warning"}
           showIcon
           icon={
-            config.is_verified ? (
-              <CheckCircleOutlined />
-            ) : (
-              <ExclamationCircleOutlined />
-            )
+            config.is_verified ? <SuccessIcon /> : <WarningIcon />
           }
           message={
             config.is_verified
@@ -400,23 +398,22 @@ export default function ConfigurationEmail() {
               <>
                 {config.is_active ? t("common.active") : t("common.inactive")}
                 {config.is_verified && (
-                  <Tag
-                    color="green"
-                    icon={<CheckCircleOutlined />}
-                    className="email-verified-tag"
-                  >
+                  <StatusTag state="success" className="email-verified-tag">
                     {t("email_config.verified_tag")}
-                  </Tag>
+                  </StatusTag>
                 )}
               </>
             }
           />
+          <Text type="secondary" className="text-12 d-block mt-4">
+            {t("email_config.status_description")}
+          </Text>
         </Card>
         {/* Test email — disabled until the config is saved (autosave settled), so
           the test always runs against what's actually persisted. */}
         <Card className="page-narrow text-center mb-1em">
           <Button
-            icon={<SendOutlined />}
+            icon={<SendIcon />}
             onClick={() => setTestModalOpen(true)}
             disabled={!config.from_email || hasChanges || saving}
           >
@@ -431,7 +428,7 @@ export default function ConfigurationEmail() {
         <Card
           title={
             <Space>
-              <LockOutlined />
+              <PasswordIcon />
               {t("email_config.smtp_credentials_title")}
             </Space>
           }
@@ -441,7 +438,7 @@ export default function ConfigurationEmail() {
           <Alert
             type="info"
             showIcon
-            icon={<EyeInvisibleOutlined />}
+            icon={<HiddenIcon />}
             message={t("email_config.credentials_info")}
             className="mb-16"
           />
@@ -518,6 +515,9 @@ export default function ConfigurationEmail() {
         allowedEmails={allowedTestRecipients}
         defaultEmail={(tenant?.email as string) || allowedTestRecipients[0]}
       />
+      <ExplainerText title={t("common.info")}>
+        {t("explainers.configuration_email")}
+      </ExplainerText>
     </div>
   );
 }

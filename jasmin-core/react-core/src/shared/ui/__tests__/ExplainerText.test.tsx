@@ -31,9 +31,12 @@ describe("ExplainerText", () => {
     expect(styleOf(panel).marginTop).toBe("0px");
   });
 
-  it("renders the 💡 emoji icon", () => {
-    render(<ExplainerText>tip</ExplainerText>);
-    expect(screen.getByText("💡")).toBeInTheDocument();
+  it("marks the panel with an explanation icon hidden from screen readers", () => {
+    const { container } = render(<ExplainerText>tip</ExplainerText>);
+
+    const icon = container.querySelector("svg.explainer-text__icon");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it.each([

@@ -1,6 +1,6 @@
-import { SyncOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
+import { SyncIcon } from "@shared/icons";
 
 interface HrSystemSyncButtonProps {
   syncing: boolean;
@@ -17,7 +17,7 @@ export default function HrSystemSyncButton({
     <Button
       color="magenta"
       variant="solid"
-      icon={<SyncOutlined />}
+      icon={<SyncIcon />}
       loading={syncing}
       onClick={onSync}
     >

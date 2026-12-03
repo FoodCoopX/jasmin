@@ -6,7 +6,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ShareImportBatchStatusEnum } from './shareImportBatchStatusEnum';
+import type { ShareImportBatchValidationReport } from './shareImportBatchValidationReport';
+import type { ShareImportBatchValidationErrors } from './shareImportBatchValidationErrors';
 
+/**
+ * ``validation_report`` and ``validation_errors`` hold the same row
+errors, keyed by the row number (``file`` for a file that can't be read):
+the first as English text, the second coded.
+ */
 export interface ShareImportBatch {
   readonly id: string;
   /** @nullable */
@@ -25,7 +32,8 @@ export interface ShareImportBatch {
   readonly status: ShareImportBatchStatusEnum;
   readonly row_count: number;
   readonly error_count: number;
-  readonly validation_report: unknown;
+  readonly validation_report: ShareImportBatchValidationReport;
+  readonly validation_errors: ShareImportBatchValidationErrors;
   readonly diff_report: unknown;
   readonly created_at: string;
   /** @nullable */

@@ -6,8 +6,6 @@
  * under ``./components/``.
  */
 
-import { SendOutlined } from "@ant-design/icons";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { Button, Checkbox, Flex } from "antd";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +19,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { Offer } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { GenerateIcon, SendIcon } from "@shared/icons";
 import { JobProgressDrawer } from "@shared/ui/JobProgressDrawer";
 import { SendOffersModal } from "@features/commissioning/modals";
 // OfferPDFGenerator statically imports @react-pdf/renderer (it uses
@@ -43,7 +42,13 @@ import type {
   ApiFunctions,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage, ToolTipIcon } from "@shared/ui";
+import {
+  EmptyHint,
+  ExplainerText,
+  PastWarningMessage,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
   useTableRowSelection,
@@ -259,7 +264,7 @@ export default function Offers() {
   if (offerGroupsCount === 0) {
     return (
       <div>
-        <h1>{t("commissioning.offers")}</h1>
+        <PageHeader title={t("commissioning.offers")} />
         <PastWarningMessage width="60em">
           {t("commissioning.no_offer_groups_message")}{" "}
           <Link to="/commissioning/list-offer-groups">
@@ -272,7 +277,7 @@ export default function Offers() {
 
   return (
     <div>
-      <h1>{t("commissioning.offers")}</h1>
+      <PageHeader title={t("commissioning.offers")} />
       <WeekSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}
@@ -281,7 +286,7 @@ export default function Offers() {
       />
       <div className="section-divider">
         <Button
-          icon={<AutoAwesomeIcon />}
+          icon={<GenerateIcon />}
           onClick={handleCreateOffer}
           disabled={isPast}
           type="primary"
@@ -297,6 +302,9 @@ export default function Offers() {
         selectedOfferGroup={selectedOfferGroup}
         setSelectedOfferGroup={setSelectedOfferGroup}
       />
+      {!selectedOfferGroup && (
+        <EmptyHint>{t("commissioning.pick_offer_group_hint")}</EmptyHint>
+      )}
       <div className="mt-1em">
         <strong>{t("commissioning.reseller_in_this_offer_group")}</strong>{" "}
         <br />
@@ -378,6 +386,7 @@ export default function Offers() {
             onChange={(e) => handlePricesPerPUChange(e.target.checked)}
           />
           <span>{t("settings.reseller.offer_prices_are_per_pu")}</span>
+          <ToolTipIcon title={t("tooltip.offer_prices_are_per_pu")} />
         </Flex>
         <Flex align="center" gap="8px" component="label">
           <Checkbox
@@ -411,7 +420,7 @@ export default function Offers() {
       </div>
       <div className="mt-16 mb-16">
         <Button
-          icon={<SendOutlined />}
+          icon={<SendIcon />}
           onClick={handleSendOffers}
           disabled={isPast || data.length === 0 || !allFinalized}
           className="download-pdf-button"

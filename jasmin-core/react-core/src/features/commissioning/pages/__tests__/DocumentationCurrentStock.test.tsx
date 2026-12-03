@@ -753,7 +753,7 @@ describe("DocumentationCurrentStock counting an article that is not listed", () 
     await userEvent.click(screen.getByRole("button", { name: ADD_ROW }));
     await save();
 
-    const banner = "table.save_failed_generic — table.save_failed_hint";
+    const banner = "table.required_missing — table.save_failed_hint";
     expect(await screen.findByText(banner)).toBeInTheDocument();
     for (const name of [ARTICLE, UNIT]) {
       const field = within(editingRow()).getByRole("combobox", { name });
@@ -784,6 +784,8 @@ describe("DocumentationCurrentStock bulk actions", () => {
   it("finalizes the selected counts, an uncounted one at its expected stock", async () => {
     renderPage();
     await loaded();
+    expect(screen.getByRole("img", { name: "tooltip.finalize_current_stock" })).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "tooltip.final_column_current_stock" })).not.toHaveLength(0);
 
     await userEvent.click(selectionBox(rowOf("Carrots")));
     await userEvent.click(selectionBox(rowOf("Lettuce")));

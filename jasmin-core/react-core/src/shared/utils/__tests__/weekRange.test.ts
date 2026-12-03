@@ -13,6 +13,7 @@ import {
   previousIsoWeek,
   termWeekKeys,
   weeksInIsoYear,
+  workDayDate,
 } from "../weekRange";
 
 // The ISO weeks around New Year belong to the year they mostly lie in, not to
@@ -84,6 +85,25 @@ describe("dateForWeekDayNumber", () => {
       expect(day(dateForWeekDayNumber(2027, 1, 6))).toBe("2027-01-10");
     },
   );
+});
+
+describe("workDayDate", () => {
+  // Week 15 of 2026 starts on Monday, 6 April; the delivery is on Wednesday.
+  it.each([
+    ["a day before the delivery day", 1, "2026-04-07"],
+    ["the delivery day itself", 2, "2026-04-08"],
+    ["a day after the delivery day, in the week before", 4, "2026-04-03"],
+  ])("dates %s", (_label, dayNumber, expected) => {
+    expect(day(workDayDate(2026, 15, dayNumber, 2))).toBe(expected);
+  });
+
+  it("reaches back into the year before from the first week", () => {
+    expect(day(workDayDate(2027, 1, 4, 1))).toBe("2027-01-01");
+  });
+
+  it("stays in the week without a delivery day", () => {
+    expect(day(workDayDate(2026, 15, 4, null))).toBe("2026-04-10");
+  });
 });
 
 describe("isWeekInPast", () => {

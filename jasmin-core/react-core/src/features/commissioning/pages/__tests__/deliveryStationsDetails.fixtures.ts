@@ -224,7 +224,6 @@ export const VEGETABLES_S_CARD = {
   shareTypeName: "Vegetables",
   sizeLabel: "commissioning.S",
   loose: false,
-  tint: 0,
   lines: [
     // Less than a kilogram reads in grams.
     {
@@ -256,7 +255,6 @@ export const FRUIT_CARD = {
   sizeLabel: "",
   // Its size is packed loose, which the card says whatever the farm's mode.
   loose: true,
-  tint: 1,
   lines: [
     {
       key: "row-apples",

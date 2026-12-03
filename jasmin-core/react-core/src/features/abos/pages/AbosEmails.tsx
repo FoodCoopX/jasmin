@@ -1,6 +1,6 @@
 import { DeliveryStationDaySelector } from "@/features/commissioning/selectors";
 import { ShareTypeSelector } from "@shared/selectors";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import { Card, DatePicker, Flex, Typography } from "antd";
 import type { Dayjs } from "dayjs";
 import { useState } from "react";
@@ -52,7 +52,7 @@ export default function AbosEmails() {
 
   return (
     <div>
-      <h1>{t("abos.emails")}</h1>
+      <PageHeader title={t("abos.emails")} />
       <div className="abos-emails">
         <Card
           className="dark-green-border abos-emails__card"

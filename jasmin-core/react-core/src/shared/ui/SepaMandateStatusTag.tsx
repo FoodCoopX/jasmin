@@ -1,6 +1,6 @@
-import { Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import { PaymentMethodEnum } from "@shared/api/generated/models";
+import StatusTag from "./StatusTag";
 
 export interface SepaMandateStatusTagProps {
   /** ``BillingProfile.payment_method`` — SEPA_DD vs. a fallback method. */
@@ -16,14 +16,14 @@ export interface SepaMandateStatusTagProps {
  *
  * Both the SEPA-mandates register (rendered from ``BillingProfile`` rows) and
  * the Abos SEPA details modal (rendered from ``mandate_status`` rows) use this,
- * so the same underlying state always shows the same tag + colour. States, in
- * priority order:
+ * so the same underlying state always shows the same tag. States, in priority
+ * order:
  *
- *  - **revoked** (red): a mandate exists but the profile is no longer on SEPA
- *    (Art. 7(3) consent withdrawal switched it to BANK_TRANSFER).
- *  - **inactive** (grey): the SEPA profile was explicitly deactivated.
- *  - **ready** (green): a complete, usable SEPA mandate.
- *  - **incomplete** (orange): on SEPA + active but missing mandate fields.
+ *  - **revoked** (cancelled): a mandate exists but the profile is no longer on
+ *    SEPA (Art. 7(3) consent withdrawal switched it to BANK_TRANSFER).
+ *  - **inactive** (neutral): the SEPA profile was explicitly deactivated.
+ *  - **ready** (success): a complete, usable SEPA mandate.
+ *  - **incomplete** (warning): on SEPA + active but missing mandate fields.
  */
 export default function SepaMandateStatusTag({
   paymentMethod,
@@ -33,13 +33,13 @@ export default function SepaMandateStatusTag({
   const { t } = useTranslation();
 
   if (paymentMethod !== PaymentMethodEnum.SEPA_DD) {
-    return <Tag color="red">{t("sepa.status_revoked")}</Tag>;
+    return <StatusTag state="cancelled">{t("sepa.status_revoked")}</StatusTag>;
   }
   if (!isActive) {
-    return <Tag color="default">{t("sepa.status_inactive")}</Tag>;
+    return <StatusTag state="neutral">{t("sepa.status_inactive")}</StatusTag>;
   }
   if (isSepaReady) {
-    return <Tag color="green">{t("sepa.status_ready")}</Tag>;
+    return <StatusTag state="success">{t("sepa.status_ready")}</StatusTag>;
   }
-  return <Tag color="orange">{t("sepa.status_incomplete")}</Tag>;
+  return <StatusTag state="warning">{t("sepa.status_incomplete")}</StatusTag>;
 }

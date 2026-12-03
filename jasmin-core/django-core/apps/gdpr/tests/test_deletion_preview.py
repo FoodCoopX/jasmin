@@ -66,6 +66,7 @@ class TestPreviewDeletionShape:
         assert preview["has_reseller"] is False
         assert preview["can_anonymize_now"] is True
         assert preview["retention_blocks"] == []
+        assert preview["retention_block_codes"] == []
 
         models = _models_by_label(preview)
         assert "accounts.JasminUser" in models
@@ -150,6 +151,9 @@ class TestPreviewRetentionSurfacing:
         assert preview["can_anonymize_now"] is False
         assert preview["retention_blocks"], "expected a CoopShare retention block"
         assert any("CoopShare" in reason for reason in preview["retention_blocks"])
+        assert preview["retention_block_codes"] == [
+            {"code": "open_coop_shares", "count": 1}
+        ]
 
 
 @pytest.mark.django_db
@@ -185,6 +189,22 @@ class TestPreviewEndpoint:
         assert resp.data["user_id"] == str(target.id)
         assert "commissioning.Member" in {m["model"] for m in resp.data["models"]}
         assert "can_anonymize_now" in resp.data
+
+    def test_carries_the_blockers_as_sentences_and_coded(self, tenant):
+        admin = JasminUserFactory(roles=["admin"])
+        target = JasminUserFactory(roles=["member"])
+        CoopShareFactory(member=MemberFactory(user=target))
+
+        client = APIClient()
+        client.force_authenticate(user=admin)
+        body = client.get(self._url(str(target.id))).json()
+
+        assert body["retention_blocks"] == [
+            "1 open CoopShare(s) (GenG §5: cancel before anonymisation)"
+        ]
+        assert body["retention_block_codes"] == [
+            {"code": "open_coop_shares", "count": 1}
+        ]
 
     def test_non_admin_forbidden(self, tenant):
         member_user = JasminUserFactory(roles=["member"])

@@ -1,29 +1,24 @@
-import { useCapability, useTenant } from "@hooks/index";
+import { useCapability } from "@hooks/index";
 import { useCommissioningDeliveryStationsList } from "@shared/api/generated/commissioning/commissioning";
 import { useRoles, type RoleGatedItem } from "@shared/auth";
+import { LocationIcon } from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-
-import DirectionsBikeIcon from "@mui/icons-material/DirectionsBike";
 
 import { usePackingListVisibility } from "./usePackingListVisibility";
 
 /**
  * The commissioning sidebar's delivery-station links: the section with the
- * tour and pickup lists (and the station-fee billing), and the station and
- * tour lists for the data section. The members' notices come with the pickup
- * lists, so they have an entry of their own only where those are missing: a
- * farm that imports its share amounts has no pickup lists, and where the host
- * keeps its pickup locations itself, it handles the stations, the tours and
- * the pickup lists on its side — the section then holds only the notices, and
- * the data section nothing.
+ * tour lists, the pickup lists, the members' notices (and the station-fee
+ * billing), and the station and tour lists for the data section. Where the
+ * host keeps its pickup locations itself, it handles the stations, the tours
+ * and the pickup lists on its side — the section then holds only the notices,
+ * and the data section nothing.
  */
 export function useDeliveryStationNavItems() {
   const { t } = useTranslation();
   const flags = useRoles();
   const offersDeliveryStations = useCapability("delivery_stations");
-  const { getSetting } = useTenant();
-  const importsShareAmounts = Boolean(getSetting("uploads_weekly_share_amount"));
   const { showTourLists } = usePackingListVisibility();
 
   // The station-fee billing is only relevant for solawis that actually charge
@@ -45,7 +40,7 @@ export function useDeliveryStationNavItems() {
       key: "commissioning-delivery-stations",
 
       requireRole: "isStaff",
-      icon: <DirectionsBikeIcon />,
+      icon: <LocationIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("commissioning.delivery_stations")}
@@ -99,7 +94,7 @@ export function useDeliveryStationNavItems() {
         </Link>
       ),
     },
-    ...(importsShareAmounts ? [stationNotices] : []),
+    stationNotices,
 
     // Only when at least one station actually charges a fee — most solawis
     // don't, so hide the billing entirely for them.

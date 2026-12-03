@@ -1,4 +1,4 @@
-import { Alert, Descriptions, Modal, Tag, Typography } from "antd";
+import { Alert, Descriptions, Modal, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Subscription } from "@shared/api/generated/models";
@@ -7,6 +7,7 @@ import {
   useDateFormat,
   useShareTypeVariationSizeOptions,
 } from "@hooks/index";
+import { StatusTag } from "@shared/ui";
 import { deliveryCycleLabel, paymentCycleLabel } from "@shared/utils/cycleLabels";
 import DeliveryStationMemberModal from "./DeliveryStationMemberModal";
 
@@ -40,12 +41,16 @@ export default function SubscriptionDetailModal({
 
   const statusTag = (sub: Subscription) => {
     if (sub.cancelled_at)
-      return <Tag color="default">{t("members.status_cancelled")}</Tag>;
+      return (
+        <StatusTag state="cancelled">{t("members.status_cancelled")}</StatusTag>
+      );
     if (sub.admin_rejected_at)
-      return <Tag color="red">{t("members.status_rejected")}</Tag>;
+      return <StatusTag state="failed">{t("members.status_rejected")}</StatusTag>;
     if (sub.admin_confirmed)
-      return <Tag color="green">{t("members.status_confirmed")}</Tag>;
-    return <Tag color="gold">{t("members.status_pending")}</Tag>;
+      return (
+        <StatusTag state="success">{t("members.status_confirmed")}</StatusTag>
+      );
+    return <StatusTag state="pending">{t("members.status_pending")}</StatusTag>;
   };
 
   return (

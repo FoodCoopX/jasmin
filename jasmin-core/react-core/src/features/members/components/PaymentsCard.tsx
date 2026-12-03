@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { usePaymentsBillingProfilesList } from "@shared/api/generated/payments-—-billing-profiles/payments-—-billing-profiles";
 import { usePaymentsChargeSchedulesList } from "@shared/api/generated/payments-—-charge-schedule/payments-—-charge-schedule";
 import { PaymentMethodEnum } from "@shared/api/generated/models";
-import { SepaMandateStatusTag } from "@shared/ui";
+import { SepaMandateStatusTag, ToolTipIcon } from "@shared/ui";
 import { useCurrency, useDateFormat } from "@hooks/index";
 import { useMemberSelfService } from "@shared/auth";
 import SepaSetupModal from "@features/members/modals/SepaSetupModal";
@@ -124,6 +124,7 @@ const PaymentsCard = ({ memberId }: PaymentsCardProps) => {
         <div className="payments-section">
           <div className="payments-summary__label">
             {t("members.recently_paid")}
+            {!selfService && <ToolTipIcon title={t("tooltip.recently_paid")} />}
           </div>
           {recentlyPaid.map((group) => (
             <div key={group.date.toISOString()} className="payment-charge-row">

@@ -140,6 +140,7 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
             "delivery_day",
             "delivery_day_number",
             "delivery_station",
+            "delivery_station_is_active",
             "delivery_station_name",
             "delivery_station_short_name",
             "delivery_time_begin",

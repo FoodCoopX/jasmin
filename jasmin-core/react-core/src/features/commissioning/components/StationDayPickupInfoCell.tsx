@@ -1,8 +1,8 @@
-import { EditOutlined, EyeOutlined } from "@ant-design/icons";
 import { Button, Modal } from "antd";
 import DOMPurify from "dompurify";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EditIcon, ViewIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 
 /**
@@ -31,7 +31,7 @@ export default function StationDayPickupInfoCell({
       <Button
         type="link"
         size="small"
-        icon={<EditOutlined />}
+        icon={<EditIcon />}
         aria-label={t("table.edit")}
         onClick={onEdit}
       />
@@ -44,7 +44,7 @@ export default function StationDayPickupInfoCell({
       <Button
         type="link"
         size="small"
-        icon={<EyeOutlined />}
+        icon={<ViewIcon />}
         aria-label={t("common.view")}
         onClick={() => setOpen(true)}
       />

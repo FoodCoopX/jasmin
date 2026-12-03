@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
+import type { TargetWeightAverages } from "@shared/api/generated/models";
 
 import { makeShareArticle } from "@/test/modelFixtures";
 
@@ -13,6 +14,7 @@ const cell = "day_day-tue_variation_var-l";
 const summaryFor = (
   data: Record<string, unknown>[],
   articles: ShareArticleOption[] = [],
+  targetWeightAverages: TargetWeightAverages | null = null,
 ) =>
   renderHook(() =>
     usePlanningSummaryData({
@@ -22,9 +24,10 @@ const summaryFor = (
       data: data.map((row, index) => ({ key: `row-${index}`, ...row })),
       vegetables_and_fruits: articles,
       shareTypeVariationAmounts: null,
-      t: ((key: string) => key) as unknown as TFunction,
+      t: ((key: string, options?: Record<string, unknown>) =>
+        options ? `${key} ${JSON.stringify(options)}` : key) as unknown as TFunction,
       currencySymbol: "€",
-      historicalAverages: null,
+      targetWeightAverages,
     }),
   ).result.current;
 
@@ -75,6 +78,40 @@ describe("usePlanningSummaryData kilo sums", () => {
 
   it("leaves out a row whose weight is unknown", () => {
     expect(sumsFor([{ unit: "BUNCH", size: "M", [cell]: 4 }])).toBe(0);
+  });
+});
+
+describe("usePlanningSummaryData average since the target weight", () => {
+  const rowOf = (targetWeightAverages: TargetWeightAverages | null) =>
+    summaryFor([], [], targetWeightAverages).summaryRows.find(
+      (row) => row.label === "commissioning.target_weight_average",
+    )!;
+
+  it("shows each size's average with the week its weight began", () => {
+    const row = rowOf({
+      averages: { [cell]: 5.25 },
+      periods: [
+        {
+          share_type_variation: "var-l",
+          target_weight: "3.000",
+          since: "2025-03-31",
+          weeks: 12,
+        },
+      ],
+    });
+
+    expect(row.labelTooltip).toBe("tooltip.target_weight_average");
+    expect(row.data[cell]).toBe(5.25);
+    expect(row.subData?.[cell]).toBe(
+      'commissioning.target_weight_average_since {"week":14,"year":2025,"count":12}',
+    );
+  });
+
+  it("leaves a size without a target weight empty", () => {
+    const row = rowOf({ averages: {}, periods: [] });
+
+    expect(row.data[cell]).toBeUndefined();
+    expect(row.subData?.[cell]).toBeUndefined();
   });
 });
 

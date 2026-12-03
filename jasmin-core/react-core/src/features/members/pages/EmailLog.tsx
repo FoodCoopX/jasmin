@@ -1,6 +1,6 @@
 import { Input, Select } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import type { ColumnsType } from "antd/es/table";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -120,7 +120,7 @@ export default function EmailLog() {
 
   return (
     <div>
-      <h1>{t("members.title_email_log")}</h1>
+      <PageHeader title={t("members.title_email_log")} />
       <div className="filter-bar mb-2em">
         <Input
           placeholder={t("email_matrix.recipient")}

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ReactNode, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { ApproveIcon, CloseIcon, LoadingIcon } from "@shared/icons";
 import axiosService from "@shared/services/api";
 import { notify } from "@shared/utils";
 import { getErrorMessage, getErrorStatus } from "@shared/utils/apiError";
@@ -392,14 +393,20 @@ function UserTable({
                         onClick={() => saveRoles(user.id)}
                         disabled={savingRoles}
                         className="sa-icon-btn sa-icon-btn--save"
+                        aria-label="Save roles"
                       >
-                        {savingRoles ? "..." : "✓"}
+                        {savingRoles ? (
+                          <LoadingIcon className="app-icon--spin" />
+                        ) : (
+                          <ApproveIcon />
+                        )}
                       </button>
                       <button
                         onClick={() => setEditingUserId(null)}
                         className="sa-icon-btn sa-icon-btn--cancel"
+                        aria-label="Cancel"
                       >
-                        ✕
+                        <CloseIcon />
                       </button>
                     </div>
                   ) : (

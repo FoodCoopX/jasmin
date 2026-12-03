@@ -32,6 +32,8 @@ from apps.commissioning.tests.factories import (
 )
 from apps.gdpr.errors import RetentionPeriodActive
 from apps.gdpr.services import GDPRService
+from apps.gdpr.services.retention import RetentionBlockerCode, retention_reasons
+from apps.gdpr.services.subjects import ErasureSubject
 from apps.payments.constants import ChargeStatus
 from apps.payments.models import ChargeSchedule
 
@@ -359,7 +361,7 @@ class TestCheckRetentionBlocks:
         )
 
         assert GDPRService.check_retention_blocks(user) == []
-        assert GDPRService.check_retention_blocks_bulk([user]) == {user.id: []}
+        assert GDPRService.retention_blockers_bulk([user]) == {user.id: []}
 
     def test_an_unpaid_correction_does_not_block(self, tenant):
         """A correction is a credit note: nothing in it is owed."""
@@ -378,7 +380,7 @@ class TestCheckRetentionBlocks:
         )
 
         assert GDPRService.check_retention_blocks(user) == []
-        assert GDPRService.check_retention_blocks_bulk([user]) == {user.id: []}
+        assert GDPRService.retention_blockers_bulk([user]) == {user.id: []}
 
     def test_multiple_blocks_aggregated(self, tenant):
         """When several obligations exist, all are reported so the
@@ -394,6 +396,53 @@ class TestCheckRetentionBlocks:
         assert len(reasons) >= 2
         assert any("CoopShare" in r for r in reasons)
         assert any("subscription" in r for r in reasons)
+
+    def test_coded_blockers_carry_each_obligation_with_its_count(self, tenant):
+        user = JasminUserFactory()
+        member = MemberFactory(user=user)
+        CoopShareFactory(member=member)
+        CoopShareFactory(member=member)
+        SubscriptionFactory(
+            member=member, admin_confirmed=True, valid_until=_sunday_offset(26)
+        )
+
+        blockers = GDPRService.retention_blockers_for_subject(
+            ErasureSubject.of_user(user)
+        )
+
+        assert blockers == [
+            {"code": "open_coop_shares", "count": 2},
+            {"code": "active_subscriptions", "count": 1},
+        ]
+        assert retention_reasons(blockers) == GDPRService.check_retention_blocks(user)
+
+    @pytest.mark.parametrize(
+        ("code", "sentence"),
+        [
+            (
+                RetentionBlockerCode.OPEN_COOP_SHARES,
+                "3 open CoopShare(s) (GenG §5: cancel before anonymisation)",
+            ),
+            (
+                RetentionBlockerCode.ACTIVE_SUBSCRIPTIONS,
+                "3 active subscription(s) "
+                "— deletion would orphan an ongoing service contract",
+            ),
+            (
+                RetentionBlockerCode.OPEN_CHARGES,
+                "3 open charge(s) (PLANNED / ISSUED / PARTIAL) — HGB §257",
+            ),
+            (
+                RetentionBlockerCode.UNPAID_INVOICES,
+                "3 unpaid finalized invoice(s) "
+                "(UStG §14b: 10-year retention from issue date)",
+            ),
+        ],
+    )
+    def test_each_code_keeps_its_english_sentence(self, code, sentence):
+        """The string lists keep this wording: older browser tabs show it as
+        it is."""
+        assert retention_reasons([{"code": code, "count": 3}]) == [sentence]
 
 
 @pytest.mark.django_db
@@ -414,6 +463,9 @@ class TestAnonymizeUserRefusal:
         assert "CoopShare" in str(exc_info.value)
         assert "reasons" in exc_info.value.details
         assert len(exc_info.value.details["reasons"]) >= 1
+        assert exc_info.value.details["blocker_codes"] == [
+            {"code": "open_coop_shares", "count": 1}
+        ]
 
         # Critically: the user row was NOT mutated by the failed call.
         user.refresh_from_db()
@@ -461,7 +513,7 @@ class TestAnonymizeUserRefusal:
 @pytest.mark.django_db
 class TestCheckRetentionBlocksBulk:
     """The office GDPR pending-deletions inbox computes blockers for every
-    pending request via ``check_retention_blocks_bulk``. It must run a
+    pending request via ``retention_blockers_bulk``. It must run a
     CONSTANT number of queries regardless of how many users are checked (one
     grouped COUNT per obligation), not ~5 per user, and must agree with the
     single-user path."""
@@ -476,11 +528,11 @@ class TestCheckRetentionBlocksBulk:
     def test_query_count_constant_in_user_count(self, tenant):
         small = [self._user_with_open_coop_share() for _ in range(2)]
         with CaptureQueriesContext(connection) as ctx_small:
-            res_small = GDPRService.check_retention_blocks_bulk(small)
+            res_small = GDPRService.retention_blockers_bulk(small)
 
         large = [self._user_with_open_coop_share() for _ in range(5)]
         with CaptureQueriesContext(connection) as ctx_large:
-            res_large = GDPRService.check_retention_blocks_bulk(large)
+            res_large = GDPRService.retention_blockers_bulk(large)
 
         # Non-vacuity: every user really has a blocker, so the counts ran.
         assert all(res_small[u.id] for u in small)
@@ -534,7 +586,7 @@ class TestCheckRetentionBlocksBulk:
             status=ChargeStatus.PLANNED,
         )
 
-        bulk = GDPRService.check_retention_blocks_bulk([rejected, nothing_owed])
+        bulk = GDPRService.retention_blockers_bulk([rejected, nothing_owed])
         for user in (rejected, nothing_owed):
             assert bulk[user.id] == GDPRService.check_retention_blocks(user) == []
 
@@ -546,7 +598,9 @@ class TestCheckRetentionBlocksBulk:
             member=member, admin_confirmed=True, valid_until=_sunday_offset(26)
         )
 
-        single = GDPRService.check_retention_blocks(user)
-        bulk = GDPRService.check_retention_blocks_bulk([user])[user.id]
+        single = GDPRService.retention_blockers_for_subject(
+            ErasureSubject.of_user(user)
+        )
+        bulk = GDPRService.retention_blockers_bulk([user])[user.id]
         assert bulk == single
         assert len(bulk) >= 2  # coop + subscription

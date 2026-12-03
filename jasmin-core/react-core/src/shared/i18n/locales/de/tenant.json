@@ -14,30 +14,33 @@
     "country": "Land"
   },
   "organic": {
-    "title": "Bio-Dokumentation"
+    "title": "Biodokumentation"
   },
   "organization": {
     "title": "Sonstiges",
-    "organic_control_number": "Bio-Kontrollnummer",
-    "organic_control_number_desc": "Hat der Hof ein Bio-Zertifikat? Dann hier die Kontrollnummer eintragen, wie sie darauf steht, z. B. „DE-ÖKO-006“. Erst mit ihr bekommen Artikel einen Bio-Status (konventionell, Umstellung, Bio) und Lieferanten ihre Kontrollnummer und Zertifikate; Angebote, Lieferscheine und Rechnungen kennzeichnen Bio-Ware mit * und Umstellungsware mit ** und nennen die Nummer, ebenso Etiketten und das Impressum. Leer lassen, solange es kein Zertifikat gibt.",
+    "organic_control_number": "Biokontrollnummer",
+    "organic_control_number_desc": "Hat der Hof ein Biozertifikat? Dann hier die Kontrollnummer eintragen, wie sie darauf steht, z. B. „DE-ÖKO-006“. Erst mit ihr bekommen Artikel einen Biostatus (konventionell, Umstellung, Bio) und Lieferanten ihre Kontrollnummer und Zertifikate; Angebote, Lieferscheine und Rechnungen kennzeichnen Bioware mit * und Umstellungsware mit ** und nennen die Nummer, ebenso Etiketten und das Impressum. Leer lassen, solange es kein Zertifikat gibt.",
     "fiscal_year_start_month": "Beginn Geschäftsjahr",
+    "fiscal_year_start_month_desc": "In welchem Monat beginnt das Geschäftsjahr? Dashboards und Statistiken zeigen zuerst das laufende Geschäftsjahr.",
     "tenant_language": "Sprache",
+    "tenant_language_desc": "In welcher Sprache arbeitet der Hof? Sie ist die Vorgabe für E-Mails und neue Benutzerkonten; angepasste E-Mail-Vorlagen und Einwilligungsdokumente gelten für diese Sprache und müssen nach einem Wechsel neu angelegt werden.",
     "iban": "IBAN",
     "iban_desc": "Auf welches Konto zahlen Mitglieder und Wiederverkäufer? Hier die IBAN des Hofs eintragen. Die Lastschriften der Mitglieder gehen auf dieses Konto (SEPA-Datei pain.008), und sie steht auf den Rechnungen an Wiederverkäufer, mit QR-Code zum Bezahlen, und in deren Rechnungs-E-Mails.",
     "sepa_creditor_id": "SEPA-Gläubiger-ID",
-    "sepa_creditor_id_desc": "Werden Beiträge per SEPA-Lastschrift eingezogen? Dafür braucht der Hof eine Gläubiger-Identifikationsnummer, z. B. „DE98ZZZ09999999999“. Ohne sie lässt sich keine Lastschrift-Datei (pain.008) erstellen; ohne Lastschrift bleibt das Feld leer.",
+    "sepa_creditor_id_desc": "Werden Beiträge per SEPA-Lastschrift eingezogen? Dafür braucht der Hof eine Gläubiger-Identifikationsnummer, z. B. „DE98ZZZ09999999999“. Ohne sie lässt sich keine Lastschriftdatei (pain.008) erstellen; ohne Lastschrift bleibt das Feld leer.",
     "sepa_creditor_name": "SEPA-Gläubigername",
-    "sepa_creditor_name_desc": "Unter welchem Namen zieht der Hof die Lastschriften ein? Er steht als Zahlungsempfänger in jeder Lastschrift-Datei und wird im Verwendungszweck für {creditor} eingesetzt; höchstens 70 Zeichen.",
+    "sepa_creditor_name_desc": "Unter welchem Namen zieht der Hof die Lastschriften ein? Er steht als Zahlungsempfänger in jeder Lastschriftdatei und wird im Verwendungszweck für {creditor} eingesetzt; höchstens 70 Zeichen.",
     "sepa_creditor_bic": "BIC",
-    "sepa_creditor_bic_desc": "Bei welcher Bank liegt das Konto oben? Die BIC dieser Bank hier eintragen, 8 oder 11 Zeichen, z. B. „COBADEFFXXX“. Die Lastschrift-Datei braucht sie, und mit der IBAN steht sie auch in den Rechnungs-E-Mails an Wiederverkäufer und in den Rechnungsdaten (ZUGFeRD).",
+    "sepa_creditor_bic_desc": "Bei welcher Bank liegt das Konto oben? Die BIC dieser Bank hier eintragen, 8 oder 11 Zeichen, z. B. „COBADEFFXXX“. Die Lastschriftdatei braucht sie, und mit der IBAN steht sie auch in den Rechnungs-E-Mails an Wiederverkäufer und in den Rechnungsdaten (ZUGFeRD).",
     "sepa_creditor_bic_invalid": "Ungültige BIC. Eine BIC hat 8 oder 11 Zeichen und beginnt mit 6 Buchstaben (z. B. „COBADEFFXXX“).",
     "sepa_remittance_template": "Verwendungszweck (Vorlage)",
     "sepa_remittance_template_desc": "Was sollen Mitglieder bei einer Abbuchung auf dem Kontoauszug lesen? Die Vorlage wird für jede Lastschrift ausgefüllt: {creditor} ist der Gläubigername, {member} der Kontoinhaber, {month} Monat und Jahr, {period} der Zeitraum, {amount} der Betrag. Leer gilt „{creditor} - {month}“, etwa „Marillenhof - Juni 2026“; höchstens 140 Zeichen.",
-    "uid": "UID-Nummer"
+    "uid": "UID-Nummer",
+    "uid_desc": "Hat der Hof eine Umsatzsteuer-Identifikationsnummer? Sie steht auf Dokumenten an Wiederverkäufer, in den E-Rechnungsdaten und im Impressum."
   },
   "legal_notice": {
     "title": "Impressum / Rechtliche Angaben",
-    "description": "Werden auf der öffentlichen Impressum-Seite angezeigt; leere Felder werden dort ausgeblendet.",
+    "description": "Werden auf der öffentlichen Impressumseite angezeigt; leere Felder werden dort ausgeblendet.",
     "legal_form": "Rechtsform",
     "legal_form_desc": "In welcher Rechtsform ist der Hof organisiert? So, wie sie im Impressum unter dem Namen stehen soll, z. B. „eingetragene Genossenschaft (eG)“, „eingetragener Verein (e. V.)“, „GmbH“ oder „GbR“. Dieselbe Angabe steht unter Datenschutz beim Verantwortlichen (Art. 30 VVT).",
     "register_type": "Registerart",
@@ -73,16 +76,18 @@
   "files": {
     "title": "Logos",
     "current_logo": "Aktuelles Logo",
-    "current_bio_logo": "Aktuelles Bio-Logo",
+    "current_bio_logo": "Aktuelles Biologo",
     "logo_saved": "Logo gespeichert",
-    "bio_logo_saved": "Bio-Logo gespeichert",
+    "bio_logo_saved": "Biologo gespeichert",
     "current_app_icon": "App-Symbol (Startbildschirm)",
     "app_icon_hint": "Quadratisch, 512x512 bis 4096x4096 Pixel, höchstens 2 MB. Wird als Symbol angezeigt, wenn die App auf dem Handy installiert wird.",
     "app_short_name": "App-Name (Startbildschirm)",
     "app_short_name_hint": "Steht auf dem Handy unter dem App-Symbol, höchstens 12 Zeichen. Ohne Eingabe werden die ersten 12 Zeichen des Namens verwendet.",
     "app_icon_saved": "App-Symbol gespeichert"
   },
-  "email": "email",
-  "email_for_orders": "email für Bestellungen",
+  "email": "E-Mail",
+  "email_desc": "Unter welcher Adresse ist der Hof erreichbar? Sie steht im Impressum, in der Datenschutzerklärung und auf Angeboten, Lieferscheinen und Rechnungen, und an sie gehen die Hinweise ans Büro, etwa wenn ein Mitglied kündigt, eine Einwilligung widerruft, seine Daten löschen lassen will oder sich Abos nicht verlängern ließen. Bleibt sie leer, gehen diese Hinweise verloren.",
+  "email_for_orders": "E-Mail für Bestellungen",
+  "email_for_orders_desc": "Soll auf Angeboten, Lieferscheinen und Rechnungen an Wiederverkäufer eine eigene Adresse für Bestellungen stehen? Dann hier eintragen; sie ersetzt dort die E-Mail oben.",
   "phone_number": "Telefon"
 }

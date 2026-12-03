@@ -1,7 +1,6 @@
 {
   "title": "Weekly share import",
   "subtitle": "Upload the share quantities for one delivery week. Existing data for the same week is replaced when you apply a new file.",
-  "upload_card": "1. Upload weekly file",
   "select_week": "Select year & week",
   "no_file": "Please pick a file first.",
   "drop_hint": "Drag the CSV here or click to select",
@@ -11,7 +10,10 @@
   "action_failed": "Action failed.",
   "preview_btn": "2. Build preview",
   "apply_btn": "3. Apply to database",
+  "preview_done": "Preview built.",
+  "apply_done": "Applied to the database.",
   "batch": "Batch",
+  "batch_title": "{{file}} · week {{week}}/{{year}}",
   "has_errors": "{{n}} row(s) have validation errors. Fix the file and re-upload.",
   "errors": "Errors",
   "diff_summary": "Preview: {{a}} added · {{u}} updated · {{r}} removed",
@@ -43,8 +45,24 @@
     "failed": "Failed",
     "superseded": "Superseded"
   },
+  "row_errors": {
+    "unreadable_file": "The file can't be read. Save it as CSV with a header row (UTF-8) and upload it again.",
+    "extra_cells_one": "The row has one cell more than the header. Usually there's a comma or semicolon too many: put the value in quotes or remove the character.",
+    "extra_cells_other": "The row has {{count}} cells more than the header. Usually there's a comma or semicolon too many: put the value in quotes or remove the character.",
+    "missing_columns": "Columns missing: {{columns}}. Add them to the file's header row.",
+    "not_whole_numbers": "Year (year), week (delivery_week) and quantity (quantity) must be whole numbers.",
+    "negative_quantity": "The quantity {{quantity}} is negative. Enter 0 or more.",
+    "week_mismatch": "The row is for week {{row_week}}/{{row_year}}, but the upload is for week {{week}}/{{year}}. Correct year and week in the file or the week picked above.",
+    "unknown_code": "The code \"{{code}}\" in column {{column}} has no mapping. Add one under \"External code mappings\".",
+    "mapping_target_missing": "The mapping for the code \"{{code}}\" (column {{column}}) points at an entry that no longer exists. Pick the right entry under \"External code mappings\".",
+    "mapping_target_not_running": "The mapping for the code \"{{code}}\" (column {{column}}) points at an entry not valid in week {{week}}/{{year}}, for instance one a new size or delivery day took over from. Pick the entry valid that week under \"External code mappings\".",
+    "no_station_day": "The delivery station \"{{station_code}}\" isn't delivered on the delivery day \"{{day_code}}\" in week {{week}}/{{year}}. Check station and day in the file, or add the station day.",
+    "duplicate_row": "Row {{row}} already has the same size for the same station day. Merge the rows or delete one of them."
+  },
   "explainer": {
     "title": "About this page",
+    "apply_heading": "When applying",
+    "apply_body": "Year and week of every row must match the week picked above. Applying recalculates the week's planning and lists and copies its amounts into the following week as an estimate until that week's own file is applied. The same file can be uploaded only once for the same week.",
     "reimport_heading": "Re-importing the same week",
     "reimport_body": "You can upload a new file for the same week at any time. When you press 'Apply to database', the previous batch is automatically marked as superseded and the new quantities replace it. Nothing is overwritten before you click Apply.",
     "csv_heading": "CSV format",
@@ -62,13 +80,13 @@
     "no_label": "No label",
     "add": "Add mapping",
     "kind": "Kind",
-    "kind_variation": "Share type variation",
+    "kind_variation": "Size",
     "kind_station": "Delivery station",
     "kind_day": "Shares delivery day",
     "external_code": "External code",
     "internal_id": "Internal ID",
     "note": "Note",
     "explainer_title": "About external code mappings",
-    "explainer_body": "When the weekly CSV arrives from your upstream system, it uses its own codes (e.g. 'VAR-S' or 'STN-001'). Jasmin needs to know which internal ID each code refers to. Add one mapping row per code: pick the kind (variation, station or delivery day), enter the external code as it appears in the CSV, and paste the matching internal ID from Jasmin. Without these mappings the import will fail validation."
+    "explainer_body": "The weekly CSV names delivery stations, delivery days and sizes by codes of its own (e.g. \"STN-001\"). Add one row per code: pick the kind, enter the code as it appears in the CSV and pick the matching entry under \"Internal ID\". When a new size or delivery day takes over from a week on, point the mapping at it from then, or the check fails."
   }
 }

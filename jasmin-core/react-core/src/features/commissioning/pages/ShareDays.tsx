@@ -25,7 +25,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage } from "@shared/ui";
+import { ExplainerText, PastWarningMessage, PageHeader } from "@shared/ui";
 import {
   useInvalidateAfterTableMutation,
   useWashingCleaningVisibility,
@@ -237,7 +237,7 @@ export default function ShareDays() {
 
   return (
     <div>
-      <h1>{t("configuration.time_management_title")}</h1>
+      <PageHeader title={t("commissioning.share_delivery_days")} />
       <WeekSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}

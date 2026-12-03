@@ -1,9 +1,9 @@
-import { MenuOutlined } from "@ant-design/icons";
 import { useTenant, useWashingCleaningVisibility } from "@hooks/index";
 import { Drawer, Menu } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { MenuIcon } from "@shared/icons";
 import { usePackingListVisibility } from "./usePackingListVisibility";
 
 export default function MobileSidebar() {
@@ -112,7 +112,7 @@ export default function MobileSidebar() {
         onClick={() => setVisible(true)}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setVisible(true); } }}
       >
-        <MenuOutlined className="mobile-sidebar-trigger-icon" />
+        <MenuIcon className="mobile-sidebar-trigger-icon" />
       </div>
 
       {/* Sidebar drawer */}

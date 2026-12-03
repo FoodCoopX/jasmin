@@ -195,6 +195,120 @@ class TestMaxLinesShrink:
         assert harvest.max_lines == 6
 
 
+class TestCategoryDeactivation:
+    """Deactivating a category is refused while it still holds weekly-plan
+    entries in the current ISO week or a later one."""
+
+    FROZEN = datetime(2026, 9, 14, 12, 0)  # Monday of ISO 2026-W38
+    CURRENT_WEEK = 38
+    PAST_WEEK = 35
+    FUTURE_WEEK = 41
+    YEAR = 2026
+
+    @pytest.fixture(autouse=True)
+    def _frozen_clock(self):
+        with time_machine.travel(self.FROZEN, tick=False):
+            yield
+
+    @pytest.fixture()
+    def employee(self):
+        return Employee.objects.create(short_name_for_weekly_plan="Alice")
+
+    def _plan(self, category, employee, week, *, row_index=0, day=0):
+        return WeeklyPlan.objects.create(
+            year=self.YEAR,
+            week=week,
+            day=day,
+            weekly_plan_category=category,
+            employee=employee,
+            row_index=row_index,
+        )
+
+    def _patch(self, api_client, category, payload):
+        return api_client.patch(
+            reverse("weekly_plan_categories-detail", args=[category.id]),
+            payload,
+            format="json",
+        )
+
+    def test_deactivating_with_entries_only_in_past_weeks_is_allowed(
+        self, api_client, employee
+    ):
+        category = WeeklyPlanCategory.objects.create(name="Harvest", max_lines=3)
+        self._plan(category, employee, self.PAST_WEEK)
+
+        response = self._patch(api_client, category, {"is_active": False})
+
+        assert response.status_code == status.HTTP_200_OK
+        category.refresh_from_db()
+        assert category.is_active is False
+
+    def test_deactivating_with_current_or_future_entries_is_refused(
+        self, api_client, employee
+    ):
+        category = WeeklyPlanCategory.objects.create(name="Harvest", max_lines=3)
+        self._plan(category, employee, self.PAST_WEEK)
+        self._plan(category, employee, self.CURRENT_WEEK, day=5)
+        self._plan(category, employee, self.FUTURE_WEEK, row_index=2)
+
+        response = self._patch(api_client, category, {"is_active": False})
+
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert (
+            response.data["code"] == "staff.weekly_plan_category_deactivation_blocked"
+        )
+        assert response.data["field"] == "is_active"
+        assert response.data["details"]["is_active"] == [response.data["message"]]
+        assert response.data["details"]["weeks"] == [
+            {"year": self.YEAR, "week": self.CURRENT_WEEK},
+            {"year": self.YEAR, "week": self.FUTURE_WEEK},
+        ]
+        assert response.data["details"]["week_list"] == "38/2026, 41/2026"
+        category.refresh_from_db()
+        assert category.is_active is True
+
+    def test_an_inactive_category_stays_editable(self, api_client, employee):
+        # The list page posts the whole row on every save, so a category
+        # deactivated while it held entries keeps saving with the flag unchanged.
+        category = WeeklyPlanCategory.objects.create(
+            name="Harvest", max_lines=3, is_active=False
+        )
+        self._plan(category, employee, self.FUTURE_WEEK)
+
+        response = self._patch(
+            api_client,
+            category,
+            {"name": "Harvest renamed", "max_lines": 3, "is_active": False},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        category.refresh_from_db()
+        assert category.name == "Harvest renamed"
+
+    def test_reactivating_is_always_allowed(self, api_client, employee):
+        category = WeeklyPlanCategory.objects.create(
+            name="Harvest", max_lines=3, is_active=False
+        )
+        self._plan(category, employee, self.FUTURE_WEEK)
+
+        response = self._patch(api_client, category, {"is_active": True})
+
+        assert response.status_code == status.HTTP_200_OK
+        category.refresh_from_db()
+        assert category.is_active is True
+
+    def test_only_the_categorys_own_entries_block_it(self, api_client, employee):
+        kitchen = WeeklyPlanCategory.objects.create(name="Kitchen", max_lines=3)
+        harvest = WeeklyPlanCategory.objects.create(name="Harvest", max_lines=3)
+        self._plan(harvest, employee, self.CURRENT_WEEK)
+
+        response = self._patch(api_client, kitchen, {"is_active": False})
+
+        assert response.status_code == status.HTTP_200_OK
+        kitchen.refresh_from_db()
+        assert kitchen.is_active is False
+
+
 class TestMaxLinesShrinkReadsTheLocalWeek:
     """Which weeks are still editable is decided by the LOCAL date."""
 

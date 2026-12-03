@@ -161,6 +161,25 @@ export function dateForWeekDayNumber(
   return mondayOfIsoWeek(year, week).add(Number(dayNumber), "day");
 }
 
+/**
+ * The calendar date of a day of work for a delivery of the given ISO week, as
+ * the server rolls it back (``compute_rolled_back_week``): a weekday after the
+ * delivery's own falls in the week before. Packing, harvesting and the
+ * ordering deadline all count this way. Without a delivery day it stays in
+ * the week.
+ */
+export function workDayDate(
+  year: number,
+  week: number,
+  dayNumber: number,
+  deliveryDayNumber: number | null,
+): Dayjs {
+  const date = dateForWeekDayNumber(year, week, dayNumber);
+  return deliveryDayNumber !== null && dayNumber > deliveryDayNumber
+    ? date.subtract(1, "week")
+    : date;
+}
+
 /** ISO week keys ("<iso-year>-<iso-week>") of every week ``[from, until]``
  * touches, oldest first, in the form the API's per-week data is keyed by (the
  * capacity's ``capacity_by_week``, the statistics' year and week). An

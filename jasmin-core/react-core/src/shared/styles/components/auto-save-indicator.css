@@ -4,7 +4,6 @@
   min-height: 22px;
 }
 
-/* Doubled with .anticon so the colour outranks AntD's own .anticon rule. */
-.anticon.auto-save-indicator-saving-icon {
+.auto-save-indicator-saving-icon {
   color: var(--color-future-blue);
 }

@@ -11,13 +11,16 @@ import ModalToggle from "./ModalToggle";
 import SidebarToggle from "./SidebarToggle";
 import UserMenu from "./UserMenu";
 
-import { TeamOutlined, UserOutlined } from "@ant-design/icons";
-import AgricultureIcon from "@mui/icons-material/Agriculture";
-import AppsIcon from "@mui/icons-material/Apps";
-import BarChartIcon from "@mui/icons-material/BarChart";
-import BubbleChartIcon from "@mui/icons-material/BubbleChart";
-import GrassIcon from "@mui/icons-material/Grass";
-import StorageIcon from "@mui/icons-material/Storage";
+import {
+  DataIcon,
+  CommissioningSectionIcon,
+  CultivationSectionIcon,
+  EconomicsSectionIcon,
+  MembersIcon,
+  StaffSectionIcon,
+  SubscriptionsSectionIcon,
+  WarehouseSectionIcon,
+} from "@shared/icons";
 
 const { Header } = Layout;
 
@@ -68,7 +71,10 @@ function PrimaryNavigation() {
         )}
       </div>
       <div className="top-navigation-spacer" />
-      <Space size={isMobile ? "small" : "middle"}>
+      <Space
+        size={isMobile ? "small" : "middle"}
+        className="top-navigation-actions"
+      >
         {!isMobile && <SidebarToggle />}
         {!isMobile && (
           <Divider type="vertical" className="top-navigation-divider" />
@@ -119,7 +125,6 @@ function SecondaryNavigation() {
       warehouse: getSetting("navigation.show_warehouse", true),
       economics: getSetting("navigation.show_economics", true),
       cultivation: getSetting("navigation.show_cultivation", true),
-      exports: getSetting("navigation.show_exports", true),
     }),
     [getSetting, weeklyUpload],
   );
@@ -134,7 +139,7 @@ function SecondaryNavigation() {
     }> = [
       {
         key: NAVIGATION_SECTIONS.COMMISSIONING,
-        icon: <BubbleChartIcon />,
+        icon: <CommissioningSectionIcon />,
         label: (
           <Link to="/commissioning/dashboard">{t("nav.commissioning")}</Link>
         ),
@@ -143,7 +148,7 @@ function SecondaryNavigation() {
       },
       {
         key: NAVIGATION_SECTIONS.COMMISSIONING_DATA,
-        icon: <StorageIcon />,
+        icon: <DataIcon className="secondary-navigation-icon--small" />,
         label: (
           <Link to="/commissioning/list-harvest-share-articles">
             {t("commissioning.data")}
@@ -154,14 +159,14 @@ function SecondaryNavigation() {
       },
       {
         key: NAVIGATION_SECTIONS.MEMBERS,
-        icon: <UserOutlined />,
+        icon: <MembersIcon />,
         label: <Link to="/members/dashboard">{t("nav.members")}</Link>,
         show: navigationSettings.members,
         requireRole: "isOffice",
       },
       {
         key: NAVIGATION_SECTIONS.ABOS,
-        icon: <AppsIcon />,
+        icon: <SubscriptionsSectionIcon />,
         label: <Link to="/abos/dashboard">{t("nav.abos")}</Link>,
         show: navigationSettings.abos,
         requireRole: "isOffice",
@@ -169,7 +174,7 @@ function SecondaryNavigation() {
 
       {
         key: NAVIGATION_SECTIONS.STAFF,
-        icon: <TeamOutlined />,
+        icon: <StaffSectionIcon />,
         label: <Link to="/staff/dashboard">{t("nav.staff")}</Link>,
         show: navigationSettings.staff,
         // isStaff, matching the routes and the backend: every apps/staff
@@ -180,21 +185,21 @@ function SecondaryNavigation() {
       },
       {
         key: NAVIGATION_SECTIONS.WAREHOUSE,
-        icon: <AgricultureIcon />,
+        icon: <WarehouseSectionIcon />,
         label: <Link to="/warehouse/dashboard">{t("nav.warehouse")}</Link>,
         show: navigationSettings.warehouse,
         requireRole: "isStaff",
       },
       {
         key: NAVIGATION_SECTIONS.ECONOMICS,
-        icon: <BarChartIcon />,
+        icon: <EconomicsSectionIcon />,
         label: <Link to="/economics/dashboard">{t("nav.economics")}</Link>,
         show: navigationSettings.economics,
         requireRole: "isManagement",
       },
       {
         key: NAVIGATION_SECTIONS.CULTIVATION,
-        icon: <GrassIcon />,
+        icon: <CultivationSectionIcon />,
         label: <Link to="/cultivation/dashboard">{t("nav.cultivation")}</Link>,
         show: navigationSettings.cultivation,
         requireRole: "canEditCultivation",

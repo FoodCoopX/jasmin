@@ -356,6 +356,10 @@ describe("PlanningShareContentLongTermBase plan", () => {
     expect(within(lettuce).getByText("1,5")).toBeInTheDocument();
     expect(within(lettuce).getByText("2")).toBeInTheDocument();
     expect(within(lettuce).getByText("600 commissioning.units.pcs")).toBeInTheDocument();
+    // Lettuce comes in whole heads: only the half is marked.
+    expect(
+      within(lettuce).getAllByRole("img", { name: "commissioning.packing_step.off_step" }),
+    ).toHaveLength(1);
   });
 
   it("opens on the year of the day the page is opened, not the day it was loaded", async () => {
@@ -683,7 +687,7 @@ describe("PlanningShareContentLongTermBase new row", () => {
     await save();
 
     expect(
-      await screen.findByText("table.save_failed_generic — table.save_failed_hint"),
+      await screen.findByText("table.required_missing — table.save_failed_hint"),
     ).toBeInTheDocument();
     expect(field(FROM)).toHaveAttribute("aria-invalid", "true");
     expect(field(UNTIL)).toHaveAttribute("aria-invalid", "true");
@@ -837,20 +841,21 @@ describe("PlanningShareContentLongTermBase target total", () => {
     await typeInto(TARGET, "999");
 
     // 99.9 kg a week over 20 small (2 kg) and 10 large (4 kg) shares, floored
-    // to 100 g, hands out 970 of the 999 kg.
-    expect(field(SMALL)).toHaveValue("2,4");
-    expect(field(LARGE)).toHaveValue("4,9");
-    expect(within(editingRow()).getByText("970 commissioning.units.kg")).toBeInTheDocument();
+    // to 50 g: 2.45 and 4.95 kg, 985 of the 999 kg; the 14 kg left give the
+    // small shares, which lost most, 50 g more over the ten weeks: 995 kg.
+    expect(field(SMALL)).toHaveValue("2,5");
+    expect(field(LARGE)).toHaveValue("4,95");
+    expect(within(editingRow()).getByText("995 commissioning.units.kg")).toBeInTheDocument();
 
     await save();
 
     await waitFor(() => expect(api.create).toHaveBeenCalledTimes(1));
     const payload = lastPayload(api.create);
     expect(payload).toEqual(
-      expect.objectContaining({ share_article: "art-beet", "amount_var-small": 2.4, "amount_var-large": 4.9 }),
+      expect.objectContaining({ share_article: "art-beet", "amount_var-small": 2.5, "amount_var-large": 4.95 }),
     );
     expect(payload).not.toHaveProperty("_target_total");
-    await rowShows("Beetroot", "970 commissioning.units.kg");
+    await rowShows("Beetroot", "995 commissioning.units.kg");
   });
 
   it("counts a size that ends during the row only for the weeks it runs", async () => {
@@ -882,10 +887,12 @@ describe("PlanningShareContentLongTermBase target total", () => {
     await typeInto(TARGET, "999");
 
     // 999 kg over 20 × 2.5 kg × 10 weeks + 10 × 4 kg × 10 weeks = 900 kg of
-    // weight, floored to 100 g a share: 2.7 and 4.4 kg, 980 kg handed out.
-    expect(field(SMALL)).toHaveValue("2,7");
-    expect(field(LARGE)).toHaveValue("4,4");
-    expect(within(editingRow()).getByText("980 commissioning.units.kg")).toBeInTheDocument();
+    // weight, floored to 50 g a share: 2.75 and 4.4 kg, 990 kg. The 9 kg left
+    // give the large shares, which lost most, 50 g more (5 kg): 2.75 and
+    // 4.45 kg, 995 kg handed out.
+    expect(field(SMALL)).toHaveValue("2,75");
+    expect(field(LARGE)).toHaveValue("4,45");
+    expect(within(editingRow()).getByText("995 commissioning.units.kg")).toBeInTheDocument();
   });
 
   it("splits the target again when the week pattern changes", async () => {
@@ -894,10 +901,12 @@ describe("PlanningShareContentLongTermBase target total", () => {
 
     await userEvent.click(field(ONLY_EVEN));
 
-    // The five even weeks now carry the whole 999 kg.
-    expect(field(SMALL)).toHaveValue("4,9");
-    expect(field(LARGE)).toHaveValue("9,9");
-    expect(within(editingRow()).getByText("985 commissioning.units.kg")).toBeInTheDocument();
+    // The five even weeks now carry the whole 999 kg: floored 4.95 and 9.95 kg
+    // hand out 992.5, and the 6.5 kg left give the small shares 50 g more
+    // (5 kg): 997.5 kg, shown in whole kilos.
+    expect(field(SMALL)).toHaveValue("5");
+    expect(field(LARGE)).toHaveValue("9,95");
+    expect(within(editingRow()).getByText("998 commissioning.units.kg")).toBeInTheDocument();
   });
 
   it("splits the target again when another article changes the unit to pieces", async () => {
@@ -920,6 +929,23 @@ describe("PlanningShareContentLongTermBase target total", () => {
     expect(field(SMALL)).toHaveValue("2");
     expect(field(LARGE)).toHaveValue("5");
     expect(within(editingRow()).getByText("900 commissioning.units.pcs")).toBeInTheDocument();
+  });
+
+  it("suggests halves for an article packed in halves", async () => {
+    api.shareArticles.mockImplementation(async ({ share_option }: { share_option?: string }) =>
+      ARTICLES.filter((item) => offeredFor(item, share_option)).map((item) =>
+        item.id === "art-lettuce" ? { ...item, packing_step_pieces: "0.500" } : item,
+      ),
+    );
+    await targetTotalRow("Lettuce");
+
+    await typeInto(TARGET, "1000");
+
+    // 100 heads a week over 20 small (2) and 10 large (4) shares: exactly 2.5
+    // and 5, which halves keep, so all 1,000 are handed out.
+    expect(field(SMALL)).toHaveValue("2,5");
+    expect(field(LARGE)).toHaveValue("5");
+    expect(within(editingRow()).getByText("1.000 commissioning.units.pcs")).toBeInTheDocument();
   });
 });
 

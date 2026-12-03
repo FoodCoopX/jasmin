@@ -1,4 +1,9 @@
-import { BarChartOutlined, UserOutlined } from "@ant-design/icons";
+import {
+  FertilizerIcon,
+  OtherSuppliesIcon,
+  PesticidesIcon,
+  ToolsIcon,
+} from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import SidebarShell from "./SidebarShell";
 
@@ -16,22 +21,22 @@ export default function WarehouseSidebar({
   const items = [
     {
       key: "warehouse-fertilizer",
-      icon: <UserOutlined />,
+      icon: <FertilizerIcon />,
       label: t("warehouse.fertilizer"),
     },
     {
       key: "warehouse-pesticides",
-      icon: <BarChartOutlined />,
+      icon: <PesticidesIcon />,
       label: t("warehouse.pesticides"),
     },
     {
       key: "warehouse-tools",
-      icon: <BarChartOutlined />,
+      icon: <ToolsIcon />,
       label: t("warehouse.tools"),
     },
     {
       key: "warehouse-others",
-      icon: <BarChartOutlined />,
+      icon: <OtherSuppliesIcon />,
       label: t("warehouse.others"),
     },
   ];

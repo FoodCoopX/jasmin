@@ -366,7 +366,7 @@ describe("ListStorages editing", () => {
     await typeName(user, "");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(api.updateStorage).not.toHaveBeenCalled();
     expect(stored("storage-barn")).toEqual(BARN);
   });

@@ -149,7 +149,7 @@ const SETTLED_DAYS = settled(DELIVERY_DAYS);
 const SETTLED_ARTICLES = settled(SHARE_ARTICLES);
 const SETTLED_EMPTY = settled(EMPTY);
 const SETTLED_COUNTS = settled(SUBSCRIBER_COUNTS);
-const SETTLED_AVERAGES = settled({});
+const SETTLED_AVERAGES = settled({ averages: {}, periods: [] });
 const IDLE = settled(undefined);
 const SETTLED_TOUR_WEEK_DAYS = settled(TOUR_WEEK_DAYS);
 
@@ -161,7 +161,7 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
     week.tourPlanned ? SETTLED_TOUR_WEEK_DAYS : SETTLED_DAYS,
   useCommissioningShareTypeVariationsList: (params: unknown, options: unknown) =>
     api.variationsList(params, options),
-  useCommissioningHistoricalShareTypeVariationAveragesRetrieve: () =>
+  useCommissioningTargetWeightShareTypeVariationAveragesRetrieve: () =>
     SETTLED_AVERAGES,
   useCommissioningShareArticlesList: () => SETTLED_ARTICLES,
   useCommissioningGranularityRetrieve: () => ({

@@ -1,9 +1,3 @@
-import {
-  DownloadOutlined,
-  EditOutlined,
-  EuroCircleOutlined,
-  InfoCircleOutlined,
-} from "@ant-design/icons";
 import { Button } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
@@ -25,6 +19,7 @@ import {
   DeliveryStationInfoModal,
   ExportCsv,
 } from "@features/commissioning/modals";
+import { DownloadIcon, EditIcon, FeeIcon, LocationIcon } from "@shared/icons";
 import {
   EditableTable,
   type CrudResource,
@@ -36,6 +31,8 @@ import {
   ExplainerText,
   HideInactiveSwitch,
   IconActionButton,
+  PageHeader,
+  ToolTipIcon,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
 import { useRoles } from "@shared/auth";
@@ -71,7 +68,11 @@ export default function ListDeliveryStations() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const { getSetting } = useTenant();
-  const isActiveColumn = useIsActiveColumn();
+  const isActiveOptions = useMemo(
+    () => ({ tooltipTitle: t("tooltip.is_active_delivery_stations") }),
+    [t],
+  );
+  const isActiveColumn = useIsActiveColumn(isActiveOptions);
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
     [isOffice],
@@ -169,7 +170,12 @@ export default function ListDeliveryStations() {
       ...(sellsToResellers
         ? [
             {
-              title: <>{t("delivery_stations.is_also_reseller")}</>,
+              title: (
+                <>
+                  {t("delivery_stations.is_also_reseller")}
+                  <ToolTipIcon title={t("tooltip.station_is_also_reseller")} />
+                </>
+              ),
               dataIndex: "is_also_reseller",
               key: "is_also_reseller",
               inputType: "checkbox",
@@ -218,7 +224,7 @@ export default function ListDeliveryStations() {
           return (
             <div className="flex-center w-full gap-4">
               <IconActionButton
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 label={t("delivery_stations.delivery_days")}
                 className="long-squared-button"
                 onClick={() => {
@@ -245,12 +251,12 @@ export default function ListDeliveryStations() {
           return (
             <div className="flex-center w-full gap-4">
               <IconActionButton
-                icon={<InfoCircleOutlined />}
+                icon={<LocationIcon />}
                 label={t("delivery_stations.member_info_title")}
                 onClick={() => setInfoModalStation(record)}
               />
               <IconActionButton
-                icon={<EuroCircleOutlined />}
+                icon={<FeeIcon />}
                 label={t("delivery_stations.fee_title")}
                 onClick={() => setFeeModalStation(record)}
               />
@@ -272,16 +278,18 @@ export default function ListDeliveryStations() {
 
   return (
     <div>
-      <div className="flex-between">
-        <h1>{t("delivery_stations.list_delivery_stations")}</h1>
-        <Button
-          className="download-button"
-          icon={<DownloadOutlined />}
-          onClick={() => setCsvModalVisible(true)}
-        >
-          {t("commissioning.csv_export_delivery_stations")}
-        </Button>
-      </div>
+      <PageHeader
+        title={t("delivery_stations.list_delivery_stations")}
+        actions={
+          <Button
+            className="download-button"
+            icon={<DownloadIcon />}
+            onClick={() => setCsvModalVisible(true)}
+          >
+            {t("commissioning.csv_export_delivery_stations")}
+          </Button>
+        }
+      />
 
       <HideInactiveSwitch
         value={list.hideInactive}

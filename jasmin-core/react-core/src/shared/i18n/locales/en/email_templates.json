@@ -3,7 +3,7 @@
   "page_title_general": "Email templates – General",
   "page_title_resellers": "Email templates – Resellers",
   "page_title_members": "Email templates – Members",
-  "page_intro": "Customize the wording and styling of every email the platform sends. Defaults ship with the product; your overrides apply only to your coop.",
+  "page_intro": "Every email has a default template, which can be customized here. A customization applies to the app's language; people with another language get e.g. invitations and password links in their language's default template.",
   "empty": "No templates configured.",
   "col_label": "Template",
   "col_status": "Status",
@@ -66,13 +66,13 @@
     "commissioning_trial_converted": "Sent as soon as a trial member acquires their first cooperative share and thereby becomes a GenG member.",
     "commissioning_consent_withdrawn_office": "Sent to the office when a member withdraws their consent to the privacy policy or the withdrawal terms. Names nobody, only links to the member.",
     "commissioning_member_cancelled": "Sent after the office records a withdrawal from the cooperative (GenG §65 termination). Confirms the date of withdrawal and the (former) member number for the record.",
-    "commissioning_offer": "Sent to resellers as soon as a new order form is released.",
+    "commissioning_offer": "Sent to the resellers of an offer group when the office sends out the week's finalized offers.",
     "commissioning_invoice": "Sent with the monthly/weekly invoice PDF to resellers.",
     "commissioning_delivery_note": "Sent manually by the office to resellers when the delivery note PDF is wanted upfront or for reconciliation. The printed delivery note ships with the goods inside the crate — the email is optional and triggered per order line from DeliveryNotes.tsx.",
-    "commissioning_invoice_reminder": "Friendly / second / final reminder for overdue invoices.",
+    "commissioning_invoice_reminder": "Sent when the office sends a payment reminder: one email per reseller listing all selected open invoices.",
     "gdpr_deletion_confirm": "Sent after someone requests their data be deleted. Contains the 24-hour confirmation link that actually triggers the deletion.",
     "gdpr_deletion_approved": "Sent after the office approves the deletion request and the anonymization has been executed.",
     "gdpr_deletion_rejected": "Sent when the office rejects the deletion request — e.g. due to open legal obligations. Contains the reason given by the office.",
-    "tenants_smtp_test": "Sent on 'Send test' from the email configuration (Settings → SMTP). The content is only a confirmation that the SMTP connection works. Edits apply only to your own test emails — it appears nowhere else."
+    "tenants_smtp_test": "Sent when \"Send test email\" is clicked under Configuration → Email; it only confirms that sending works."
   }
 }

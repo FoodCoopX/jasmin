@@ -1,6 +1,6 @@
 {
   "purchase": {
-    "organic_certificate_required": "Für Bio oder Umstellung muss der Lieferant für diese Kalenderwoche ein gültiges Bio-Zertifikat besitzen.",
+    "organic_certificate_required": "Für Bio oder Umstellung muss der Lieferant für diese Kalenderwoche ein gültiges Biozertifikat besitzen.",
     "already_documented": "Dieser Artikel ist in dieser Einheit und Größe für diese Woche und dieses Lager bereits als Zukauf von diesem Lieferanten dokumentiert.",
     "already_documented_without_seller": "Dieser Artikel ist in dieser Einheit und Größe für diese Woche und dieses Lager bereits als Zukauf ohne Lieferanten dokumentiert."
   },
@@ -25,10 +25,10 @@
     "invalid_composite_id": "Ungültige Kennung für den Lagereintrag."
   },
   "subscription": {
-    "contract_agreement_required": "Die Zustimmung zum Abo-Vertrag fehlt — ohne sie kann das Abo nicht angelegt werden.",
+    "contract_agreement_required": "Die Zustimmung zum Abovertrag fehlt — ohne sie kann das Abo nicht angelegt werden.",
     "start_too_soon": "Das Abo kann frühestens am {{earliest}} starten ({{min_weeks}} Woche(n) Vorlauf).",
-    "additional_requires_base": "Dies ist ein Zusatz-Anteil und kann nur hinzugefügt werden, wenn das Mitglied im selben Zeitraum bereits einen Basis-Anteil hat.",
-    "additional_exceeds_base": "Ein Zusatz-Anteil kann nicht länger laufen als der Basis-Anteil, in den er gepackt wird. Bitte das Enddatum auf {{suggested_valid_until}} (Ende des Basis-Anteils) setzen.",
+    "additional_requires_base": "Dies ist ein Zusatzanteil und kann nur hinzugefügt werden, wenn das Mitglied im selben Zeitraum bereits einen Basisanteil hat.",
+    "additional_exceeds_base": "Ein Zusatzanteil kann nicht länger laufen als der Basisanteil, in den er gepackt wird. Bitte das Enddatum auf {{suggested_valid_until}} (Ende des Basisanteils) setzen.",
     "already_confirmed": "Dieses Abo ist bereits bestätigt.",
     "already_rejected": "Dieses Abo wurde abgelehnt und kann nicht mehr bestätigt werden.",
     "member_not_admitted": "Bitte zuerst das Mitglied bestätigen: Ein bereits ausgetretenes Mitglied wird nicht über ein Abo aufgenommen.",
@@ -48,25 +48,25 @@
       "effective_at_format": "Ungültiges Datumsformat — erwartet wird JJJJ-MM-TT.",
       "effective_at_required": "Bitte ein Kündigungsdatum angeben."
     },
-    "open_ended_not_allowed": "Ein Abo muss ein End-Datum haben. Unbefristete Abos sind nicht zulässig.",
+    "open_ended_not_allowed": "Ein Abo muss ein Enddatum haben. Unbefristete Abos sind nicht zulässig.",
     "no_active_price": "Für diese Anteilsvariante gibt es zum gewählten Startdatum keinen gültigen Preis. Bitte wähle ein anderes Startdatum oder eine andere Variante.",
     "solidarity_price_below_minimum": "Der gewählte Preis ({{chosen}}) liegt unter dem Mindestpreis ({{minimum}}) für diese Anteilsvariante. Bitte einen Preis von mindestens {{minimum}} wählen.",
     "invalid_price": "Der Preis pro Lieferung muss eine Zahl von mindestens 0 sein.",
-    "delivery_station_day_out_of_range": "Der gewählte Lieferstationstag deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolge-Tag) vor dem Aboende. Bitte einen Lieferstationstag wählen, der den gesamten Zeitraum abdeckt.",
+    "delivery_station_day_out_of_range": "Der gewählte Stationstag deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolgetag) vor dem Aboende. Bitte einen Stationstag wählen, der den gesamten Zeitraum abdeckt.",
     "outside_share_type_variation": "Die Laufzeit des Abos muss innerhalb der Gültigkeit seiner Größe liegen, also weder vor der Größe beginnen noch nach ihrem Ende enden.",
     "bulk_renew": {
       "too_many_ids": "Es können höchstens 500 Abos pro Anfrage verlängert werden.",
       "invalid_valid_until": "Ungültiges Enddatum. Bitte ein gültiges Datum wählen."
     },
     "cancel_draft": "Abo-Entwürfe können nicht gekündigt werden — bitte stattdessen löschen.",
-    "renewal_chain_number_missing": "Das Vorgänger-Abo hat keine Abo-Nummer, die vererbt werden kann — bitte zuerst die Nummerierung des Vorgängers korrigieren und dann erneut verlängern.",
+    "renewal_chain_number_missing": "Das Vorgängerabo hat keine Abonummer, die vererbt werden kann — bitte zuerst die Nummerierung des Vorgängers korrigieren und dann erneut verlängern.",
     "term_already_renewed": "Abo {{predecessor}} hat schon eine Folgelaufzeit: {{renewal}} ab {{renewal_valid_from}}. Bestätige oder bearbeite diese – oder lösche sie zuerst –, statt eine weitere anzulegen.",
-    "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches dieses Abo fortsetzt. Verlängere das richtige über „verlängern“ in der Abo-Liste und passe den Entwurf an.",
+    "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches dieses Abo fortsetzt. Verlängere das richtige über „verlängern“ in der Aboliste und passe den Entwurf an.",
     "import": {
       "station_day_incomplete": "Bitte Verteilstation und Liefertag beide angeben – oder beide leer lassen.",
       "already_imported": "Abo {{subscription_number}} ab {{valid_from}} gibt es für Mitglied {{member_number}} schon – die Zeile wurde übersprungen (schon importiert).",
       "term_already_imported": "Abo {{predecessor}} hat schon eine Folgelaufzeit: {{renewal}} ab {{renewal_valid_from}}. Die Zeile wurde übersprungen (schon importiert oder von der Verlängerung als Entwurf angelegt). Soll die Zeile diesen Entwurf ersetzen, lösche ihn zuerst.",
-      "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches diese Zeile fortsetzt. Gib der Zeile in der Spalte subscription_number die Abo-Nummer des Abos, das sie fortsetzt."
+      "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches diese Zeile fortsetzt. Gib der Zeile in der Spalte subscription_number die Abonummer des Abos, das sie fortsetzt."
     }
   },
   "payment_cycle": {
@@ -78,7 +78,7 @@
     "link_conflict": "Verknüpfung nicht möglich — dieser User ist bereits einem anderen Mitglied zugeordnet.",
     "user_already_linked": "Dieser User ist bereits mit einem Mitglied verknüpft.",
     "user_in_blocked_status": "Dieser User ist gesperrt und kann nicht eingeladen werden.",
-    "email_held_by_non_member_login": "Zu dieser E-Mail-Adresse gibt es bereits ein Login ohne Mitgliedsprofil, etwa ein Mitarbeitenden-Konto. Eine Einladung würde dieses Konto übernehmen statt ein neues anzulegen — bitte das bestehende Konto bewusst verknüpfen.",
+    "email_held_by_non_member_login": "Zu dieser E-Mail-Adresse gibt es bereits ein Login ohne Mitgliedsprofil, etwa ein Mitarbeitendenkonto. Eine Einladung würde dieses Konto übernehmen statt ein neues anzulegen — bitte das bestehende Konto bewusst verknüpfen.",
     "user_already_active": "Dieser User ist bereits aktiv — keine Einladung mehr nötig.",
     "email_already_has_user": "Diese E-Mail-Adresse hat bereits ein Benutzerkonto, das zu einem anderen Mitglied gehört. Eine Adresse kann nur EIN Login haben — bitte lade dieses Mitglied ein oder hinterlege hier eine eigene Adresse.",
     "email_already_has_user_named": "Diese E-Mail-Adresse hat bereits ein Benutzerkonto von {{holder_name}}. Eine Adresse kann nur EIN Login haben — bitte hinterlege für dieses Mitglied eine eigene Adresse.",
@@ -167,7 +167,7 @@
     "overlap_open": "Der Zeitraum überschneidet sich mit einem bestehenden Eintrag, der ab dem {{existing_valid_from}} ohne Enddatum gilt. Wähle Daten, die sich mit keinem anderen Eintrag überschneiden."
   },
   "share_type_variation": {
-    "not_found": "Anteilsvariation nicht gefunden.",
+    "not_found": "Größe nicht gefunden.",
     "outside_share_type_range": "Die Gültigkeit der Variante muss innerhalb der Gültigkeit ihres Anteilstyps liegen – sie darf nicht vor dem Anteilstyp beginnen und nicht nach ihm enden bzw. offen bleiben, wenn der Anteilstyp endet.",
     "succession_has_active_subscriptions": "Eine neue Variante für diese Kombination aus Anteilstyp und Größe kann erst beginnen, nachdem das letzte Abo der aktuellen Variante geendet hat. Beende zuerst diese Abos oder wähle ein späteres Startdatum.",
     "shortening_strands_subscriptions": "Die Variante kann nicht zu diesem Datum beendet werden: Es gibt Abos, die offen sind oder danach enden und damit ihre Variante überdauern würden. Beende zuerst diese Abos oder wähle ein späteres Enddatum.",
@@ -177,19 +177,19 @@
     "missing_bulk": "Mindestens eine der angegebenen Anteilsvarianten existiert nicht.",
     "over_capacity": "Diese Anteilsart ist für den gewählten Zeitraum ausverkauft.",
     "capacity_below_occupancy": "Die Kapazität kann nicht unter die bereits gebuchte Auslastung einer aktuellen oder kommenden Woche gesenkt werden.",
-    "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese Anteilsvariation bereits Abos bestehen.",
-    "in_use": "Diese Anteilsvariation wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten Größe) und kann nicht gelöscht werden.",
+    "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese Größe bereits Abos bestehen.",
+    "in_use": "Diese Größe wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten Größe) und kann nicht gelöscht werden.",
     "size_unknown": "Der Anteilstyp „{{share_type}}“ hat am {{date}} keine aktive Variante der Größe „{{size}}“.",
     "size_ambiguous": "Der Anteilstyp „{{share_type}}“ hat am {{date}} {{matches}} aktive Varianten der Größe „{{size}}“."
   },
   "tenant": {
     "app_icon_invalid": "Das App-Symbol muss ein quadratisches PNG-, JPEG- oder WEBP-Bild mit 512x512 bis 4096x4096 Pixeln und höchstens 2 MB sein.",
-    "invalid_schema_name": "Der Schema-Name ist ungültig oder reserviert — bitte einen anderen Namen wählen.",
-    "schema_already_exists": "Ein Datenbank-Schema mit diesem Namen existiert bereits — bitte einen anderen Schema-Namen wählen.",
+    "invalid_schema_name": "Der Schemaname ist ungültig oder reserviert — bitte einen anderen Namen wählen.",
+    "schema_already_exists": "Ein Datenbankschema mit diesem Namen existiert bereits — bitte einen anderen Schemanamen wählen.",
     "invalid_domain": "Die Domain ist ungültig — bitte eine gültige Domain angeben.",
     "reserved_domain": "Diese Subdomain ist für die Plattform reserviert — bitte eine andere Domain wählen.",
     "weak_password": "Das Passwort ist zu schwach — bitte ein sichereres Passwort wählen.",
-    "no_context": "Diese Anfrage enthält keinen Mandanten-Kontext. Bitte die Seite über die Adresse des Mandanten erneut aufrufen.",
+    "no_context": "Diese Anfrage enthält keinen Mandantenkontext. Bitte die Seite über die Adresse des Mandanten erneut aufrufen.",
     "logo_invalid": "Das Logo muss ein PNG-, JPEG-, WEBP- oder GIF-Bild sein und die Größen- und Auflösungsgrenzen einhalten.",
     "feature_flags_invalid": "Die Einstellungen für Navigation und KI müssen als Objekt mit An-/Aus-Werten übermittelt werden.",
     "hr_system_token_invalid": "Das Token enthält Zeichen, die sich nicht mitschicken lassen, etwa Leerzeichen, Zeilenumbrüche oder typografische Anführungszeichen. Bitte das Token erneut kopieren und einfügen.",
@@ -200,8 +200,8 @@
   "tenant_settings": {
     "coop_shares_bounds_inverted": "Die Mindestanzahl an Geschäftsanteilen darf die Höchstanzahl nicht überschreiten.",
     "invalid_payload": "Die übermittelten Einstellungen haben ein ungültiges Format.",
-    "year_numbering_locked": "Diese Einstellung zur Jahres-Nummerierung kann nicht mehr geändert werden, weil bereits Dokumente dieses Typs existieren.",
-    "empty_numbering_prefix": "Das Nummern-Präfix darf nicht leer sein — Dokumentnummern brauchen ein Präfix. Bitte einen Wert eintragen.",
+    "year_numbering_locked": "Diese Einstellung zur Jahresnummerierung kann nicht mehr geändert werden, weil bereits Dokumente dieses Typs existieren.",
+    "empty_numbering_prefix": "Das Nummernpräfix darf nicht leer sein — Dokumentnummern brauchen ein Präfix. Bitte einen Wert eintragen.",
     "invalid_value": "Ungültiger Wert für diese Einstellung. Bitte den erlaubten Wertebereich beachten (z. B. Tag des Monats 1–28, Kalenderwoche 1–53)."
   },
   "share_content": {
@@ -247,14 +247,22 @@
   },
   "share_delivery": {
     "station_day_not_running": "Der gewählte Stationstag läuft in der Woche dieser Lieferung nicht. Wähle einen Stationstag, der in dieser Woche läuft.",
-    "outside_subscription_term": "Die Lieferung kann nicht in einer Woche außerhalb der Laufzeit ihres Abos liegen: Dort würde sie gepackt, aber nie abgerechnet."
+    "outside_subscription_term": "Die Lieferung kann nicht in einer Woche außerhalb der Laufzeit ihres Abos liegen: Dort würde sie gepackt, aber nie abgerechnet.",
+    "member_change_deadline_passed": "Änderungen an dieser Lieferung waren bis {{deadline}} möglich. Jetzt geht das nur noch über das Büro.",
+    "member_change_deadline_passed_unknown": "Diese Lieferung lässt sich hier nicht ändern. Bitte ans Büro wenden.",
+    "member_station_change_not_allowed": "Die Verteilstation einer Lieferung lässt sich hier nicht ändern. Für einen Wechsel bitte ans Büro wenden.",
+    "member_station_inactive": "Diese Verteilstation nimmt gerade keine Lieferungen an. Bitte eine andere wählen.",
+    "jokers_not_available": "Für diese Lieferung gibt es keine Joker. Soll sie ausfallen, bitte ans Büro wenden.",
+    "donation_jokers_not_available": "Für diese Lieferung gibt es keine Spendenjoker. Soll sie gespendet werden, bitte ans Büro wenden.",
+    "joker_allowance_used_up": "Die Joker dieses Abos sind aufgebraucht: {{taken}} von {{allowed}} genommen. Wird ein Joker bei einer anderen kommenden Lieferung zurückgenommen, ist er wieder frei.",
+    "donation_joker_allowance_used_up": "Die Spendenjoker dieses Abos sind aufgebraucht: {{taken}} von {{allowed}} genommen. Wird einer bei einer anderen kommenden Lieferung zurückgenommen, ist er wieder frei."
   },
   "invoice": {
     "not_found": "Rechnung nicht gefunden.",
     "cannot_cancel_self": "Eine Rechnung kann sich nicht selbst stornieren.",
-    "circular_cancellation": "Stornierungs-Kreislauf erkannt — bitte die Verknüpfung prüfen.",
-    "storno_missing_target": "Eine Storno-Rechnung muss eine zu stornierende Rechnung referenzieren.",
-    "cannot_storno_storno": "Eine Storno-Rechnung kann nicht selbst storniert werden.",
+    "circular_cancellation": "Stornierungskreislauf erkannt — bitte die Verknüpfung prüfen.",
+    "storno_missing_target": "Eine Stornorechnung muss eine zu stornierende Rechnung referenzieren.",
+    "cannot_storno_storno": "Eine Stornorechnung kann nicht selbst storniert werden.",
     "already_exists": "Für diesen Lieferschein existiert bereits eine Rechnung.",
     "already_finalized": "Diese Rechnung ist bereits finalisiert und kann nicht mehr geändert werden.",
     "dn_not_finalized": "Der Lieferschein ist noch nicht finalisiert.",
@@ -267,10 +275,10 @@
     "not_found": "Bestellung nicht gefunden.",
     "already_finalized": "Diese Bestellung ist bereits finalisiert und kann nicht mehr geändert werden.",
     "day_missing": "Für diese Bestellung fehlt ein Tag, und für diesen Liefertag ist kein Standard hinterlegt. Bitte Ernte-, Wasch-, Putz- und Kommissionierungstag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
-    "day_missing_harvesting_day": "Für diese Bestellung fehlt der Erntetag, und für diesen Liefertag ist kein Standard-Erntetag hinterlegt. Bitte einen Erntetag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
-    "day_missing_washing_day": "Für diese Bestellung fehlt der Waschtag, und für diesen Liefertag ist kein Standard-Waschtag hinterlegt. Bitte einen Waschtag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
-    "day_missing_cleaning_day": "Für diese Bestellung fehlt der Putztag, und für diesen Liefertag ist kein Standard-Putztag hinterlegt. Bitte einen Putztag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
-    "day_missing_packing_day": "Für diese Bestellung fehlt der Kommissionierungstag, und für diesen Liefertag ist kein Standard-Kommissionierungstag hinterlegt. Bitte einen Kommissionierungstag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
+    "day_missing_harvesting_day": "Für diese Bestellung fehlt der Erntetag, und für diesen Liefertag ist kein Standarderntetag hinterlegt. Bitte einen Erntetag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
+    "day_missing_washing_day": "Für diese Bestellung fehlt der Waschtag, und für diesen Liefertag ist kein Standardwaschtag hinterlegt. Bitte einen Waschtag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
+    "day_missing_cleaning_day": "Für diese Bestellung fehlt der Putztag, und für diesen Liefertag ist kein Standardputztag hinterlegt. Bitte einen Putztag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
+    "day_missing_packing_day": "Für diese Bestellung fehlt der Kommissionierungstag, und für diesen Liefertag ist kein Standardkommissionierungstag hinterlegt. Bitte einen Kommissionierungstag auswählen. Die Standardtage für Bestellungen werden unter Konfiguration → Liefertage festgelegt.",
     "day_not_offered": "An diesem Tag werden keine Bestellungen geliefert.",
     "ordering_deadline_passed": "Die Bestellfrist für diesen Liefertag ist abgelaufen."
   },
@@ -281,7 +289,7 @@
     "insufficient_stock": "Nicht genügend Bestand verfügbar — verfügbar: {{available}}.",
     "offer_required": "Du kannst nur Angebote bestellen.",
     "offer_not_in_offer_group": "Dieses Angebot gehört nicht zu deiner Angebotsgruppe.",
-    "offer_not_finalized": "Dieses Angebot ist noch nicht freigegeben.",
+    "offer_not_finalized": "Dieses Angebot ist noch nicht finalisiert.",
     "offer_week_mismatch": "Dieses Angebot gilt für eine andere Woche als die Bestellung.",
     "item_change_forbidden": "Das Angebot einer Bestellposition lässt sich nicht ändern, den Artikel nur das Büro.",
     "offer_change_refused": "Das Angebot einer Bestellposition lässt sich nicht ändern: die Position löschen und mit dem anderen Angebot neu anlegen.",
@@ -292,7 +300,7 @@
     "reference_invalid": "Eine Position muss genau eine Sache enthalten: entweder ein Angebot oder einen Artikel — nicht beides und nicht nichts."
   },
   "packing_mode": {
-    "switch_changes_packing": "Der Pack-Modus ergibt sich aus den Größen und kann nicht so gesetzt werden, solange diese laufenden oder künftigen Größen anders gepackt werden: {{sizes}}. Wie eine Größe gepackt wird, wird bei der Größe eingetragen."
+    "switch_changes_packing": "Der Packmodus ergibt sich aus den Größen und kann nicht so gesetzt werden, solange diese laufenden oder künftigen Größen anders gepackt werden: {{sizes}}. Wie eine Größe gepackt wird, wird bei der Größe eingetragen."
   },
   "packing_list": {
     "amounts_diverge_across_stations": "Die Packmengen unterscheiden sich je nach Verteilstation. Bitte eine Verteilstation (oder Tour) auswählen, um die Packliste anzuzeigen."
@@ -300,10 +308,10 @@
   "reseller": {
     "not_found": "Wiederverkäufer nicht gefunden.",
     "already_linked": "Dieser Wiederverkäufer ist bereits mit einem anderen User verknüpft.",
-    "customer_role_required": "Eine Wiederverkäufer-Verknüpfung ist nur für die Rolle 'Kunde' möglich.",
+    "customer_role_required": "Eine Wiederverkäuferverknüpfung ist nur für die Rolle 'Kunde' möglich.",
     "email_missing": "Für diesen Wiederverkäufer ist keine Rechnungs-E-Mail-Adresse hinterlegt.",
     "invoice_email_disabled": "Dieser Wiederverkäufer erhält Rechnungen nur auf Papier — der Rechnungsversand per E-Mail ist ausgeschaltet.",
-    "in_use": "Dieser Eintrag wird noch verwendet (etwa von Zukäufen, Artikeln, Bio-Zertifikaten, einer Verteilstation oder Dokumenten) und kann nicht gelöscht werden."
+    "in_use": "Dieser Eintrag wird noch verwendet (etwa von Zukäufen, Artikeln, Biozertifikaten, einer Verteilstation oder Dokumenten) und kann nicht gelöscht werden."
   },
   "storage": {
     "not_found": "Lager nicht gefunden.",
@@ -329,7 +337,7 @@
   },
   "offer_group": {
     "not_found": "Angebotsgruppe nicht gefunden.",
-    "cannot_delete_default": "Die Standard-Angebotsgruppe kann nicht gelöscht werden.",
+    "cannot_delete_default": "Die Standardangebotsgruppe kann nicht gelöscht werden.",
     "in_use": "Diese Angebotsgruppe wird noch verwendet (etwa von Wiederverkäufern oder Angeboten) und kann nicht gelöscht werden.",
     "name_unknown": "Keine Angebotsgruppe heißt „{{offer_group_name}}“.",
     "name_ambiguous": "Mehrere Angebotsgruppen heißen „{{offer_group_name}}“ — bitte eindeutig benennen."
@@ -357,7 +365,7 @@
     "tenant_mismatch": "Dieser Account gehört nicht zu diesem Mandanten.",
     "account_blocked": "Dieser Account ist gesperrt.",
     "account_locked": "Zu viele fehlgeschlagene Versuche — der Login für diesen Account ist von hier aus vorübergehend gesperrt. Bitte später erneut versuchen oder über „Passwort vergessen?“ ein neues Passwort setzen.",
-    "self_registration_disabled": "Die Selbst-Registrierung ist für diese Organisation deaktiviert.",
+    "self_registration_disabled": "Die Selbstregistrierung ist für diese Organisation deaktiviert.",
     "step_up_required": "Für diese Aktion ist eine erneute Bestätigung der Identität erforderlich.",
     "cross_origin_refused": "Die Anfrage kam nicht von dieser Website und wurde abgelehnt.",
     "two_factor": {
@@ -394,18 +402,18 @@
   "conflict": "Aktion nicht möglich — anderer Datensatz blockiert sie.",
   "rate_limited": "Zu viele Anfragen — bitte einen Moment warten und erneut versuchen.",
   "ratelimit": {
-    "action_exceeded": "Sicherheitslimit erreicht: Zum Schutz können vorübergehend keine weiteren dieser Aktionen ausgeführt werden. Bitte später erneut versuchen oder eine Plattform-Administrator:in kontaktieren, wenn das Limit angehoben werden soll."
+    "action_exceeded": "Sicherheitslimit erreicht: Zum Schutz können vorübergehend keine weiteren dieser Aktionen ausgeführt werden. Bitte später erneut versuchen oder eine Plattformadministrator:in kontaktieren, wenn das Limit angehoben werden soll."
   },
   "internal_error": "Interner Fehler — bitte erneut versuchen oder den Support kontaktieren.",
   "auth_error": "Authentifizierung fehlgeschlagen.",
   "query": {
-    "invalid_param": "Ungültiger Anfrage-Parameter — bitte Eingabe prüfen und erneut versuchen."
+    "invalid_param": "Ungültiger Anfrageparameter — bitte Eingabe prüfen und erneut versuchen."
   },
   "data": {
     "value_invalid": "Ein Wert ist zu lang, außerhalb des zulässigen Bereichs oder hat das falsche Format — bitte Eingaben prüfen."
   },
   "bulk": {
-    "ids_invalid": "„ids“ darf nur nicht-leere Text-IDs enthalten.",
+    "ids_invalid": "„ids“ darf nur nicht leere Text-IDs enthalten.",
     "ids_too_many": "Zu viele Einträge in einer Anfrage — bitte die Auswahl in kleinere Blöcke aufteilen."
   },
   "shares_delivery_day": {
@@ -413,13 +421,13 @@
     "tours_reduced_while_in_use": "An diesem Liefertag sind noch Stationen auf Tour {{highest_tour}} – die Anzahl der Touren kann nicht unter {{highest_tour}} sinken.",
     "shortening_strands_children": "Dieser Liefertag kann nicht zu diesem Datum beendet werden: Zukünftige Stationstage oder Anteile würden danach noch bestehen und verwaisen. Lege stattdessen über eine Nachfolge (neuen Liefertag anlegen) einen Nachfolger an oder wähle ein späteres Enddatum.",
     "start_move_strands_children": "Der Beginn dieses Liefertags kann nicht auf dieses Datum verschoben werden: Bestehende Stationstage oder Anteile liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe diese Objekte zuerst.",
-    "succession_coverage_gap": "Die Liefertag-Nachfolge konnte nicht abgeschlossen werden: Für eine Station fehlt am neuen Tag ein Stationstag, der die betroffene Woche abdeckt. Richte diesen Stationstag zuerst ein und versuche es erneut.",
+    "succession_coverage_gap": "Die Liefertagnachfolge konnte nicht abgeschlossen werden: Für eine Station fehlt am neuen Tag ein Stationstag, der die betroffene Woche abdeckt. Richte diesen Stationstag zuerst ein und versuche es erneut.",
     "in_use": "Dieser Liefertag kann nicht gelöscht werden, weil er bereits von Anteilen verwendet wird. Einmal verwendet, kann er nicht mehr entfernt werden.",
     "referenced": "Dieser Liefertag kann nicht gelöscht werden, weil Abos an seinen Abholtagen abholen oder er anderweitig verwendet wird."
   },
   "delivery_station_day": {
-    "shortening_strands_children": "Dieser Stationstag kann nicht zu diesem Datum beendet werden: Spätere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abo-Laufzeiten (auch von der Warteliste) würden danach noch bestehen und verwaisen. Lege stattdessen einen Nachfolge-Stationstag an (der sie überträgt) oder wähle ein späteres Enddatum.",
-    "start_move_strands_children": "Der Beginn dieses Stationstags kann nicht auf dieses Datum verschoben werden: Frühere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abo-Laufzeiten (auch von der Warteliste) liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe sie zuerst.",
+    "shortening_strands_children": "Dieser Stationstag kann nicht zu diesem Datum beendet werden: Spätere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abolaufzeiten (auch von der Warteliste) würden danach noch bestehen und verwaisen. Lege stattdessen einen Nachfolgestationstag an (der sie überträgt) oder wähle ein späteres Enddatum.",
+    "start_move_strands_children": "Der Beginn dieses Stationstags kann nicht auf dieses Datum verschoben werden: Frühere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abolaufzeiten (auch von der Warteliste) liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe sie zuerst.",
     "starts_before_delivery_day": "Der Stationstag kann nicht vor seinem Liefertag beginnen. Verschiebe zuerst den Beginn des Liefertags oder wähle ein Startdatum ab dessen Beginn.",
     "outlives_delivery_day": "Der Stationstag kann nicht über das Ende seines Liefertags hinaus laufen. Wähle ein Ende bis zum Ende des Liefertags oder einen Liefertag, der weiterläuft.",
     "in_use": "Dieser Abholtag kann nicht gelöscht werden, weil noch Lieferungen darauf verweisen. Bitte zuerst die Lieferungen verschieben oder beenden.",
@@ -435,7 +443,7 @@
   "data_import": {
     "invalid": "Die hochgeladene Datei konnte nicht importiert werden — bitte Datei prüfen und erneut versuchen.",
     "too_many_rows": "Die Datei hat mehr als {{max_rows}} Zeilen; ein Import nimmt höchstens {{max_rows}} Zeilen auf. Bitte die Datei aufteilen.",
-    "over_member_limit": "Die Datei hat mehr als {{max_rows}} Zeilen und mehr Mitglieder, als das wöchentliche Limit für neue Mitglieder noch zulässt ({{remaining}}). Aufteilen hilft hier nicht: Eine Plattform-Administrator:in muss das Limit zuerst anheben.",
+    "over_member_limit": "Die Datei hat mehr als {{max_rows}} Zeilen und mehr Mitglieder, als das wöchentliche Limit für neue Mitglieder noch zulässt ({{remaining}}). Aufteilen hilft hier nicht: Eine Plattformadministrator:in muss das Limit zuerst anheben.",
     "row_invalid": "Ungültige Werte: {{message}}",
     "row_unreadable": "Die Zeile konnte nicht gelesen werden: {{reason}}",
     "row_failed": "Die Zeile konnte nicht gespeichert werden: {{message}}"
@@ -460,7 +468,7 @@
     "first_use_before_signed": "Der erste SEPA-Einzug kann nicht vor dem Unterschriftsdatum des Mandats liegen."
   },
   "billing_run": {
-    "invalid_period": "Das End-Datum muss nach dem Start-Datum liegen.",
+    "invalid_period": "Das Enddatum muss nach dem Startdatum liegen.",
     "no_eligible_charges": "Keine fälligen geplanten Abbuchungen im gewählten Zeitraum gefunden.",
     "no_valid_mandates": "Keine Abbuchungen mit gültigem SEPA-Mandat gefunden.",
     "not_draft": "Dieser Abrechnungslauf wurde bereits exportiert und kann nicht erneut exportiert werden.",
@@ -470,7 +478,7 @@
     "charges_being_replanned": "Einige in diesem Zeitraum fällige Abbuchungen werden gerade neu berechnet. Bitte in einem Moment erneut versuchen."
   },
   "sepa": {
-    "export_invalid": "SEPA-Export nicht möglich: erforderliche Gläubiger- oder Zahlungspflichtige-Daten fehlen.",
+    "export_invalid": "SEPA-Export nicht möglich: erforderliche Gläubiger- oder Zahlungspflichtigendaten fehlen.",
     "mandate_signed_in_future": "Das Unterschriftsdatum des SEPA-Mandats darf nicht in der Zukunft liegen."
   },
   "crates": {
@@ -483,8 +491,8 @@
     "missing_required": "Rechnung, Kistentyp und Menge sind erforderlich."
   },
   "crate_line": {
-    "invalid_id": "Ungültige Kisten-Position — bitte die Seite neu laden und erneut versuchen.",
-    "changed": "Die Kisten-Positionen haben sich inzwischen geändert — bitte die Seite neu laden und die Änderung erneut vornehmen.",
+    "invalid_id": "Ungültige Kistenposition — bitte die Seite neu laden und erneut versuchen.",
+    "changed": "Die Kistenpositionen haben sich inzwischen geändert — bitte die Seite neu laden und die Änderung erneut vornehmen.",
     "offer_bound": "Diese Kisten gehören zu Bestellpositionen und richten sich nach deren Menge — bitte die Bestellposition ändern. Hinzugefügte Kisten lassen sich hier ändern.",
     "offer_bound_fields": "Preis, Rabatt und Notiz dieser Kisten kommen aus ihren Bestellpositionen und werden bei deren nächster Speicherung neu gesetzt — bitte die Bestellposition ändern. Eine Notiz nehmen nur hier hinzugefügte Kisten an."
   },
@@ -508,7 +516,7 @@
     "document_in_use": "Dieses Einwilligungsdokument wird bereits verwendet und kann nicht gelöscht werden — stattdessen eine neue Version veröffentlichen.",
     "document_not_found": "Einwilligungsdokument nicht gefunden.",
     "document_not_in_force": "Dieses Einwilligungsdokument gilt derzeit nicht. Eine Einwilligung kann nur für die geltende Fassung erfasst werden.",
-    "target_member_unresolved": "Es konnte kein Ziel-Mitglied aus der Anfrage ermittelt werden.",
+    "target_member_unresolved": "Es konnte kein Zielmitglied aus der Anfrage ermittelt werden.",
     "document_immutable": "Diesem Einwilligungsdokument haben bereits Mitglieder zugestimmt — Text, Titel, Art, Sprache, Version und Gültigkeitsbeginn können nicht mehr geändert werden. Stattdessen eine neue Version veröffentlichen."
   },
   "crate": {
@@ -575,10 +583,10 @@
     "date_format": "Ungültiges Rechnungsdatum — bitte im Format JJJJ-MM-TT angeben."
   },
   "crate_order_content": {
-    "not_found": "Kisten-Bestellposition nicht gefunden."
+    "not_found": "Kistenbestellposition nicht gefunden."
   },
   "default_share_content": {
-    "invalid_composite_id": "Ungültige Kennung für die Standard-Anteilsinhalte.",
+    "invalid_composite_id": "Ungültige Kennung für die Standardanteilsinhalte.",
     "no_amounts": "Es wurden keine Mengen für Anteilsvarianten angegeben.",
     "no_running_week": "Keine der Größen mit einer Menge läuft in den geplanten Wochen. Bitte Wochen wählen, in denen eine dieser Größen läuft."
   },
@@ -607,8 +615,8 @@
   },
   "waiting_list_offer": {
     "expired": "Dieses Angebot ist abgelaufen. Bitte kontaktiere das Büro.",
-    "invalid": "Dieser Angebots-Link ist ungültig oder wurde bereits verwendet.",
-    "not_available": "Dieses Abo ist kein offener Wartelisten-Eintrag und kann nicht angeboten werden.",
+    "invalid": "Dieser Angebotslink ist ungültig oder wurde bereits verwendet.",
+    "not_available": "Dieses Abo ist kein offener Wartelisteneintrag und kann nicht angeboten werden.",
     "member_has_no_email": "Dieses Mitglied hat keine E-Mail-Adresse, an die das Angebot gehen könnte. Trage beim Mitglied eine Adresse ein und biete den Platz dann an.",
     "entry_closed": "Diesem Eintrag kann kein Platz angeboten werden: Das Abo wurde gekündigt oder abgelehnt, oder das Mitglied hat gekündigt oder wurde abgelehnt."
   },
@@ -625,13 +633,13 @@
   },
   "cultivation": {
     "plot_name_required": "Eine Fläche braucht einen Namen.",
-    "no_batches_to_place": "Für dieses Jahr sind keine finalisierten Freiland-Sätze hinterlegt — es gibt nichts zu planen.",
-    "no_plots_available": "Für keine Freiland-Fläche sind Beete hinterlegt. Bitte zuerst Beete je Fläche eintragen.",
-    "batch_does_not_fit": "Dieser Satz braucht mehr zusammenhängende Zellen, als eine passende Fläche bietet. Entweder mehr Beete dieses Typs anlegen oder den Beet-Typ des Satzes leeren.",
-    "bed_type_mismatch": "Dieser Satz ist für einen anderen Beet-Typ gerechnet. Die Beet-Anzahl gilt für Beete dieses Typs, deshalb muss die Kultur vollständig in einem Block dieses Typs liegen.",
+    "no_batches_to_place": "Für dieses Jahr sind keine finalisierten Freilandsätze hinterlegt — es gibt nichts zu planen.",
+    "no_plots_available": "Für keine Freilandfläche sind Beete hinterlegt. Bitte zuerst Beete je Fläche eintragen.",
+    "batch_does_not_fit": "Dieser Satz braucht mehr zusammenhängende Zellen, als eine passende Fläche bietet. Entweder mehr Beete dieses Typs anlegen oder den Beettyp des Satzes leeren.",
+    "bed_type_mismatch": "Dieser Satz ist für einen anderen Beettyp gerechnet. Die Beetanzahl gilt für Beete dieses Typs, deshalb muss die Kultur vollständig in einem Block dieses Typs liegen.",
     "solution_not_found": "Dieser Plan existiert nicht (mehr).",
     "plan_infeasible": "Mit diesen Vorgaben ist kein Plan möglich. Meist übersteigt der Flächenbedarf die vorhandenen Beete, oder die Fruchtfolge lässt einer Familie keinen Platz.",
-    "plan_solve_timed_out": "Der Solver hat im Zeitbudget keinen Plan gefunden. Zeitbudget in den Solver-Einstellungen erhöhen oder die Reihenabstands-Regel abschalten.",
+    "plan_solve_timed_out": "Der Solver hat im Zeitbudget keinen Plan gefunden. Zeitbudget in den Solver-Einstellungen erhöhen oder die Reihenabstandsregel abschalten.",
     "placement_out_of_bounds": "Diese Platzierung läuft über das Ende der Fläche hinaus.",
     "placement_batch_of_another_year": "Dieser Satz gehört zu einem anderen Jahr als der Plan und kann hier nicht platziert werden.",
     "batch_placed_twice": "Ein Satz kann nur einmal platziert werden — er belegt seine Zellen über die gesamte Standzeit.",
@@ -640,20 +648,21 @@
   "staff": {
     "invalid": "Ungültige Anfrage im Personalbereich.",
     "employee_not_found": "MitarbeiterIn nicht gefunden.",
-    "weekly_plan_category_not_found": "Wochenplan-Kategorie nicht gefunden.",
+    "weekly_plan_category_not_found": "Wochenplankategorie nicht gefunden.",
     "invalid_weekly_plan_assignment": "Ungültige Zuordnung im Wochenplan.",
     "weekly_plan_copy_target_not_empty": "Die Zielwoche enthält bereits einen Wochenplan. Kopieren ist nur in eine leere Woche möglich.",
-    "employee_in_use": "Diese MitarbeiterIn kann nicht gelöscht werden, weil noch Wochenplan-Einträge oder Abwesenheiten auf sie verweisen. Stattdessen deaktivieren.",
-    "weekly_plan_category_in_use": "Diese Wochenplan-Kategorie kann nicht gelöscht werden, weil sie im Wochenplan verwendet wird. Stattdessen deaktivieren.",
-    "absence_category_in_use": "Diese Abwesenheits-Kategorie kann nicht gelöscht werden, weil noch Abwesenheiten auf sie verweisen. Stattdessen deaktivieren.",
+    "employee_in_use": "Diese MitarbeiterIn kann nicht gelöscht werden, weil noch Wochenplaneinträge oder Abwesenheiten auf sie verweisen. Stattdessen deaktivieren.",
+    "weekly_plan_category_in_use": "Diese Wochenplankategorie kann nicht gelöscht werden, weil sie im Wochenplan verwendet wird. Stattdessen deaktivieren.",
+    "absence_category_in_use": "Diese Abwesenheitskategorie kann nicht gelöscht werden, weil noch Abwesenheiten auf sie verweisen. Stattdessen deaktivieren.",
     "weekly_plan_category_shrink_blocked": "Die Zeilenzahl kann nicht verringert werden, weil in den wegfallenden Zeilen noch Einträge stehen. Bitte diese Einträge zuerst entfernen.",
+    "weekly_plan_category_deactivation_blocked": "Die Kategorie kann nicht deaktiviert werden, solange sie in dieser oder einer späteren Woche noch Einträge hat (KW {{week_list}}). Bitte diese Einträge zuerst in andere Kategorien verschieben oder entfernen.",
     "weekly_plan_copy_source_rows_out_of_range": "Die Quellwoche enthält Einträge in Zeilen, die es in der Kategorie nicht mehr gibt, weil deren Zeilenzahl inzwischen verringert wurde. Kopiert würden diese Einträge unsichtbar mitwandern und beim nächsten Speichern der Zielwoche gelöscht. Bitte die Zeilenzahl der Kategorie wieder erhöhen oder die betroffenen Einträge in der Quellwoche entfernen.",
     "weekly_plan_copy_source_category_inactive": "Die Quellwoche enthält Einträge in Kategorien, die deaktiviert sind. Der Wochenplan zeigt nur aktive Kategorien; kopiert würden diese Einträge unsichtbar mitwandern und beim nächsten Speichern der Zielwoche gelöscht. Bitte die Kategorie wieder aktivieren oder die betroffenen Einträge in der Quellwoche entfernen.",
     "employee_short_name_taken": "Eine andere MitarbeiterIn hat bereits diesen Namen für den Wochenplan, auch wenn sie deaktiviert ist.",
-    "weekly_plan_category_sort_order_taken": "Eine andere Wochenplan-Kategorie hat bereits diese Reihenfolge, auch wenn sie deaktiviert ist.",
-    "absence_category_name_taken": "Eine andere Abwesenheits-Kategorie hat bereits diese Bezeichnung, auch wenn sie deaktiviert ist.",
-    "absence_category_default_locked": "Die Standard-Kategorie nimmt alle Abwesenheiten auf, für die es keine eigene Kategorie gibt. Sie lässt sich umbenennen, aber nicht löschen oder deaktivieren.",
-    "absence_category_not_found": "Abwesenheits-Kategorie nicht gefunden.",
+    "weekly_plan_category_sort_order_taken": "Eine andere Wochenplankategorie hat bereits diese Reihenfolge, auch wenn sie deaktiviert ist.",
+    "absence_category_name_taken": "Eine andere Abwesenheitskategorie hat bereits diese Bezeichnung, auch wenn sie deaktiviert ist.",
+    "absence_category_default_locked": "Die Standardkategorie nimmt alle Abwesenheiten auf, für die es keine eigene Kategorie gibt. Sie lässt sich umbenennen, aber nicht löschen oder deaktivieren.",
+    "absence_category_not_found": "Abwesenheitskategorie nicht gefunden.",
     "absences_from_hr_system": "Die Abwesenheiten dieser MitarbeiterIn kommen aus dem externen Zeiterfassungssystem und werden dort eingetragen.",
     "employee_absent": "Diese MitarbeiterIn ist an dem Tag abwesend und kann dort nicht eingeplant werden.",
     "employee_inactive": "Diese MitarbeiterIn ist deaktiviert und kann nicht neu eingeplant werden.",
@@ -681,7 +690,7 @@
   "super_admin": {
     "tenant_not_found": "Mandant nicht gefunden.",
     "user_not_found": "Benutzerkonto nicht gefunden.",
-    "tenant_schema_missing": "Zu diesem Mandanten existiert kein Datenbank-Schema mehr. Der Mandant ist in einem inkonsistenten Zustand und muss geprüft werden, bevor weitere Aktionen möglich sind.",
+    "tenant_schema_missing": "Zu diesem Mandanten existiert kein Datenbankschema mehr. Der Mandant ist in einem inkonsistenten Zustand und muss geprüft werden, bevor weitere Aktionen möglich sind.",
     "domain_in_use": "Diese Domain ist bereits vergeben — bitte eine andere Domain wählen.",
     "tenant_provisioning_failed": "Das Anlegen des Mandanten ist fehlgeschlagen und wurde abgebrochen. Bitte das Server-Log prüfen und den Vorgang erneut starten.",
     "user_email_exists": "Diese E-Mail-Adresse wird bereits von einem Benutzerkonto verwendet — bitte eine andere Adresse wählen.",
@@ -695,7 +704,7 @@
     "account_locked": "Zu viele fehlgeschlagene Login-Versuche — dieser Account ist vorübergehend gesperrt. Bitte später erneut versuchen.",
     "refresh_token_missing": "Sitzung abgelaufen — bitte erneut anmelden.",
     "refresh_token_invalid": "Sitzung ungültig oder abgelaufen — bitte erneut anmelden.",
-    "not_super_admin_token": "Diese Sitzung hat keine Plattform-Berechtigung — bitte als Plattform-Administrator:in anmelden."
+    "not_super_admin_token": "Diese Sitzung hat keine Plattformberechtigung — bitte als Plattformadministrator:in anmelden."
   },
   "accounting": {
     "email_missing": "Es ist keine Buchhaltungs-E-Mail hinterlegt — bitte in der E-Mail-Konfiguration eintragen."

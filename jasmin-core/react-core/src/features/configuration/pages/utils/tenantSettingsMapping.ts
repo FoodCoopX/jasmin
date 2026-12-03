@@ -93,7 +93,6 @@ export const DEFAULT_UI_SETTINGS: UISettings = {
     show_staff: true,
     show_warehouse: true,
     show_economics: true,
-    show_exports: true,
     show_cultivation: true,
   },
   ai: {

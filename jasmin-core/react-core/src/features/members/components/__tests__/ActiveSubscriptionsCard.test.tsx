@@ -23,7 +23,12 @@ vi.mock("@hooks/index", () => ({
   useCurrency: () => ({ currencySymbol: "€" }),
 }));
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  StatusTag: (
+    await vi.importActual<typeof import("@shared/ui/StatusTag")>(
+      "@shared/ui/StatusTag",
+    )
+  ).default,
   ToolTipIcon: () => <span data-testid="tooltip-icon" />,
   EmptyHint: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>

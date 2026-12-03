@@ -23,6 +23,7 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { DownloadIcon } from "@shared/icons";
 import { ExplainerText } from "@shared/ui";
 import {
   useInvalidateAfterTableMutation,
@@ -204,6 +205,7 @@ export default function ShareWeightsSection({
             <Button
               onClick={() => setCsvExportVisible(true)}
               className="download-button"
+              icon={<DownloadIcon />}
             >
               {t("commissioning.csv_export_average_weight")}
             </Button>

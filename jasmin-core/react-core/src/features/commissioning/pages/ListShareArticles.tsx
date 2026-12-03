@@ -1,4 +1,3 @@
-import { DownloadOutlined } from "@ant-design/icons";
 import { Button, Flex, Radio } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +13,7 @@ import type {
   ShareArticle,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { DownloadIcon } from "@shared/icons";
 import {
   ExportCsv,
   ExportCsvAllArticles,
@@ -27,7 +27,7 @@ import {
   useCrudListPage,
 } from "@shared/tables";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import { ExplainerText, HideInactiveSwitch, PageHeader } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
 import {
   useActiveShareOptions,
@@ -102,7 +102,6 @@ export default function ListShareArticles() {
     listParams: SHARE_ARTICLE_LIST_PARAMS,
   });
 
-  const has_markets = getSetting("has_markets", true) as boolean;
   const sells_to_resellers = getSetting("sells_to_resellers", true) as boolean;
   const has_purchases = getSetting("has_purchases", true) as boolean;
   const show_size_column = getSetting("show_size_column", true) as boolean;
@@ -247,56 +246,49 @@ export default function ListShareArticles() {
     visibleShareOptions,
     activeFilter,
     sells_to_resellers,
-    has_markets,
     has_purchases,
     show_size_column,
     number_packing_stations,
     packingBulk,
+    distributes_forecast_by_weight:
+      getSetting("distribute_forecast_by_weight", false) === true,
     renderHarvestNumber,
     renderPurchaseNumber,
   });
 
   return (
     <div>
-      <div className="flex-between">
-        <div>
-          <h1 className="mb-0">
-            {t("commissioning.share_articles")}
-          </h1>
-          <h5>{t("commissioning.share_articles_description")}</h5>
-        </div>
-        <Flex vertical gap={8} align="flex-end">
-          <Flex gap={8}>
-            {canManagePrices && (
+      <PageHeader
+        title={t("commissioning.share_articles")}
+        subtitle={t("commissioning.share_articles_description")}
+        actions={
+          canManagePrices && (
+            <>
               <Button
                 className="download-button"
-                icon={<DownloadOutlined />}
+                icon={<DownloadIcon />}
                 onClick={() => setPriceExportVisible(true)}
               >
                 {t("commissioning.export_prices")}
               </Button>
-            )}
-            {canManagePrices && (
               <Button
                 className="download-button"
-                icon={<DownloadOutlined />}
+                icon={<DownloadIcon />}
                 onClick={() => setCsvModalVisible(true)}
               >
                 {t("commissioning.share_article_list_csv_export")}
               </Button>
-            )}
-          </Flex>
-          {canManagePrices && (
-            <Button
-              className="download-button"
-              icon={<DownloadOutlined />}
-              onClick={() => setAllArticlesExportVisible(true)}
-            >
-              {t("commissioning.export_all_articles_combined")}
-            </Button>
-          )}
-        </Flex>
-      </div>
+              <Button
+                className="download-button"
+                icon={<DownloadIcon />}
+                onClick={() => setAllArticlesExportVisible(true)}
+              >
+                {t("commissioning.export_all_articles_combined")}
+              </Button>
+            </>
+          )
+        }
+      />
 
       <div className="flex-center-y gap-16 mb-16">
         <Radio.Group
@@ -340,6 +332,9 @@ export default function ListShareArticles() {
       />
       <ExplainerText title={t("common.info")}>
         {t("explainers.list_share_articles")}
+        {sells_to_resellers &&
+          ` ${t("explainers.list_share_articles_resellers")}`}
+        {has_purchases && ` ${t("explainers.list_share_articles_purchased")}`}
       </ExplainerText>
 
       <CsvImportButton

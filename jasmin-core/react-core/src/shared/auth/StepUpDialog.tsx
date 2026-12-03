@@ -5,9 +5,9 @@
  * loads.
  */
 
-import { SafetyOutlined } from "@ant-design/icons";
 import { Alert, Form, Input, Modal, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+import { TwoFactorIcon } from "@shared/icons";
 
 const { Text } = Typography;
 
@@ -106,7 +106,7 @@ export default function StepUpDialog({
               extra={t("auth.two_factor.recovery_hint")}
             >
               <Input
-                prefix={<SafetyOutlined />}
+                prefix={<TwoFactorIcon />}
                 placeholder="123456"
                 inputMode="numeric"
                 autoComplete="one-time-code"

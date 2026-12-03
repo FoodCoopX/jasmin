@@ -34,7 +34,12 @@ import type {
   ApiFunctions,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, MobileStack, PastWarningMessage } from "@shared/ui";
+import {
+  ExplainerText,
+  MobileStack,
+  PastWarningMessage,
+  PageHeader,
+} from "@shared/ui";
 import {
   RelatedDayInfo,
   VariationsTotalsCard,
@@ -42,6 +47,7 @@ import {
 import {
   useDateFormat,
   useIsMobile,
+  useTenant,
   useTenantSettingToggle,
   useYearWeekState,
 } from "@hooks/index";
@@ -80,6 +86,8 @@ export default function HarvestingList() {
   const isMobile = useIsMobile();
   const { canEdit, isOffice } = useRoles();
   const { dateFormat } = useDateFormat();
+  const { tenantName, logoUrl, getSetting } = useTenant();
+  const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
   const [isGardenerView, setIsGardenerView] = useState(isMobile);
   const { t } = useTranslation();
 
@@ -95,12 +103,13 @@ export default function HarvestingList() {
     loading,
     isFetching,
     filteredData,
-    pdfData,
+    sheetRows,
     plotGroupFirstIds,
     crateSummary,
     deliveryDaysForHarvesting,
     deliveryDateOf,
     variationsTotalsFilters,
+    harvestedShareOptions,
     variationsTotals,
     invalidateData,
     onSaveSuccess,
@@ -114,10 +123,14 @@ export default function HarvestingList() {
     roundUpToFullPU,
   });
 
-  const { columns, pdfColumns } = useHarvestingListColumns({
+  const { columns } = useHarvestingListColumns({
     isMobile,
     isGardenerView,
     isPastDay,
+    showsResellers: sellsToResellers,
+    showsPlot: filteredData.some((record) => record.forecast_plot_name),
+    showsBed: filteredData.some((record) => record.forecast_bed_number != null),
+    plotGroupFirstIds,
   });
 
   const harvestConfirmation = useHarvestConfirmation({
@@ -210,7 +223,7 @@ export default function HarvestingList() {
 
   return (
     <div>
-      <h1>{t("commissioning.harvesting_list")}</h1>
+      <PageHeader title={t("commissioning.harvesting_list")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}
@@ -252,27 +265,35 @@ export default function HarvestingList() {
 
       {!isMobile && (
         <HarvestingListPDFGenerator
-          data={pdfData}
-          dataFirstPageOnly={crateSummary}
+          rows={sheetRows}
           variationsTotals={variationsTotals}
+          crates={crateSummary}
+          showsResellers={sellsToResellers}
+          tenant={{ name: tenantName, logoUrl }}
+          year={selectedYear}
+          week={selectedWeek}
+          dayName={getDayName(selectedDay, t)}
           filename={generateFilename}
           buttonText={t("download.harvesting_list")}
-          pill={t("commissioning.harvesting_list")}
-          title={`${t(
-            "commissioning.KW",
-          )} ${selectedWeek}/${selectedYear} · ${getDayName(selectedDay, t)}`}
-          subtitle=""
-          columns={pdfColumns}
+          t={t}
         />
       )}
       {isPast && (
         <PastWarningMessage>{t("table.past_week_readonly")}</PastWarningMessage>
       )}
 
-      <VariationsTotalsCard
-        filters={variationsTotalsFilters}
-        tooltip={t("tooltip.variations_totals_packing_list_boxes")}
-      />
+      {/* A phone stacks the crates over the boxes, and shows them only once
+          there is something to harvest. */}
+      <div className={isMobile ? undefined : "harvesting-list-summaries"}>
+        {(!isMobile || (!loading && filteredData.length > 0)) && (
+          <HarvestingCrateSummary crateSummary={crateSummary} />
+        )}
+        <VariationsTotalsCard
+          filters={variationsTotalsFilters}
+          shareOptions={harvestedShareOptions}
+          tooltip={t("tooltip.variations_totals_packing_list_boxes")}
+        />
+      </div>
 
       <EditableTable
         key={`${selectedYear}-${selectedWeek}-${selectedDay}`}
@@ -308,12 +329,6 @@ export default function HarvestingList() {
             isPast={isPast}
           />
         )}
-      />
-
-      <HarvestingCrateSummary
-        crateSummary={crateSummary}
-        isMobile={isMobile}
-        showMobileCard={!loading && filteredData.length > 0}
       />
 
       <HarvestConfirmationModal

@@ -1,9 +1,4 @@
 /* Two-factor panel in the profile modal: setup wizard and recovery codes. */
-.two-factor-panel__loading {
-  padding: 32px;
-  text-align: center;
-}
-
 .two-factor-panel__status-icon {
   font-size: 22px;
 }

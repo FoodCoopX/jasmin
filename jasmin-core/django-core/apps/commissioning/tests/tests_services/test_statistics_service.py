@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import datetime
 from decimal import Decimal
 
 import pytest
 
-from apps.commissioning.models import Share
+from apps.commissioning.models import Share, ShareTypeVariationTargetWeight
 from apps.commissioning.services.statistics import (
     calculate_historical_share_type_variation_averages,
+    calculate_target_weight_share_type_variation_averages,
 )
+from apps.commissioning.services.target_weights import TargetWeights
 from apps.commissioning.tests.factories import (
     DeliveryStationDayFactory,
     DeliveryStationFactory,
@@ -18,6 +21,7 @@ from apps.commissioning.tests.factories import (
     ShareFactory,
     SharesDeliveryDayFactory,
     ShareTypeVariationFactory,
+    ShareTypeVariationTargetWeightFactory,
 )
 
 
@@ -103,6 +107,184 @@ class TestHistoricalAveragesFigures:
             # Station D counts in the day, though in no tour.
             prefix: 17.6,
         }
+
+
+def _window(valid_from, valid_until, weight):
+    return ShareTypeVariationTargetWeight(
+        share_type_variation_id="size",
+        valid_from=valid_from,
+        valid_until=valid_until,
+        target_weight=Decimal(weight),
+    )
+
+
+class TestTargetWeightHeldSince:
+    """A size's current target weight and the day it has held since."""
+
+    def _held_since(self, *windows, on=datetime.date(2025, 10, 6)):
+        return TargetWeights({"size": list(windows)}).held_since("size", on)
+
+    def test_starts_with_the_window_of_the_day(self):
+        assert self._held_since(
+            _window(datetime.date(2025, 1, 6), datetime.date(2025, 9, 28), "2.5"),
+            _window(datetime.date(2025, 9, 29), None, "3.0"),
+        ) == (Decimal("3.0"), datetime.date(2025, 9, 29))
+
+    def test_takes_in_the_windows_of_the_same_weight_directly_before(self):
+        assert self._held_since(
+            _window(datetime.date(2025, 1, 6), datetime.date(2025, 3, 30), "2.5"),
+            _window(datetime.date(2025, 3, 31), datetime.date(2025, 6, 29), "3.0"),
+            _window(datetime.date(2025, 6, 30), datetime.date(2025, 9, 28), "3.0"),
+            _window(datetime.date(2025, 9, 29), None, "3.0"),
+        ) == (Decimal("3.0"), datetime.date(2025, 3, 31))
+
+    def test_a_gap_starts_the_weight_over(self):
+        assert self._held_since(
+            _window(datetime.date(2025, 1, 6), datetime.date(2025, 3, 30), "3.0"),
+            _window(datetime.date(2025, 9, 29), None, "3.0"),
+        ) == (Decimal("3.0"), datetime.date(2025, 9, 29))
+
+    def test_none_without_a_weight_on_the_day(self):
+        assert (
+            self._held_since(
+                _window(datetime.date(2025, 1, 6), datetime.date(2025, 3, 30), "3.0")
+            )
+            is None
+        )
+
+
+@pytest.mark.django_db
+class TestTargetWeightAverages:
+    """Each size's averages over the weeks since its current target weight
+    began, a run of the same weight counting as one."""
+
+    def test_averages_the_weeks_since_the_current_weight(self, tenant):
+        day = SharesDeliveryDayFactory(day_number=2)
+        station_day = DeliveryStationDayFactory(delivery_day=day, tour_number=1)
+        weighed = ShareTypeVariationFactory()
+        unweighed = ShareTypeVariationFactory()
+        for valid_from, valid_until, weight in (
+            (datetime.date(2025, 1, 6), datetime.date(2025, 3, 30), "2.5"),
+            (datetime.date(2025, 3, 31), datetime.date(2025, 9, 28), "3.0"),
+            (datetime.date(2025, 9, 29), None, "3.0"),
+        ):
+            ShareTypeVariationTargetWeightFactory(
+                share_type_variation=weighed,
+                valid_from=valid_from,
+                valid_until=valid_until,
+                target_weight=Decimal(weight),
+            )
+
+        def content(variation, year_week, amount):
+            share, _ = Share.objects.get_or_create(
+                year=year_week[0],
+                delivery_week=year_week[1],
+                delivery_day=day,
+                share_type_variation=variation,
+            )
+            ShareContentFactory(
+                share=share,
+                delivery_station=station_day.delivery_station,
+                amount=Decimal(amount),
+                unit="KG",
+                size="M",
+            )
+
+        # Week 10 is under the earlier weight, week 15 of 2026 the planned one.
+        content(weighed, (2025, 10), "10")
+        content(weighed, (2025, 20), "4")
+        content(weighed, (2025, 45), "6")
+        content(weighed, (2026, 15), "90")
+        content(unweighed, (2025, 20), "8")
+
+        result = calculate_target_weight_share_type_variation_averages(
+            [weighed.pk, unweighed.pk], 2026, 15
+        )
+
+        prefix = f"day_{day.pk}_variation_{weighed.pk}"
+        assert result == {
+            "averages": {
+                f"{prefix}_station_{station_day.delivery_station_id}": 5.0,
+                f"{prefix}_tour_1": 5.0,
+                prefix: 5.0,
+            },
+            "periods": [
+                {
+                    "share_type_variation": weighed.pk,
+                    "target_weight": Decimal("3.000"),
+                    "since": datetime.date(2025, 3, 31),
+                    "weeks": 2,
+                }
+            ],
+        }
+
+    def test_a_weight_starting_in_the_planned_week_has_no_weeks_yet(self, tenant):
+        weight = ShareTypeVariationTargetWeightFactory(
+            valid_from=datetime.date(2026, 4, 6), target_weight=Decimal("3.0")
+        )
+        share = ShareFactory(
+            year=2026,
+            delivery_week=14,
+            share_type_variation=weight.share_type_variation,
+        )
+        ShareContentFactory(share=share, amount=Decimal("5"), unit="KG")
+
+        result = calculate_target_weight_share_type_variation_averages(
+            [weight.share_type_variation_id], 2026, 15
+        )
+
+        assert result["averages"] == {}
+        assert result["periods"] == [
+            {
+                "share_type_variation": weight.share_type_variation_id,
+                "target_weight": Decimal("3.000"),
+                "since": datetime.date(2026, 4, 6),
+                "weeks": 0,
+            }
+        ]
+
+    def test_reads_many_sizes_in_as_many_queries_as_one(self, tenant):
+        day = SharesDeliveryDayFactory(day_number=2)
+        station_day = DeliveryStationDayFactory(delivery_day=day, tour_number=1)
+
+        def weighed_size():
+            weight = ShareTypeVariationTargetWeightFactory(
+                valid_from=datetime.date(2025, 9, 29)
+            )
+            share = ShareFactory(
+                year=2025,
+                delivery_week=45,
+                delivery_day=day,
+                share_type_variation=weight.share_type_variation,
+            )
+            ShareContentFactory(
+                share=share,
+                delivery_station=station_day.delivery_station,
+                amount=Decimal("5"),
+                unit="KG",
+            )
+            return weight.share_type_variation_id
+
+        sizes = [weighed_size() for _ in range(6)]
+
+        def queries_for(some_sizes):
+            from django.db import connection
+            from django.test.utils import CaptureQueriesContext
+
+            with CaptureQueriesContext(connection) as context:
+                calculate_target_weight_share_type_variation_averages(
+                    some_sizes, 2026, 15
+                )
+            return len(context.captured_queries)
+
+        assert queries_for(sizes) == queries_for(sizes[:1])
+
+    def test_empty_without_target_weights(self, tenant):
+        variation = ShareTypeVariationFactory()
+
+        assert calculate_target_weight_share_type_variation_averages(
+            [variation.pk], 2026, 15
+        ) == {"averages": {}, "periods": []}
 
 
 # ---------------------------------------------------------------------------

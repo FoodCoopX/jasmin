@@ -2,6 +2,7 @@ import { Button } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commissioningInvoicesRetrieve } from "@shared/api/generated/commissioning/commissioning";
+import { DownloadIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 import { downloadZugferd, invoicePdfFilename, openStoredPdf } from "./pdfDownload";
 
@@ -88,6 +89,7 @@ export default function InvoicePDFButtons({
         onClick={handlePDFDownload}
         loading={busy === "pdf"}
         disabled={disabled}
+        icon={<DownloadIcon />}
       >
         {buttonText || t("commissioning.download_pdf")}
       </Button>
@@ -97,6 +99,7 @@ export default function InvoicePDFButtons({
         onClick={handleZUGFeRDDownload}
         loading={busy === "zugferd"}
         disabled={disabled}
+        icon={<DownloadIcon />}
       >
         {t("commissioning.download_zugferd")}
       </Button>

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { SwapOutlined } from "@ant-design/icons";
 import { Alert, Button, Modal, Tooltip } from "antd";
+import { TransferIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -590,7 +590,7 @@ export default function CoopSharesModal({
           {/* A disabled button fires no mouse events, so the span takes the hover. */}
           <span>
             <Button
-              icon={<SwapOutlined />}
+              icon={<TransferIcon />}
               onClick={() => setTransferOpen(true)}
               disabled={transferDisabledReason != null}
               aria-describedby={

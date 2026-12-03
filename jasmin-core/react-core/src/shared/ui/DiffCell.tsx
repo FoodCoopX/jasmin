@@ -1,5 +1,6 @@
-import { ExclamationCircleOutlined } from "@ant-design/icons";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { HistoryIcon } from "@shared/icons";
 
 export interface DiffCellProps {
   /** Current value rendered (already formatted, e.g. "10.00 €/KG"). */
@@ -43,6 +44,7 @@ export default function DiffCell({
   originalSuffix = "",
   formatOriginal,
 }: DiffCellProps) {
+  const { t } = useTranslation();
   const showOriginal =
     !!differs && original !== undefined && original !== null && original !== "";
   const formattedOriginal = showOriginal
@@ -62,7 +64,12 @@ export default function DiffCell({
       </span>
       {showOriginal && (
         <div className="jasmin-diff-cell__original">
-          <ExclamationCircleOutlined className="jasmin-diff-cell__icon" />
+          {/* The icon alone says the second value is the earlier one. */}
+          <HistoryIcon
+            className="jasmin-diff-cell__icon"
+            role="img"
+            aria-label={t("table.original_value")}
+          />
           {formattedOriginal}
         </div>
       )}

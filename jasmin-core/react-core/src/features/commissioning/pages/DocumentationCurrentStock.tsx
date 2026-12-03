@@ -33,6 +33,7 @@ import {
   MobileStack,
   PastWarningMessage,
   ToolTipIcon,
+  PageHeader,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import { useRoles } from "@shared/auth";
@@ -78,7 +79,10 @@ export default function DocumentationCurrentStock() {
   const isMobile = useIsMobile();
   const { format } = useNumberFormat();
 
-  const { finalColumn } = useFinalColumn();
+  // Finalized here, a count is fixed: the stock ledger builds on it.
+  const { finalColumn } = useFinalColumn({
+    tooltipTitle: t("tooltip.final_column_current_stock"),
+  });
   const { noteColumn } = useNoteColumn();
 
   const { shareArticleColumn } = useShareArticleColumn({
@@ -335,7 +339,7 @@ export default function DocumentationCurrentStock() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_amounts")}</h1>
+      <PageHeader title={t("commissioning.documentation_amounts")} />
 
       <MobileStack>
         <WeekSelector
@@ -377,7 +381,7 @@ export default function DocumentationCurrentStock() {
             onSuccess={invalidateData}
           />
           <ToolTipIcon
-            title={t("tooltip.finalize")}
+            title={t("tooltip.finalize_current_stock")}
             className="tooltip-icon-bulk-action"
           />
 

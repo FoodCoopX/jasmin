@@ -89,6 +89,7 @@ export function OfferSpotModal({
           {t("onboarding.mode.offer_spot_disabled")}
         </Typography.Paragraph>
       )}
+      <p className="modal-intro">{t("abos.offer_modal_intro")}</p>
       <Descriptions column={1} size="small" bordered>
         <Descriptions.Item label={t("members.member")}>
           {record?.member_string}

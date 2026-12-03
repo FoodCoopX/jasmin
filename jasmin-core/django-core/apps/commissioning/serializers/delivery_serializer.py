@@ -339,6 +339,9 @@ class DeliveryStationDaySerializer(
     DYNAMIC_KEY_PREFIXES = ("variation_",)
 
     delivery_station_short_name = serializers.CharField(read_only=True)
+    # Whether the station still takes deliveries; a member's own station
+    # picker leaves out the ones switched off.
+    delivery_station_is_active = serializers.BooleanField(read_only=True)
     delivery_day_number = serializers.CharField(read_only=True)
     delivery_station_name = serializers.CharField(
         source="delivery_station.contact.name", read_only=True, allow_null=True

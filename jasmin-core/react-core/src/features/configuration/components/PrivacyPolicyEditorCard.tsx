@@ -1,11 +1,12 @@
-import { EditOutlined, EyeOutlined } from "@ant-design/icons";
-import { Button, Card, Modal, Space, Tag, Typography } from "antd";
+import { Button, Card, Modal, Space, Typography } from "antd";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useTenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
+import { EditIcon, ViewIcon } from "@shared/icons";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import { useTenant } from "@hooks/index";
+import { StatusTag } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import DefaultPrivacyPolicyTemplate from "@features/public/pages/DefaultPrivacyPolicyTemplate";
@@ -100,23 +101,26 @@ export default function PrivacyPolicyEditorCard() {
         title={t("gdpr.privacy_policy_card_title")}
       >
         <Space direction="vertical" size="middle" className="w-full">
+          <Text type="secondary" className="text-12">
+            {t("gdpr.privacy_policy_card_description")}
+          </Text>
           <Space>
             <Text strong>{t("gdpr.privacy_policy_status")}:</Text>
             {hasCustomPolicy ? (
-              <Tag color="green">
+              <StatusTag state="success">
                 {t("gdpr.privacy_policy_status_custom")}
-              </Tag>
+              </StatusTag>
             ) : (
-              <Tag>
+              <StatusTag state="neutral">
                 {t("gdpr.privacy_policy_status_default")}
-              </Tag>
+              </StatusTag>
             )}
           </Space>
 
           <Space>
             <Button
               type="primary"
-              icon={<EditOutlined />}
+              icon={<EditIcon />}
               onClick={openEditor}
               disabled={!tenantId || isPending}
               loading={isPending}
@@ -124,7 +128,7 @@ export default function PrivacyPolicyEditorCard() {
               {t("gdpr.privacy_policy_edit_button")}
             </Button>
             <Button
-              icon={<EyeOutlined />}
+              icon={<ViewIcon />}
               onClick={() => setPreviewVisible(true)}
             >
               {t("gdpr.privacy_policy_preview_default")}

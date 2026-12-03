@@ -3,7 +3,7 @@
  * flag and share-option filter, the cells' number and unit display in the
  * farm's number format, and which cells lock for which rows.
  */
-import { renderHook } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   baseArgs,
@@ -26,9 +26,13 @@ import {
 
 // One translation object for every render, as the real i18next hands out, so
 // the hook's memo can hold across rerenders.
+// A key asked for with a context comes back as i18next looks it up.
 const translation = vi.hoisted(() => ({
-  t: (key: string, fallback?: unknown) =>
-    typeof fallback === "string" ? fallback : key,
+  t: (key: string, fallback?: unknown) => {
+    if (typeof fallback === "string") return fallback;
+    const context = (fallback as { context?: string } | undefined)?.context;
+    return context ? `${key}_${context}` : key;
+  },
   i18n: { language: "de", changeLanguage: () => Promise.resolve() },
 }));
 
@@ -80,7 +84,6 @@ describe("useShareArticleListColumns column set", () => {
       "harvest_share",
       "harvest_share_fruit",
       "is_sold_to_resellers",
-      "for_markets",
       "kg_per_piece_S",
       "kg_per_piece_M",
       "kg_per_piece_L",
@@ -89,6 +92,9 @@ describe("useShareArticleListColumns column set", () => {
       "pieces_per_kg_L",
       "default_packing_station",
       "percentage_added_to_commissioning_list_packing",
+      "packing_step_kg",
+      "packing_step_pieces",
+      "packing_step_bunches",
       "default_kg_per_pu_harvest",
       "default_pieces_per_pu_harvest",
       "default_bunches_per_pu_harvest",
@@ -164,21 +170,20 @@ describe("useShareArticleListColumns column set", () => {
     ).toBe(false);
   });
 
-  it("hides the reseller and market flags on a farm without them", () => {
-    const columns = buildColumns({
-      sells_to_resellers: false,
-      has_markets: false,
-    });
+  it("hides the reseller flag on a farm without resellers", () => {
+    const columns = buildColumns({ sells_to_resellers: false });
 
     expect(findColumn(columns, "is_sold_to_resellers").hidden).toBe(true);
-    expect(findColumn(columns, "for_markets").hidden).toBe(true);
   });
 
-  it("shows the reseller and market flags on a farm with them", () => {
+  it("shows the reseller flag on a farm with resellers", () => {
     const columns = buildColumns();
 
     expect(findColumn(columns, "is_sold_to_resellers").hidden).toBe(false);
-    expect(findColumn(columns, "for_markets").hidden).toBe(false);
+  });
+
+  it("offers no market flag, which nothing reads", () => {
+    expect(hasColumn(buildColumns(), "for_markets")).toBe(false);
   });
 
   const saleColumns = [
@@ -376,6 +381,40 @@ describe("useShareArticleListColumns cells", () => {
 
       expect(cellText(column, "0.125", harvestedArticle)).toBe("0,125");
       expect(cellText(column, 1234.5, harvestedArticle)).toBe("1.234,500");
+    },
+  );
+
+  it.each([
+    ["packing_step_kg", "0,05"],
+    ["packing_step_pieces", "1"],
+    ["packing_step_bunches", "1"],
+  ])("shows %s's default in grey while the article sets none", (key, fallback) => {
+    const cell = renderCell(findColumn(buildColumns(), key), null, harvestedArticle);
+
+    expect(cell.textContent).toBe(fallback);
+    expect(cell.querySelector(".color-text-tertiary")).not.toBeNull();
+  });
+
+  it("shows the article's own packing step with the decimals it has", () => {
+    const columns = buildColumns();
+
+    expect(cellText(findColumn(columns, "packing_step_pieces"), "0.500", harvestedArticle)).toBe("0,5");
+    expect(cellText(findColumn(columns, "packing_step_kg"), "0.001", harvestedArticle)).toBe("0,001");
+  });
+
+  it.each([
+    [false, "tooltip.packing_step"],
+    [true, "tooltip.packing_step_forecast"],
+  ])(
+    "explains the packing step, naming the forecast only while it is split by weight (%s)",
+    (distributes, tooltip) => {
+      const column = findColumn(
+        buildColumns({ distributes_forecast_by_weight: distributes }),
+        "packing_step_kg",
+      );
+      render(<>{column.title}</>);
+
+      expect(screen.getByRole("img", { name: tooltip })).toBeInTheDocument();
     },
   );
 

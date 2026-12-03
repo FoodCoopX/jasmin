@@ -1,8 +1,3 @@
-import {
-  DeleteOutlined,
-  EditOutlined,
-  UploadOutlined,
-} from "@ant-design/icons";
 import { useCrates } from "@features/commissioning/hooks";
 import type { CrateOption } from "@features/commissioning/hooks/useCrates";
 import { useTargetWeightColumn } from "@features/commissioning/hooks/columns/useTargetWeightColumn";
@@ -15,7 +10,6 @@ import {
   useTenant,
   useTimeBoundColumns,
 } from "@hooks/index";
-import BubbleChartIcon from "@mui/icons-material/BubbleChart";
 import {
   commissioningShareTypeVariationsCreate,
   commissioningShareTypeVariationsDestroy,
@@ -28,6 +22,12 @@ import type { CommissioningShareTypeVariationsListParams } from "@shared/api/gen
 import type { ShareTypeVariation } from "@shared/api/generated/models/shareTypeVariation";
 import type { ShareTypeVariationRequest } from "@shared/api/generated/models/shareTypeVariationRequest";
 import { useRoles } from "@shared/auth";
+import {
+  ComponentsIcon,
+  DeleteIcon,
+  EditIcon,
+  UploadIcon,
+} from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import {
@@ -51,11 +51,12 @@ import {
   RASTER_PICTURE_ACCEPT,
   ToolTipIcon,
   usePictureUpload,
+  LoadingState,
 } from "@shared/ui";
 import { isFieldDisabled, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Modal, Space, Spin } from "antd";
+import { Button, Modal, Space } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import type { TFunction } from "i18next";
@@ -160,27 +161,30 @@ function compositionColumn(
     readOnly: true,
     disabled: true,
     align: "center",
-    render: (_: unknown, record: ShareTypeVariationRecord) => (
-      <Space>
-        {record.key !== -1 && record.id && canBeComposed(record) && (
-          <Button
-            type="link"
-            size="small"
-            icon={
-              <BubbleChartIcon
-                style={{
-                  color: isVirtual(record)
-                    ? "var(--color-success)"
-                    : "var(--color-text-primary)",
-                }}
-              />
-            }
-            onClick={() => onOpen(record)}
-            title={t("commissioning.configure_virtual_components")}
-          />
-        )}
-      </Space>
-    ),
+    render: (_: unknown, record: ShareTypeVariationRecord) => {
+      if (record.key === -1 || !record.id || !canBeComposed(record)) {
+        return null;
+      }
+      const label = isVirtual(record)
+        ? t("commissioning.virtual_components_button.virtual")
+        : t("commissioning.virtual_components_button.physical");
+      return (
+        <Button
+          type="link"
+          size="small"
+          icon={
+            <ComponentsIcon
+              className={
+                isVirtual(record) ? "text-success" : "color-text-primary"
+              }
+            />
+          }
+          onClick={() => onOpen(record)}
+          title={label}
+          aria-label={label}
+        />
+      );
+    },
   };
 }
 
@@ -287,7 +291,7 @@ function useSubscriptionColumns({
                 <Button
                   type="link"
                   size="small"
-                  icon={<EditOutlined />}
+                  icon={<EditIcon />}
                   onClick={() => onOpenDescription(record)}
                   aria-label={t("commissioning.edit_description")}
                 />
@@ -321,7 +325,7 @@ function useSubscriptionColumns({
                     className="table-picture-thumbnail"
                   />
                 ) : (
-                  <UploadOutlined />
+                  <UploadIcon />
                 )}
               </Button>
             );
@@ -835,11 +839,10 @@ export default function ShareTypeVariationModal({
         footer={[<ModalCloseFooter key="close" onClose={onClose} />]}
       >
         {loading ? (
-          <div className="loading-placeholder">
-            <Spin size="large" />
-          </div>
+          <LoadingState />
         ) : (
           <>
+            <p className="modal-intro">{t("commissioning.sizes_intro")}</p>
             <EditableTable
               columns={columns}
               apiFunctions={apiFunctions}
@@ -914,7 +917,7 @@ export default function ShareTypeVariationModal({
             <Button
               key="delete"
               danger
-              icon={<DeleteOutlined />}
+              icon={<DeleteIcon />}
               loading={uploadingPicture}
               onClick={deletePicture}
             >

@@ -1,16 +1,26 @@
 import { Form } from "antd";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commissioningShareDeliveryPartialUpdate } from "@shared/api/generated/commissioning/commissioning";
+import {
+  commissioningShareDeliveryMemberChangeCreate,
+  commissioningShareDeliveryPartialUpdate,
+} from "@shared/api/generated/commissioning/commissioning";
 import type {
-  PatchedShareDeliveryRequest,
   ShareDelivery,
+  ShareDeliveryMemberChangeRequest,
 } from "@shared/api/generated/models";
 import { useModalMutation } from "@shared/modals/shared/useModalMutation";
 
 type DeliveryRecord = ShareDelivery;
 
-export const useMemberDeliveryEditModal = () => {
+/**
+ * The delivery dialog's form and save. `selfService` saves through the
+ * member's own `member_change` endpoint, which holds the member's deadline and
+ * joker allowance; the office saves through the plain PATCH.
+ */
+export const useMemberDeliveryEditModal = ({
+  selfService = false,
+}: { selfService?: boolean } = {}) => {
   const { t } = useTranslation();
   const [form] = Form.useForm();
   const [isVisible, setIsVisible] = useState(false);
@@ -49,14 +59,18 @@ export const useMemberDeliveryEditModal = () => {
         // The form shows its own field errors.
         return;
       }
-      // ``joker_taken`` is undefined when the joker checkbox isn't
-      // rendered (tenant has ``uses_jokers=false``). Dropping it
-      // from the payload preserves whatever the row currently has,
-      // instead of silently clearing it to false.
-      const payload: PatchedShareDeliveryRequest = {
-        delivery_station_day: values.delivery_station_day as string | undefined,
-        apply_to_future: Boolean(values.apply_to_future),
-      };
+      // A field the dialog doesn't render is undefined here (jokers off, no
+      // station change for a member). Dropping it from the payload preserves
+      // whatever the row currently has, instead of silently clearing it.
+      const payload: ShareDeliveryMemberChangeRequest =
+        selfService && values.delivery_station_day === undefined
+          ? {}
+          : {
+              delivery_station_day: values.delivery_station_day as
+                | string
+                | undefined,
+              apply_to_future: Boolean(values.apply_to_future),
+            };
       if (values.joker_taken !== undefined) {
         payload.joker_taken = Boolean(values.joker_taken);
       }
@@ -64,7 +78,10 @@ export const useMemberDeliveryEditModal = () => {
         payload.donation_joker_taken = Boolean(values.donation_joker_taken);
       }
       await run(
-        () => commissioningShareDeliveryPartialUpdate(deliveryId!, payload),
+        () =>
+          selfService
+            ? commissioningShareDeliveryMemberChangeCreate(deliveryId!, payload)
+            : commissioningShareDeliveryPartialUpdate(deliveryId!, payload),
         {
           successMessage: t("members.delivery_updated_successfully"),
           errorMessage: t("members.delivery_update_failed"),
@@ -75,7 +92,7 @@ export const useMemberDeliveryEditModal = () => {
         },
       );
     },
-    [form, run, deliveryId, closeModal, t]
+    [form, run, deliveryId, closeModal, selfService, t]
   );
 
   return {

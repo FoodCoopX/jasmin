@@ -6,7 +6,6 @@ import {
   Flex,
   Form,
   Input,
-  Spin,
   Typography,
 } from "antd";
 import { useState } from "react";
@@ -21,6 +20,7 @@ import type {
 } from "@shared/api/generated/models";
 import { notify } from "@shared/utils";
 import StoredOrEditField from "./StoredOrEditField";
+import { LoadingState } from "@shared/ui";
 
 const { Title } = Typography;
 
@@ -73,7 +73,7 @@ export default function CustomerSection({ onSaved }: { onSaved: () => void }) {
     },
   });
 
-  if (isLoading) return <Spin />;
+  if (isLoading) return <LoadingState />;
   if (error || !data) {
     return (
       <Alert

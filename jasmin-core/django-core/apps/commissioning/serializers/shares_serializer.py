@@ -20,6 +20,7 @@ from ..models import (
     ShareType,
     ShareTypeVariation,
 )
+from ..services.member_delivery_changes import member_change_deadline
 from ..services.packing_mode import apply_packing_mode
 from ..services.shares_day_change_service import SHARE_DAY_FIELDS
 from ..utils.capacity_window import build_capacity_by_week, parse_capacity_window
@@ -354,7 +355,7 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
     # Re-pointing an existing delivery to another subscription would leave the
     # old subscription's charge schedule billing it — the write choreography
     # only notifies the subscription the row ends up on.
-    READ_ONLY_ON_UPDATE = ("subscription",)
+    READ_ONLY_ON_UPDATE: tuple[str, ...] = ("subscription",)
 
     member_first_name = serializers.CharField(
         source="subscription.member.first_name", read_only=True
@@ -420,6 +421,7 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
     optin_decided_at = serializers.DateTimeField(read_only=True, allow_null=True)
     optin_deadline = serializers.SerializerMethodField()
     optin_locked = serializers.SerializerMethodField()
+    member_change_deadline = serializers.SerializerMethodField()
 
     share_content = serializers.SerializerMethodField()
 
@@ -461,6 +463,7 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
             "optin_decided_at",
             "optin_deadline",
             "optin_locked",
+            "member_change_deadline",
             "apply_to_future",
         ]
 
@@ -510,6 +513,12 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
         from apps.commissioning.services.optin_service import OptinService
 
         return OptinService.is_locked(obj)
+
+    @extend_schema_field(serializers.DateField(allow_null=True))
+    def get_member_change_deadline(self, obj):
+        # The viewset puts the tenant's number of days into the context once.
+        days = self.context.get("member_changes_deadline_days")
+        return member_change_deadline(obj, days)
 
 
 class ShareDeliveryOverviewSerializer(

@@ -1,8 +1,4 @@
 import {
-  ExclamationCircleOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
-import {
   Alert,
   Button,
   Descriptions,
@@ -20,6 +16,7 @@ import { gdprRequestDeletionCreate } from "@shared/api/generated/gdpr/gdpr";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { RoleTags, useRoles } from "@shared/auth";
 import { useCapability } from "@hooks/index";
+import { UserIcon, WarningIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
 import TwoFactorPanel from "@shared/profile/TwoFactorPanel";
@@ -174,7 +171,7 @@ export default function UserProfileModal({
     <Modal
       title={
         <span className="icon-title-row">
-          <UserOutlined />
+          <UserIcon />
           {t("profile.title")}
         </span>
       }
@@ -230,7 +227,7 @@ export default function UserProfileModal({
       <Modal
         title={
           <span className="icon-title-row">
-            <ExclamationCircleOutlined className="text-error" />
+            <WarningIcon className="text-error" />
             {t("gdpr.confirm_deletion_title")}
           </span>
         }

@@ -1,124 +1,114 @@
-/* eslint-disable react-refresh/only-export-components --
-   react-pdf renders this document to a file on demand, not into the page,
-   so there is no mounted component for Fast Refresh to keep. */
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
-import { listStyles } from "./listPdfBase";
 import {
-  ListPDFFooter,
-  ListPDFHeader,
-  TickBox,
-} from "./ListPDFSharedComponents";
+  articleSheetStyles as styles,
+  DayListFooter,
+  DayListHeader,
+  SheetAmount,
+  UNIT_WIDTH,
+} from "./articleSheet";
+import { SheetTickBox, type TenantInfo } from "./ListPDFSharedComponents";
+import { rowStyle, sheetStyles } from "./sheetBase";
 
-// ─── Article-amount tick-list styles ───────────────────────────────────────
-//
-// Shared "article · amount · note · ✓" list used by the washing and cleaning
-// worksheets — the same document parameterized by which processing-amount text
-// it prints (wash vs clean) and its category pill.
+// The "article · amount · note · done" list the washing and the cleaning
+// worksheets print; the two differ only in their title.
 
-const styles = StyleSheet.create({
-  colArticle: {
-    width: "38%",
-  },
-  colAmount: {
-    width: "22%",
-  },
-  colDone: {
-    width: "8%",
-  },
+// The columns across the portrait A4 page's 515 pt between its margins; the
+// note takes what the others leave.
+const columns = StyleSheet.create({
+  article: { width: 180, paddingRight: 6 },
+  amount: { width: 96 },
+  amountLabel: { width: 96, paddingRight: UNIT_WIDTH, textAlign: "right" },
+  note: { flex: 1, paddingLeft: 18 },
 });
-
-// ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface ArticleAmountTickItem {
   id?: number | string;
   computed_article_with_size?: string;
   note?: string;
-  // Variant-specific processing-amount text — one is present per list kind.
-  computed_total_clean_amount_text?: string;
-  computed_total_wash_amount_text?: string;
+  /** The total in the tenant's number format, without its unit; "" for
+   *  none. */
+  computed_total_amount_text?: string;
+  computed_unit_label?: string;
 }
 
 export interface ArticleAmountTickListPDFProps {
   data: ArticleAmountTickItem[];
+  tenant: TenantInfo;
   year: number;
   week: number;
   dayName: string;
-  /** Category pill key — cleaning vs washing list. */
-  pillKey: string;
-  /** Reads the per-item amount text to print (clean vs wash total). */
-  amountAccessor: (item: ArticleAmountTickItem) => string | undefined;
+  /** The tenant's decimal mark, at which the amounts line up. */
+  decimalChar: string;
+  /** The list's name: washing or cleaning list. */
+  titleKey: string;
   t: TFunction;
 }
 
-// ─── Variant configuration (reused by the thin public wrappers) ─────────────
-
-export const cleanAmountAccessor = (item: ArticleAmountTickItem) =>
-  item.computed_total_clean_amount_text;
-export const washAmountAccessor = (item: ArticleAmountTickItem) =>
-  item.computed_total_wash_amount_text;
-
-// ─── Component ──────────────────────────────────────────────────────────────
+function ColumnLabels({ t }: { t: TFunction }) {
+  const label = sheetStyles.columnLabel;
+  return (
+    <View style={sheetStyles.columnLabels} fixed>
+      <Text style={[label, columns.article]}>
+        {t("commissioning.vegetables_and_fruits")}
+      </Text>
+      <Text style={[label, columns.amountLabel]}>
+        {t("commissioning.amount")}
+      </Text>
+      <Text style={[label, columns.note]}>{t("commissioning.note")}</Text>
+      <Text style={[label, styles.centered, styles.done]}>
+        {t("commissioning.done")}
+      </Text>
+    </View>
+  );
+}
 
 const ArticleAmountTickListPDF = ({
   data,
-  year: _year,
+  tenant,
+  year,
   week,
   dayName,
-  pillKey,
-  amountAccessor,
+  decimalChar,
+  titleKey,
   t,
 }: ArticleAmountTickListPDFProps) => {
+  const title = t(titleKey);
+  const day = { year, week, dayName };
   return (
     <Document>
-      <Page size="A4" style={listStyles.page}>
-        <ListPDFHeader pill={t(pillKey)}>
-          <Text style={listStyles.title}>
-            {t("commissioning.KW")} {week} · {dayName}
-          </Text>
-        </ListPDFHeader>
-
-        <View style={listStyles.table}>
-          {/* Table Header */}
-          <View style={listStyles.tableHeader} fixed>
-            <View style={[listStyles.cell, styles.colArticle, listStyles.cellLeft]}>
-              <Text>{t("commissioning.vegetables_and_fruits")}</Text>
-            </View>
-            <View style={[listStyles.cell, styles.colAmount, listStyles.cellCenter]}>
-              <Text>{t("commissioning.amount")}</Text>
-            </View>
-            <View style={[listStyles.cell, listStyles.colNote, listStyles.cellLeft]}>
-              <Text>{t("commissioning.note")}</Text>
-            </View>
-            <View style={[listStyles.cell, styles.colDone, listStyles.cellCenter]}>
-              <Text>{"✓"}</Text>
-            </View>
-          </View>
-
-          {/* Table Rows */}
+      <Page size="A4" style={sheetStyles.page}>
+        <DayListHeader tenant={tenant} title={title} day={day} t={t} />
+        <View>
+          <ColumnLabels t={t} />
           {data.map((item, index) => (
             <View
               key={item.id ?? index}
-              style={listStyles.tableRow}
+              style={rowStyle(index === data.length - 1, styles.row)}
               wrap={false}
             >
-              <View style={[listStyles.cell, styles.colArticle, listStyles.cellLeft]}>
-                <Text style={{ fontWeight: 500 }}>{item.computed_article_with_size || ""}</Text>
+              <View style={columns.article}>
+                <Text style={styles.article}>
+                  {item.computed_article_with_size ?? ""}
+                </Text>
               </View>
-              <View style={[listStyles.cell, styles.colAmount, listStyles.cellCenter]}>
-                <Text style={{ fontWeight: 700 }}>{amountAccessor(item) || ""}</Text>
+              <SheetAmount
+                text={item.computed_total_amount_text ?? ""}
+                unit={item.computed_unit_label ?? ""}
+                decimalChar={decimalChar}
+                wholeWidth={48}
+                style={columns.amount}
+              />
+              <View style={columns.note}>
+                <Text style={styles.note}>{item.note ?? ""}</Text>
               </View>
-              <View style={[listStyles.cell, listStyles.colNote, listStyles.cellLeft]}>
-                <Text>{item.note || ""}</Text>
-              </View>
-              <View style={[listStyles.cell, styles.colDone, listStyles.cellCenter]}>
-                <TickBox />
+              <View style={styles.done}>
+                <SheetTickBox />
               </View>
             </View>
           ))}
         </View>
-
-        <ListPDFFooter t={t} />
+        <DayListFooter title={title} day={day} t={t} />
       </Page>
     </Document>
   );

@@ -55,6 +55,8 @@ export const useDeliveryStations = (
     deliveryStations,
     loading: isLoading,
     error,
+    /** The list came back empty: the day serves no delivery station. */
+    noStationsListed: data !== undefined && data.length === 0,
   };
 };
 

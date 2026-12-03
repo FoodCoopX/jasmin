@@ -124,6 +124,12 @@ class TestEraseMember:
         assert response.status_code == 409
         body = response.json()
         assert body["code"] == "gdpr.retention_active"
+        assert body["details"]["blocker_codes"] == [
+            {"code": "open_coop_shares", "count": 1}
+        ]
+        assert body["details"]["reasons"] == [
+            "1 open CoopShare(s) (GenG §5: cancel before anonymisation)"
+        ]
         member.refresh_from_db()
         assert member.first_name == "Holder"
         request = DeletionRequest.objects.get(pk=body["details"]["request_id"])
@@ -134,7 +140,8 @@ class TestEraseMember:
         assert row["member_id"] == member.pk
         assert row["channel"] == "letter"
         assert row["subject_label"] == str(member)
-        assert row["blockers"]
+        assert row["blockers"] == body["details"]["reasons"]
+        assert row["blocker_codes"] == body["details"]["blocker_codes"]
 
     def test_the_pending_request_runs_once_the_block_is_gone(self, tenant):
         client, _ = _admin_client()

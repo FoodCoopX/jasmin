@@ -1,9 +1,3 @@
-import {
-  CalendarOutlined,
-  CheckOutlined,
-  DownloadOutlined,
-  TableOutlined,
-} from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Card, Flex, Radio, Typography } from "antd";
 import dayjs from "dayjs";
@@ -38,6 +32,13 @@ import { InvoicePDFButtons } from "@features/commissioning/pdfs";
 import { generateAndUploadInvoicePDF } from "@features/commissioning/pdfs/forResellers/generateInvoicePDF";
 import { uploadPdfsWarningOnFailure } from "@features/commissioning/pdfs/forResellers/uploadPdfsWarningOnFailure";
 import DeliveryNotePDFButtons from "@features/commissioning/pdfs/forResellers/DeliveryNotePDFButtons";
+import {
+  DownloadIcon,
+  FinalizedIcon,
+  GroupByMonthIcon,
+  GroupByWeekIcon,
+  TableViewIcon,
+} from "@shared/icons";
 import { ResellerSelector, YearSelector } from "@shared/selectors";
 import { generatePdfFilename, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -52,6 +53,7 @@ import {
   ExplainerText,
   ToolTipIcon,
   ViewDetailsButton,
+  PageHeader,
 } from "@shared/ui";
 import {
   useCurrency,
@@ -264,7 +266,9 @@ export default function Invoices() {
       }
 
       groups[groupKey].items.push(item);
-      groups[groupKey].totalAmount += parseFloat(item.sum_netto || "0");
+      // A summary invoice's full amount stands at each of its deliveries;
+      // the sum counts each delivery's own share of it.
+      groups[groupKey].totalAmount += parseFloat(item.delivery_sum_netto || "0");
 
       if (item.has_invoice) {
         groups[groupKey].canInvoice = false;
@@ -380,7 +384,7 @@ export default function Invoices() {
           <span className="dn-number-cell">
             {record.delivery_note_is_finalized ? (
               <>
-                <CheckOutlined aria-hidden className="icon-check-success" />
+                <FinalizedIcon className="icon-check-success" />
                 <span className="sr-only">{t("commissioning.finalized")}</span>
               </>
             ) : (
@@ -398,7 +402,7 @@ export default function Invoices() {
                 ariaLabel={t("commissioning.download_delivery_note_n", {
                   number: record.delivery_note_number,
                 })}
-                icon={<DownloadOutlined />}
+                icon={<DownloadIcon />}
                 className="dn-number-download"
               />
             )}
@@ -435,7 +439,7 @@ export default function Invoices() {
           <>
             {record.order_is_finalized ? (
               <>
-                <CheckOutlined aria-hidden className="icon-check-success" />
+                <FinalizedIcon className="icon-check-success" />
                 <span className="sr-only">{t("commissioning.finalized")}</span>
               </>
             ) : (
@@ -471,7 +475,12 @@ export default function Invoices() {
         render: (_: unknown, record) => <InvoiceNumberCell row={record} />,
       },
       {
-        title: t("commissioning.invoice_total_amount_netto"),
+        title: (
+          <>
+            {t("commissioning.invoice_total_amount_netto")}
+            <ToolTipIcon title={t("tooltip.invoice_total_amount_netto")} />
+          </>
+        ),
         dataIndex: "sum_netto",
         key: "sum_netto",
         width: "8em",
@@ -652,7 +661,10 @@ export default function Invoices() {
             <div className="flex-center-y invoice-group-card__title">
               <span>{group.name}</span>
               <Flex align="center" gap={16}>
-                <Text>{t("commissioning.sum")}</Text>
+                <Text>
+                  {t("commissioning.sum")}
+                  <ToolTipIcon title={t("tooltip.invoice_group_sum")} />
+                </Text>
                 <Text strong className="text-success">
                   {formatCurrency(group.totalAmount)}
                 </Text>
@@ -677,7 +689,7 @@ export default function Invoices() {
 
   return (
     <div>
-      <h1>{t("commissioning.orders_without_invoices")}</h1>
+      <PageHeader title={t("commissioning.orders_without_invoices")} />
       <YearSelector
         selectedYear={selectedYear}
         setSelectedYear={setSelectedYear}
@@ -709,7 +721,7 @@ export default function Invoices() {
                   : undefined
               }
             >
-              <TableOutlined /> {t("commissioning.table_view")}
+              <TableViewIcon /> {t("commissioning.table_view")}
             </Radio.Button>
             <Radio.Button
               value={GROUPING_MODES.WEEK}
@@ -719,7 +731,7 @@ export default function Invoices() {
                   : undefined
               }
             >
-              <CalendarOutlined /> {t("commissioning.group_by_week")}
+              <GroupByWeekIcon /> {t("commissioning.group_by_week")}
             </Radio.Button>
             <Radio.Button
               value={GROUPING_MODES.MONTH}
@@ -729,7 +741,7 @@ export default function Invoices() {
                   : undefined
               }
             >
-              <CalendarOutlined /> {t("commissioning.group_by_month")}
+              <GroupByMonthIcon /> {t("commissioning.group_by_month")}
             </Radio.Button>
           </Radio.Group>
           <ToolTipIcon title={t("tooltip.grouping_mode_date")} />

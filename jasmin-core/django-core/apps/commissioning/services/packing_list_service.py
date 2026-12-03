@@ -273,7 +273,10 @@ class PackingListService:
             .order_by("delivery_station_id")
         )
         stations_by_id: dict[str, DeliveryStation] = {
-            s.id: s for s in DeliveryStation.objects.filter(id__in=station_ids)
+            s.id: s
+            for s in DeliveryStation.objects.filter(id__in=station_ids).select_related(
+                "contact"
+            )
         }
 
         # Buffer percentages per article, to which a station adds its own —
@@ -362,7 +365,9 @@ class PackingListService:
                     {
                         "id": f"{station.id}_{item['id']}",
                         "delivery_station": station.id,
-                        "delivery_station_name": str(station),
+                        "delivery_station_name": station.short_name
+                        or (station.contact and station.contact.name)
+                        or "",
                         "share_article": item["share_article"],
                         "share_article_name": item["share_article_name"],
                         "unit": item["unit"],
@@ -443,16 +448,17 @@ class PackingListService:
                     if not existing["note"] and row["note"]:
                         existing["note"] = row["note"]
 
-        grouped: defaultdict[str, list[dict[str, Any]]] = defaultdict(list)
+        # Keyed by name and id: two stations may share a name.
+        grouped: defaultdict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         for row in merged.values():
             # Float at the boundary (the existing contract), computed from the
             # quantized Decimal sum — so the value is clean (no fp drift).
             row["total_amount"] = float(row["total_amount"])
-            grouped[row["delivery_station_name"]].append(row)
+            grouped[(row["delivery_station_name"], row["delivery_station"])].append(row)
 
         sorted_rows: list[dict[str, Any]] = []
-        for station_name in sorted(grouped):
-            sorted_rows.extend(sort_share_articles(grouped[station_name]))
+        for station_key in sorted(grouped):
+            sorted_rows.extend(sort_share_articles(grouped[station_key]))
 
         return sorted_rows
 

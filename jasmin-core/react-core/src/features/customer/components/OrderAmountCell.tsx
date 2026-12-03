@@ -1,5 +1,6 @@
 import { Button, Space, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+import { DecreaseIcon, IncreaseIcon } from "@shared/icons";
 import NumberInput from "@shared/ui/NumberInput";
 import type {
   CustomerOrderTableRow,
@@ -61,12 +62,11 @@ export default function OrderAmountCell({
     <Space direction="vertical" size={2} align="center">
       <Space.Compact className="order-amount-stepper">
         <Button
+          icon={<DecreaseIcon />}
           onClick={() => onAmountChange(offerId, current - 1)}
           disabled={saving || current <= 0}
           aria-label={t("customer.amount_less", { article })}
-        >
-          −
-        </Button>
+        />
         <NumberInput
           value={current || null}
           placeholder="0"
@@ -81,12 +81,11 @@ export default function OrderAmountCell({
           aria-label={t("customer.amount_of", { article })}
         />
         <Button
+          icon={<IncreaseIcon />}
           onClick={() => onAmountChange(offerId, current + 1)}
           disabled={saving}
           aria-label={t("customer.amount_more", { article })}
-        >
-          +
-        </Button>
+        />
       </Space.Compact>
       {/* ``available`` is the PU ceiling the row can be set to (the remaining
           stock and the reseller's own ordered amount). The note stays until

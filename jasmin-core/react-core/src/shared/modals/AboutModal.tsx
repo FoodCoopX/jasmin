@@ -1,7 +1,6 @@
-import { CheckCircleTwoTone } from "@ant-design/icons";
 import { List, Modal, Space, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "@hooks/index";
+import { SuccessIcon } from "@shared/icons";
 
 const { Title, Text } = Typography;
 
@@ -33,7 +32,6 @@ interface AboutModalProps {
 
 export default function AboutModal({ open, onClose }: AboutModalProps) {
   const { t } = useTranslation();
-  const { colorSuccess } = useTheme();
 
   return (
     <Modal
@@ -53,11 +51,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
         renderItem={(id) => (
           <List.Item className="about-feature-item">
             <Space align="start" size={10}>
-              <CheckCircleTwoTone
-                aria-hidden
-                twoToneColor={colorSuccess}
-                className="about-feature-icon"
-              />
+              <SuccessIcon className="about-feature-icon" />
               <span>
                 <Text strong>{t(`about.feature_${id}_title`)}</Text>
                 <br />

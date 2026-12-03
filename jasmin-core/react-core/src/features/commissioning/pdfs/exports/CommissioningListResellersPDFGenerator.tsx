@@ -1,26 +1,21 @@
-import type { TFunction } from "i18next";
 import { useNumberFormat } from "@hooks/index";
 import type { CommissioningListResellersPDFProps } from "./CommissioningListResellersPDF";
 import ListPDFGenerator from "./ListPDFGenerator";
 
-interface CommissioningListResellersPDFGeneratorProps {
+type CommissioningListResellersPDFGeneratorProps = Omit<
+  CommissioningListResellersPDFProps,
+  "data" | "locale"
+> & {
   data: CommissioningListResellersPDFProps["data"] | null;
-  year: number;
-  week: number;
-  dayName: string;
   filename: string;
   buttonText: string;
-  t: TFunction;
-}
+};
 
 export default function CommissioningListResellersPDFGenerator({
   data,
-  year,
-  week,
-  dayName,
   filename,
   buttonText,
-  t,
+  ...documentProps
 }: CommissioningListResellersPDFGeneratorProps) {
   const { locale } = useNumberFormat();
   return (
@@ -29,7 +24,7 @@ export default function CommissioningListResellersPDFGenerator({
       filename={filename}
       buttonText={buttonText}
       documentLoader={() => import("./CommissioningListResellersPDF")}
-      documentProps={{ data: data ?? [], year, week, dayName, t, locale }}
+      documentProps={{ ...documentProps, data: data ?? [], locale }}
     />
   );
 }

@@ -5,6 +5,7 @@
  * CSA Management Platform API
  * OpenAPI spec version: 1.0.0
  */
+import type { RetentionBlocker } from './retentionBlocker';
 
 /**
  * One pending-deletion row for the admin inbox.
@@ -24,4 +25,5 @@ export interface AdminPendingDeletion {
   /** @nullable */
   current_user_email: string | null;
   blockers: string[];
+  blocker_codes: RetentionBlocker[];
 }

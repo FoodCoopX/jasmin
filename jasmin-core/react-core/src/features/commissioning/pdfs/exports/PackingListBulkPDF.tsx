@@ -1,32 +1,35 @@
-import {
-  Document,
-  Page,
-  StyleSheet,
-  Text,
-  View,
-} from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
-import { listStyles } from "./listPdfBase";
 import {
-  ListPDFFooter,
-  ListPDFHeader,
-  TickBox,
-} from "./ListPDFSharedComponents";
+  articleSheetStyles,
+  DayListFooter,
+  DayListHeader,
+  SheetAmount,
+  UNIT_WIDTH,
+  type ListDay,
+} from "./articleSheet";
+import { SheetTickBox, type TenantInfo } from "./ListPDFSharedComponents";
+import { pdfTheme } from "./pdfTheme";
+import { rowStyle, sheetStyles } from "./sheetBase";
 
-const localStyles = StyleSheet.create({
-  colArticle: {
-    width: "40%",
+const styles = StyleSheet.create({
+  station: { gap: 3, marginBottom: 15 },
+  stationName: {
+    fontSize: 18,
+    fontWeight: 700,
+    letterSpacing: -0.2,
+    color: pdfTheme.colors.sheet.ink,
   },
-  colSize: {
-    width: "12%",
-  },
-  // Holds amount + unit together (like the washing list).
-  colAmount: {
-    width: "18%",
-  },
-  colDone: {
-    width: "8%",
-  },
+});
+
+// The columns across the portrait A4 page's 515 pt between its margins; the
+// note takes what the others leave.
+const columns = StyleSheet.create({
+  article: { width: 180, paddingRight: 6 },
+  size: { width: 72, paddingLeft: 12 },
+  amount: { width: 108 },
+  amountLabel: { width: 108, paddingRight: UNIT_WIDTH, textAlign: "right" },
+  note: { flex: 1, paddingLeft: 18 },
 });
 
 export interface PackingListBulkItem {
@@ -48,105 +51,165 @@ export interface PackingListBulkPage {
 
 export interface PackingListBulkPDFProps {
   pages: PackingListBulkPage[];
+  tenant: TenantInfo;
   year: number;
   week: number | null;
   dayName: string;
-  shareType?: string;
+  /** The tenant's decimal mark, at which the amounts line up. */
+  decimalChar: string;
   /** Hide the size column when the tenant's ``show_size_column`` is off. */
   showSize?: boolean;
   t: TFunction;
 }
 
-const PackingListBulkTable = ({
-  data,
+function ColumnLabels({ showSize, t }: { showSize: boolean; t: TFunction }) {
+  const label = sheetStyles.columnLabel;
+  return (
+    <View style={sheetStyles.columnLabels} fixed>
+      <Text style={[label, columns.article]}>
+        {t("commissioning.vegetables_and_fruits")}
+      </Text>
+      {showSize && (
+        <Text style={[label, columns.size]}>{t("commissioning.size")}</Text>
+      )}
+      <Text style={[label, columns.amountLabel]}>
+        {t("commissioning.total_amount")}
+      </Text>
+      <Text style={[label, columns.note]}>{t("commissioning.note")}</Text>
+      <Text
+        style={[label, articleSheetStyles.centered, articleSheetStyles.done]}
+      >
+        {t("commissioning.done")}
+      </Text>
+    </View>
+  );
+}
+
+function BulkRow({
+  item,
+  last,
+  showSize,
+  decimalChar,
+}: {
+  item: PackingListBulkItem;
+  last: boolean;
+  showSize: boolean;
+  decimalChar: string;
+}) {
+  const { row } = articleSheetStyles;
+  return (
+    <View style={rowStyle(last, row)} wrap={false}>
+      <View style={columns.article}>
+        <Text style={articleSheetStyles.article}>
+          {item.share_article_name ?? ""}
+        </Text>
+      </View>
+      {showSize && (
+        <View style={columns.size}>
+          <Text style={articleSheetStyles.size}>{item.size_label ?? ""}</Text>
+        </View>
+      )}
+      <SheetAmount
+        text={item.total_amount_text ?? ""}
+        unit={item.unit_label ?? ""}
+        decimalChar={decimalChar}
+        wholeWidth={60}
+        style={columns.amount}
+      />
+      <View style={columns.note}>
+        <Text style={articleSheetStyles.note}>{item.note ?? ""}</Text>
+      </View>
+      <View style={articleSheetStyles.done}>
+        <SheetTickBox />
+      </View>
+    </View>
+  );
+}
+
+function StationPage({
+  page,
+  tenant,
+  title,
+  day,
+  decimalChar,
   showSize,
   t,
 }: {
-  data: PackingListBulkItem[];
+  page: PackingListBulkPage;
+  tenant: TenantInfo;
+  title: string;
+  day: ListDay;
+  decimalChar: string;
   showSize: boolean;
   t: TFunction;
-}) => (
-  <View style={listStyles.table}>
-    <View style={listStyles.tableHeader} fixed>
-      <View style={[listStyles.cell, localStyles.colArticle, listStyles.cellLeft]}>
-        <Text>{t("commissioning.vegetables_and_fruits")}</Text>
-      </View>
-      {showSize && (
-        <View style={[listStyles.cell, localStyles.colSize, listStyles.cellCenter]}>
-          <Text>{t("commissioning.size")}</Text>
+}) {
+  return (
+    <Page size="A4" style={sheetStyles.page}>
+      <DayListHeader tenant={tenant} title={title} day={day} t={t} />
+      {page.deliveryStationName && (
+        <View style={styles.station}>
+          <Text style={sheetStyles.columnLabel}>
+            {t("commissioning.delivery_station")}
+          </Text>
+          <Text style={styles.stationName}>{page.deliveryStationName}</Text>
         </View>
       )}
-      <View style={[listStyles.cell, localStyles.colAmount, listStyles.cellCenter]}>
-        <Text>{t("commissioning.total_amount")}</Text>
+      <View>
+        <ColumnLabels showSize={showSize} t={t} />
+        {page.data.map((item, index) => (
+          <BulkRow
+            key={item.id ?? index}
+            item={item}
+            last={index === page.data.length - 1}
+            showSize={showSize}
+            decimalChar={decimalChar}
+          />
+        ))}
       </View>
-      <View style={[listStyles.cell, listStyles.colNote, listStyles.cellLeft]}>
-        <Text>{t("commissioning.note")}</Text>
-      </View>
-      <View style={[listStyles.cell, localStyles.colDone, listStyles.cellCenter]}>
-        <Text>{"✓"}</Text>
-      </View>
-    </View>
+      {/* Every page a station's list runs onto names its station, and counts
+          through the station's own pages. */}
+      <DayListFooter
+        title={title}
+        day={day}
+        pages="station"
+        pagePrefix={page.deliveryStationName}
+        t={t}
+      />
+    </Page>
+  );
+}
 
-    {data.map((item, index) => (
-      <View key={item.id || index} style={listStyles.tableRow} wrap={false}>
-        <View style={[listStyles.cell, localStyles.colArticle, listStyles.cellLeft]}>
-          <Text>{item.share_article_name || ""}</Text>
-        </View>
-        {showSize && (
-          <View style={[listStyles.cell, localStyles.colSize, listStyles.cellCenter]}>
-            <Text>{item.size_label || ""}</Text>
-          </View>
-        )}
-        <View style={[listStyles.cell, localStyles.colAmount, listStyles.cellCenter]}>
-          <Text>
-            {item.total_amount_text
-              ? `${item.total_amount_text} ${item.unit_label ?? ""}`.trim()
-              : ""}
-          </Text>
-        </View>
-        <View style={[listStyles.cell, listStyles.colNote, listStyles.cellLeft]}>
-          <Text>{item.note || ""}</Text>
-        </View>
-        <View style={[listStyles.cell, localStyles.colDone, listStyles.cellCenter]}>
-          <TickBox />
-        </View>
-      </View>
-    ))}
-  </View>
-);
-
+/** What each station gets loose on one delivery day: a page per station, a
+ *  row per article with its total. */
 const PackingListBulkPDF = ({
   pages,
+  tenant,
+  year,
   week,
   dayName,
-  shareType,
+  decimalChar,
   showSize = true,
   t,
-}: PackingListBulkPDFProps) => (
-  <Document>
-    {/* A fixed list, built once per download: the index is a stable key. */}
-    {pages.map((page, pageIndex) => (
-      <Page key={pageIndex} size="A4" style={listStyles.page}>
-        {/* Repeated on every sheet a long list runs onto, so each names its
-            station. */}
-        <View fixed>
-          <ListPDFHeader pill={t("commissioning.packing_list_bulk")}>
-            <Text style={listStyles.title}>
-              {t("commissioning.KW")} {week} · {dayName}
-            </Text>
-            {shareType && <Text style={listStyles.subtitle}>{shareType}</Text>}
-            {page.deliveryStationName && (
-              <Text style={listStyles.subtitle}>{page.deliveryStationName}</Text>
-            )}
-          </ListPDFHeader>
-        </View>
-
-        <PackingListBulkTable data={page.data} showSize={showSize} t={t} />
-
-        <ListPDFFooter t={t} />
-      </Page>
-    ))}
-  </Document>
-);
+}: PackingListBulkPDFProps) => {
+  const title = t("commissioning.packing_list_bulk");
+  const day = { year, week, dayName };
+  return (
+    <Document>
+      {/* A fixed list, built once per download: the index is a stable key. */}
+      {pages.map((page, pageIndex) => (
+        <StationPage
+          key={pageIndex}
+          page={page}
+          tenant={tenant}
+          title={title}
+          day={day}
+          decimalChar={decimalChar}
+          showSize={showSize}
+          t={t}
+        />
+      ))}
+    </Document>
+  );
+};
 
 export default PackingListBulkPDF;

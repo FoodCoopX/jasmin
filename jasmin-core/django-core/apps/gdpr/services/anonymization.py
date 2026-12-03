@@ -40,6 +40,7 @@ from apps.payments.models import BillingProfile
 from ..errors import RetentionPeriodActive
 from ..field_classes import FieldClass, get_classification, resolve_replacement
 from ..models import DeletionLog
+from .retention import retention_reasons
 from .subject_emails import SubjectEmailKeys, subject_email_keys
 from .subjects import ErasureSubject
 
@@ -142,9 +143,11 @@ class AnonymizationMixin:
                 member=Member.objects.select_for_update().get(pk=subject.member.pk),
             )
 
-        reasons = GDPRService.check_retention_blocks_for_subject(subject)
-        if reasons:
-            raise RetentionPeriodActive(reasons)
+        blockers = GDPRService.retention_blockers_for_subject(subject)
+        if blockers:
+            raise RetentionPeriodActive(
+                retention_reasons(blockers), blocker_codes=blockers
+            )
 
         # The subject was resolved before any wipe: phase 3 releases
         # ``reseller.linked_user``, the key it was found by.

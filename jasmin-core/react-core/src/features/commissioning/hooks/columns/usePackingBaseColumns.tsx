@@ -44,9 +44,6 @@ const CREATE_ONLY_UNIT_AND_SIZE = {
 interface UsePackingBaseColumnsOptions {
   /** Which share articles the article-column selector may pick from. */
   shareArticleFilters?: Record<string, unknown>;
-  /** PDF width for the trailing note column (depends on how many value columns
-   *  precede it, so the caller supplies it). Defaults to 10%. */
-  noteWidth?: string;
 }
 
 export function usePackingBaseColumns(
@@ -83,13 +80,6 @@ export function usePackingBaseColumns(
             : null;
           return withBackupSubline(original, backup);
         },
-        pdf: {
-          include: true,
-          width: "30%",
-          dataKey: "share_article_name",
-          align: "left",
-          title: t("commissioning.vegetables_and_fruits"),
-        },
       },
       ...amountUnitSizeColumns.map((col): EditableColumnConfig<TableRecord> => {
         const isUnit = col.dataIndex === "unit";
@@ -114,18 +104,6 @@ export function usePackingBaseColumns(
             }
             return withBackupSubline(original, backup);
           },
-          pdf: {
-            include: true,
-            width: "10%",
-            align: "center",
-            dataKey:
-              col.dataIndex === "unit"
-                ? "unit_label"
-                : col.dataIndex === "size"
-                  ? "size_label"
-                  : col.dataIndex,
-            title: col.title,
-          },
         };
       }),
     ],
@@ -137,15 +115,8 @@ export function usePackingBaseColumns(
       ...noteColumn,
       inputType: "optional",
       disabled: true,
-      pdf: {
-        include: true,
-        width: options.noteWidth ?? "10%",
-        dataKey: "note",
-        align: "left",
-        title: t("commissioning.note"),
-      },
     }),
-    [noteColumn, options.noteWidth, t],
+    [noteColumn],
   );
 
   const withUnitSizeLabels = useCallback(

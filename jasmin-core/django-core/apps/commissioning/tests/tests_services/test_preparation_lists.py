@@ -21,16 +21,20 @@ of multiple ShareContent rows rather than on subscription counting.
 
 from __future__ import annotations
 
+import datetime
 from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from apps.commissioning.models import (
     CleanAmount,
     Harvest,
+    MovementShareArticle,
+    Storage,
     TheoreticalCleanAmount,
     TheoreticalHarvest,
     TheoreticalWashAmount,
@@ -533,6 +537,143 @@ class TestCleaningListAggregation:
             sum(r["theoretical_cleanamount_amount"] for r in cleaning_rows)
             == Decimal("5") * Decimal("2") * 3
         )
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Washing and cleaning take from the long-term store
+# ─────────────────────────────────────────────────────────────────────────────
+
+MONDAY, TUESDAY = 0, 1
+
+
+@pytest.fixture
+def long_term_storage(tenant):
+    return StorageFactory(is_long_term_harvest_storage=True)
+
+
+def _plan_processed_line(sdd, article, *, washing=False, cleaning=False):
+    """A share content of 5 KG for 2 shares, not marked as coming from the
+    long-term store, harvested on Monday and washed or cleaned on Tuesday for
+    the Wednesday delivery."""
+    station = DeliveryStationFactory()
+    DeliveryStationDayFactory(delivery_station=station, delivery_day=sdd)
+    share = ShareFactory(
+        year=YEAR,
+        delivery_week=WEEK,
+        delivery_day=sdd,
+        share_type_variation=ShareTypeVariationFactory(),
+        harvesting_day=MONDAY,
+        washing_day=TUESDAY,
+        cleaning_day=TUESDAY,
+    )
+    content = ShareContentFactory(
+        share=share,
+        share_article=article,
+        delivery_station=station,
+        amount=Decimal("5"),
+        unit="KG",
+        size="M",
+        forecast=ForecastFactory(
+            share_article=article, year=YEAR, delivery_week=WEEK, size="M"
+        ),
+        washing=washing,
+        cleaning=cleaning,
+        comes_from_long_term_storage=False,
+    )
+    with _patch_totals(_make_totals([content], quantity=2)):
+        ShareContentService().create_all_theoretical_objects([content])
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("clock_before_the_planned_weeks")
+class TestWashingAndCleaningTakeFromTheLongTermStore:
+    """Washing and cleaning take the goods out of the long-term store and put
+    them into the short-term one, whether or not the line is marked as coming
+    from the long-term store. What lies in the short-term store is then washed
+    or cleaned already, and the lists subtract it."""
+
+    def test_a_washed_line_is_harvested_into_the_long_term_store(
+        self, shared_delivery_day, short_term_storage, long_term_storage
+    ):
+        _plan_processed_line(shared_delivery_day, ShareArticleFactory(), washing=True)
+
+        assert TheoreticalHarvest.objects.get().storage == long_term_storage
+        moves = {
+            move.storage_id: move.amount
+            for move in MovementShareArticle.objects.filter(movement_type="WASH")
+        }
+        assert moves == {
+            long_term_storage.pk: Decimal("-10"),
+            short_term_storage.pk: Decimal("10"),
+        }
+
+    def test_a_washed_line_stays_off_the_harvest_list(
+        self, shared_delivery_day, short_term_storage, long_term_storage
+    ):
+        """A washed article is a storage good: it lies in the long-term store
+        until it is washed, and no weekly harvest list names it."""
+        _plan_processed_line(shared_delivery_day, ShareArticleFactory(), washing=True)
+
+        rows = DocumentationSummaryService.get_summary(
+            year=YEAR,
+            delivery_week=WEEK,
+            model="harvest",
+            day_number=MONDAY,
+            is_preparation_lists=True,
+        )
+
+        assert rows == []
+
+    def test_without_a_long_term_store_a_washed_line_stays_short_term(
+        self, shared_delivery_day, short_term_storage
+    ):
+        Storage.objects.filter(is_long_term_harvest_storage=True).update(
+            is_long_term_harvest_storage=False
+        )
+
+        _plan_processed_line(shared_delivery_day, ShareArticleFactory(), washing=True)
+
+        assert TheoreticalHarvest.objects.get().storage == short_term_storage
+        assert not MovementShareArticle.objects.filter(movement_type="WASH").exists()
+
+    def test_the_washing_list_subtracts_none_of_the_harvest_of_the_day_before(
+        self, shared_delivery_day, short_term_storage, long_term_storage
+    ):
+        """Harvested on Monday, it waits in the long-term store until it is
+        washed on Tuesday, so all of it is still to wash."""
+        _plan_processed_line(shared_delivery_day, ShareArticleFactory(), washing=True)
+
+        (row,) = DocumentationSummaryService.get_summary(
+            year=YEAR, delivery_week=WEEK, model="washamount", day_number=TUESDAY
+        )
+
+        assert row["theoretical_washamount_amount"] == Decimal("10")
+        assert row["theoretical_current_stock"] == Decimal("0")
+
+    def test_the_cleaning_list_subtracts_what_is_cleaned_already(
+        self, shared_delivery_day, short_term_storage, long_term_storage
+    ):
+        """4 KG counted in the short-term store on Monday evening are cleaned
+        already and come off Tuesday's cleaning."""
+        article = ShareArticleFactory()
+        _plan_processed_line(shared_delivery_day, article, cleaning=True)
+        MovementShareArticle.objects.create(
+            movement_type="INVENTORY",
+            share_article=article,
+            unit="KG",
+            size="M",
+            storage=short_term_storage,
+            date=timezone.make_aware(datetime.datetime(2026, 4, 6, 23, 0)),
+            amount=Decimal("4"),
+            counted_amount=Decimal("4"),
+        )
+
+        (row,) = DocumentationSummaryService.get_summary(
+            year=YEAR, delivery_week=WEEK, model="cleanamount", day_number=TUESDAY
+        )
+
+        assert row["theoretical_cleanamount_amount"] == Decimal("10")
+        assert row["theoretical_current_stock"] == Decimal("4")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

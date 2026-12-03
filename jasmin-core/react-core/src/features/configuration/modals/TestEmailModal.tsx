@@ -1,7 +1,7 @@
-import { SendOutlined } from "@ant-design/icons";
 import { Form, Modal, Select, Typography } from "antd";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { SendIcon } from "@shared/icons";
 
 const { Text } = Typography;
 
@@ -48,7 +48,7 @@ export default function TestEmailModal({
         });
       }}
       okText={t("email_config.send_test")}
-      okButtonProps={{ icon: <SendOutlined />, loading: sending }}
+      okButtonProps={{ icon: <SendIcon />, loading: sending }}
       cancelText={t("common.cancel")}
     >
       <Form form={form} layout="vertical">

@@ -1,19 +1,40 @@
-import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Drawer, List, Spin, Tag, Typography } from "antd";
+import { Button, Drawer, List, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AddIcon, BackIcon } from "@shared/icons";
 import {
   useSupportTicketsList,
   useSupportTicketsRetrieve,
 } from "@shared/api/generated/support/support";
-import type { SupportTicketList } from "@shared/api/generated/models";
+import type {
+  SupportTicketList,
+  TicketStatusEnum,
+} from "@shared/api/generated/models";
 import { useDateFormat } from "@hooks/index";
+import LoadingState from "@shared/ui/LoadingState";
+import StatusTag from "@shared/ui/StatusTag";
+import type { StatusTagState } from "@shared/ui/StatusTag";
 import ReplyComposer from "./ReplyComposer";
 import SupportTicketModal from "./SupportTicketModal";
 import TicketThread from "./TicketThread";
-import { statusTagColor } from "./statusColors";
 
 const { Title, Text } = Typography;
+
+const TICKET_TAG_STATE: Record<TicketStatusEnum, StatusTagState> = {
+  open: "pending",
+  in_progress: "pending",
+  resolved: "success",
+  closed: "neutral",
+};
+
+function TicketStatusTag({ status }: { status?: TicketStatusEnum }) {
+  const { t } = useTranslation();
+  return (
+    <StatusTag state={status ? TICKET_TAG_STATE[status] : "neutral"}>
+      {t(`support.status.${status}`)}
+    </StatusTag>
+  );
+}
 
 /** Master-detail help drawer opened from the top-bar HelpButton. Lists the
  *  user's own tickets (office/admin see the whole tenant, enforced server-side),
@@ -83,7 +104,7 @@ function MyTickets({
     <>
       <Button
         type="primary"
-        icon={<PlusOutlined />}
+        icon={<AddIcon />}
         onClick={onNew}
         className="mb-16"
       >
@@ -91,7 +112,7 @@ function MyTickets({
       </Button>
 
       {loading ? (
-        <Spin />
+        <LoadingState />
       ) : tickets.length === 0 ? (
         <div className="color-text-tertiary">{t("support.thread.empty")}</div>
       ) : (
@@ -117,9 +138,7 @@ function MyTickets({
                       {ticket.created_at ? formatDate(ticket.created_at) : ""}
                     </Text>
                   </span>
-                  <Tag color={statusTagColor(ticket.status)}>
-                    {t(`support.status.${ticket.status}`)}
-                  </Tag>
+                  <TicketStatusTag status={ticket.status} />
                 </span>
               </Button>
             </List.Item>
@@ -147,7 +166,7 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
       <Button
         ref={backRef}
         type="link"
-        icon={<ArrowLeftOutlined />}
+        icon={<BackIcon />}
         onClick={onBack}
         className="support-back-button mb-8"
       >
@@ -155,16 +174,14 @@ function TicketDetail({ id, onBack }: { id: string; onBack: () => void }) {
       </Button>
 
       {detailQuery.isLoading || !ticket ? (
-        <Spin />
+        <LoadingState />
       ) : (
         <>
           <div className="flex-between gap-8">
             <Title level={5} className="m-0">
               {ticket.subject}
             </Title>
-            <Tag color={statusTagColor(ticket.status)}>
-              {t(`support.status.${ticket.status}`)}
-            </Tag>
+            <TicketStatusTag status={ticket.status} />
           </div>
           <div className="mt-12">
             <TicketThread messages={ticket.messages ?? []} />

@@ -8,10 +8,11 @@
     "configuration": "Configuration",
     "members": "Members",
     "staff": "Staff",
-    "warehouse": "Equipment & Supplies",
+    "warehouse": "Equipment & supplies",
     "economics": "Economics",
-    "exports": "Exports",
     "imports": "Imports",
     "navigation": "Navigation",
-    "open_menu": "Open navigation"
+    "open_menu": "Open navigation",
+    "collapse_sidebar": "Collapse sidebar",
+    "expand_sidebar": "Expand sidebar"
   }

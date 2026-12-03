@@ -1,14 +1,14 @@
 import { Switch } from "antd";
-import { EyeInvisibleOutlined, EyeOutlined } from "@ant-design/icons";
 import type { ReactNode } from "react";
 import { useId } from "react";
+import { HiddenIcon, VisibleIcon } from "@shared/icons";
 import ToolTipIcon from "./ToolTipIcon";
 
 export interface LabeledSwitchProps {
   value: boolean;
   onChange: (checked: boolean) => void;
   label: ReactNode;
-  /** If true, render `EyeOutlined` / `EyeInvisibleOutlined` inside the switch. */
+  /** If true, render a visible / hidden eye inside the switch. */
   withEyeIcons?: boolean;
   /** Optional tooltip rendered next to the label via `ToolTipIcon`. */
   tooltip?: string;
@@ -48,8 +48,8 @@ export default function LabeledSwitch({
         disabled={disabled}
         loading={loading}
         aria-describedby={describedBy}
-        checkedChildren={withEyeIcons ? <EyeOutlined /> : undefined}
-        unCheckedChildren={withEyeIcons ? <EyeInvisibleOutlined /> : undefined}
+        checkedChildren={withEyeIcons ? <VisibleIcon /> : undefined}
+        unCheckedChildren={withEyeIcons ? <HiddenIcon /> : undefined}
       />
       <label htmlFor={switchId} style={{ cursor: disabled ? "not-allowed" : "pointer" }}>
         {label}

@@ -11,19 +11,20 @@ import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { CreateBillingRunModal } from "@features/abos/modals/CreateBillingRunModal";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Popconfirm, Space, Tag } from "antd";
+import { Button, Popconfirm, Space } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader, StatusTag } from "@shared/ui";
+import type { StatusTagState } from "@shared/ui";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-const STATUS_COLOR: Record<string, string> = {
-  DRAFT: "blue",
+const RUN_STATE: Record<string, StatusTagState> = {
+  DRAFT: "neutral",
   // Sent to the bank, still open to refunds; settled once that window passed.
-  EXPORTED: "gold",
-  SETTLED: "green",
-  CANCELLED: "default",
+  EXPORTED: "pending",
+  SETTLED: "success",
+  CANCELLED: "cancelled",
 };
 
 export default function DebitsAbos() {
@@ -123,9 +124,9 @@ export default function DebitsAbos() {
       key: "status",
       render: (s?: string) =>
         s ? (
-          <Tag color={STATUS_COLOR[s] ?? "default"}>
+          <StatusTag state={RUN_STATE[s] ?? "neutral"}>
             {t(`abos.run_status.${s}`)}
-          </Tag>
+          </StatusTag>
         ) : null,
     },
     {
@@ -208,7 +209,7 @@ export default function DebitsAbos() {
 
   return (
     <div>
-      <h1>{t("abos.debits")}</h1>
+      <PageHeader title={t("abos.debits")} />
 
       <div className="mt-16 mb-16">
         <YearSelector

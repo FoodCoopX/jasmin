@@ -15,6 +15,8 @@ interface DeliveriesCardProps {
   currentWeek: number;
   currentYear: number;
   onEditDelivery: (delivery: ShareDelivery) => void;
+  /** Whether a coming delivery offers the edit; every one when omitted. */
+  canEditDelivery?: (delivery: ShareDelivery) => boolean;
   onToggleOptin: (delivery: ShareDelivery, optIn: boolean) => void;
   togglingOptinId: string | null;
 }
@@ -26,6 +28,7 @@ export default function DeliveriesCard({
   currentWeek,
   currentYear,
   onEditDelivery,
+  canEditDelivery,
   onToggleOptin,
   togglingOptinId,
 }: DeliveriesCardProps) {
@@ -50,6 +53,7 @@ export default function DeliveriesCard({
             currentWeek={currentWeek}
             currentYear={currentYear}
             onEditDelivery={onEditDelivery}
+            canEditDelivery={canEditDelivery}
             onToggleOptin={onToggleOptin}
             togglingOptinId={togglingOptinId}
           />

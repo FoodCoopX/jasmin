@@ -1,9 +1,11 @@
 import { useTenant } from "@hooks/index";
-import Diversity3Icon from "@mui/icons-material/Diversity3";
-import MailOutlineIcon from "@mui/icons-material/MailOutline";
-import PrivacyTipIcon from "@mui/icons-material/PrivacyTip";
-import TollIcon from "@mui/icons-material/Toll";
 import { filterByRole, useRoles, type RoleGatedItem } from "@shared/auth";
+import {
+  DataProtectionIcon,
+  EmailLogIcon,
+  LoansIcon,
+  MembersIcon,
+} from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import SidebarShell from "./SidebarShell";
@@ -27,7 +29,7 @@ export default function MembersSidebar({
       key: "members-members",
 
       requireRole: "isOffice",
-      icon: <Diversity3Icon />,
+      icon: <MembersIcon />,
       label: <Link to="/members/members">{t("members.members")}</Link>,
     },
 
@@ -37,7 +39,7 @@ export default function MembersSidebar({
             key: "members-loans",
 
             requireRole: "isOffice",
-            icon: <TollIcon />,
+            icon: <LoansIcon />,
             label: <Link to="/members/loans">{t("members.loans")}</Link>,
           },
         ]
@@ -47,7 +49,7 @@ export default function MembersSidebar({
       key: "members-email-log",
 
       requireRole: "isOffice",
-      icon: <MailOutlineIcon />,
+      icon: <EmailLogIcon />,
       label: (
         <Link to="/members/email-log">{t("configuration.email_log")}</Link>
       ),
@@ -56,7 +58,7 @@ export default function MembersSidebar({
       key: "members-data-protection",
 
       requireRole: "isAdmin",
-      icon: <PrivacyTipIcon />,
+      icon: <DataProtectionIcon />,
       label: (
         <Link to="/members/data-protection">{t("members.dsgvo_deletion")}</Link>
       ),

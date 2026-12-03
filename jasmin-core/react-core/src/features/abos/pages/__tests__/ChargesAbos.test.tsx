@@ -45,6 +45,7 @@ vi.mock(
   }),
 );
 
+import { paymentsChargeSchedulesRegenerateCreate } from "@shared/api/generated/payments-—-charge-schedule/payments-—-charge-schedule";
 import ChargesAbos from "../ChargesAbos";
 
 /** ``count`` members named "Member 001" …, each with two monthly charges. */
@@ -117,5 +118,21 @@ describe("ChargesAbos", () => {
       "3",
     );
     expect(screen.getAllByText("abos.charges_subtotal_label")).toHaveLength(1);
+  });
+
+  it("recalculates the planned charges only once the office confirms", async () => {
+    charges.rows = twoChargesEach(1);
+    vi.mocked(paymentsChargeSchedulesRegenerateCreate).mockResolvedValue({
+      regenerated_subscriptions: 1,
+      details: {},
+    } as never);
+    renderPage();
+
+    await userEvent.click(screen.getByRole("button", { name: "abos.charges_regenerate" }));
+    expect(screen.getByText("abos.charges_regenerate_confirm")).toBeInTheDocument();
+    expect(paymentsChargeSchedulesRegenerateCreate).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "common.yes" }));
+    expect(paymentsChargeSchedulesRegenerateCreate).toHaveBeenCalledTimes(1);
   });
 });

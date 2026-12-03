@@ -341,7 +341,7 @@ describe("TopNavigation configuration and data sections", () => {
     renderNavigation();
 
     expect(screen.queryByText("nav.configuration")).not.toBeInTheDocument();
-    expect(linkTo("/configuration/dashboard")).toBeNull();
+    expect(linkTo("/configuration/app")).toBeNull();
     expect(configurationIcon()).toHaveClass("ant-btn", "configuration-button");
   });
 
@@ -366,7 +366,7 @@ describe("TopNavigation configuration and data sections", () => {
     await userEvent.click(configurationIcon() as HTMLElement);
 
     expect(screen.getByTestId("location")).toHaveTextContent(
-      "/configuration/dashboard",
+      "/configuration/app",
     );
     expect(screen.getByTestId("section")).toHaveTextContent("configuration");
   });

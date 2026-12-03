@@ -1,7 +1,7 @@
-import { MailOutlined } from "@ant-design/icons";
 import { Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { useOnboardingMode } from "@hooks/index";
+import { NoEmailIcon } from "@shared/icons";
 
 const { Paragraph } = Typography;
 
@@ -18,7 +18,7 @@ export default function OnboardingNoEmailHint() {
 
   return (
     <Paragraph type="secondary" className="onboarding-no-email-hint">
-      <MailOutlined aria-hidden="true" /> {t("onboarding.mode.no_email_hint")}
+      <NoEmailIcon /> {t("onboarding.mode.no_email_hint")}
     </Paragraph>
   );
 }

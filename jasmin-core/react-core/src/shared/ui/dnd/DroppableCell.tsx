@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useCallback } from "react";
 import { useDrag, useDrop } from "react-dnd";
 
+import { CloseIcon } from "@shared/icons";
 import { useDndGrid } from "./DndGridContext";
 import type { DndChip, DndDragPayload, GridPos } from "./types";
 
@@ -199,7 +200,7 @@ export default function DroppableCell({
             remove(pos);
           }}
         >
-          ×
+          <CloseIcon />
         </button>
       ) : null}
     </div>

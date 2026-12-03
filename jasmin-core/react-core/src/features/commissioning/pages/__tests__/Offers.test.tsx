@@ -781,7 +781,7 @@ describe("Offers prices", () => {
 
     await userEvent.click(
       screen.getByRole("checkbox", {
-        name: "settings.reseller.offer_prices_are_per_pu",
+        name: /^settings\.reseller\.offer_prices_are_per_pu/,
       }),
     );
 

@@ -190,11 +190,8 @@ describe("ListAbsenceCategory", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        level: 5,
-        name: "staff.absence_categories_description",
-      }),
-    ).toBeInTheDocument();
+      screen.getByText("staff.absence_categories_description"),
+    ).toHaveClass("page-subtitle");
     for (const heading of [/commissioning\.is_active/, "staff.name"]) {
       expect(
         screen.getByRole("columnheader", { name: heading }),

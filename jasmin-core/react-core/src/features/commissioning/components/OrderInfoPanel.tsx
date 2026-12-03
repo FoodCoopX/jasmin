@@ -1,8 +1,8 @@
-import { CheckOutlined, EditOutlined } from "@ant-design/icons";
 import { Input } from "antd";
 import type { GetRef } from "antd";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EditIcon, FinalizedIcon } from "@shared/icons";
 import { BulkActionButton, ToolTipIcon, ViewDetailsButton } from "@shared/ui";
 import {
   commissioningBulkCreateDocumentsFromOrdersCreate,
@@ -68,7 +68,7 @@ export function OrderInfoPanel({
         <span className="order-value">
           {isOrderFinalized ? (
             <>
-              <CheckOutlined aria-hidden className="icon-check-success" />
+              <FinalizedIcon className="icon-check-success" />
               <span className="sr-only">{t("commissioning.finalized")}</span>
             </>
           ) : (
@@ -83,7 +83,7 @@ export function OrderInfoPanel({
         <span className="order-value">
           {isOrderFinalized ? (
             <>
-              <CheckOutlined aria-hidden className="icon-check-success" />
+              <FinalizedIcon className="icon-check-success" />
               <span className="sr-only">{t("commissioning.finalized")}</span>
             </>
           ) : (
@@ -129,7 +129,11 @@ export function OrderInfoPanel({
               }}
             >
               {orderNote || <span className="color-text-tertiary">—</span>}
-              <EditOutlined className="text-label-sm color-text-tertiary" />
+              <EditIcon
+                className="text-label-sm color-text-tertiary"
+                role="img"
+                aria-label={t("common.edit")}
+              />
             </span>
           )}
         </div>
@@ -143,7 +147,7 @@ export function OrderInfoPanel({
         <span className="order-value">
           {isDeliveryNoteFinalized ? (
             <>
-              <CheckOutlined aria-hidden className="icon-check-success" />
+              <FinalizedIcon className="icon-check-success" />
               <span className="sr-only">{t("commissioning.finalized")}</span>
             </>
           ) : (
@@ -225,7 +229,7 @@ export function OrderInfoPanel({
         <span className="order-value">
           {hasFinalizedInvoice ? (
             <>
-              <CheckOutlined aria-hidden className="icon-check-success" />
+              <FinalizedIcon className="icon-check-success" />
               <span className="sr-only">{t("commissioning.finalized")}</span>
             </>
           ) : (

@@ -86,6 +86,7 @@ export default function OffersBulkActions({
 
       <Popconfirm
         title={t("commissioning.confirm_offers_copy_title")}
+        description={t("commissioning.copy_offers_description")}
         icon={null}
         onConfirm={async () => {
           try {
@@ -119,6 +120,7 @@ export default function OffersBulkActions({
             title={t("commissioning.confirm_copy_to_offer_group", {
               offerGroup: offerGroup.name,
             })}
+            description={t("commissioning.copy_offers_description")}
             icon={null}
             onConfirm={async () => {
               try {

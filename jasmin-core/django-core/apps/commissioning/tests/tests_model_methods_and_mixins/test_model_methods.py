@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.commissioning.errors import ShareTypeVariationOutsideShareTypeRange
+from apps.commissioning.models import ShareArticle
 from apps.commissioning.tests.factories import (
     ContactEntityFactory,
     DeliveryStationDayFactory,
@@ -81,6 +82,30 @@ class TestShareArticleGetAmountPerPu:
     def test_case_insensitive(self, tenant):
         article = ShareArticleFactory(default_kg_per_pu_reseller=Decimal("5.000"))
         assert article.get_amount_per_pu_for_reseller("kg") == Decimal("5.000")
+
+
+class TestShareArticlePackingStep:
+    """A share's amount of an article comes in the article's own step for the
+    unit, else in 50 g, whole pieces and whole bunches."""
+
+    @pytest.mark.parametrize(
+        ("unit", "step"),
+        [("KG", Decimal("0.05")), ("PCS", Decimal("1")), ("BUNCH", Decimal("1"))],
+    )
+    def test_without_its_own_step(self, unit, step):
+        assert ShareArticle().packing_step(unit) == step
+
+    def test_its_own_step_wins(self):
+        article = ShareArticle(
+            packing_step_kg=Decimal("0.001"), packing_step_pieces=Decimal("0.5")
+        )
+        assert article.packing_step("KG") == Decimal("0.001")
+        assert article.packing_step("PCS") == Decimal("0.5")
+        assert article.packing_step("BUNCH") == Decimal("1")
+
+    def test_another_unit_comes_in_tenths(self):
+        assert ShareArticle().packing_step("G") == Decimal("0.1")
+        assert ShareArticle().packing_step(None) == Decimal("0.1")
 
 
 # ---------------------------------------------------------------------------

@@ -803,10 +803,11 @@ class OrderContentService:
                 else washing_day
             )
 
+            from_long_term = Storage.comes_from_long_term(order_content)
             storage = Storage.select_harvest(
                 short_term=short_term,
                 long_term=long_term,
-                comes_from_long_term=order_content.comes_from_long_term_storage,
+                comes_from_long_term=from_long_term,
             )
 
             return TheoreticalSourceData(
@@ -827,7 +828,7 @@ class OrderContentService:
                 is_purchased=share_article.is_purchased,
                 order_content=order_content,
                 storage=storage,
-                comes_from_long_term_storage=order_content.comes_from_long_term_storage,
+                comes_from_long_term_storage=from_long_term,
             )
 
         return build_theoretical_objects_from_rows(

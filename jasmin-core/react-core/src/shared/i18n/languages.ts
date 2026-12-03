@@ -5,7 +5,7 @@
  * The real list lives in ``apps/shared/languages.py`` (``LanguageChoices``)
  * and reaches the client as the generated ``UserLanguageEnum`` /
  * ``TenantLanguageEnum``. This module adds what a schema enum cannot carry —
- * a display label, the language's own name and a flag — so every picker,
+ * a display label and the language's own name — so every picker,
  * type guard and payload builder reads one list instead of repeating its own.
  *
  * This is narrower than "languages the UI can render": i18next also ships
@@ -30,7 +30,6 @@ export interface SupportedLanguage {
    * in full shows it too.
    */
   name: string;
-  flag: string;
 }
 
 /**
@@ -39,8 +38,8 @@ export interface SupportedLanguage {
  * generated enum's own ordering carries no display meaning.
  */
 export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
-  { code: UserLanguageEnum.de, label: "DE", name: "Deutsch", flag: "🇩🇪" },
-  { code: UserLanguageEnum.en, label: "EN", name: "English", flag: "🇺🇸" },
+  { code: UserLanguageEnum.de, label: "DE", name: "Deutsch" },
+  { code: UserLanguageEnum.en, label: "EN", name: "English" },
 ];
 
 export const SUPPORTED_LANGUAGE_CODES: readonly UserLanguageEnum[] =

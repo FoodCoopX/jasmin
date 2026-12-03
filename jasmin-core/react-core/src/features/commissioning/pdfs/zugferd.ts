@@ -377,10 +377,8 @@ function generateTaxBreakdownXML(
  *    optional Skonto. Both required to render the discount line; if
  *    either is NULL the discount block is omitted.
  *
- * Callers usually derive these via
- * ``Reseller.get_payment_terms_days()`` / ``get_early_payment_discount()``
- * on the backend, which already implements the per-reseller → tenant
- * fallback.
+ * Callers derive these with ``resolvePaymentTerms``: the days fall back
+ * from the reseller to the tenant, the Skonto is the reseller's own.
  */
 export interface PaymentTerms {
   days: number;
@@ -399,7 +397,8 @@ export interface PaymentTerms {
  * Defaults to ``"EUR"``.
  *
  * ``paymentTerms`` is the per-invoice resolved payment terms. When
- * omitted, falls back to the tenant default on ``tenantSettings``.
+ * omitted, the tenant's payment terms on ``tenantSettings`` apply,
+ * without Skonto.
  */
 export function generateZUGFeRDXML(
   invoiceData: ZUGFeRDInput,
@@ -421,10 +420,8 @@ export function generateZUGFeRDXML(
 
   const resolvedTerms: PaymentTerms = paymentTerms ?? {
     days: tenantSettings.payment_terms_reseller_in_days || 14,
-    earlyPaymentDiscountPercent:
-      tenantSettings.early_payment_discount_percent ?? null,
-    earlyPaymentDiscountDays:
-      tenantSettings.early_payment_discount_days ?? null,
+    earlyPaymentDiscountPercent: null,
+    earlyPaymentDiscountDays: null,
   };
   const paymentTermsDays = resolvedTerms.days || 14;
   const skontoPct = resolvedTerms.earlyPaymentDiscountPercent;

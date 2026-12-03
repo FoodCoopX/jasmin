@@ -1,7 +1,7 @@
 /**
  * boxComboPdf: the shared building blocks of the box-combination matrices —
- * width and orientation maths, the group-by-base-share-type helper, the count
- * formatter and the two header rows.
+ * width and orientation maths, the group-by-base-share-type helper, the
+ * column rules, the labels and the group row.
  */
 import { render, screen } from "@testing-library/react";
 import type { TFunction } from "i18next";
@@ -30,17 +30,17 @@ vi.mock("@react-pdf/renderer", async (importOriginal) => {
 
 import { styleOf } from "../../__tests__/pdfDomPrimitives";
 import {
-  ComboColumnHeaderRow,
-  ComboGroupHeaderRow,
-  ComboHeader,
-  boxComboStyles,
+  ComboGroupRow,
+  comboAddOnLabel,
+  comboBaseLabel,
   comboColumnWidth,
-  computeGroupEdges,
+  comboEdge,
   formatComboCount,
   groupComboColumns,
-  groupEdgeStyles,
+  groupFirstKeys,
   pickComboOrientation,
 } from "../boxComboPdf";
+import { pdfTheme } from "../pdfTheme";
 
 const LABELS: Record<string, string> = {
   "commissioning.S": "small",
@@ -247,78 +247,7 @@ describe("groupComboColumns", () => {
   });
 });
 
-describe("computeGroupEdges / groupEdgeStyles", () => {
-  const groups = groupComboColumns(
-    [
-      column({ key: "a" }),
-      column({ key: "b" }),
-      column({ key: "c" }),
-      column({
-        key: "d",
-        base_share_type_id: "type-fruit",
-        base_share_type_short_name: "FRU",
-      }),
-    ],
-    t,
-  );
-  const edges = computeGroupEdges(groups);
-
-  it("marks the first and last column of every group", () => {
-    expect(Object.fromEntries(edges)).toEqual({
-      a: { left: true, right: false },
-      b: { left: false, right: false },
-      c: { left: false, right: true },
-      d: { left: true, right: true },
-    });
-  });
-
-  it("returns the green rules for a group's edges only", () => {
-    expect(groupEdgeStyles(edges, "a")).toEqual([
-      boxComboStyles.groupBorderLeft,
-      {},
-    ]);
-    expect(groupEdgeStyles(edges, "b")).toEqual([{}, {}]);
-    expect(groupEdgeStyles(edges, "d")).toEqual([
-      boxComboStyles.groupBorderLeft,
-      boxComboStyles.groupBorderRight,
-    ]);
-  });
-
-  it("adds no rule for an unknown column", () => {
-    expect(groupEdgeStyles(edges, "missing")).toEqual([{}, {}]);
-  });
-});
-
-describe("ComboHeader", () => {
-  it("prints the base size and one badge per add-on", () => {
-    render(
-      <ComboHeader
-        column={column({
-          base_size: "L",
-          add_ons: [addOn("FRU", "S"), addOn("EGG", "M")],
-        })}
-        t={t}
-      />,
-    );
-    expect(screen.getByText("large")).toBeInTheDocument();
-    expect(screen.getByText("FRU·small EGG·medium")).toBeInTheDocument();
-  });
-
-  it("prints a dash for a combination without a base and no badge line without add-ons", () => {
-    const { container } = render(
-      <ComboHeader column={column({ base_variation_id: null })} t={t} />,
-    );
-    expect(screen.getByText("—")).toBeInTheDocument();
-    expect(container.querySelectorAll("[data-pdf='text']")).toHaveLength(1);
-  });
-
-  it("prints every size of a multi-size base", () => {
-    render(<ComboHeader column={column({ base_size: "S,L" })} t={t} />);
-    expect(screen.getByText("small, large")).toBeInTheDocument();
-  });
-});
-
-describe("ComboGroupHeaderRow", () => {
+describe("groupFirstKeys / comboEdge", () => {
   const groups = groupComboColumns(
     [
       column({ key: "a" }),
@@ -332,9 +261,49 @@ describe("ComboGroupHeaderRow", () => {
     t,
   );
 
-  it("spans each share-type name over its combinations, between the fixed slots", () => {
+  it("names the column that opens each share type's group", () => {
+    expect([...groupFirstKeys(groups)]).toEqual(["a", "c"]);
+  });
+
+  it("sets a group's first column off with a firmer rule than the faint guide of the others", () => {
+    expect(comboEdge(true)).toEqual({
+      borderLeftWidth: 0.75,
+      borderLeftColor: pdfTheme.colors.sheet.groupRule,
+    });
+    expect(comboEdge(false).borderLeftColor).toBe(pdfTheme.colors.sheet.guide);
+  });
+});
+
+describe("combination labels", () => {
+  it("names an add-on by its share type and size, and by its share type alone in one size", () => {
+    expect(comboAddOnLabel(addOn("FRU", "S"), t)).toBe("FRU·small");
+    expect(comboAddOnLabel(addOn("EGG", "ONE_SIZE"), t)).toBe("EGG");
+  });
+
+  it("prints the base size, every size of a multi-size base, and a dash without a base", () => {
+    expect(comboBaseLabel(column({ base_size: "L" }), t)).toBe("large");
+    expect(comboBaseLabel(column({ base_size: "S,L" }), t)).toBe("small, large");
+    expect(comboBaseLabel(column({ base_variation_id: null }), t)).toBe("—");
+  });
+});
+
+describe("ComboGroupRow", () => {
+  const groups = groupComboColumns(
+    [
+      column({ key: "a" }),
+      column({ key: "b" }),
+      column({
+        key: "c",
+        base_share_type_id: "type-fruit",
+        base_share_type_short_name: "FRU",
+      }),
+    ],
+    t,
+  );
+
+  it("names each share type in green capitals on a green rule over its combinations, between the fixed slots, on every page", () => {
     const { container } = render(
-      <ComboGroupHeaderRow
+      <ComboGroupRow
         groups={groups}
         comboWidth={50}
         leading={<span>Article</span>}
@@ -346,52 +315,11 @@ describe("ComboGroupHeaderRow", () => {
     expect(row.textContent).toBe("ArticleVEGFRUNote");
     expect(styleOf(screen.getByText("VEG").parentElement).width).toBe(100);
     expect(styleOf(screen.getByText("FRU").parentElement).width).toBe(50);
-    expect(styleOf(screen.getByText("VEG").parentElement)).toMatchObject({
-      borderLeftWidth: 1.5,
-      borderRightWidth: 1.5,
+    expect(styleOf(screen.getByText("VEG"))).toMatchObject({
+      color: pdfTheme.colors.sheet.accent,
+      textTransform: "uppercase",
+      borderBottomColor: pdfTheme.colors.sheet.accent,
     });
-    expect(styleOf(row).borderBottomWidth).not.toBe(0.5);
-  });
-
-  it("adds the slim divider when asked", () => {
-    const { container } = render(
-      <ComboGroupHeaderRow groups={groups} comboWidth={50} thinBorderBottom />,
-    );
-    expect(styleOf(container.firstElementChild).borderBottomWidth).toBe(0.5);
-  });
-});
-
-describe("ComboColumnHeaderRow", () => {
-  it("prints one header per combination with its group's edge rules", () => {
-    const columns = [
-      column({ key: "a", base_size: "S" }),
-      column({ key: "b", base_size: "L" }),
-    ];
-    const groupEdges = computeGroupEdges(groupComboColumns(columns, t));
-    const { container } = render(
-      <ComboColumnHeaderRow
-        columns={columns}
-        comboWidth={40}
-        groupEdges={groupEdges}
-        t={t}
-        leading={<span>Article</span>}
-        trailing={<span>✓</span>}
-      />,
-    );
-    const row = container.firstElementChild!;
-    expect(row).toHaveAttribute("data-fixed", "true");
-    expect(row.textContent).toBe("Articlesmalllarge✓");
-
-    const smallCell = screen.getByText("small").closest("[data-pdf='view']")!
-      .parentElement;
-    const largeCell = screen.getByText("large").closest("[data-pdf='view']")!
-      .parentElement;
-    expect(styleOf(smallCell)).toMatchObject({ width: 40, borderLeftWidth: 1.5 });
-    expect(styleOf(smallCell).borderRightWidth).toBeUndefined();
-    expect(styleOf(largeCell)).toMatchObject({
-      width: 40,
-      borderRightWidth: 1.5,
-    });
-    expect(styleOf(largeCell).borderLeftWidth).toBeUndefined();
+    expect(styleOf(screen.getByText("VEG")).backgroundColor).toBeUndefined();
   });
 });

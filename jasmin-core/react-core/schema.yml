@@ -15531,6 +15531,14 @@ paths:
         description: When true, includes archived/historical data. When false (default),
           delivery weeks more than about two months back are left out.
       - in: query
+        name: packing_station
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10
+        description: Only the articles packed at this packing station; the box combinations
+          and their counts stay the whole day's. Omit for every station.
+      - in: query
         name: tour
         schema:
           type: integer
@@ -15743,6 +15751,91 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationContents'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+  /api/commissioning/packing_list/station_pickup_weeks/:
+    get:
+      operationId: commissioning_packing_list_station_pickup_weeks_retrieve
+      description: 'The pickup list of a delivery station over several weeks: every
+        member with a box there on the delivery day in any of the weeks, and week
+        by week whether they collect it, skip it with a joker or donate it.'
+      parameters:
+      - in: query
+        name: day_number
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 6
+        description: Day of the week (0=Monday, 6=Sunday)
+        required: true
+        examples:
+          Monday:
+            value: 0
+          Wednesday:
+            value: 2
+          Sunday:
+            value: 6
+      - in: query
+        name: delivery_station
+        schema:
+          type: string
+        description: Delivery station ID (Jasmin ID format)
+        required: true
+      - in: query
+        name: delivery_week
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 53
+        description: The list's first week.
+        required: true
+        examples:
+          Week1:
+            value: 1
+            summary: Week 1
+          Week26:
+            value: 26
+            summary: Week 26
+          Week52:
+            value: 52
+            summary: Week 52
+      - in: query
+        name: num_weeks
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 104
+          default: 52
+        description: How many weeks the list runs over.
+        required: true
+      - in: query
+        name: year
+        schema:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+        description: Year (YYYY format)
+        required: true
+        examples:
+          '2024':
+            value: 2024
+          '2025':
+            value: 2025
+      tags:
+      - commissioning
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StationPickupWeeks'
           description: ''
         '401':
           content:
@@ -18979,6 +19072,74 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+  /api/commissioning/share_delivery/{id}/member_change/:
+    post:
+      operationId: commissioning_share_delivery_member_change_create
+      description: 'A member''s own change to one of their deliveries: take or give
+        back a joker or a donation joker, or move the delivery to another station
+        day (with ``apply_to_future`` the following weeks too). Allowed up to and
+        including ``member_change_deadline``; a station change only while the tenant
+        allows it, a joker only while the subscription has one left. Office users
+        may call it too and get the same rules.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der share delivery identifiziert.
+        required: true
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareDeliveryMemberChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareDeliveryMemberChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareDeliveryMemberChangeRequest'
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareDelivery'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
           content:
             application/json:
               schema:
@@ -22594,6 +22755,101 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SubscriptionMemberEmailsResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+  /api/commissioning/target_weight_share_type_variation_averages/:
+    get:
+      operationId: commissioning_target_weight_share_type_variation_averages_retrieve
+      description: "\n    The averages of the historical endpoint, each size's over
+        the weeks before\n    the given one since the target weight it has in that
+        week began: the weeks\n    of an earlier, different target weight leave the
+        average out.\n    "
+      summary: Get share variation averages since the current target weights
+      parameters:
+      - in: query
+        name: active_at_date
+        schema:
+          type: string
+          format: date
+        description: 'When using `share_option`: only consider variations active at
+          this date. Ignored if `share_type_variation_ids` given.'
+      - in: query
+        name: delivery_week
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 53
+        description: ISO week number (1-53). Week 53 is accepted only for a year that
+          has one; sent with a 52-week year it is refused.
+        required: true
+        examples:
+          Week1:
+            value: 1
+            summary: Week 1
+          Week26:
+            value: 26
+            summary: Week 26
+          Week52:
+            value: 52
+            summary: Week 52
+      - in: query
+        name: share_option
+        schema:
+          type: string
+          enum:
+          - BREAD_SHARE
+          - CHICKEN_SHARE
+          - GRAIN_SHARE
+          - HARVEST_SHARE
+          - HARVEST_SHARE_FRUIT
+          - HONEY_SHARE
+          - OIL_SHARE
+        description: Resolve variation IDs server-side from share_option (e.g. HARVEST_SHARE).
+          Use this to avoid a client-side waterfall.
+      - in: query
+        name: share_type_variation_ids
+        schema:
+          type: string
+        description: Comma-separated list of share type variation IDs. Pass this OR
+          `share_option` (+ optional `active_at_date`).
+        examples:
+          MultipleVariations:
+            value: var-123,var-456,var-789
+            summary: Multiple Variations
+      - in: query
+        name: year
+        schema:
+          type: integer
+          minimum: 1900
+          maximum: 2100
+        description: Year (YYYY format)
+        required: true
+        examples:
+          '2024':
+            value: 2024
+          '2025':
+            value: 2025
+      tags:
+      - commissioning
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TargetWeightAverages'
           description: ''
         '400':
           content:
@@ -27329,17 +27585,18 @@ paths:
         List ``DeletionRequest`` rows that have passed the email gate
         and are now waiting on an admin to approve or reject.
 
-        Each row carries a ``blockers`` list — the retention obligations
-        that would refuse an Approve right now. Empty list = ready to
-        approve; non-empty = admin must resolve them first (typically by
-        cancelling CoopShares or settling open invoices). Computed
-        per-row via ``check_retention_blocks`` so the inbox reflects the
-        current state, not whatever was true at request time.
+        Each row carries the retention obligations that would refuse an
+        Approve right now, twice: ``blockers`` as English sentences and
+        ``blocker_codes`` as ``{code, count}``. Empty = ready to approve;
+        non-empty = admin must resolve them first (typically by cancelling
+        CoopShares or settling open invoices). Computed per row so the inbox
+        reflects the current state, not whatever was true at request time.
 
         Returned shape per row: ``id`` (the request_id the approve/reject
         endpoints take), ``requested_email`` (captured at request time —
         survives the user FK being anonymised later), ``requested_at``,
-        ``email_confirmed_at``, ``current_user_email``, ``blockers``.
+        ``email_confirmed_at``, ``current_user_email``, ``blockers``,
+        ``blocker_codes``.
       summary: List pending deletion requests awaiting admin approval
       tags:
       - gdpr
@@ -31537,7 +31794,12 @@ components:
           type: array
           items:
             type: string
+        blocker_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionBlocker'
       required:
+      - blocker_codes
       - blockers
       - channel
       - current_user_email
@@ -32867,6 +33129,11 @@ components:
         sum_netto:
           type: string
           nullable: true
+        delivery_sum_netto:
+          type: string
+          description: 'Net total of this order''s own delivery: the invoice''s while
+            it covers this delivery alone, the delivery note''s when a summary invoice
+            covers several, else as sum_netto.'
         reseller_id:
           type: string
           nullable: true
@@ -32949,6 +33216,7 @@ components:
       - delivery_note_is_finalized
       - delivery_note_number
       - delivery_note_prefix
+      - delivery_sum_netto
       - has_been_paid
       - has_delivery_note
       - has_finalized_invoice
@@ -35431,6 +35699,10 @@ components:
           type: array
           items:
             type: string
+        retention_block_codes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetentionBlocker'
         model_count:
           type: integer
         field_count:
@@ -35451,6 +35723,7 @@ components:
       - model_count
       - models
       - persona
+      - retention_block_codes
       - retention_blocks
       - side_channels
       - user_email
@@ -36212,6 +36485,9 @@ components:
         delivery_station_short_name:
           type: string
           readOnly: true
+        delivery_station_is_active:
+          type: boolean
+          readOnly: true
         delivery_day_number:
           type: string
           readOnly: true
@@ -36313,6 +36589,7 @@ components:
       - coords_lon
       - delivery_day
       - delivery_station
+      - delivery_station_is_active
       - delivery_station_name
       - id
       - valid_from
@@ -44780,6 +45057,24 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        packing_step_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 0.05.'
+        packing_step_pieces:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
+        packing_step_bunches:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
         default_crate_harvest:
           type: string
           minLength: 1
@@ -45502,10 +45797,6 @@ components:
           type: string
           nullable: true
           maxLength: 20
-        days_until_payment_due:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
         sepa_creditor_id:
           type: string
           maxLength: 35
@@ -46880,6 +47171,32 @@ components:
       - address
       - city
       - zip_code
+    RetentionBlocker:
+      type: object
+      description: |-
+        A retention obligation that still blocks an erasure, and how many
+        records hold it: coop share rows, running subscriptions, charges still
+        owed or unpaid invoices.
+      properties:
+        code:
+          $ref: '#/components/schemas/RetentionBlockerCodeEnum'
+        count:
+          type: integer
+      required:
+      - code
+      - count
+    RetentionBlockerCodeEnum:
+      enum:
+      - open_coop_shares
+      - active_subscriptions
+      - open_charges
+      - unpaid_invoices
+      type: string
+      description: |-
+        * `open_coop_shares` - Open coop shares
+        * `active_subscriptions` - Active subscriptions
+        * `open_charges` - Open charges
+        * `unpaid_invoices` - Unpaid invoices
     RunCultivationSolverRequest:
       type: object
       properties:
@@ -48793,6 +49110,24 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        packing_step_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 0.05.'
+        packing_step_pieces:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
+        packing_step_bunches:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
         default_crate_harvest:
           type: string
           nullable: true
@@ -49246,6 +49581,24 @@ components:
           type: integer
           maximum: 32767
           minimum: 0
+        packing_step_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 0.05.'
+        packing_step_pieces:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
+        packing_step_bunches:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,3})?$
+          nullable: true
+          description: 'Empty: 1.'
         default_crate_harvest:
           type: string
           minLength: 1
@@ -49701,6 +50054,11 @@ components:
         optin_locked:
           type: boolean
           readOnly: true
+        member_change_deadline:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
       required:
       - amount_of_donation_jokers
       - amount_of_jokers
@@ -49709,6 +50067,7 @@ components:
       - delivery_week
       - id
       - is_opted_in
+      - member_change_deadline
       - member_first_name
       - member_last_name
       - member_number
@@ -49741,6 +50100,23 @@ components:
       required:
       - id
       - name
+    ShareDeliveryMemberChangeRequest:
+      type: object
+      description: |-
+        What a member may change on one of their deliveries: the station day,
+        the joker and the donation joker, and ``apply_to_future`` to move the
+        following weeks to the new station day too. Every field is optional.
+      properties:
+        delivery_station_day:
+          type: string
+          minLength: 1
+        joker_taken:
+          type: boolean
+        donation_joker_taken:
+          type: boolean
+        apply_to_future:
+          type: boolean
+          writeOnly: true
     ShareDeliveryOverview:
       type: object
       properties:
@@ -49873,6 +50249,10 @@ components:
       - message
     ShareImportBatch:
       type: object
+      description: |-
+        ``validation_report`` and ``validation_errors`` hold the same row
+        errors, keyed by the row number (``file`` for a file that can't be read):
+        the first as English text, the second coded.
       properties:
         id:
           type: string
@@ -49903,6 +50283,18 @@ components:
           type: integer
           readOnly: true
         validation_report:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          readOnly: true
+        validation_errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/ShareImportRowError'
           readOnly: true
         diff_report:
           readOnly: true
@@ -49936,6 +50328,7 @@ components:
       - original_filename
       - row_count
       - status
+      - validation_errors
       - validation_report
       - year
     ShareImportBatchStatusEnum:
@@ -49954,6 +50347,26 @@ components:
         * `applied` - Applied
         * `failed` - Failed
         * `superseded` - Superseded
+    ShareImportRowError:
+      type: object
+      description: |-
+        One reason a row of an import file was refused. ``code`` names it for
+        the frontend to word, with ``params`` as the values its text needs;
+        ``message`` is the English text. ``code`` is null for a reason stored as
+        plain text, which then is the ``message``.
+      properties:
+        code:
+          type: string
+          nullable: true
+        params:
+          type: object
+          additionalProperties: {}
+        message:
+          type: string
+      required:
+      - code
+      - message
+      - params
     ShareImportUploadRequest:
       type: object
       properties:
@@ -51117,6 +51530,89 @@ components:
       - pickup_time_begin
       - pickup_time_end
       - stop_order
+    StationPickupMember:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/StationPickupMemberWeek'
+          description: One entry per week, in the order of ``weeks``.
+      required:
+      - id
+      - name
+      - weeks
+    StationPickupMemberWeek:
+      type: object
+      description: What a member does with their boxes in one of the weeks.
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StationPickupMemberWeekStatusEnum'
+          description: |-
+            ``collects`` a box, skips it with a ``joker`` or donates it with a ``donation_joker``; ``none`` without a box at the station that week.
+
+            * `collects` - Collects
+            * `joker` - Joker
+            * `donation_joker` - Donation Joker
+            * `none` - None
+        boxes:
+          type: object
+          additionalProperties:
+            type: integer
+          description: The member's boxes that week, by their combination column's
+            key.
+      required:
+      - boxes
+      - status
+    StationPickupMemberWeekStatusEnum:
+      enum:
+      - collects
+      - joker
+      - donation_joker
+      - none
+      type: string
+      description: |-
+        * `collects` - Collects
+        * `joker` - Joker
+        * `donation_joker` - Donation Joker
+        * `none` - None
+    StationPickupWeek:
+      type: object
+      properties:
+        year:
+          type: integer
+        delivery_week:
+          type: integer
+      required:
+      - delivery_week
+      - year
+    StationPickupWeeks:
+      type: object
+      description: |-
+        The members of a delivery station over several weeks, by their pickup
+        name. The columns are the box combinations met over all the weeks.
+      properties:
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/StationPickupWeek'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackingBoxesMatrixColumn'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StationPickupMember'
+      required:
+      - columns
+      - rows
+      - weeks
     StepUpRequest:
       type: object
       description: |-
@@ -51995,6 +52491,49 @@ components:
           type: string
       required:
       - body
+    TargetWeightAverages:
+      type: object
+      description: |-
+        Each size's average kg per share since its current target weight began,
+        under the keys of the historical averages. A size without a target weight
+        in the planned week is in neither field.
+      properties:
+        averages:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+        periods:
+          type: array
+          items:
+            $ref: '#/components/schemas/TargetWeightPeriod'
+      required:
+      - averages
+      - periods
+    TargetWeightPeriod:
+      type: object
+      description: |-
+        The target weight a share type size has in the planned week, and since
+        when it holds; directly adjacent windows of the same weight count as one.
+      properties:
+        share_type_variation:
+          type: string
+        target_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,3})?$
+        since:
+          type: string
+          format: date
+        weeks:
+          type: integer
+          description: The weeks before the planned one since `since` in which the
+            size had contents.
+      required:
+      - share_type_variation
+      - since
+      - target_weight
+      - weeks
     Tenant:
       type: object
       description: |-
@@ -52218,10 +52757,6 @@ components:
           type: string
           nullable: true
           maxLength: 20
-        days_until_payment_due:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
         sepa_creditor_id:
           type: string
           maxLength: 35
@@ -52437,8 +52972,8 @@ components:
 
           * Banking: ``iban``, ``sepa_creditor_id``, ``sepa_creditor_name``,
             ``sepa_creditor_bic``
-          * Operational-internal: ``email_for_orders``,
-            ``days_until_payment_due``, ``created_at``, ``updated_at``
+          * Operational-internal: ``email_for_orders``, ``created_at``,
+            ``updated_at``
 
         If a future member/customer feature needs one of those, surface it
         via a dedicated endpoint (e.g. an explicit "SEPA mandate context"
@@ -52795,10 +53330,6 @@ components:
           type: string
           nullable: true
           maxLength: 20
-        days_until_payment_due:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
         sepa_creditor_id:
           type: string
           maxLength: 35
@@ -52948,16 +53479,6 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
-        early_payment_discount_percent:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-          nullable: true
-        early_payment_discount_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          nullable: true
         order_numbers_start_new_at_year_change:
           type: boolean
         order_number_prefix:
@@ -53058,17 +53579,15 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
-        allows_share_type_variation_change:
-          type: boolean
-        max_share_type_variation_changes:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
         allows_delivery_station_change:
           type: boolean
         max_delivery_station_changes:
           type: integer
           maximum: 2147483647
+          minimum: 0
+        member_changes_deadline_days_before_delivery:
+          type: integer
+          maximum: 32767
           minimum: 0
         default_planning_granularity:
           $ref: '#/components/schemas/DefaultPlanningGranularityEnum'
@@ -53139,10 +53658,6 @@ components:
         Used to type the ``update_current_settings`` PUT response (which
         returns ``new_settings.to_dict()``).
       properties:
-        early_payment_discount_percent:
-          type: number
-          format: double
-          nullable: true
         default_tax_rate_articles:
           type: number
           format: double
@@ -53268,11 +53783,6 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
-        early_payment_discount_days:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          nullable: true
         order_numbers_start_new_at_year_change:
           type: boolean
         order_number_prefix:
@@ -53373,17 +53883,15 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
-        allows_share_type_variation_change:
-          type: boolean
-        max_share_type_variation_changes:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
         allows_delivery_station_change:
           type: boolean
         max_delivery_station_changes:
           type: integer
           maximum: 2147483647
+          minimum: 0
+        member_changes_deadline_days_before_delivery:
+          type: integer
+          maximum: 32767
           minimum: 0
         default_planning_granularity:
           $ref: '#/components/schemas/DefaultPlanningGranularityEnum'
@@ -53420,7 +53928,6 @@ components:
       - default_tax_rate_articles
       - default_tax_rate_crates
       - default_tax_rate_shares
-      - early_payment_discount_percent
     TestEmailRequest:
       type: object
       properties:

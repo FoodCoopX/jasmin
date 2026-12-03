@@ -7,117 +7,146 @@ import {
 } from "@hooks/configuration/useOrganicGate";
 import type {
   StationContentsCard,
+  StationContentsLine,
   StationContentsPage,
 } from "@features/commissioning/utils/stationContents";
 
-import { listStyles } from "./listPdfBase";
-import type { TenantInfo } from "./ListPDFSharedComponents";
+import { SheetHeader, type TenantInfo } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
-import {
-  KindChip,
-  SizeBadge,
-  StationSheetFooter,
-  StationSheetHeader,
-  StationSheetLegend,
-  TickCircle,
-  shareTint,
-} from "./stationSheet";
+import { sheetStyles } from "./sheetBase";
+import { StationSheetFooter, StationSheetLegend } from "./stationSheet";
 
 const { colors } = pdfTheme;
+const { sheet } = colors;
 
 // Two cards side by side across the A4 page's 515 pt between its margins.
-const CARD_GAP = 12;
-const CARD_WIDTH = 251;
+const CARD_GAP = 24;
+const CARD_WIDTH = 245;
+
+type Certified = Exclude<OrganicStatus, "conventional">;
 
 const styles = StyleSheet.create({
   cards: {
     flexDirection: "row",
     flexWrap: "wrap",
     columnGap: CARD_GAP,
-    rowGap: CARD_GAP,
+    rowGap: 18,
     alignItems: "flex-start",
   },
   card: {
     width: CARD_WIDTH,
-    borderWidth: 1,
-    borderColor: colors.border.default,
-    borderRadius: 8,
   },
-  cardHeader: {
+  cardHead: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
+    alignItems: "flex-end",
+    gap: 7.5,
+    paddingBottom: 4.5,
+    borderBottomWidth: 1.1,
+    borderBottomColor: sheet.accent,
+  },
+  size: {
+    fontSize: 21,
+    fontWeight: 700,
+    lineHeight: 1.15,
+    color: sheet.ink,
   },
   cardTitleColumn: {
     flex: 1,
   },
   cardTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: 700,
-    color: colors.text.primary,
+    color: sheet.ink,
   },
   articleCount: {
-    fontSize: 8,
-    color: colors.text.secondary,
+    fontSize: 9,
+    color: sheet.secondary,
   },
-  lines: {
-    paddingHorizontal: 10,
-    paddingBottom: 4,
+  kind: {
+    fontSize: 7.5,
+    letterSpacing: 0.9,
+    lineHeight: 1.6,
   },
   line: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    paddingVertical: 5,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.border.light,
+    alignItems: "flex-start",
+    gap: 6,
+    paddingVertical: 2.25,
   },
-  lineLast: {
-    borderBottomWidth: 0,
+  lineRule: {
+    borderTopWidth: 0.75,
+    borderTopColor: sheet.rowRule,
+  },
+  tick: {
+    marginTop: 1.5,
   },
   lineName: {
     flex: 1,
   },
   articleName: {
-    fontSize: 11,
-    color: colors.text.primary,
+    fontSize: 11.25,
+    fontWeight: 500,
+    color: sheet.ink,
   },
-  articleSize: {
-    color: colors.text.muted,
+  aside: {
+    fontSize: 9,
+    fontWeight: 400,
+    color: sheet.secondary,
   },
   note: {
-    fontSize: 8.5,
+    fontSize: 9,
     fontStyle: "italic",
-    color: colors.text.secondary,
-    marginTop: 1,
+    color: sheet.muted,
   },
   amount: {
-    fontSize: 12,
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+  // The amount set flush right in a box of its own, so the amounts and the
+  // units of a card stand in columns.
+  amountBox: {
+    minWidth: 30,
+    flexShrink: 0,
+    alignItems: "flex-end",
+  },
+  amountText: {
+    fontSize: 11.25,
     fontWeight: 700,
-    color: colors.text.primary,
+    color: sheet.ink,
   },
   unit: {
-    fontSize: 10,
-    fontWeight: 400,
-    color: colors.text.tertiary,
+    minWidth: 24,
+    flexShrink: 0,
+    paddingLeft: 3,
+    fontSize: 9,
+    fontWeight: 500,
+    color: sheet.secondary,
   },
   organicTag: {
     fontSize: 7.5,
     fontWeight: 700,
+    letterSpacing: 0.75,
+    textTransform: "uppercase",
   },
   organicNote: {
-    marginTop: 10,
-    fontSize: 8.5,
-    color: colors.text.secondary,
+    marginTop: 12,
+    gap: 1.5,
+  },
+  organicNoteLine: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+  },
+  organicNoteText: {
+    fontSize: 9,
+    color: sheet.muted,
   },
 });
 
-const organicTagColor = (status: Exclude<OrganicStatus, "conventional">) =>
-  status === "organic" ? colors.organic.organic : colors.organic.inConversion;
+// Organic in the sheets' green, in conversion in amber, both as capitals.
+const organicTagColor = (status: Certified) => ({
+  color: status === "organic" ? sheet.accent : colors.organic.inConversion,
+});
 
 /** The EU 2018/848 disclosure for the organic marks on the page; nothing
  *  where the page carries none. */
@@ -125,18 +154,67 @@ function OrganicNote({ page, t }: { page: StationContentsPage; t: TFunction }) {
   const statuses = new Set(
     page.cards.flatMap((card) => card.lines.map((line) => line.organicStatus)),
   );
-  const lines = [
-    statuses.has("organic") &&
-      `${organicStatusLabel(t, "organic")}: ${t("commissioning.organic.organic_footer")}, ${page.organicControlNumber}`,
-    statuses.has("in_conversion") &&
-      `${organicStatusLabel(t, "in_conversion")}: ${t("commissioning.organic.in_conversion_footer")}, ${page.organicControlNumber}`,
-  ].filter((line): line is string => Boolean(line));
-  if (lines.length === 0) return null;
+  const shown = (["organic", "in_conversion"] as const).filter((status) =>
+    statuses.has(status),
+  );
+  if (shown.length === 0) return null;
+  const footer: Record<Certified, string> = {
+    organic: t("commissioning.organic.organic_footer"),
+    in_conversion: t("commissioning.organic.in_conversion_footer"),
+  };
   return (
     <View style={styles.organicNote} wrap={false}>
-      {lines.map((line) => (
-        <Text key={line}>{line}</Text>
+      {shown.map((status) => (
+        <View key={status} style={styles.organicNoteLine}>
+          <Text style={[styles.organicTag, organicTagColor(status)]}>
+            {organicStatusLabel(t, status)}
+          </Text>
+          <Text style={styles.organicNoteText}>
+            {`${footer[status]}, ${page.organicControlNumber}`}
+          </Text>
+        </View>
       ))}
+    </View>
+  );
+}
+
+function ContentsLine({
+  line,
+  first,
+  loose,
+  t,
+}: {
+  line: StationContentsLine;
+  first: boolean;
+  loose: boolean;
+  t: TFunction;
+}) {
+  return (
+    <View style={first ? styles.line : [styles.line, styles.lineRule]}>
+      {loose && <View style={[sheetStyles.tickBox, styles.tick]} />}
+      <View style={styles.lineName}>
+        <Text style={styles.articleName}>
+          {line.name}
+          {line.sizeLabel && (
+            <Text style={styles.aside}>{` · ${line.sizeLabel}`}</Text>
+          )}
+          {line.sellerName && (
+            <Text style={styles.aside}>{` (${line.sellerName})`}</Text>
+          )}
+          {line.organicStatus && (
+            <Text
+              style={[styles.organicTag, organicTagColor(line.organicStatus)]}
+            >{`  ${organicStatusLabel(t, line.organicStatus)}`}</Text>
+          )}
+        </Text>
+        {line.note ? <Text style={styles.note}>{line.note}</Text> : null}
+      </View>
+      <View style={styles.amount}>
+        <View style={styles.amountBox}>
+          <Text style={styles.amountText}>{line.amount}</Text>
+        </View>
+        <Text style={styles.unit}>{line.unit}</Text>
+      </View>
     </View>
   );
 }
@@ -153,9 +231,14 @@ function ShareCard({
   return (
     <View style={styles.card} wrap={false}>
       <View
-        style={[styles.cardHeader, { backgroundColor: shareTint(card.tint) }]}
+        style={[
+          styles.cardHead,
+          { borderBottomStyle: card.loose ? "dashed" : "solid" },
+        ]}
       >
-        {card.sizeLabel ? <SizeBadge label={card.sizeLabel} /> : null}
+        {card.sizeLabel ? (
+          <Text style={styles.size}>{card.sizeLabel}</Text>
+        ) : null}
         <View style={styles.cardTitleColumn}>
           <Text style={styles.cardTitle}>{card.shareTypeName}</Text>
           <Text style={styles.articleCount}>
@@ -165,59 +248,54 @@ function ShareCard({
           </Text>
         </View>
         {marksKind && (
-          <KindChip
-            loose={card.loose}
-            label={
-              card.loose
-                ? t("commissioning.station_contents.take_yourself")
-                : t("commissioning.station_contents.in_box")
-            }
-          />
+          <Text style={[sheetStyles.groupLabel, styles.kind]}>
+            {card.loose
+              ? t("commissioning.station_contents.take_yourself")
+              : t("commissioning.station_contents.in_box")}
+          </Text>
         )}
       </View>
-      <View style={styles.lines}>
-        {card.lines.map((line, index) => (
-          <View
-            key={line.key}
-            style={
-              index === card.lines.length - 1
-                ? [styles.line, styles.lineLast]
-                : styles.line
-            }
-          >
-            {card.loose && <TickCircle />}
-            <View style={styles.lineName}>
-              <Text style={styles.articleName}>
-                {line.name}
-                {line.sizeLabel && (
-                  <Text
-                    style={styles.articleSize}
-                  >{` · ${line.sizeLabel}`}</Text>
-                )}
-                {line.sellerName && (
-                  <Text
-                    style={styles.articleSize}
-                  >{` (${line.sellerName})`}</Text>
-                )}
-                {line.organicStatus && (
-                  <Text
-                    style={[
-                      styles.organicTag,
-                      { color: organicTagColor(line.organicStatus) },
-                    ]}
-                  >{`  ${organicStatusLabel(t, line.organicStatus)}`}</Text>
-                )}
-              </Text>
-              {line.note ? <Text style={styles.note}>{line.note}</Text> : null}
-            </View>
-            <Text style={styles.amount}>
-              {line.amount}
-              {line.unit && <Text style={styles.unit}>{` ${line.unit}`}</Text>}
-            </Text>
-          </View>
-        ))}
-      </View>
+      {card.lines.map((line, index) => (
+        <ContentsLine
+          key={line.key}
+          line={line}
+          first={index === 0}
+          loose={card.loose}
+          t={t}
+        />
+      ))}
     </View>
+  );
+}
+
+function NoticeLegend({
+  page,
+  t,
+}: {
+  page: StationContentsPage;
+  t: TFunction;
+}) {
+  return (
+    <StationSheetLegend
+      boxed={
+        page.cards.some((card) => !card.loose)
+          ? {
+              label: t("commissioning.station_contents.in_box"),
+              hint: t("commissioning.station_contents.in_box_hint"),
+              rule: "solid",
+            }
+          : null
+      }
+      loose={
+        page.cards.some((card) => card.loose)
+          ? {
+              label: t("commissioning.station_contents.take_yourself"),
+              hint: t("commissioning.station_contents.take_yourself_hint"),
+              rule: "dashed",
+            }
+          : null
+      }
+    />
   );
 }
 
@@ -237,35 +315,15 @@ export default function StationContentsPDF({
   return (
     <Document>
       {pages.map((page) => (
-        <Page key={page.key} size="A4" style={listStyles.page}>
-          <StationSheetHeader
-            pill={t("commissioning.station_contents.pill")}
-            stationName={page.stationName}
-            dateLabel={page.dateLabel}
-            tenant={tenant}
+        <Page key={page.key} size="A4" style={sheetStyles.page}>
+          <SheetHeader
+            tenant={{ name: tenant.name, logoUrl: tenant.logoUrl }}
+            title={page.stationName}
+            question={t("commissioning.station_contents.pill")}
+            sheetDate={page.sheetDate}
+            t={t}
           />
-          {page.marksKind && (
-            <StationSheetLegend
-              boxed={
-                page.cards.some((card) => !card.loose)
-                  ? {
-                      label: t("commissioning.station_contents.in_box"),
-                      hint: t("commissioning.station_contents.in_box_hint"),
-                    }
-                  : null
-              }
-              loose={
-                page.cards.some((card) => card.loose)
-                  ? {
-                      label: t("commissioning.station_contents.take_yourself"),
-                      hint: t(
-                        "commissioning.station_contents.take_yourself_hint",
-                      ),
-                    }
-                  : null
-              }
-            />
-          )}
+          {page.marksKind && <NoticeLegend page={page} t={t} />}
           <View style={styles.cards}>
             {page.cards.map((card) => (
               <ShareCard
@@ -279,6 +337,7 @@ export default function StationContentsPDF({
           <OrganicNote page={page} t={t} />
           <StationSheetFooter
             question={t("commissioning.station_contents.missing")}
+            stationName={page.stationName}
             tenant={tenant}
             t={t}
           />

@@ -17,6 +17,8 @@ export interface CombinedOrderOverview {
   order_is_finalized: boolean;
   /** @nullable */
   sum_netto: string | null;
+  /** Net total of this order's own delivery: the invoice's while it covers this delivery alone, the delivery note's when a summary invoice covers several, else as sum_netto. */
+  delivery_sum_netto: string;
   /** @nullable */
   reseller_id: string | null;
   /** @nullable */

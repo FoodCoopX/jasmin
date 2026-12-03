@@ -1,10 +1,10 @@
-import { PlusOutlined } from "@ant-design/icons";
-import { Button, Card, Space, Tag, Typography } from "antd";
+import { Button, Card, Space, Typography } from "antd";
 import type { KeyboardEvent } from "react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Subscription } from "@shared/api/generated/models";
-import { EmptyHint, ToolTipIcon } from "@shared/ui";
+import { AddIcon } from "@shared/icons";
+import { EmptyHint, StatusTag, ToolTipIcon } from "@shared/ui";
 import { useDateFormat } from "@hooks/index";
 import PastSubscriptionsModal from "../modals/PastSubscriptionsModal";
 import SubscriptionDetailModal from "../modals/SubscriptionDetailModal";
@@ -54,30 +54,32 @@ const ActiveSubscriptionsCard = ({
   const statusTag = (sub: Subscription, kind: SubscriptionStanding) => {
     if (kind === "active") {
       return (
-        <Tag color="success">{t("members.subscription_status.active")}</Tag>
+        <StatusTag state="success">
+          {t("members.subscription_status.active")}
+        </StatusTag>
       );
     }
     if (kind === "coming") {
       return (
-        <Tag color="processing">
+        <StatusTag state="pending">
           {t("members.subscription_status.starts", {
             date: formatDate(sub.valid_from),
           })}
-        </Tag>
+        </StatusTag>
       );
     }
     if (sub.on_waiting_list) {
       return (
         <Space size={2}>
-          <Tag color="orange">{t("members.on_waiting_list")}</Tag>
+          <StatusTag state="pending">{t("members.on_waiting_list")}</StatusTag>
           <ToolTipIcon title={t("members.waiting_list_tooltip")} />
         </Space>
       );
     }
     return (
-      <Tag color="warning">
+      <StatusTag state="pending">
         {t("members.subscription_status.awaiting_confirmation")}
-      </Tag>
+      </StatusTag>
     );
   };
 
@@ -153,7 +155,7 @@ const ActiveSubscriptionsCard = ({
               <Button
                 type="primary"
                 size="small"
-                icon={<PlusOutlined />}
+                icon={<AddIcon />}
                 onClick={onNewSubscription}
               >
                 {t("members.create_subscription")}

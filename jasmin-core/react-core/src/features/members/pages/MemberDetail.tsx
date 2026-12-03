@@ -1,4 +1,3 @@
-import { ClockCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
 import NewSubscriptionModal from "@features/abos/modals/NewSubscriptionModal";
 import {
   CancelMembershipModal,
@@ -6,8 +5,9 @@ import {
   MemberCoopSharesModal,
   MemberDeliveryEditModal,
 } from "@features/members/modals";
+import { FailedIcon, PendingIcon } from "@shared/icons";
 import SuccessModal from "@shared/modals/SuccessModal";
-import { TenantHeaderLogo } from "@shared/ui";
+import { LoadingState, TenantHeaderLogo } from "@shared/ui";
 import { useLogoShape, useOnboardingMode, useTenant } from "@hooks/index";
 import {
   getCommissioningAbosListQueryKey,
@@ -25,7 +25,7 @@ import type { ShareDelivery } from "@shared/api/generated/models";
 import { useMemberSelfService } from "@shared/auth";
 import { todayApiDate } from "@shared/utils/apiDate";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Col, Result, Row, Spin, Typography } from "antd";
+import { Button, Col, Result, Row, Typography } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,6 +41,7 @@ import MemberFurtherDetails from "../components/MemberFurtherDetails";
 import MemberOpenItems from "../components/MemberOpenItems";
 import MemberProfileHeader from "../components/MemberProfileHeader";
 import PaymentsCard from "../components/PaymentsCard";
+import { useMemberDeliveryChangeRules } from "../hooks/useMemberDeliveryChangeRules";
 
 const { Text } = Typography;
 
@@ -51,6 +52,7 @@ const MemberDetail = () => {
   // The member's own view — for a member on their page, whatever staff roles
   // they also hold; office users get the office view.
   const selfService = useMemberSelfService(id);
+  const { canChange: memberCanChangeDelivery } = useMemberDeliveryChangeRules();
   // The office's approval email is not sent while onboarding mode is on, so the
   // pending page doesn't promise one then.
   const onboardingMode = useOnboardingMode();
@@ -175,26 +177,23 @@ const MemberDetail = () => {
     setDeliveryModalVisible(true);
   };
 
+  // A change may move the following weeks into next year and changes the
+  // subscription's joker count, so both delivery years and the subscriptions
+  // reload (no-arg keys → prefix match).
   const handleDeliverySuccess = () => {
     setDeliveryModalVisible(false);
     setSelectedDelivery(null);
     queryClient.invalidateQueries({
-      queryKey: getCommissioningShareDeliveryListQueryKey({
-        member: id,
-        year: currentYear,
-      }),
+      queryKey: getCommissioningShareDeliveryListQueryKey(),
     });
+    queryClient.invalidateQueries({ queryKey: getCommissioningAbosListQueryKey() });
   };
 
   // With the app-wide staleTime:0 the first (uncached) navigation renders
   // while the retrieve is in flight; show a spinner until it settles so the
   // "not found" screen is reserved for a genuine 404 (not a loading flash).
   if (memberLoading) {
-    return (
-      <div className="flex-center member-detail-placeholder">
-        <Spin size="large" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   if (!member) {
@@ -259,7 +258,9 @@ const MemberDetail = () => {
         {gateLogo}
         <Result
           status="error"
-          icon={<CloseCircleOutlined />}
+          icon={
+            <FailedIcon className="member-application-gate__status-icon member-application-gate__status-icon--rejected" />
+          }
           title={bilingual(
             "members.application_rejected_title",
             "Your application was not accepted.",
@@ -295,7 +296,9 @@ const MemberDetail = () => {
         {gateLogo}
         <Result
           status="info"
-          icon={<ClockCircleOutlined />}
+          icon={
+            <PendingIcon className="member-application-gate__status-icon member-application-gate__status-icon--pending" />
+          }
           title={bilingual(
             "members.application_pending_title",
             "Your application is being reviewed.",
@@ -356,6 +359,7 @@ const MemberDetail = () => {
               currentWeek={currentWeek}
               currentYear={currentYear}
               onEditDelivery={handleDeliveryEdit}
+              canEditDelivery={selfService ? memberCanChangeDelivery : undefined}
               onToggleOptin={handleToggleOptin}
               togglingOptinId={
                 isTogglingOptin ? togglingOptinVariables.id : null
@@ -436,6 +440,10 @@ const MemberDetail = () => {
         }}
         onSuccess={handleDeliverySuccess}
         delivery={selectedDelivery}
+        selfService={selfService}
+        subscription={subscriptions.find(
+          (sub) => sub.id === selectedDelivery?.subscription,
+        )}
       />
 
       {/* Coop-shares ("Genossenschaftsanteile") view / subscribe modal.

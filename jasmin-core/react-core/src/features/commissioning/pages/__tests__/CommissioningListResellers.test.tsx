@@ -55,6 +55,8 @@ const tenantSettings = vi.hoisted(() => ({
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({
+    tenantName: "Green Acres",
+    logoUrl: "https://example.test/logo.png",
     getSetting: (key: string, defaultValue?: unknown) =>
       key in tenantSettings.values ? tenantSettings.values[key] : defaultValue,
   });
@@ -772,6 +774,7 @@ describe("CommissioningListResellers download", () => {
     const [{ template, props }] = printed.documents;
     expect(template).toBe("CommissioningListResellersPDF");
     expect(props).toMatchObject({
+      tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" },
       year: 2026,
       week: 41,
       dayName: "COMMON.WEEKDAY_TUESDAY",
