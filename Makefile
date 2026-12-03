@@ -55,7 +55,7 @@ dev-rebuild:
 .PHONY: dev-sync-deps
 dev-sync-deps:
 	$(COMPOSE_DEV) stop backend huey frontend
-	$(COMPOSE_DEV) run --rm --no-deps -T --entrypoint poetry backend sync
+	$(COMPOSE_DEV) run --rm --no-deps -T --entrypoint poetry backend sync --no-root
 	$(COMPOSE_DEV) run --rm --no-deps -T --entrypoint npm frontend ci
 	$(COMPOSE_DEV) up -d backend huey frontend
 
