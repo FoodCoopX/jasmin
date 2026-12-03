@@ -53,6 +53,38 @@ describe("ProfileHeader", () => {
     expect(values).toEqual(["17", "14 Tage"]);
   });
 
+  it("stacks the address lines beside the heading, leaving out the empty ones, the facts under them", () => {
+    const { container } = render(
+      <ProfileHeader
+        title="Hof Sonnenfeld"
+        addressLines={["Naturkost Weber GmbH", null, "", "Am Mühlbach 4"]}
+        facts={[{ label: "Kundennummer", value: 17 }]}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Hof Sonnenfeld" }),
+    ).toBeInTheDocument();
+    const address = container.querySelector(".profile-header__address")!;
+    const lines = address.querySelectorAll(".profile-header__address-line");
+    expect([...lines].map((line) => line.textContent)).toEqual([
+      "Naturkost Weber GmbH",
+      "Am Mühlbach 4",
+    ]);
+    expect(address.querySelector("dt")).toHaveTextContent("Kundennummer");
+    expect(address.querySelector("dd")).toHaveTextContent("17");
+  });
+
+  it("has no axe violations with an address block", async () => {
+    const { container } = render(
+      <ProfileHeader
+        title="Hof Sonnenfeld"
+        addressLines={["Naturkost Weber GmbH", "Am Mühlbach 4"]}
+        facts={[{ label: "Kundennummer", value: 17 }]}
+      />,
+    );
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(
       <ProfileHeader

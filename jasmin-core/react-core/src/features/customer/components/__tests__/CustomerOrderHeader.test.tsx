@@ -3,7 +3,9 @@
  *
  * The header is pure-presentational and the source has a few small
  * branching shapes worth pinning:
- *   - title falls back to first/last name when ``company_name`` is empty
+ *   - the title is the farm's name, the customer's name while it loads
+ *   - the customer's name falls back to first/last name when
+ *     ``company_name`` is empty
  *   - the contact person, email and phone only render when present
  *   - the customer number and payment terms only render when set
  *   - logo shape (``circle`` vs ``rectangle-wide`` vs ``rectangle-tall``)
@@ -36,10 +38,14 @@ const logoShapeState: {
   logoAspectRatio: number;
 } = { logoShape: "circle", logoAspectRatio: 1 };
 
+// The header's title and its logo's alt text are the tenant's name.
+const tenantState: { tenantName: string | undefined } = {
+  tenantName: "Test Tenant",
+};
+
 vi.mock("@hooks/index", () => ({
   useLogoShape: () => logoShapeState,
-  // The header's logo reads tenantName for its alt text.
-  useTenant: () => ({ tenantName: "Test Tenant" }),
+  useTenant: () => tenantState,
 }));
 
 // CustomerOrderHeader pulls JasminUser fields off ``useAuth`` as a fallback
@@ -87,26 +93,59 @@ beforeEach(() => {
   // reset shape state to a sane default
   logoShapeState.logoShape = "circle";
   logoShapeState.logoAspectRatio = 1;
+  tenantState.tenantName = "Test Tenant";
 });
 
-// ── Title fallback ──────────────────────────────────────────────────────────
+// ── Title and the customer's name ───────────────────────────────────────────
 
 describe("title", () => {
-  it("uses company_name when present", () => {
+  it("is the farm's name, with the customer's own name below it", () => {
+    render(<CustomerOrderHeader {...makeProps()} />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Test Tenant" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Acme Co")).toBeInTheDocument();
+  });
+
+  it("is the customer's name while the farm's name is still loading", () => {
+    tenantState.tenantName = undefined;
     render(<CustomerOrderHeader {...makeProps()} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Acme Co" }),
     ).toBeInTheDocument();
+    expect(screen.getAllByText("Acme Co")).toHaveLength(1);
   });
+});
 
+describe("address block", () => {
+  it("lists the customer line by line, like an invoice's address block", () => {
+    const props = makeProps({
+      reseller: makeReseller({
+        address: "Hauptstraße 5",
+        zip_code: "1010",
+        city: "Wien",
+      }),
+    });
+    const { container } = render(<CustomerOrderHeader {...props} />);
+    const lines = container.querySelectorAll(".profile-header__address-line");
+    expect([...lines].map((line) => line.textContent)).toEqual([
+      "Acme Co",
+      "Alice Acres",
+      "Hauptstraße 5",
+      "1010 Wien",
+      "alice@acme.test",
+      "+49 555 1234",
+    ]);
+  });
+});
+
+describe("customer's name", () => {
   it("falls back to 'first_name last_name' when company_name is empty", () => {
     const props = makeProps({
       reseller: makeReseller({ company_name: "" }),
     });
     render(<CustomerOrderHeader {...props} />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Alice Acres" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Alice Acres")).toBeInTheDocument();
   });
 
   it("falls back to JasminUser first/last name when reseller name parts are empty", () => {
@@ -120,9 +159,7 @@ describe("title", () => {
       }),
     });
     render(<CustomerOrderHeader {...props} />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Userfn Userln" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Userfn Userln")).toBeInTheDocument();
   });
 });
 
@@ -166,43 +203,41 @@ describe("contact line", () => {
     expect(screen.queryByText("+49 555 1234")).not.toBeInTheDocument();
   });
 
-  it("names the contact person when the company's name is the title", () => {
+  it("names the contact person after the company's name", () => {
     render(<CustomerOrderHeader {...makeProps()} />);
     expect(screen.getByText("Alice Acres")).toBeInTheDocument();
   });
 
-  it("names the person only once when their name is the title", () => {
+  it("names the person only once when the customer has no company name", () => {
     const props = makeProps({ reseller: makeReseller({ company_name: "" }) });
     render(<CustomerOrderHeader {...props} />);
     expect(screen.getAllByText("Alice Acres")).toHaveLength(1);
   });
 });
 
-// ── Customer number and payment terms ──────────────────────────────────────
+// ── Customer number ─────────────────────────────────────────────────────────
 
-describe("facts", () => {
-  it("shows the customer number and the payment terms when set", () => {
+describe("customer number", () => {
+  it("stands labelled under the customer's lines, and the payment terms aren't shown", () => {
     const props = makeProps({
       reseller: makeReseller({
         customer_number: 1042,
         payment_terms_in_days: 14,
       }),
     });
-    render(<CustomerOrderHeader {...props} />);
-    expect(screen.getByText("customer.customer_number")).toBeInTheDocument();
-    expect(screen.getByText("1042")).toBeInTheDocument();
-    expect(screen.getByText("customer.payment_terms")).toBeInTheDocument();
-    expect(
-      screen.getByText("customer.payment_terms_days"),
-    ).toBeInTheDocument();
+    const { container } = render(<CustomerOrderHeader {...props} />);
+    const address = container.querySelector(".profile-header__address")!;
+    expect(address.querySelector("dt")).toHaveTextContent(
+      "customer.customer_number",
+    );
+    expect(address.querySelector("dd")).toHaveTextContent("1042");
+    expect(screen.getAllByRole("term")).toHaveLength(1);
+    expect(screen.queryByText(/14/)).not.toBeInTheDocument();
   });
 
-  it("shows neither while unset", () => {
-    render(<CustomerOrderHeader {...makeProps()} />);
-    expect(
-      screen.queryByText("customer.customer_number"),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("customer.payment_terms")).not.toBeInTheDocument();
+  it("is left out while unset", () => {
+    const { container } = render(<CustomerOrderHeader {...makeProps()} />);
+    expect(container.querySelector("dl")).toBeNull();
   });
 });
 
