@@ -33,7 +33,7 @@ export const complexityPins = {
   "src/shared/modals/UserInfoModal.tsx": 50,
   "src/shared/services/api.ts": 29,
   "src/shared/tables/BasicEditableTable/EditableCell.tsx": 32,
-  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 50,
+  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 48,
   "src/shared/tables/BasicEditableTable/FormInput.tsx": 30,
   "src/shared/tables/BasicEditableTable/useEditableTable.ts": 33,
   "src/shared/ui/JobProgressDrawer.tsx": 34,
@@ -55,13 +55,13 @@ export const functionLengthPins = {
   "src/features/commissioning/pages/ListResellers.tsx": 401,
   "src/features/commissioning/pages/LoggingStorage.tsx": 452,
   "src/features/commissioning/pages/Orders.tsx": 449,
-  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 804,
+  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 803,
   "src/features/commissioning/pages/PlanningShareContentLongTermBase.tsx": 488,
   "src/features/commissioning/pages/PurchaseList.tsx": 468,
   "src/features/configuration/pages/ConfigurationGeneral.tsx": 412,
   "src/features/members/modals/CoopSharesModal.tsx": 454,
   "src/features/members/pages/Members.tsx": 764,
-  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 698,
+  "src/shared/tables/BasicEditableTable/EditableTable.tsx": 696,
   "src/shared/tables/BasicEditableTable/FormInput.tsx": 413,
   "src/shared/tables/BasicEditableTable/useEditableTable.ts": 476,
 };
@@ -70,6 +70,6 @@ export const functionLengthPins = {
 // scroll is a file you have to scroll.
 export const fileLengthPins = {
   "src/features/abos/modals/NewSubscriptionModal.tsx": 1271,
-  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 1173,
+  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 1172,
   "src/features/members/pages/Members.tsx": 1013,
 };

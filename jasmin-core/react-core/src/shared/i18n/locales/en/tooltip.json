@@ -61,6 +61,7 @@
   "invoice_number": "If the invoice is not finalized, it has a provisional number with the suffix v.",
   "order_note": "Internal note, saved at once. It shows on screen in the resellers' picking list next to the name, not in its PDF or on the delivery note or invoice.",
   "variations_totals_packing_list_boxes": "These are the physical boxes. If, for example, an L box is made of an S and an M box, S: 1 and M: 1 are shown here.",
+  "target_weight_average": "How many kg per share were planned on average since the size's target weight in this week began – up to the week before, with pieces and bunches converted by the articles' weights. A period with the same target weight directly before it counts too, so saving the same weight again keeps the average. Below it are the week the weight began and how many weeks were averaged; a size without a target weight stays empty.",
   "final_column_harvest_share_planning": "Finalized rows appear on the member pages as information about what is in the crate this week.",
   "available_pu_offers": "What can still be ordered. The proposal sets it from the harvest forecast and stock minus the share demand; every order takes its PU off here, and a deleted one gives them back. Editable after finalizing too; red = nothing left. Each offer group has its own amount.",
   "negative_amounts_in_current_stock": "Negative amounts are deliberately not hidden or set to 0, as they can provide important information about data quality. They can indicate, for example, that theoretical harvests or purchases were not recorded correctly.",

@@ -162,6 +162,7 @@ import type {
   CommissioningStorageLoggingListParams,
   CommissioningStoragesListParams,
   CommissioningSubscriptionMemberEmailsRetrieveParams,
+  CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams,
   CommissioningTheoreticalCleanAmountsListParams,
   CommissioningTheoreticalHarvestsListParams,
   CommissioningTheoreticalPurchaseAmountsListParams,
@@ -421,6 +422,7 @@ import type {
   SubscriptionCreateRequest,
   SubscriptionMemberEmailsResponse,
   SubscriptionRequest,
+  TargetWeightAverages,
   TheoreticalCleanAmount,
   TheoreticalCleanAmountRequest,
   TheoreticalHarvest,
@@ -30252,6 +30254,104 @@ export function useCommissioningSubscriptionMemberEmailsRetrieve<TData = Awaited
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCommissioningSubscriptionMemberEmailsRetrieveQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * 
+    The averages of the historical endpoint, each size's over the weeks before
+    the given one since the target weight it has in that week began: the weeks
+    of an earlier, different target weight leave the average out.
+    
+ * @summary Get share variation averages since the current target weights
+ */
+export const commissioningTargetWeightShareTypeVariationAveragesRetrieve = (
+    params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams,
+ signal?: AbortSignal
+) => {
+      
+      
+      return axiosService<TargetWeightAverages>(
+      {url: `/api/commissioning/target_weight_share_type_variation_averages/`, method: 'GET',
+        params, signal
+    },
+      );
+    }
+  
+
+
+
+export const getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryKey = (params?: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams,) => {
+    return [
+    `/api/commissioning/target_weight_share_type_variation_averages/`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryOptions = <TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>>, }
+) => {
+
+const {query: queryOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>> = ({ signal }) => commissioningTargetWeightShareTypeVariationAveragesRetrieve(params, signal);
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryResult = NonNullable<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>>
+export type CommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryError = ErrorResponse
+
+
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>,
+          TError,
+          Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>
+        > , 'initialData'
+      >, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get share variation averages since the current target weights
+ */
+
+export function useCommissioningTargetWeightShareTypeVariationAveragesRetrieve<TData = Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError = ErrorResponse>(
+ params: CommissioningTargetWeightShareTypeVariationAveragesRetrieveParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof commissioningTargetWeightShareTypeVariationAveragesRetrieve>>, TError, TData>>, }
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCommissioningTargetWeightShareTypeVariationAveragesRetrieveQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

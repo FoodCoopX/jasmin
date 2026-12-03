@@ -1,4 +1,4 @@
-import { EmptyHint } from "@/shared/ui";
+import { EmptyHint, ToolTipIcon } from "@/shared/ui";
 import { useIsMobile, useNumberFormat } from "@hooks/index";
 import { useModal } from "@shared/contexts/ModalContext";
 import {
@@ -170,6 +170,26 @@ function withAutoSorter<T extends TableRecord>(
   }
   const sorter = inferSorterForInputType<T>(col.inputType, col.dataIndex);
   return sorter ? { ...col, sorter } : col;
+}
+
+/** A summary row's label, with its tooltip icon and its smaller second line. */
+function SummaryRowLabel({ row }: { row: SummaryRow }) {
+  return (
+    <>
+      {row.label}
+      {row.labelTooltip && (
+        <>
+          {" "}
+          <ToolTipIcon title={row.labelTooltip} />
+        </>
+      )}
+      {row.subLabel && (
+        <div className="text-2xs color-text-tertiary font-normal">
+          {row.subLabel}
+        </div>
+      )}
+    </>
+  );
 }
 
 const EditableTable = <T extends TableRecord = TableRecord>({
@@ -434,9 +454,8 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                         ? summaryRow.subData[column.dataIndex]
                         : undefined;
 
-                    const displayValue = isLabelColumn
-                      ? summaryRow.label
-                      : value !== undefined && value !== null && value !== ""
+                    const displayValue =
+                      value !== undefined && value !== null && value !== ""
                         ? typeof value === "number"
                           ? `${format(value, 2)}${
                               summaryRow.suffix ? ` ${summaryRow.suffix}` : ""
@@ -487,11 +506,10 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                             color: summaryRow.style?.color,
                           }}
                         >
-                          {displayValue}
-                          {isLabelColumn && summaryRow.subLabel && (
-                            <div className="text-2xs color-text-tertiary font-normal">
-                              {summaryRow.subLabel}
-                            </div>
+                          {isLabelColumn ? (
+                            <SummaryRowLabel row={summaryRow} />
+                          ) : (
+                            displayValue
                           )}
                           {subDisplayValue && (
                             <div className="text-2xs color-text-tertiary font-normal">

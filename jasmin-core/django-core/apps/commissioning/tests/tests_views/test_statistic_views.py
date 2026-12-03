@@ -16,6 +16,7 @@ from apps.commissioning.tests.factories import (
     ShareFactory,
     SharesDeliveryDayFactory,
     ShareTypeVariationFactory,
+    ShareTypeVariationTargetWeightFactory,
 )
 
 URL_MEMBER_GROWTH = reverse("member_growth_statistics")
@@ -202,6 +203,50 @@ class TestHistoricalShareTypeVariationAverages:
         )
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data == {}
+
+
+@pytest.mark.django_db
+class TestTargetWeightShareTypeVariationAverages:
+    URL = reverse("target_weight_share_type_variation_averages")
+
+    def test_gives_the_averages_and_each_size_s_weight_and_start(
+        self, api_client, tenant
+    ):
+        weight = ShareTypeVariationTargetWeightFactory(
+            valid_from=datetime.date(2025, 9, 29), target_weight="3.0"
+        )
+        share = ShareFactory(
+            year=2025,
+            delivery_week=45,
+            share_type_variation=weight.share_type_variation,
+        )
+        ShareContentFactory(share=share, amount=6, unit="KG")
+
+        resp = api_client.get(
+            self.URL,
+            {
+                "year": 2026,
+                "delivery_week": 15,
+                "share_type_variation_ids": weight.share_type_variation_id,
+            },
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.json()["periods"] == [
+            {
+                "share_type_variation": weight.share_type_variation_id,
+                "target_weight": "3.000",
+                "since": "2025-09-29",
+                "weeks": 1,
+            }
+        ]
+        assert set(resp.json()["averages"].values()) == {6.0}
+
+    def test_refuses_a_request_without_sizes(self, api_client, tenant):
+        resp = api_client.get(self.URL, {"year": 2026, "delivery_week": 15})
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert resp.data["field"] == "share_type_variation_ids"
 
 
 @pytest.mark.django_db

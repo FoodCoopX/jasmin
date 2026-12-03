@@ -13,7 +13,7 @@ import {
   useAmountUnitSizeColumns,
   useDeliveryDayColumns,
   useFinalColumn,
-  useHistoricalShareTypeVariationAverages,
+  useTargetWeightShareTypeVariationAverages,
   usePlanningAxes,
   usePlanningHarvestSharesColumns,
   usePlanningMode,
@@ -220,16 +220,15 @@ export default function PlanningShareContentBase({
     week: `${shareOption}-${selectedYear}-${selectedWeek}`,
   });
 
-  // Historical averages are fetched by `share_option` (+ `active_at_date`);
-  // the backend resolves the variation IDs server-side via the same filter as
-  // ShareTypeVariationViewSet, so no `share_type_variation_ids` are passed.
-  const { data: historicalAverages } = useHistoricalShareTypeVariationAverages({
+  // The averages are fetched by `share_option` (+ `active_at_date`); the
+  // backend resolves the variation IDs server-side via the same filter as
+  // ShareTypeVariationViewSet. No share-type variations → the backend resolves
+  // none and 400s, so the request waits for some.
+  const targetWeightAverages = useTargetWeightShareTypeVariationAverages({
     year: selectedYear,
     delivery_week: selectedWeek,
     share_option: shareOption,
     active_at_date: activeAtDate,
-    years_back: 2,
-    // No share-type variations → the backend resolves none and 400s; skip it.
     enabled: shareTypeVariations.length > 0,
   });
 
@@ -785,7 +784,7 @@ export default function PlanningShareContentBase({
       shareTypeVariationAmounts,
       t,
       currencySymbol,
-      historicalAverages,
+      targetWeightAverages,
     });
 
   // Live still-free indicator: forecast + current stock − Σ (planned per day),

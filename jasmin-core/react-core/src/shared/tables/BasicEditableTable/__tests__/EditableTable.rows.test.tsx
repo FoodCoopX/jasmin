@@ -456,6 +456,22 @@ describe("EditableTable summary rows", () => {
     );
     expect(rowFollowsTotal).toBe(above);
   });
+
+  it("explains a row in a tooltip icon beside its label", async () => {
+    render(
+      <EditableTable<Row>
+        columns={[NAME_COLUMN]}
+        initialData={ROWS}
+        permissions={PERMISSIONS}
+        apiFunctions={savingApi()}
+        summaryRows={[{ ...TOTAL, labelTooltip: "What the total adds up" }]}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("img", { name: "What the total adds up" }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("EditableTable on a phone", () => {

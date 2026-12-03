@@ -1,5 +1,7 @@
 import { useCallback, useMemo } from "react";
+import dayjs from "dayjs";
 import type { TFunction } from "i18next";
+import type { TargetWeightAverages } from "@shared/api/generated/models";
 import type {
   SummaryRow,
   TableRecord,
@@ -22,11 +24,11 @@ interface UsePlanningSummaryDataParams {
   vegetables_and_fruits: ShareArticleOption[] | undefined;
   shareTypeVariationAmounts: Record<string, unknown> | null;
   // Passed in so the hook can assemble the ready-to-render ``summaryRows`` (kept
-  // out of the page): translations, the currency suffix, and the historical
-  // 2-year averages row's data.
+  // out of the page): translations, the currency suffix, and the averages
+  // since each size's target weight.
   t: TFunction;
   currencySymbol: string;
-  historicalAverages: Record<string, string | number> | null | undefined;
+  targetWeightAverages: TargetWeightAverages | null | undefined;
 }
 
 /**
@@ -67,7 +69,7 @@ export function usePlanningSummaryData({
   shareTypeVariationAmounts,
   t,
   currencySymbol,
-  historicalAverages,
+  targetWeightAverages,
 }: UsePlanningSummaryDataParams) {
   // The (day, variation) cells the active planning mode edits, in column
   // order, each with its variation — the cells every summary row fills.
@@ -195,9 +197,31 @@ export function usePlanningSummaryData({
     return subData;
   }, [activeCells]);
 
+  // Under each size's average since its target weight: the ISO week that
+  // weight began and the weeks averaged.
+  const targetWeightSinceSubData = useMemo(() => {
+    const subData: Record<string, string> = {};
+    const periods = new Map(
+      targetWeightAverages?.periods.map((period) => [
+        period.share_type_variation,
+        period,
+      ]) ?? [],
+    );
+    activeCells.forEach(({ key, variation }) => {
+      const period = periods.get(variation.id!);
+      if (!period) return;
+      const since = dayjs(period.since);
+      subData[key] = t("commissioning.target_weight_average_since", {
+        week: since.isoWeek(),
+        year: since.isoWeekYear(),
+        count: period.weeks,
+      });
+    });
+    return subData;
+  }, [activeCells, targetWeightAverages, t]);
 
   // Ready-to-render summary rows — assembled here (not in the page) so the two
-  // amount rows, the price row and the historical row share one definition and
+  // amount rows, the price row and the average row share one definition and
   // one style source (SUMMARY_ROW_STYLE / _HIGHLIGHT). The page just gates them
   // behind its "show summary rows" toggle.
   const summaryRows = useMemo<SummaryRow[]>(
@@ -230,9 +254,11 @@ export function usePlanningSummaryData({
       },
       {
         columns: summaryColumns,
-        label: t("commissioning.historical_average_2y"),
-        data: historicalAverages ?? {},
+        label: t("commissioning.target_weight_average"),
+        labelTooltip: t("tooltip.target_weight_average"),
+        data: targetWeightAverages?.averages ?? {},
         suffix: "kg",
+        subData: targetWeightSinceSubData,
         style: SUMMARY_ROW_STYLE_HIGHLIGHT,
       },
     ],
@@ -243,7 +269,8 @@ export function usePlanningSummaryData({
       targetWeightSubData,
       dayVariationCounts,
       priceSumArticlesSubData,
-      historicalAverages,
+      targetWeightAverages,
+      targetWeightSinceSubData,
       currencySymbol,
       t,
     ],

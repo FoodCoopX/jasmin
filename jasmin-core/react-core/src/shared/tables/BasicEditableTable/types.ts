@@ -138,6 +138,8 @@ export interface TablePermissions<T extends Record<string, unknown> = Record<str
 // ─── Summary Row ────────────────────────────────────────────────────────────
 export interface SummaryRow {
   label: string;
+  /** Explains the row in a tooltip beside its label. */
+  labelTooltip?: string;
   subLabel?: string;
   columns: string[];
   data: Record<string, number | string>;
