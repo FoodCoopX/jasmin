@@ -17,6 +17,7 @@ import type {
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import {
   DeliveryStationSelector,
+  PackingStationSelector,
   TourSelector,
 } from "@features/commissioning/selectors";
 import { EmptyHint, MobileStack, PageHeader } from "@shared/ui";
@@ -35,7 +36,9 @@ import type {
 import {
   useBoxCombinationColumns,
   useDeliveryStationOfDay,
+  useDeliveryStations,
   usePackingBaseColumns,
+  usePackingStationCount,
   useShareContentGranularity,
   useShareDeliveryDays,
 } from "@features/commissioning/hooks";
@@ -104,6 +107,7 @@ function usePackingScope({
   dayNumber: number | null;
   dayRecord: ShareDeliveryDayOption | undefined;
 }) {
+  const { t } = useTranslation();
   const [selectedTour, setSelectedTour] = useState<number | "all" | null>("all");
   const { daysOk, toursOk } = useShareContentGranularity({
     year,
@@ -131,12 +135,29 @@ function usePackingScope({
 
   // The station is checked only while one is asked for, so a farm whose
   // stations all get the same amounts loads no station list.
+  const stationDayId = needsStation ? (dayRecord?.id ?? null) : null;
+  // The stations the day served in that week.
+  const activeAtDate = activeAtDateForWeek(year, week);
   const [selectedDeliveryStation, setSelectedDeliveryStation, isStationOfDay] =
-    useDeliveryStationOfDay(needsStation ? (dayRecord?.id ?? null) : null, {
+    useDeliveryStationOfDay(stationDayId, {
       selectFirst: false,
-      // The stations the day served in that week.
-      activeAtDate: activeAtDateForWeek(year, week),
+      activeAtDate,
     });
+  // The same list the station check reads, for the picked station's name.
+  const { deliveryStations } = useDeliveryStations({
+    delivery_day: stationDayId ?? undefined,
+    active_at_date: activeAtDate,
+  });
+  const selectedStationName = deliveryStations.find(
+    (station) => station.value === selectedDeliveryStation,
+  )?.label;
+  // The tour or station the list covers, where it covers only part of the day.
+  const partOfDayLabel =
+    effectiveTour !== undefined
+      ? t("commissioning.tour_number", { number: effectiveTour })
+      : needsStation
+        ? selectedStationName
+        : undefined;
 
   return {
     tourSelectorActive,
@@ -146,7 +167,32 @@ function usePackingScope({
     effectiveTour,
     selectedDeliveryStation,
     setSelectedDeliveryStation,
+    partOfDayLabel,
     isStationOfDay,
+  };
+}
+
+/** One packing station's articles, or every station's. The import matrix
+ *  reads no station, so a farm uploading its share amounts gets no choice. */
+function usePackingStationChoice(usesExternalDemand: boolean) {
+  const { t } = useTranslation();
+  const packingStationCount = usePackingStationCount();
+  const picksPackingStation = packingStationCount > 1 && !usesExternalDemand;
+  const [selectedPackingStation, setSelectedPackingStation] = useState<
+    number | null
+  >(null);
+  const packingStation = picksPackingStation ? selectedPackingStation : null;
+  const packingStationLabel =
+    packingStation !== null
+      ? t("commissioning.packing_station_number", { number: packingStation })
+      : undefined;
+  return {
+    packingStationCount,
+    picksPackingStation,
+    selectedPackingStation,
+    setSelectedPackingStation,
+    packingStation,
+    packingStationLabel,
   };
 }
 
@@ -168,7 +214,7 @@ function usePackingScope({
  */
 export default function PackingListBoxes() {
   const { t } = useTranslation();
-  const { getSetting } = useTenant();
+  const { getSetting, tenantName, logoUrl } = useTenant();
   const isMobile = useIsMobile();
 
   // Shared identity columns (article / unit / size + note).
@@ -208,7 +254,9 @@ export default function PackingListBoxes() {
       }),
       [selectedYear, selectedWeek],
     );
-  const { shareDeliveryDays } = useShareDeliveryDays(shareDeliveryDaysParams);
+  const { shareDeliveryDays, shareDeliveryDayOf } = useShareDeliveryDays(
+    shareDeliveryDaysParams,
+  );
 
   const deliveryDayOptions = useMemo<number[]>(
     () =>
@@ -230,17 +278,8 @@ export default function PackingListBoxes() {
     setSelectedDeliveryDay(deliveryDayOptions[0]);
   }, [deliveryDayOptions, selectedDeliveryDay]);
 
-  const selectedDayRecord = useMemo<ShareDeliveryDayOption | undefined>(
-    () =>
-      selectedDeliveryDay === null
-        ? undefined
-        : shareDeliveryDays.find(
-            (day) => Number(day.day_number) === Number(selectedDeliveryDay),
-          ),
-    [selectedDeliveryDay, shareDeliveryDays],
-  );
-
-  const getDeliveryDayId = selectedDayRecord?.id ?? null;
+  const selectedDayRecord = shareDeliveryDayOf(selectedDeliveryDay);
+  const selectedDeliveryDayId = selectedDayRecord?.id ?? null;
 
   const {
     tourSelectorActive,
@@ -250,6 +289,7 @@ export default function PackingListBoxes() {
     effectiveTour,
     selectedDeliveryStation,
     setSelectedDeliveryStation,
+    partOfDayLabel,
     isStationOfDay,
   } = usePackingScope({
     year: selectedYear,
@@ -257,6 +297,20 @@ export default function PackingListBoxes() {
     dayNumber: selectedDeliveryDay,
     dayRecord: selectedDayRecord,
   });
+  const {
+    packingStationCount,
+    picksPackingStation,
+    selectedPackingStation,
+    setSelectedPackingStation,
+    packingStation,
+    packingStationLabel,
+  } = usePackingStationChoice(usesExternalDemand);
+
+  // The part of the day the list covers, and the packing station whose
+  // articles it lists.
+  const scope =
+    [partOfDayLabel, packingStationLabel].filter(Boolean).join(" · ") ||
+    undefined;
 
   const queryEnabled =
     selectedDeliveryDay !== null && (!needsStation || isStationOfDay);
@@ -274,6 +328,7 @@ export default function PackingListBoxes() {
         is_past: isPast,
         // The boxes matrix leaves out the sizes packed loose.
         is_packed_bulk: false,
+        packing_station: packingStation ?? undefined,
       }),
       [
         selectedYear,
@@ -283,6 +338,7 @@ export default function PackingListBoxes() {
         selectedDeliveryStation,
         effectiveTour,
         isPast,
+        packingStation,
       ],
     );
 
@@ -310,7 +366,7 @@ export default function PackingListBoxes() {
   // A cell is an article's amount in one box of a combination, often a
   // fraction: shown at its unit's precision in the tenant's number format, on
   // screen, on the phone and on paper alike.
-  const { format } = useNumberFormat();
+  const { format, separators } = useNumberFormat();
   const amountText = useCallback(
     (value: unknown, record: Record<string, unknown>) =>
       amountCellText(value, record.unit as string | undefined, format),
@@ -358,6 +414,7 @@ export default function PackingListBoxes() {
     selectedYear,
     formatWeekLabel(selectedWeek, t),
     formatDayLabel(selectedDeliveryDay, t),
+    packingStationLabel,
   ]);
 
   // The matrix ran but produced no combination columns (no share type
@@ -390,7 +447,7 @@ export default function PackingListBoxes() {
           <TourSelector
             selectedTour={selectedTour}
             setSelectedTour={setSelectedTour}
-            delivery_day={getDeliveryDayId}
+            delivery_day={selectedDeliveryDayId}
             selectedYear={selectedYear}
             selectedWeek={selectedWeek}
           />
@@ -399,23 +456,36 @@ export default function PackingListBoxes() {
           <DeliveryStationSelector
             selectedDeliveryStation={selectedDeliveryStation}
             setSelectedDeliveryStation={setSelectedDeliveryStation}
-            delivery_day={getDeliveryDayId}
+            delivery_day={selectedDeliveryDayId}
             active_at_date={activeAtDateForWeek(selectedYear, selectedWeek)}
           />
         )}
       </MobileStack>
+      {picksPackingStation && (
+        <div className="mt-1em">
+          <PackingStationSelector
+            selectedPackingStation={selectedPackingStation}
+            setSelectedPackingStation={setSelectedPackingStation}
+            count={packingStationCount}
+          />
+        </div>
+      )}
 
       {!isMobile && (
         <div className="section-divider flex-row gap-1em">
           <PackingBoxesMatrixPDFGenerator
             columns={matrixColumns.length ? matrixColumns : null}
             data={rows.length ? rows : null}
+            tenant={{ name: tenantName, logoUrl }}
+            year={selectedYear}
             week={selectedWeek}
             dayName={dayName}
+            scope={scope}
             showSize={showSize}
             // Flat per-variation (import) matrix has no box counts.
             showCountRow={!usesExternalDemand}
             cellText={amountText}
+            decimalMark={separators.decimalChar}
             filename={pdfFilename}
             buttonText={t("download.packing_list")}
             t={t}
@@ -472,7 +542,7 @@ export default function PackingListBoxes() {
       <ShareWeightsSection
         year={selectedYear}
         week={selectedWeek}
-        deliveryDayId={getDeliveryDayId}
+        deliveryDayId={selectedDeliveryDayId}
       />
     </div>
   );

@@ -44,7 +44,9 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from typing import Any
 
-from ..models import ShareDelivery, ShareTypeVariation
+from django.db.models import QuerySet
+
+from ..models import ShareContent, ShareDelivery, ShareTypeVariation
 from ..models.choices import ShareTypeVariationSizeOptions
 from ..utils.delivery_utils import tour_station_ids
 from ..utils.iso_week_utils import saturday_of_iso_week
@@ -95,7 +97,14 @@ class PackingListBoxesMatrixService:
         delivery_station: str | None = None,
         tour: int | None = None,
         is_packed_bulk: bool | None = None,
+        packing_station: int | None = None,
     ) -> dict[str, Any]:
+        """The day's box combinations, with the articles packed into them.
+
+        ``packing_station`` narrows the rows to the articles packed at that
+        station. The columns and their box counts stay those of the whole day,
+        since every box passes through each station.
+        """
         active_at_date = saturday_of_iso_week(year, delivery_week)
 
         tour_stations: list[str] | None = None
@@ -113,15 +122,21 @@ class PackingListBoxesMatrixService:
             is_packed_bulk=is_packed_bulk,
         )
 
-        amount_by_cell, article_meta = cls._collect_amounts(
-            year=year,
-            delivery_week=delivery_week,
-            day_number=day_number,
+        contents = packing_share_contents(
+            year,
+            delivery_week,
+            day_number,
             is_past=is_past,
+            is_packed_bulk=is_packed_bulk,
             delivery_station=delivery_station,
             tour_station_ids=tour_stations,
-            is_packed_bulk=is_packed_bulk,
+        )
+        if packing_station is not None:
+            contents = contents.filter(packing_station=packing_station)
+        amount_by_cell, article_meta = cls._collect_amounts(
+            contents,
             variation_ids=list(variation_by_id.keys()),
+            one_station=delivery_station is not None,
         )
 
         columns = cls._build_columns(combinations, variation_by_id)
@@ -684,35 +699,21 @@ class PackingListBoxesMatrixService:
     @classmethod
     def _collect_amounts(
         cls,
+        contents: QuerySet[ShareContent],
         *,
-        year: int,
-        delivery_week: int,
-        day_number: int,
-        is_past: bool,
-        delivery_station: str | None,
-        tour_station_ids: list[str] | None,
-        is_packed_bulk: bool | None,
         variation_ids: list[str],
+        one_station: bool,
     ) -> tuple[_AmountByCell, _ArticleMeta]:
         """Per-(article, unit, size, variation) amount map + per-article-row
-        metadata. One query, no N+1.
+        metadata from the day's packing ``contents``. One query, no N+1.
+        ``one_station`` says the contents are a single delivery station's.
         """
         amount_by_cell: _AmountByCell = {}
         article_meta: _ArticleMeta = {}
         if not variation_ids:
             return amount_by_cell, article_meta
 
-        contents = packing_share_contents(
-            year,
-            delivery_week,
-            day_number,
-            is_past=is_past,
-            is_packed_bulk=is_packed_bulk,
-            delivery_station=delivery_station,
-            tour_station_ids=tour_station_ids,
-        ).filter(share__share_type_variation_id__in=variation_ids)
-
-        rows = contents.values(
+        rows = contents.filter(share__share_type_variation_id__in=variation_ids).values(
             "share_article__id",
             "share_article__name",
             "unit",
@@ -750,7 +751,7 @@ class PackingListBoxesMatrixService:
                 article_meta[article_key]["_has_base"] = True
             variation_id = row["share__share_type_variation_id"]
             amount = row["amount"] or Decimal("0")
-            if delivery_station is None:
+            if not one_station:
                 guard_key = (*article_key, variation_id, row["share__delivery_day_id"])
                 record_amount(
                     seen,

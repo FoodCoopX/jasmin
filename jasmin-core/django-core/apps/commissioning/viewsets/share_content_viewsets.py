@@ -311,6 +311,12 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 "Splits the matrix into the pre-packed (False) and the loose "
                 "(True) variations. Omit to include all.",
             ),
+            catalogue_param(
+                "packing_station",
+                description="Only the articles packed at this packing station; "
+                "the box combinations and their counts stay the whole day's. "
+                "Omit for every station.",
+            ),
         ],
         responses={200: PackingBoxesMatrixSerializer},
         description=(
@@ -331,6 +337,7 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 "delivery_station",
                 "tour",
                 "is_packed_bulk",
+                "packing_station",
             ],
         )
 
@@ -342,6 +349,7 @@ class PackingListViewSet(RolePermissionsMixin, viewsets.ViewSet):
             delivery_station=params["delivery_station"],
             tour=params["tour"],
             is_packed_bulk=params["is_packed_bulk"],
+            packing_station=params["packing_station"],
         )
 
         return Response(matrix, status=status.HTTP_200_OK)

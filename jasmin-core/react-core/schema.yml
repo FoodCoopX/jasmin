@@ -15531,6 +15531,14 @@ paths:
         description: When true, includes archived/historical data. When false (default),
           delivery weeks more than about two months back are left out.
       - in: query
+        name: packing_station
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 10
+        description: Only the articles packed at this packing station; the box combinations
+          and their counts stay the whole day's. Omit for every station.
+      - in: query
         name: tour
         schema:
           type: integer
