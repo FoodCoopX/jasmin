@@ -175,8 +175,8 @@ GlitchTip is never started and `SENTRY_DSN` is unset.
     host shell, where it is empty.
   - Comments on `GLITCHTIP_EMAIL_URL` and on the shared Redis (below).
 - `scripts/deploy.sh` pulls and starts `uptime-kuma` with the core stack, and
-  starts `glitchtip-web` / `glitchtip-worker` once the `glitchtip` database
-  exists (before that `glitchtip-migrate` can only fail). A failed GlitchTip
+  starts `glitchtip-web` once the `glitchtip` database exists (before that
+  `glitchtip-migrate` can only fail). A failed GlitchTip
   start logs a warning instead of ending the deploy, so the gateway restart and
   the health checks still run. Its closing hints mention the Kuma tunnel.
 - `backups/backup.sh` pushes to `KUMA_PUSH_BACKUP_URL` after each nightly run
@@ -212,7 +212,7 @@ Not in the patch:
   `docker compose exec redis sh -c 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli info memory'`
   for the first weeks. If GlitchTip's share grows, give it its own small
   `redis:7-alpine` service (its own `mem_limit` and `--maxmemory`, no volume
-  needed) and point all three GlitchTip `REDIS_URL`s at it.
+  needed) and point both GlitchTip `REDIS_URL`s at it.
 
 The Sentry scrubber (`core/sentry_scrub.py`) covers formatted messages, log
 params and exception values, and request bodies are not sent — both are in
@@ -287,10 +287,10 @@ the tree already, so enabling GlitchTip is safe from that side.
 2. In `.env`: `GLITCHTIP_DOMAIN=http://localhost:8004` (with the scheme) and
    `GLITCHTIP_EMAIL_URL=smtp+tls://<user>:<url-encoded password>@<host>:587`
    (without it GlitchTip sends no alert mail).
-3. Start it: `docker compose up -d glitchtip-web glitchtip-worker` (later
-   deploys start it on their own now that the database exists). Compose first
+3. Start it: `docker compose up -d glitchtip-web` (later deploys start it on
+   their own now that the database exists). Compose first
    runs `glitchtip-migrate`, which migrates the database and exits, and starts
-   the other two once it has succeeded; `docker compose logs glitchtip-migrate`
+   the web once it has succeeded; `docker compose logs glitchtip-migrate`
    shows its run. Check `ss -ltn | grep 8004` shows `127.0.0.1:8004`.
 4. Create the superuser:
    `docker compose exec glitchtip-web ./manage.py createsuperuser`
