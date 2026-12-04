@@ -282,6 +282,23 @@
     "toggle": "Mehrwöchige Abholliste: {{count}} Wochen auf einem Blatt zum Abhaken",
     "file_name": "{{count}} Wochen"
   },
+  "station_delivery_note": {
+    "toggle": "Lieferschein vor jeder Abholliste",
+    "title": "Lieferschein",
+    "from": "Von",
+    "to": "An",
+    "shares": "Anteile",
+    "share": "Anteil",
+    "count": "Anzahl",
+    "total": "Insgesamt",
+    "crates": "Kisten",
+    "crate": "Kiste",
+    "delivered": "geliefert",
+    "returned": "leer zurück",
+    "organic_control_number": "Biokontrollnummer",
+    "received": "Ware erhalten (Unterschrift)",
+    "date": "Datum"
+  },
   "pickup_weeks_sheet": {
     "your_box": "Deine Kiste",
     "joker": "Joker",

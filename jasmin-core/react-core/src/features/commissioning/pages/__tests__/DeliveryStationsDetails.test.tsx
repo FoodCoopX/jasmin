@@ -82,6 +82,16 @@ const api = vi.hoisted(() => ({
   shareTypes: vi.fn(),
 }));
 
+// What the delivery notes print besides the lists is the hook's own to test.
+const deliveryNote = vi.hoisted(() => ({
+  sender: ["Green Acres"],
+  organicControlNumber: "",
+  crateNameOfVariation: {},
+}));
+vi.mock("@features/commissioning/hooks/useStationDeliveryNote", () => ({
+  useStationDeliveryNote: () => ({ deliveryNote, withDeliveryNote: (pages: unknown) => pages }),
+}));
+
 vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
   const { useQuery } = await import("@tanstack/react-query");
   const queryOptions =
@@ -687,10 +697,12 @@ describe("DeliveryStationsDetails downloads", () => {
     expect(props).toMatchObject({
       packingMode: "BOXES",
       tenant: TENANT_ON_THE_PDF,
+      deliveryNote,
     });
     expect(props.pages).toEqual([
       {
         stationName: "Farm shop",
+        recipient: ["Farm shop"],
         sheetDate: TUESDAY_ON_THE_SHEET,
         columns: FARM_SHOP_TUESDAY.columns,
         rows: FARM_SHOP_TUESDAY.rows,
@@ -716,12 +728,14 @@ describe("DeliveryStationsDetails downloads", () => {
     expect(props.pages).toEqual([
       {
         stationName: "Farm shop",
+        recipient: ["Farm shop"],
         sheetDate: TUESDAY_ON_THE_SHEET,
         columns: FARM_SHOP_TUESDAY.columns,
         rows: FARM_SHOP_TUESDAY.rows,
       },
       {
         stationName: "Market",
+        recipient: ["Market"],
         sheetDate: TUESDAY_ON_THE_SHEET,
         columns: MARKET_TUESDAY.columns,
         rows: MARKET_TUESDAY.rows,

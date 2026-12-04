@@ -11,3 +11,4 @@ export { default as BoxCombinationLabel } from './BoxCombinationLabel';
 export { default as FinalizedNotice } from './FinalizedNotice';
 export { default as InvoiceSendStatus } from './InvoiceSendStatus';
 export { default as StationContentsDownloads } from './StationContentsDownloads';
+export { default as StationDeliveryNoteChoice } from './StationDeliveryNoteChoice';

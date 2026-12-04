@@ -1,5 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
+import { Fragment } from "react";
 
 import type {
   PackingBoxesMatrixColumn,
@@ -8,6 +9,11 @@ import type {
 import { getShareTypeVariationSizeLabelPure } from "@hooks/useShareTypeVariationSizeOptions";
 import { getShareSizeLabelOrEmpty } from "@features/commissioning/utils/sizeLabel";
 import { marksPackingKind } from "@features/commissioning/utils/stationContents";
+import {
+  combinationIsLoose,
+  deliveredBoxes,
+  type StationDeliveryNoteDetails,
+} from "@features/commissioning/utils/stationDeliveryNote";
 
 import {
   ComboGroupRow,
@@ -27,6 +33,7 @@ import {
 } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
 import { sheetStyles } from "./sheetBase";
+import { StationDeliveryNotePage } from "./StationDeliveryNotePDF";
 import { StationSheetFooter, StationSheetLegend } from "./stationSheet";
 
 // Re-exported so ``DeliveryStationDetailsPDFGenerator`` keeps importing the
@@ -154,23 +161,17 @@ export interface StationPageData {
   // different combinations), so the columns travel with the page, not shared.
   columns: PackingBoxesMatrixColumn[];
   rows: MemberRow[];
+  /** The station's address, for the delivery note in front of its list. */
+  recipient?: string[];
 }
 
 export interface DeliveryStationDetailsPDFProps {
   pages: StationPageData[];
   packingMode: PackingModeEnum;
   tenant: TenantInfo;
+  /** Given, each station's list gets a delivery note in front of it. */
+  deliveryNote?: StationDeliveryNoteDetails;
   t: TFunction;
-}
-
-/** A combination lies loose when its base size is packed loose; one without a
- *  base, when all its add-ons are. */
-function combinationIsLoose(column: PackingBoxesMatrixColumn): boolean {
-  if (column.base_variation_id) return column.base_is_packed_bulk;
-  return (
-    column.add_ons.length > 0 &&
-    column.add_ons.every((addOn) => addOn.is_packed_bulk)
-  );
 }
 
 const sizeLabel = (size: string, t: TFunction) =>
@@ -389,11 +390,13 @@ function StationPage({
 }
 
 /** The pickup lists printed for the stations: one page per station and
- *  delivery day, a row per member with the boxes of each combination. */
+ *  delivery day, a row per member with the boxes of each combination, each
+ *  after the station's delivery note where the farm prints them. */
 export default function DeliveryStationDetailsPDF({
   pages,
   packingMode,
   tenant,
+  deliveryNote,
   t,
 }: DeliveryStationDetailsPDFProps) {
   // One orientation for the whole document, chosen from the widest station page.
@@ -409,16 +412,32 @@ export default function DeliveryStationDetailsPDF({
 
   return (
     <Document>
-      {pages.map((page, index) => (
-        <StationPage
-          key={index}
-          page={page}
-          orientation={orientation}
-          packingMode={packingMode}
-          tenant={tenant}
-          t={t}
-        />
-      ))}
+      {pages.map((page, index) => {
+        // A station that gets only loose goods has nothing to sign for.
+        const boxes = deliveryNote ? deliveredBoxes(page.columns) : [];
+        return (
+          <Fragment key={index}>
+            {deliveryNote && boxes.length > 0 && (
+              <StationDeliveryNotePage
+                stationName={page.stationName}
+                recipient={page.recipient ?? []}
+                sheetDate={page.sheetDate}
+                boxes={boxes}
+                details={deliveryNote}
+                tenant={tenant}
+                t={t}
+              />
+            )}
+            <StationPage
+              page={page}
+              orientation={orientation}
+              packingMode={packingMode}
+              tenant={tenant}
+              t={t}
+            />
+          </Fragment>
+        );
+      })}
     </Document>
   );
 }

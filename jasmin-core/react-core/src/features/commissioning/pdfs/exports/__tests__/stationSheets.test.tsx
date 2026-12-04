@@ -493,6 +493,88 @@ describe("DeliveryStationDetailsPDF", () => {
     expect(screen.getByText("+ Bread")).toBeInTheDocument();
   });
 
+  it("prints no delivery note unless the farm asks for one", () => {
+    const { container } = renderPickupList();
+
+    expect(container.querySelectorAll("[data-pdf='page']")).toHaveLength(1);
+    expect(textOf(container)).not.toContain(
+      "commissioning.station_delivery_note.title",
+    );
+  });
+
+  it("gives a station that gets only loose goods no delivery note", () => {
+    const { container } = render(
+      <DeliveryStationDetailsPDF
+        pages={[
+          {
+            ...pickupPage,
+            columns: [LARGE_LOOSE],
+            rows: [{ id: "bea", name: "Bea Beispiel", [LARGE_LOOSE.key]: 1 }],
+          },
+        ]}
+        packingMode="BULK"
+        tenant={TENANT}
+        deliveryNote={{ sender: ["Green Acres"], organicControlNumber: "", crateNameOfVariation: {} }}
+        t={t}
+      />,
+    );
+
+    expect(container.querySelectorAll("[data-pdf='page']")).toHaveLength(1);
+    expect(textOf(container)).not.toContain("commissioning.station_delivery_note.title");
+  });
+
+  it("puts each station's delivery note in front of its list: who sends what to whom, its shares, crates and room to sign", () => {
+    const { container } = render(
+      <DeliveryStationDetailsPDF
+        pages={[{ ...pickupPage, recipient: ["Farm shop GmbH", "Main St 1", "04109 Leipzig"] }]}
+        packingMode="MIXED"
+        tenant={TENANT}
+        deliveryNote={{
+          sender: ["Green Acres", "Field Road 2", "04103 Leipzig"],
+          organicControlNumber: "DE-ÖKO-006",
+          crateNameOfVariation: { "veg-S": "E2", "veg-M": "Large crate" },
+        }}
+        t={t}
+      />,
+    );
+
+    const [note, list] = Array.from(
+      container.querySelectorAll<HTMLElement>("[data-pdf='page']"),
+    );
+    expect(within(list).getByText("commissioning.pickup_sheet.pill")).toBeInTheDocument();
+    const noteText = textOf(note);
+    expect(noteText).toContain("commissioning.station_delivery_note.title");
+    expect(noteText).toContain("Field Road 2");
+    expect(noteText).toContain("Farm shop GmbH");
+    expect(noteText).toContain("04109 Leipzig");
+    expect(
+      within(note).getByText("commissioning.station_delivery_note.organic_control_number: DE-ÖKO-006"),
+    ).toBeInTheDocument();
+    expect(
+      within(note).getByText("commissioning.station_delivery_note.received"),
+    ).toBeInTheDocument();
+    // The loose large share is on the list, not on the note.
+    expect(memberRows(note)).toEqual([
+      ["Vegetables commissioning.S", "2"],
+      ["Vegetables commissioning.M + Honey", "1"],
+      ["commissioning.station_delivery_note.total", "3"],
+      [
+        "commissioning.station_delivery_note.crates",
+        "commissioning.station_delivery_note.crate",
+        "commissioning.station_delivery_note.delivered",
+        "commissioning.station_delivery_note.returned",
+        "E2",
+        "2",
+        "Large crate",
+        "1",
+      ],
+      [
+        "commissioning.station_delivery_note.received",
+        "commissioning.station_delivery_note.date",
+      ],
+    ]);
+  });
+
   it("says which columns are boxes and which loose only when the farm packs both ways", () => {
     const { container, unmount } = renderPickupList("BOXES");
     expect(textOf(container)).not.toContain(

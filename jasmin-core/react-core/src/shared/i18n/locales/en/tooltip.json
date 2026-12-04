@@ -30,6 +30,7 @@
   "pickup_list_single_delivery_station": "Pickup list for one delivery station",
   "packing_lists_bulk_day": "The loose packing lists of every delivery station of this delivery day in one PDF, one page per station. Stations without loose amounts are left out.",
   "pickup_list_whole_week": "All pickup lists for all delivery stations for the whole week. Stations without pickups are left out.",
+  "pickup_list_delivery_note": "Puts a delivery note in front of each station's pickup list: the sender and the station, how many boxed shares of each kind are delivered (loose goods are on the pickup list only) and in how many crates, with a field for the empty crates taken back and a line to sign. Crates are counted by the crate set on the share size; shares without one count for none. The choice applies to everyone printing pickup lists and only the office can change it.",
   "pickup_list_several_weeks": "One sheet per delivery station from the chosen week on: each member with their box and a square to tick for each week. A week with a joker says \"Joker\" instead of the square, a donated box \"Donated\" and a week without a box \"–\"; a box other than the usual one stands above it. Meant for farms whose members collect the same box every week.",
   "station_contents_station": "Notice for the members of one delivery station: what their shares hold and what they take loose themselves",
   "station_contents_day": "Notices for all delivery stations of this delivery day",

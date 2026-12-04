@@ -121,6 +121,7 @@ export interface TenantSettingsToDict {
   show_summary_in_harvest_share_planning_on_top?: boolean;
   show_seller_name_of_share_article_in_share_for_member_on_page?: boolean;
   round_up_to_full_pu_harvesting?: boolean;
+  pickup_lists_include_delivery_note?: boolean;
   allows_self_registration?: boolean;
   onboarding_mode?: boolean;
   has_markets?: boolean;

@@ -272,6 +272,23 @@
     "toggle": "Pickup list over several weeks: {{count}} weeks on one sheet to tick off",
     "file_name": "{{count}} weeks"
   },
+  "station_delivery_note": {
+    "toggle": "Delivery note in front of each pickup list",
+    "title": "Delivery note",
+    "from": "From",
+    "to": "To",
+    "shares": "Shares",
+    "share": "Share",
+    "count": "Count",
+    "total": "Total",
+    "crates": "Crates",
+    "crate": "Crate",
+    "delivered": "delivered",
+    "returned": "returned empty",
+    "organic_control_number": "Organic control number",
+    "received": "Goods received (signature)",
+    "date": "Date"
+  },
   "pickup_weeks_sheet": {
     "your_box": "Your box",
     "joker": "Joker",

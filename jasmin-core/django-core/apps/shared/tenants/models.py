@@ -558,6 +558,11 @@ class TenantSettings(JasminModel):
         default=True
     )
     round_up_to_full_pu_harvesting = models.BooleanField(default=False)
+    # Whether each station's pickup list is printed with a delivery note in
+    # front of it, for the station to sign.
+    pickup_lists_include_delivery_note = models.BooleanField(
+        default=True, db_default=True
+    )
 
     # Public self-service registration on the login page. OFF hides the
     # register buttons AND makes /api/register/* refuse (defense-in-depth, not

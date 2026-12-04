@@ -32,6 +32,7 @@
   "pickup_list_single_delivery_station": "Abholliste für eine Verteilstation",
   "packing_lists_bulk_day": "Die losen Packlisten aller Verteilstationen dieses Liefertags in einer PDF, eine Seite je Station. Stationen ohne lose Mengen fehlen.",
   "pickup_list_whole_week": "Alle Abhollisten für alle Verteilstationen der ganzen Woche. Stationen ohne Abholung fehlen.",
+  "pickup_list_delivery_note": "Vor die Abholliste jeder Station kommt ein Lieferschein: Absender und Station, wie viele Anteile jeder Art in Kisten geliefert werden – lose Ware steht nur auf der Abholliste – und in wie vielen Kisten, mit einem Feld für das zurückgegebene Leergut und einer Zeile für die Unterschrift. Die Kisten zählen nach der verwendeten Kiste der Anteilsgröße; Anteile ohne Kiste zählen nicht. Die Wahl gilt für alle, die Abhollisten drucken, und kann nur vom Büro geändert werden.",
   "pickup_list_several_weeks": "Ein Blatt pro Verteilstation ab der gewählten Woche: jedes Mitglied mit seiner Kiste und einem Kästchen pro Woche zum Abhaken. In einer Woche mit Joker steht „Joker“ statt des Kästchens, bei einer gespendeten Kiste „Spende“ und ohne Kiste „–“; eine andere Kiste als sonst steht über dem Kästchen. Gedacht für Höfe, deren Mitglieder jede Woche dieselbe Kiste holen.",
   "station_contents_station": "Aushang für die Mitglieder einer Verteilstation: was in ihren Anteilen ist und was sie lose selbst nehmen",
   "station_contents_day": "Aushänge für alle Verteilstationen dieses Liefertags",
