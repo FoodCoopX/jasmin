@@ -120,6 +120,20 @@
   object-fit: contain;
 }
 
+/* The gate's status icon. Ant Design's Result sizes and colours only its
+   own icons, so ours takes the same size and the colour of its status. */
+.member-application-gate__status-icon {
+  font-size: 72px;
+}
+
+.member-application-gate__status-icon--rejected {
+  color: var(--color-error);
+}
+
+.member-application-gate__status-icon--pending {
+  color: var(--color-future-blue);
+}
+
 /* The spinner, or the "not found" notice, in place of a member's page. */
 .member-detail-placeholder {
   min-height: 60vh;

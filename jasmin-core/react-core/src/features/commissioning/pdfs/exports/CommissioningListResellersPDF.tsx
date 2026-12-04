@@ -4,44 +4,80 @@ import type { CommissioningListResellersEntry } from "@shared/api/generated/mode
 import { useVegetableSizeOptions, useUnitOptions } from "@hooks/index";
 import { formatNumber } from "@shared/utils/numberFormat";
 import { orderLineArticleLabel } from "@features/commissioning/utils/orderLineLabel";
-import { listStyles } from "./listPdfBase";
 import {
-  ListPDFFooter,
-  ListPDFHeader,
-  TickBox,
+  articleSheetStyles,
+  DayListFooter,
+  DayListHeader,
+} from "./articleSheet";
+import {
+  HeadedSection,
+  SheetTickBox,
+  type TenantInfo,
 } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
+import { rowStyle, sheetStyles } from "./sheetBase";
 
-const localStyles = StyleSheet.create({
-  resellerSection: {
-    marginBottom: 16,
+const { sheet } = pdfTheme.colors;
+
+const styles = StyleSheet.create({
+  // Room between one reseller's order and the next.
+  reseller: {
+    marginBottom: 18,
   },
-  table: {
-    width: "100%",
+  columnLabels: {
+    marginTop: 6,
   },
-  // ``tableHeaderPadding`` only adds the extra rule (``padding: 5``) on top
-  // of ``listStyles.tableHeader``; compose them at render time via
-  // ``style={[listStyles.tableHeader, localStyles.tableHeaderPadding]}``.
-  tableHeaderPadding: {
-    padding: 5,
+  row: {
+    minHeight: 21,
   },
-  colAmount: {
-    width: "22%",
+  puCountBox: {
+    minWidth: 25.5,
+    flexShrink: 0,
+    alignItems: "flex-end",
   },
-  colVegetable: {
-    width: "28%",
-  },
-  colAmountPerPu: {
-    width: "15%",
+  puLabel: {
+    minWidth: 28.5,
+    flexShrink: 0,
+    paddingLeft: 3,
     fontSize: 9,
+    fontWeight: 600,
+    color: sheet.ink,
   },
-  colDone: {
-    width: "6%",
+  quieter: {
+    fontSize: 9,
+    color: sheet.secondary,
+  },
+  article: {
+    fontSize: 10.5,
+    fontWeight: 500,
+    lineHeight: 1.3,
+    color: sheet.ink,
+  },
+  perPuNumberBox: {
+    minWidth: 45,
+    flexShrink: 0,
+    alignItems: "flex-end",
+  },
+  perPuUnit: {
+    paddingLeft: 3,
   },
 });
 
+// The columns across the portrait A4 page's 515 pt between its margins; the
+// note takes what the others leave.
+const columns = StyleSheet.create({
+  amount: { width: 127.5 },
+  article: { width: 142.5, paddingLeft: 12, paddingRight: 6 },
+  perPu: { width: 94.5 },
+  perPuLabel: { width: 94.5, paddingRight: 49.5, textAlign: "right" },
+  note: { flex: 1, paddingLeft: 12 },
+});
+
+type OrderLine = CommissioningListResellersEntry["order"]["contents"][number];
+
 export interface CommissioningListResellersPDFProps {
   data: CommissioningListResellersEntry[];
+  tenant: TenantInfo;
   year: number;
   week: number;
   dayName: string;
@@ -51,45 +87,98 @@ export interface CommissioningListResellersPDFProps {
   locale?: string;
 }
 
-function TableHeader({ t }: { t: TFunction }) {
+/** A reseller's name over its column labels, the two repeated on every page
+ *  its order runs over. */
+function ResellerHead({ name, t }: { name: string; t: TFunction }) {
+  const label = sheetStyles.columnLabel;
   return (
-    <View
-      style={[listStyles.tableHeader, localStyles.tableHeaderPadding]}
-      fixed
-    >
-      <View
-        style={[listStyles.cell, localStyles.colAmount, listStyles.cellLeft]}
-      >
-        <Text>{t("commissioning.amount")}</Text>
-      </View>
-      <View
-        style={[listStyles.cell, localStyles.colVegetable, listStyles.cellLeft]}
-      >
-        <Text>{t("commissioning.vegetable")}</Text>
-      </View>
-      <View
-        style={[
-          listStyles.cell,
-          localStyles.colAmountPerPu,
-          listStyles.cellRight,
-        ]}
-      >
-        <Text>{t("commissioning.per_pu")}</Text>
-      </View>
-      <View style={[listStyles.cell, listStyles.colNote, listStyles.cellLeft]}>
-        <Text>{t("commissioning.note")}</Text>
-      </View>
-      <View
-        style={[listStyles.cell, localStyles.colDone, listStyles.cellCenter]}
-      >
-        <Text>{"✓"}</Text>
+    <View fixed>
+      <Text style={articleSheetStyles.groupName}>{name}</Text>
+      <View style={[sheetStyles.columnLabels, styles.columnLabels]}>
+        <Text style={[label, columns.amount]}>{t("commissioning.amount")}</Text>
+        <Text style={[label, columns.article]}>
+          {t("commissioning.vegetable")}
+        </Text>
+        <Text style={[label, columns.perPuLabel]}>
+          {t("commissioning.per_pu")}
+        </Text>
+        <Text style={[label, columns.note]}>{t("commissioning.note")}</Text>
+        <Text
+          style={[label, articleSheetStyles.centered, articleSheetStyles.done]}
+        >
+          {t("commissioning.done")}
+        </Text>
       </View>
     </View>
   );
 }
 
+function OrderRow({
+  item,
+  last,
+  locale,
+  unitLabel,
+  articleLabel,
+  t,
+}: {
+  item: OrderLine;
+  last: boolean;
+  locale: string;
+  unitLabel: string;
+  articleLabel: string;
+  t: TFunction;
+}) {
+  const { row, figures, figure, missing, note } = articleSheetStyles;
+  const amount = Number(item.amount);
+  const amountPerPu = Number(item.amount_per_pu);
+  const puCount =
+    !isNaN(amount) && !isNaN(amountPerPu) && amountPerPu !== 0
+      ? formatNumber(amount / amountPerPu, 1, locale)
+      : "";
+  const formattedAmount = !isNaN(amount) ? formatNumber(amount, 1, locale) : "-";
+  const puLabel = t("commissioning.pu");
+  return (
+    <View
+      style={rowStyle(last, row, styles.row)}
+      wrap={false}
+    >
+      <View style={[figures, columns.amount]}>
+        <View style={styles.puCountBox}>
+          <Text style={puCount ? figure : [figure, missing]}>
+            {puCount || "—"}
+          </Text>
+        </View>
+        <Text style={styles.puLabel}>{puCount ? puLabel : ""}</Text>
+        <Text style={styles.quieter}>
+          {/* lint-allow: no-raw-decimal -- formatted by formatNumber above */}
+          {`(${formattedAmount} ${unitLabel})`}
+        </Text>
+      </View>
+      <View style={columns.article}>
+        <Text style={styles.article}>{articleLabel}</Text>
+      </View>
+      <View style={[figures, styles.quieter, columns.perPu]}>
+        <View style={styles.perPuNumberBox}>
+          <Text>{`(${formatNumber(item.amount_per_pu, 2, locale)}`}</Text>
+        </View>
+        <Text style={styles.perPuUnit}>{`${unitLabel}/${puLabel})`}</Text>
+      </View>
+      <View style={columns.note}>
+        <Text style={note}>{item.note}</Text>
+      </View>
+      <View style={articleSheetStyles.done}>
+        <SheetTickBox />
+      </View>
+    </View>
+  );
+}
+
+/** The resellers' orders of one delivery day as the team commissions them: a
+ *  group per reseller with something to pack, a row per order line. */
 const CommissioningListResellersPDF = ({
   data,
+  tenant,
+  year,
   week,
   dayName,
   t,
@@ -97,6 +186,8 @@ const CommissioningListResellersPDF = ({
 }: CommissioningListResellersPDFProps) => {
   const { getUnitLabel } = useUnitOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
+  const title = t("commissioning.commissioning_list_resellers_short");
+  const day = { year, week, dayName };
 
   const resellersWithOrders = data.filter(
     (reseller) => reseller.order.contents.length > 0,
@@ -104,107 +195,27 @@ const CommissioningListResellersPDF = ({
 
   return (
     <Document>
-      <Page size="A4" style={listStyles.page}>
-        <ListPDFHeader
-          pill={t("commissioning.commissioning_list_resellers_short")}
-        >
-          <Text style={listStyles.title}>
-            {t("commissioning.KW")} {week} · {dayName}
-          </Text>
-        </ListPDFHeader>
-
-        {resellersWithOrders.map((reseller) => (
-          <View key={reseller.id} style={localStyles.resellerSection}>
-            <View style={listStyles.sectionHeading}>
-              <Text>{reseller.name}</Text>
-            </View>
-
-            <View style={localStyles.table}>
-              <TableHeader t={t} />
-
-              {reseller.order.contents.map((item, index) => {
-                const amount = Number(item.amount);
-                const amountPerPu = Number(item.amount_per_pu);
-                const puCount =
-                  !isNaN(amount) && !isNaN(amountPerPu) && amountPerPu !== 0
-                    ? formatNumber(amount / amountPerPu, 1, locale)
-                    : "-";
-                const formattedAmount = !isNaN(amount)
-                  ? formatNumber(amount, 1, locale)
-                  : "-";
-                const isLast = index === reseller.order.contents.length - 1;
-
-                return (
-                  <View
-                    key={item.share_article_id ?? index}
-                    style={[
-                      listStyles.tableRow,
-                      isLast ? listStyles.tableRowLast : {},
-                    ]}
-                    wrap={false}
-                  >
-                    <View
-                      style={[
-                        listStyles.cell,
-                        localStyles.colAmount,
-                        listStyles.cellLeft,
-                      ]}
-                    >
-                      <Text style={{ fontWeight: 700 }}>
-                        {puCount} {t("commissioning.pu")} ({formattedAmount}{" "}
-                        {getUnitLabel(item.unit)})
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        listStyles.cell,
-                        localStyles.colVegetable,
-                        listStyles.cellLeft,
-                      ]}
-                    >
-                      <Text style={{ fontWeight: 500 }}>
-                        {orderLineArticleLabel(item, getVegetableSizeLabel)}
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        listStyles.cell,
-                        localStyles.colAmountPerPu,
-                        listStyles.cellRight,
-                      ]}
-                    >
-                      <Text style={{ color: pdfTheme.colors.text.secondary }}>
-                        ({formatNumber(item.amount_per_pu, 2, locale)}{" "}
-                        {getUnitLabel(item.unit)}/
-                        {t("commissioning.pu")})
-                      </Text>
-                    </View>
-                    <View
-                      style={[
-                        listStyles.cell,
-                        listStyles.colNote,
-                        listStyles.cellLeft,
-                      ]}
-                    >
-                      <Text>{item.note}</Text>
-                    </View>
-                    <View
-                      style={[
-                        listStyles.cell,
-                        localStyles.colDone,
-                        listStyles.cellCenter,
-                      ]}
-                    >
-                      <TickBox />
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        ))}
-
-        <ListPDFFooter t={t} />
+      <Page size="A4" style={sheetStyles.page}>
+        <DayListHeader tenant={tenant} title={title} day={day} t={t} />
+        <View>
+          {resellersWithOrders.map((reseller) => (
+            <HeadedSection key={reseller.id} room={64} style={styles.reseller}>
+              <ResellerHead name={reseller.name} t={t} />
+              {reseller.order.contents.map((item, index) => (
+                <OrderRow
+                  key={item.id ?? index}
+                  item={item}
+                  last={index === reseller.order.contents.length - 1}
+                  locale={locale}
+                  unitLabel={getUnitLabel(item.unit)}
+                  articleLabel={orderLineArticleLabel(item, getVegetableSizeLabel)}
+                  t={t}
+                />
+              ))}
+            </HeadedSection>
+          ))}
+        </View>
+        <DayListFooter title={title} day={day} t={t} />
       </Page>
     </Document>
   );

@@ -1,23 +1,12 @@
-import {
-  CheckCircleFilled,
-  CloseCircleFilled,
-  LoadingOutlined,
-} from "@ant-design/icons";
-import {
-  Alert,
-  Button,
-  Drawer,
-  Progress,
-  Space,
-  Spin,
-  Tag,
-  Typography,
-} from "antd";
+import { Alert, Button, Drawer, Progress, Space, Tag, Typography } from "antd";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useJob } from "@hooks/useJob";
+import { LoadingIcon } from "@shared/icons";
 import ReadOnlyReportTable from "@shared/tables/ReadOnlyReportTable";
+import LoadingState from "./LoadingState";
+import StatusTag from "./StatusTag";
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -102,24 +91,21 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
   const statusTag = (() => {
     if (!job) return null;
     if (job.status === "queued")
-      return <Tag>{t("job_progress.queued")}</Tag>;
+      return <StatusTag state="pending">{t("job_progress.queued")}</StatusTag>;
+    // Running: the pending look with a spinner, since the job moves while
+    // the drawer is open.
     if (job.status === "running")
       return (
-        <Tag color="processing" icon={<LoadingOutlined />}>
+        <Tag
+          color="processing"
+          icon={<LoadingIcon className="app-icon--spin" />}
+        >
           {t("job_progress.running")}
         </Tag>
       );
     if (job.status === "done")
-      return (
-        <Tag color="success" icon={<CheckCircleFilled />}>
-          {t("job_progress.done")}
-        </Tag>
-      );
-    return (
-      <Tag color="error" icon={<CloseCircleFilled />}>
-        {t("job_progress.failed")}
-      </Tag>
-    );
+      return <StatusTag state="success">{t("job_progress.done")}</StatusTag>;
+    return <StatusTag state="failed">{t("job_progress.failed")}</StatusTag>;
   })();
 
   return (
@@ -144,7 +130,7 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
       }
     >
       {isLoading || !job ? (
-        <Spin />
+        <LoadingState />
       ) : (
         <Space direction="vertical" size="middle" className="w-full">
           <Progress
@@ -219,25 +205,22 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
                     render: (_v, row) => {
                       if (row.already_sent) {
                         return (
-                          <Tag color="default">
+                          <StatusTag state="neutral">
                             {t("job_progress.already_sent")}
-                          </Tag>
+                          </StatusTag>
                         );
                       }
                       if (row.success) {
                         return (
-                          <Tag
-                            color="success"
-                            icon={<CheckCircleFilled />}
-                          >
+                          <StatusTag state="success">
                             {t("job_progress.success")}
-                          </Tag>
+                          </StatusTag>
                         );
                       }
                       return (
-                        <Tag color="error" icon={<CloseCircleFilled />}>
+                        <StatusTag state="failed">
                           {t("job_progress.failure")}
-                        </Tag>
+                        </StatusTag>
                       );
                     },
                   },

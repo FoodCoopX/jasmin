@@ -1,4 +1,3 @@
-import { ArrowLeftOutlined } from "@ant-design/icons";
 import DOMPurify from "dompurify";
 import {
   Alert,
@@ -14,7 +13,6 @@ import {
   Segmented,
   Select,
   Space,
-  Tag,
   Typography,
 } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
@@ -32,6 +30,7 @@ import type {
 import { useMemberSelfService } from "@shared/auth";
 import ConsentDocumentField from "@shared/consent/ConsentDocumentField";
 import { useCurrentConsentDoc } from "@shared/consent/useCurrentConsentDoc";
+import { BackIcon } from "@shared/icons";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
 import {
   deliveryDayLabel,
@@ -54,7 +53,7 @@ import { endWithinWindow, outsideWindow } from "@shared/utils/validityRange";
 import { termWeekKeys } from "@shared/utils/weekRange";
 import { useDeliveryStationPicker } from "../hooks/useDeliveryStationPicker";
 import ShareTypeVariationPickerGrid from "../components/ShareTypeVariationPickerGrid";
-import { DeliveryStationMap } from "@shared/ui";
+import { DeliveryStationMap, StatusTag } from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
 import ToolTipIcon from "@shared/ui/ToolTipIcon";
 import { filterVariationsForTrial, notify, todayApiDate } from "@shared/utils";
@@ -782,7 +781,7 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
             <Space>
               <Button
                 type="text"
-                icon={<ArrowLeftOutlined />}
+                icon={<BackIcon />}
                 onClick={handleBack}
                 size="small"
                 aria-label={t("common.back")}
@@ -1047,9 +1046,9 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
                       <span>
                         {option.label}
                         {isFull && (
-                          <Tag color="orange" className="ml-8">
+                          <StatusTag state="warning" className="ml-8">
                             {t("abos.station_full_waiting_list")}
-                          </Tag>
+                          </StatusTag>
                         )}
                       </span>
                       {!isFull && total != null && free != null && (

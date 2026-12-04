@@ -40,7 +40,7 @@ export function useStationContentsPages(
   const tenantT = useTenantLanguageT();
   const { getSetting } = useTenant();
   const { format } = useNumberFormat();
-  const { tints, dateLabel } = useStationSheetLabels(year, week);
+  const { sheetDate } = useStationSheetLabels(year, week);
   const { enabled: marksOrganic, controlNumber } = useOrganicGate();
   const { getShareTypeVariationSizeLabel } = useShareTypeVariationSizeOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
@@ -65,7 +65,6 @@ export function useStationContentsPages(
   return useMemo(() => {
     if (queries.some((query) => query.isLoading)) return null;
     const labels = {
-      tints,
       marksOrganic,
       showsSellers,
       // Members don't read that an article was bought in.
@@ -87,7 +86,7 @@ export function useStationContentsPages(
         {
           key: `${slot.dayNumber}-${slot.stationId}`,
           stationName: slot.stationName,
-          dateLabel: dateLabel(slot.dayNumber),
+          sheetDate: sheetDate(slot.dayNumber),
           marksKind: marksPackingKind(packingMode),
           organicControlNumber: controlNumber,
           cards,
@@ -98,11 +97,10 @@ export function useStationContentsPages(
     slots,
     queries,
     packingMode,
-    tints,
     marksOrganic,
     showsSellers,
     controlNumber,
-    dateLabel,
+    sheetDate,
     getShareTypeVariationSizeLabel,
     getVegetableSizeLabel,
     format,

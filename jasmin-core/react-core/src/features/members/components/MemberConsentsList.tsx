@@ -1,9 +1,3 @@
-import {
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  DownloadOutlined,
-  StopOutlined,
-} from "@ant-design/icons";
 import { useTimeFormat } from "@hooks/index";
 import {
   getCommissioningConsentsListQueryKey,
@@ -18,6 +12,13 @@ import type {
 } from "@shared/api/generated/models";
 import { downloadConsentPdf } from "@shared/consent/downloadConsentPdf";
 import { isSupersededConsent } from "@shared/consent/supersededConsent";
+import {
+  CancelIcon,
+  CancelledIcon,
+  DownloadIcon,
+  HistoryIcon,
+  SuccessIcon,
+} from "@shared/icons";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,12 +29,12 @@ import {
   List,
   Modal,
   Space,
-  Spin,
   Tag,
   Typography,
 } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LoadingState } from "@shared/ui";
 
 const { Text } = Typography;
 
@@ -102,7 +103,7 @@ const MemberConsentsList = ({
   };
 
   if (isLoading) {
-    return <Spin />;
+    return <LoadingState />;
   }
 
   if (error) {
@@ -125,7 +126,7 @@ const MemberConsentsList = ({
                   <Button
                     key="download"
                     size="small"
-                    icon={<DownloadOutlined />}
+                    icon={<DownloadIcon />}
                     onClick={() => downloadConsentPdf(record.document?.id)}
                     disabled={!record.document?.id}
                   >
@@ -137,7 +138,7 @@ const MemberConsentsList = ({
                           key="revoke"
                           danger
                           size="small"
-                          icon={<StopOutlined />}
+                          icon={<CancelIcon />}
                           onClick={() => setRevokeTarget(record)}
                         >
                           {t("consent.revoke")}
@@ -147,11 +148,20 @@ const MemberConsentsList = ({
                 ]}
               >
                 <List.Item.Meta
+                  // An inactive consent's state is in the description below.
                   avatar={
                     active ? (
-                      <CheckCircleOutlined className="consent-status-icon" />
+                      <SuccessIcon
+                        className="consent-status-icon"
+                        role="img"
+                        aria-label={t("common.active")}
+                      />
+                    ) : isSupersededConsent(record) ? (
+                      <HistoryIcon
+                        className="consent-status-icon consent-status-icon--inactive"
+                      />
                     ) : (
-                      <CloseCircleOutlined
+                      <CancelledIcon
                         className="consent-status-icon consent-status-icon--inactive"
                       />
                     )

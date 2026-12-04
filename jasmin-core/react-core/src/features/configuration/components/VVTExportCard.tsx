@@ -1,8 +1,3 @@
-import {
-  DownloadOutlined,
-  EyeOutlined,
-  FileTextOutlined,
-} from "@ant-design/icons";
 import { Alert, Button, Card, Modal, Space, Typography } from "antd";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import dayjs from "dayjs";
@@ -10,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useGdprProcessingActivitiesRetrieve } from "@shared/api/generated/gdpr/gdpr";
+import { DataProtectionIcon, DownloadIcon, ViewIcon } from "@shared/icons";
 import { useTenant } from "@hooks/index";
 import { downloadBlob, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -87,7 +83,7 @@ export default function VVTExportCard() {
     <Card
       title={
         <span className="icon-title-row">
-          <FileTextOutlined />
+          <DataProtectionIcon />
           {t("gdpr.vvt.title")}
         </span>
       }
@@ -101,7 +97,7 @@ export default function VVTExportCard() {
 
       <Space>
         <Button
-          icon={<EyeOutlined />}
+          icon={<ViewIcon />}
           onClick={handleView}
           loading={isFetching && requested === "view"}
         >
@@ -109,7 +105,7 @@ export default function VVTExportCard() {
         </Button>
         <Button
           type="primary"
-          icon={<DownloadOutlined />}
+          icon={<DownloadIcon />}
           onClick={handleDownload}
           loading={isFetching && requested === "download"}
         >
@@ -134,7 +130,7 @@ export default function VVTExportCard() {
           <Button
             key="download"
             type="primary"
-            icon={<DownloadOutlined />}
+            icon={<DownloadIcon />}
             disabled={!data}
             onClick={() =>
               data &&

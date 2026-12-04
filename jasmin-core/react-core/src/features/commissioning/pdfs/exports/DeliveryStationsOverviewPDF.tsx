@@ -1,25 +1,131 @@
-import { Document, Page, Text, View } from "@react-pdf/renderer";
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
 
 import type { PackingBoxesMatrixColumn } from "@shared/api/generated/models";
 
 import {
-  ComboColumnHeaderRow,
-  ComboGroupHeaderRow,
+  ComboGroupRow,
+  comboAddOnLabel,
+  comboBaseLabel,
   comboColumnWidth,
-  computeGroupEdges,
+  comboEdge,
   formatComboCount,
   groupComboColumns,
-  groupEdgeStyles,
+  groupFirstKeys,
   pickComboOrientation,
   type PdfOrientation,
 } from "./boxComboPdf";
-import { listStyles } from "./listPdfBase";
-import { ListPDFFooter, ListPDFHeader } from "./ListPDFSharedComponents";
+import {
+  SheetFooter,
+  SheetHeader,
+  type TenantInfo,
+} from "./ListPDFSharedComponents";
+import { pdfTheme } from "./pdfTheme";
+import { sheetStyles } from "./sheetBase";
 
-// Fixed width for the leading station-name column; the combos follow right
-// after it at a fixed pt width.
+const { sheet, page: paper } = pdfTheme.colors;
+
+// The route line beside the stations, the station names' least width, and
+// the widest a combination column grows; the names take what the
+// combinations leave.
+const ROUTE_WIDTH = 21;
 const NAME_MIN_WIDTH = 120;
+const COMBO_IDEAL = 54;
+const STOP_SIZE = 9;
+
+const styles = StyleSheet.create({
+  table: {
+    borderBottomWidth: 0.75,
+    borderBottomColor: sheet.accent,
+  },
+  name: { flex: 1, minWidth: NAME_MIN_WIDTH },
+  besideRoute: { marginLeft: ROUTE_WIDTH },
+  columnLabels: {
+    flexDirection: "row",
+    borderBottomWidth: 1.1,
+    borderBottomColor: sheet.accent,
+  },
+  stationLabel: {
+    flex: 1,
+    minWidth: NAME_MIN_WIDTH + ROUTE_WIDTH,
+    justifyContent: "flex-end",
+    paddingBottom: 6,
+    paddingLeft: ROUTE_WIDTH + 6,
+    paddingRight: 6,
+  },
+  combo: {
+    alignItems: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 1.5,
+  },
+  comboSize: {
+    fontSize: 15,
+    fontWeight: 700,
+    color: sheet.ink,
+  },
+  addOns: {
+    minHeight: 21,
+    alignItems: "center",
+  },
+  addOn: {
+    fontSize: 8.25,
+    fontWeight: 500,
+    color: sheet.muted,
+    textAlign: "center",
+  },
+
+  stationRow: {
+    flexDirection: "row",
+    minHeight: 36,
+  },
+  // The route runs outside the rows' rules, unbroken from stop to stop.
+  route: {
+    width: ROUTE_WIDTH,
+    alignItems: "center",
+  },
+  routeLine: {
+    flex: 1,
+    width: 1.5,
+  },
+  routeLineDrawn: {
+    backgroundColor: sheet.accent,
+  },
+  stop: {
+    width: STOP_SIZE,
+    height: STOP_SIZE,
+    borderRadius: STOP_SIZE / 2,
+    borderWidth: 1.5,
+    borderColor: sheet.accent,
+    backgroundColor: paper,
+  },
+  stationCells: {
+    flex: 1,
+    flexDirection: "row",
+  },
+  rowRule: {
+    borderTopWidth: 0.75,
+    borderTopColor: sheet.rowRule,
+  },
+  stationName: {
+    justifyContent: "center",
+    paddingVertical: 3,
+    paddingHorizontal: 6,
+  },
+  stationNameText: {
+    fontSize: 12,
+    fontWeight: 600,
+    color: sheet.ink,
+  },
+  count: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  countText: {
+    fontSize: 15,
+    fontWeight: 600,
+    color: sheet.ink,
+  },
+});
 
 // A minimal, strict subset of the generated ``StationOverview`` (the name
 // fields are ``allow_null`` on the backend serializer). No index signature —
@@ -40,123 +146,161 @@ interface TourPageData {
 
 export interface DeliveryStationsOverviewPDFProps {
   tours: TourPageData[];
+  tenant: TenantInfo;
+  year: number;
   week: number;
   dayName: string;
   t: TFunction;
 }
 
-function TourPageContent({
-  tour_number,
-  stations,
-  columns,
+interface TourLayout {
+  columns: PackingBoxesMatrixColumn[];
+  comboWidth: number;
+  firstOfShareType: Set<string>;
+}
+
+const comboCell = (layout: TourLayout, column: PackingBoxesMatrixColumn) => [
+  comboEdge(layout.firstOfShareType.has(column.key)),
+  { width: layout.comboWidth },
+];
+
+function ColumnLabels({ layout, t }: { layout: TourLayout; t: TFunction }) {
+  return (
+    <View style={styles.columnLabels} fixed>
+      <View style={styles.stationLabel}>
+        <Text style={sheetStyles.columnLabel}>
+          {t("commissioning.delivery_station")}
+        </Text>
+      </View>
+      {layout.columns.map((column) => (
+        <View key={column.key} style={[styles.combo, ...comboCell(layout, column)]}>
+          <Text style={styles.comboSize}>{comboBaseLabel(column, t)}</Text>
+          <View style={styles.addOns}>
+            {column.add_ons.map((addOn) => (
+              <Text key={addOn.variation_id} style={styles.addOn}>
+                {comboAddOnLabel(addOn, t)}
+              </Text>
+            ))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function StationLine({
+  station,
+  first,
+  last,
+  layout,
+}: {
+  station: StationRow;
+  first: boolean;
+  last: boolean;
+  layout: TourLayout;
+}) {
+  const line = (drawn: boolean) => (
+    <View
+      style={drawn ? [styles.routeLine, styles.routeLineDrawn] : styles.routeLine}
+    />
+  );
+  return (
+    <View style={styles.stationRow} wrap={false}>
+      <View style={styles.route}>
+        {line(!first)}
+        <View style={styles.stop} />
+        {line(!last)}
+      </View>
+      <View
+        style={first ? styles.stationCells : [styles.stationCells, styles.rowRule]}
+      >
+        <View style={[styles.name, styles.stationName]}>
+          <Text style={styles.stationNameText}>
+            {station.delivery_station_short_name ||
+              station.delivery_station_name ||
+              "-"}
+          </Text>
+        </View>
+        {layout.columns.map((column) => (
+          <View key={column.key} style={[styles.count, ...comboCell(layout, column)]}>
+            <Text style={styles.countText}>
+              {formatComboCount(
+                (station as Record<string, unknown>)[column.key],
+              )}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function TourPage({
+  tour,
   orientation,
+  tenant,
+  year,
   week,
   dayName,
   t,
 }: {
-  tour_number: number;
-  stations: StationRow[];
-  columns: PackingBoxesMatrixColumn[];
+  tour: TourPageData;
   orientation: PdfOrientation;
-  week: number;
-  dayName: string;
-  t: TFunction;
-}) {
-  // Group combination columns by base share_type for the parent header row.
-  const groups = groupComboColumns(columns, t);
-  const groupEdges = computeGroupEdges(groups);
-
-  const comboWidth = comboColumnWidth({
-    orientation,
-    comboCount: columns.length,
-    fixedWidth: 0,
-    flexMinWidth: NAME_MIN_WIDTH,
-  });
-  // Fixed (not flex) so the combination columns sit right after it instead of
-  // being pushed to the right edge; any slack stays on the right.
-  const nameCell = { width: NAME_MIN_WIDTH };
-
+} & Omit<DeliveryStationsOverviewPDFProps, "tours">) {
+  const groups = groupComboColumns(tour.columns, t);
+  const layout: TourLayout = {
+    columns: tour.columns,
+    comboWidth: comboColumnWidth({
+      orientation,
+      comboCount: tour.columns.length,
+      fixedWidth: ROUTE_WIDTH,
+      flexMinWidth: NAME_MIN_WIDTH,
+      comboIdeal: COMBO_IDEAL,
+    }),
+    firstOfShareType: groupFirstKeys(groups),
+  };
+  const listName = t("commissioning.deliveries_overview");
+  const tourName = t("commissioning.tour_number", { number: tour.tour_number });
   return (
-    <Page size="A4" orientation={orientation} style={listStyles.page}>
-      <ListPDFHeader pill={t("commissioning.deliveries_overview")}>
-        <Text style={listStyles.title}>
-          {t("commissioning.KW")} {week} · {dayName} ·{" "}
-          {t("commissioning.tour_number", { number: tour_number })}
-        </Text>
-      </ListPDFHeader>
-
-      <View style={listStyles.table}>
-        {/* Parent header: each base share_type short_name spans its combos,
-            framed by the green group rules on both sides. */}
-        <ComboGroupHeaderRow
+    <Page size="A4" orientation={orientation} style={sheetStyles.page}>
+      <SheetHeader
+        tenant={{ name: tenant.name, logoUrl: tenant.logoUrl }}
+        title={listName}
+        subtitle={tourName}
+        sheetDate={{ week, weekday: dayName, date: String(year) }}
+        t={t}
+      />
+      <View style={styles.table}>
+        <ComboGroupRow
           groups={groups}
-          comboWidth={comboWidth}
-          thinBorderBottom
-          leading={
-            <View style={[listStyles.cell, nameCell, listStyles.cellLeft]}>
-              <Text> </Text>
-            </View>
-          }
+          comboWidth={layout.comboWidth}
+          leading={<View style={[styles.name, styles.besideRoute]} />}
         />
-
-        {/* Sub-header: combination labels (base size + add-on badges) */}
-        <ComboColumnHeaderRow
-          columns={columns}
-          comboWidth={comboWidth}
-          groupEdges={groupEdges}
-          t={t}
-          leading={
-            <View style={[listStyles.cell, nameCell, listStyles.cellLeft]}>
-              <Text>{t("commissioning.delivery_station")}</Text>
-            </View>
-          }
-        />
-
-        {/* Data rows: one per station, cells = box count of that combination */}
-        {stations.map((station, index) => (
-          <View
-            key={(station.delivery_station_day_id as string) || index}
-            style={listStyles.tableRow}
-            wrap={false}
-          >
-            <View style={[listStyles.cell, nameCell, listStyles.cellLeft]}>
-              <Text style={{ fontWeight: 500 }}>
-                {station.delivery_station_short_name ||
-                  station.delivery_station_name ||
-                  "-"}
-              </Text>
-            </View>
-            {columns.map((column) => (
-              <View
-                key={column.key}
-                style={[
-                  listStyles.cell,
-                  { width: comboWidth },
-                  listStyles.cellCenter,
-                  ...groupEdgeStyles(groupEdges, column.key),
-                ]}
-              >
-                <Text>
-                  {formatComboCount(
-                    (station as Record<string, unknown>)[column.key],
-                  )}
-                </Text>
-              </View>
-            ))}
-          </View>
+        <ColumnLabels layout={layout} t={t} />
+        {tour.stations.map((station, index) => (
+          <StationLine
+            key={station.delivery_station_day_id || index}
+            station={station}
+            first={index === 0}
+            last={index === tour.stations.length - 1}
+            layout={layout}
+          />
         ))}
       </View>
-
-      <ListPDFFooter t={t} />
+      <SheetFooter
+        text={`${listName} · ${t("commissioning.KW")} ${week}/${year} · ${dayName} · ${tourName}`}
+        pages="document"
+        t={t}
+      />
     </Page>
   );
 }
 
+/** The tour lists: a page per tour, a row per station on its route with the
+ *  boxes of each combination to unload there. */
 export default function DeliveryStationsOverviewPDF({
   tours,
-  week,
-  dayName,
-  t,
+  ...sheetProps
 }: DeliveryStationsOverviewPDFProps) {
   // One orientation for the whole document, chosen from the widest tour.
   const maxComboCount = tours.reduce(
@@ -165,22 +309,18 @@ export default function DeliveryStationsOverviewPDF({
   );
   const orientation = pickComboOrientation({
     maxComboCount,
-    fixedWidth: 0,
+    fixedWidth: ROUTE_WIDTH,
     flexMinWidth: NAME_MIN_WIDTH,
   });
 
   return (
     <Document>
       {tours.map((tour) => (
-        <TourPageContent
+        <TourPage
           key={tour.tour_number}
-          tour_number={tour.tour_number}
-          stations={tour.stations}
-          columns={tour.columns}
+          tour={tour}
           orientation={orientation}
-          week={week}
-          dayName={dayName}
-          t={t}
+          {...sheetProps}
         />
       ))}
     </Document>

@@ -1,6 +1,7 @@
 import { Flex, Tag } from "antd";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { FinalizedIcon } from "@shared/icons";
 import { EMPTY_DISPLAY } from "@shared/tables/BasicEditableTable/MobileCardList";
 import "./primitives.css";
 
@@ -94,11 +95,10 @@ export function MobileCardTitle({
       }
     >
       <Flex align="center" gap={6} component="span">
-        {/* The finalized state is otherwise colour-only — role=img +
-            aria-label exposes it to screen readers without any visual change. */}
+        {/* The finalized check, named for screen readers. */}
         {finalized && (
-          <span
-            className="mobile-card-finalized-dot"
+          <FinalizedIcon
+            className="mobile-card-finalized-icon"
             role="img"
             aria-label={t("commissioning.finalized")}
           />

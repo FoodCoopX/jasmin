@@ -108,6 +108,47 @@ class TestCombinedOrderOverviewView:
         resp = api_client.get(URL_ORDERS_OVERVIEW, {"year": 2026, "delivery_week": 15})
         assert resp.data[0]["has_delivery_note"] is True
 
+    def test_a_summary_invoice_counts_each_delivery_once(self, api_client, tenant):
+        """Two deliveries of 25 € on one summary invoice of 50 €: each row
+        shows the invoice's 50 €, and counts its own 25 € toward a week's or
+        a month's sum."""
+        from apps.commissioning.services import InvoiceService
+        from apps.commissioning.tests.tests_services.test_invoice_service import (
+            _finalized_delivery_note,
+        )
+
+        reseller = ResellerFactory()
+        first = _finalized_delivery_note(tenant, reseller=reseller, delivery_week=15)
+        second = _finalized_delivery_note(tenant, reseller=reseller, delivery_week=16)
+        InvoiceService.create_summary_invoice_from_delivery_notes([first, second])
+
+        resp = api_client.get(
+            URL_ORDERS_OVERVIEW, {"year": 2026, "reseller": str(reseller.id)}
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert [(row["sum_netto"], row["delivery_sum_netto"]) for row in resp.data] == [
+            ("50.00", "25.00"),
+            ("50.00", "25.00"),
+        ]
+
+    def test_an_invoice_of_one_delivery_counts_its_own_amount(self, api_client, tenant):
+        from apps.commissioning.services import InvoiceService
+        from apps.commissioning.tests.tests_services.test_invoice_service import (
+            _finalized_delivery_note,
+        )
+
+        delivery_note = _finalized_delivery_note(tenant)
+        InvoiceService.create_from_delivery_note(delivery_note)
+
+        resp = api_client.get(
+            URL_ORDERS_OVERVIEW,
+            {"year": 2026, "reseller": str(delivery_note.order.reseller_id)},
+        )
+
+        (row,) = resp.data
+        assert row["delivery_sum_netto"] == row["sum_netto"] == "25.00"
+
     def test_empty_without_orders(self, api_client, tenant):
         resp = api_client.get(URL_ORDERS_OVERVIEW, {"year": 2026, "delivery_week": 53})
         assert resp.status_code == status.HTTP_200_OK

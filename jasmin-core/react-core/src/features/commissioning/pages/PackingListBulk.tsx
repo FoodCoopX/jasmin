@@ -1,13 +1,16 @@
-import { RelatedDayInfo } from "@features/commissioning/components";
+import {
+  DownloadScopeSection,
+  RelatedDayInfo,
+} from "@features/commissioning/components";
 import { PackingListBulkMobileCard } from "@features/commissioning/components/mobileCards";
 import {
   useAmountUnitSizeColumns,
   useCurrentDays,
   useDeliveryStationOfDay,
+  useDeliveryStations,
   useShareArticleColumn,
   useShareDeliveryDays,
 } from "@features/commissioning/hooks";
-import type { ShareDeliveryDayOption } from "@features/commissioning/hooks/useShareDeliveryDays";
 import { PackingListBulkPDFGenerator } from "@features/commissioning/pdfs";
 import type { PackingListBulkPage } from "@features/commissioning/pdfs/exports/PackingListBulkPDF";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
@@ -46,18 +49,19 @@ import type {
 import {
   ExplainerText,
   MobileStack,
+  PageHeader,
   PastWarningMessage,
   ToolTipIcon,
 } from "@shared/ui";
 import {
   activeAtDateForWeek,
-  dateForWeekDayNumber,
   formatAmountForUnit,
   formatDayLabel,
   formatWeekLabel,
   generatePdfFilename,
   getDayName,
   isWeekInPast,
+  workDayDate,
 } from "@shared/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
@@ -68,10 +72,6 @@ const shareArticleFilters = {
   is_harvest_share_article: true,
   is_active: true,
 };
-
-const widthShareArticle = "30%";
-const widthAmountUnitSize = "10%";
-const widthTotalAmount = "10%";
 
 /** A row's total in the tenant's number format, at its unit's precision —
  *  the text the table, the phone card and the printed list all show. */
@@ -102,13 +102,13 @@ export default function PackingListBulk() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
-  const { format } = useNumberFormat();
+  const { format, separators } = useNumberFormat();
   const { dateFormat, mobileDateFormat } = useDateFormat();
   const deliveryDayLabel = useDeliveryDayLabel();
   const { getUnitLabel } = useUnitOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { noteColumn } = useNoteColumn();
-  const { getSetting } = useTenant();
+  const { getSetting, tenantName, logoUrl } = useTenant();
   const showSize = Boolean(getSetting("show_size_column"));
 
   const {
@@ -134,7 +134,9 @@ export default function PackingListBulk() {
       }),
       [selectedYear, selectedWeek],
     );
-  const { shareDeliveryDays } = useShareDeliveryDays(shareDeliveryDaysParams);
+  const { shareDeliveryDays, shareDeliveryDayOf } = useShareDeliveryDays(
+    shareDeliveryDaysParams,
+  );
 
   const { getRelatedDays, isLoaded } = useCurrentDays(
     selectedWeek ?? undefined,
@@ -162,14 +164,8 @@ export default function PackingListBulk() {
     setSelectedDeliveryDay(deliveryDayOptions[0]);
   }, [deliveryDayOptions, selectedDeliveryDay]);
 
-  const getDeliveryDayId = useMemo<string | null>(() => {
-    if (selectedDeliveryDay === null || !shareDeliveryDays.length) return null;
-    const deliveryDay = shareDeliveryDays.find(
-      (day: ShareDeliveryDayOption) =>
-        Number(day.day_number) === Number(selectedDeliveryDay),
-    );
-    return deliveryDay?.id ?? null;
-  }, [selectedDeliveryDay, shareDeliveryDays]);
+  const selectedDeliveryDayId =
+    shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;
 
   // The packing day(s) derived from the selected delivery day (informational).
   const packingDaysForDelivery = useMemo<number[]>(() => {
@@ -185,14 +181,12 @@ export default function PackingListBulk() {
   const calculatePackingDate = useCallback(
     (packingDayNum: number | null) => {
       if (packingDayNum === null) return "";
-      let date = dateForWeekDayNumber(
+      const date = workDayDate(
         selectedYear,
         selectedWeek,
         packingDayNum,
+        selectedDeliveryDay,
       );
-      if (selectedDeliveryDay !== null && packingDayNum > selectedDeliveryDay) {
-        date = date.subtract(1, "week");
-      }
       return isMobile
         ? date.format(`dd, ${mobileDateFormat}`)
         : date.format(`dddd, ${dateFormat}`);
@@ -216,7 +210,12 @@ export default function PackingListBulk() {
   // The stations the day served in the selected week.
   const weekDate = activeAtDateForWeek(selectedYear, selectedWeek);
   const [selectedDeliveryStation, setSelectedDeliveryStation] =
-    useDeliveryStationOfDay(getDeliveryDayId, { activeAtDate: weekDate });
+    useDeliveryStationOfDay(selectedDeliveryDayId, { activeAtDate: weekDate });
+  const { noStationsListed } = useDeliveryStations(
+    selectedDeliveryDayId
+      ? { delivery_day: selectedDeliveryDayId, active_at_date: weekDate }
+      : {},
+  );
 
   const generateFilename = useCallback(
     (prefix: string) =>
@@ -230,6 +229,16 @@ export default function PackingListBulk() {
   );
   const dayName =
     selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, t) : "";
+  // What both downloads print besides their stations' rows.
+  const printedDay = {
+    tenant: { name: tenantName, logoUrl },
+    year: selectedYear,
+    week: selectedWeek,
+    dayName,
+    decimalChar: separators.decimalChar,
+    showSize,
+    t,
+  };
 
   // ----- Columns ---------------------------------------------------------
   const { shareArticleColumn } = useShareArticleColumn({
@@ -246,44 +255,13 @@ export default function PackingListBulk() {
     showAmount: false,
   });
 
-  const widthNote = useMemo(() => {
-    const shareArticleWidth = parseFloat(widthShareArticle.replace("%", ""));
-    const unitSizeWidth = parseFloat(widthAmountUnitSize.replace("%", ""));
-    const totalAmountWidth = parseFloat(widthTotalAmount.replace("%", ""));
-    const usedWidth = shareArticleWidth + unitSizeWidth * 2 + totalAmountWidth;
-    return `${Math.max(100 - usedWidth, 5)}%`;
-  }, []);
-
   const columns = useMemo<EditableColumnConfig<TableRecord>[]>(() => {
     const baseColumns: EditableColumnConfig<TableRecord>[] = [
       {
         ...shareArticleColumn,
         disabled: (record: TableRecord) => record.key != -1,
-        pdf: {
-          include: true,
-          width: widthShareArticle,
-          dataKey: "share_article_name",
-          align: "left",
-          title: t("commissioning.vegetables_and_fruits"),
-        },
       },
-      ...amountUnitSizeColumns.map(
-        (col): EditableColumnConfig<TableRecord> => ({
-          ...col,
-          pdf: {
-            include: true,
-            width: widthAmountUnitSize,
-            align: "center",
-            dataKey:
-              col.dataIndex === "unit"
-                ? "unit_label"
-                : col.dataIndex === "size"
-                  ? "size_label"
-                  : col.dataIndex,
-            title: col.title,
-          },
-        }),
-      ),
+      ...amountUnitSizeColumns,
     ];
 
     const totalAmountColumn: EditableColumnConfig<TableRecord> = {
@@ -303,18 +281,11 @@ export default function PackingListBulk() {
         ...noteColumn,
         inputType: "optional",
         disabled: true,
-        pdf: {
-          include: true,
-          width: widthNote,
-          dataKey: "note",
-          align: "left",
-          title: t("commissioning.note"),
-        },
       },
     ];
 
     return [...baseColumns, totalAmountColumn, ...endColumns];
-  }, [t, widthNote, shareArticleColumn, amountUnitSizeColumns, noteColumn, format]);
+  }, [t, shareArticleColumn, amountUnitSizeColumns, noteColumn, format]);
 
   const apiFunctions = useMemo<ApiFunctions>(() => wrapApiFunctions({}), []);
 
@@ -426,7 +397,7 @@ export default function PackingListBulk() {
 
   return (
     <div>
-      <h1>{t("commissioning.packing_list_bulk")}</h1>
+      <PageHeader title={t("commissioning.packing_list_bulk")} />
 
       <MobileStack>
         <WeekSelector
@@ -459,71 +430,77 @@ export default function PackingListBulk() {
         </div>
       )}
 
-      <div className="packing-list-bulk__station-selector">
-        <DeliveryStationSelector
-          selectedDeliveryStation={selectedDeliveryStation}
-          setSelectedDeliveryStation={setSelectedDeliveryStation}
-          delivery_day={getDeliveryDayId}
-          active_at_date={weekDate}
-        />
-      </div>
-
       {!isMobile && (
-        <div className="section-divider flex-row gap-1em">
-          <PackingListBulkPDFGenerator
-            pages={stationPages}
-            year={selectedYear}
-            week={selectedWeek}
-            dayName={dayName}
-            showSize={showSize}
-            filename={filename}
-            buttonText={t("download.packing_list_bulk")}
-            t={t}
-          />
-          <span>
+        <DownloadScopeSection
+          title={t("commissioning.download_scopes.all_stations")}
+        >
+          <div className="download-scope__buttons">
             <PackingListBulkPDFGenerator
+              {...printedDay}
               pages={dayPages}
-              year={selectedYear}
-              week={selectedWeek}
-              dayName={dayName}
-              showSize={showSize}
               filename={dayFilename}
               buttonText={t("download.packing_lists_bulk_day")}
-              t={t}
             />
             <ToolTipIcon
               title={t("tooltip.packing_lists_bulk_day")}
               className="tooltip-icon-beside-button"
             />
-          </span>
-        </div>
+          </div>
+        </DownloadScopeSection>
       )}
 
-      {queryEnabled ? (
-        <EditableTable
-          key={`${selectedYear}-${selectedWeek}-${selectedDeliveryDay}-${selectedDeliveryStation}`}
-          columns={columns}
-          apiFunctions={apiFunctions}
-          initialData={data}
-          loading={isFetching}
-          onSaveSuccess={onSaveSuccess}
-          onDeleteSuccess={onDeleteSuccess}
-          permissions={READ_ONLY_PERMISSION}
-          className={"w-max custom-jasmin-table"}
-          renderMobileCard={(record: TableRecord) => (
-            <PackingListBulkMobileCard
-              key={String(record.key)}
-              record={record}
-            />
-          )}
-        />
-      ) : (
-        <PastWarningMessage>
-          {selectedDeliveryDay === null
-            ? t("commissioning.please_select_delivery_day")
-            : t("commissioning.please_select_delivery_station")}
-        </PastWarningMessage>
-      )}
+      <DownloadScopeSection
+        title={t("commissioning.download_scopes.one_station")}
+      >
+        {noStationsListed ? (
+          <PastWarningMessage>{t("commissioning.no_station_days")}</PastWarningMessage>
+        ) : (
+          <>
+            <div className="download-scope__station-row">
+              <DeliveryStationSelector
+                selectedDeliveryStation={selectedDeliveryStation}
+                setSelectedDeliveryStation={setSelectedDeliveryStation}
+                delivery_day={selectedDeliveryDayId}
+                active_at_date={weekDate}
+              />
+              {!isMobile && (
+                <PackingListBulkPDFGenerator
+                  {...printedDay}
+                  pages={stationPages}
+                  filename={filename}
+                  buttonText={t("download.packing_list_bulk")}
+                />
+              )}
+            </div>
+
+            {queryEnabled ? (
+              <EditableTable
+                key={`${selectedYear}-${selectedWeek}-${selectedDeliveryDay}-${selectedDeliveryStation}`}
+                columns={columns}
+                apiFunctions={apiFunctions}
+                initialData={data}
+                loading={isFetching}
+                onSaveSuccess={onSaveSuccess}
+                onDeleteSuccess={onDeleteSuccess}
+                permissions={READ_ONLY_PERMISSION}
+                className={"w-max custom-jasmin-table"}
+                renderMobileCard={(record: TableRecord) => (
+                  <PackingListBulkMobileCard
+                    key={String(record.key)}
+                    record={record}
+                  />
+                )}
+              />
+            ) : (
+              <PastWarningMessage>
+                {selectedDeliveryDay === null
+                  ? t("commissioning.please_select_delivery_day")
+                  : t("commissioning.please_select_delivery_station")}
+              </PastWarningMessage>
+            )}
+          </>
+        )}
+      </DownloadScopeSection>
 
       {!isMobile && (
         <ExplainerText title={t("common.info")}>

@@ -1163,6 +1163,36 @@ class TestForecastDistributeByWeight:
         assert amounts[stv_s.pk] == Decimal("5.0")
         assert amounts[stv_m.pk] == Decimal("10.0")
 
+    def test_the_split_comes_in_the_articles_packing_step(self, tenant):
+        article, stv_s, stv_m, sdd, station, data, totals = self._setup_two_sizes()
+        article.packing_step_kg = Decimal("2")
+        article.save(update_fields=["packing_step_kg"])
+        # Exactly S=5, M=10 kg; in steps of 2 kg S gets 4, and the 10 kg left
+        # over can't give all ten S-shares 2 kg more.
+        physical_counts = [
+            {"share__share_type_variation_id": str(stv_s.pk), "total_quantity": 10},
+            {"share__share_type_variation_id": str(stv_m.pk), "total_quantity": 5},
+        ]
+        with (
+            _patch_totals(totals),
+            patch(_PHYSICAL_TOTALS_PATCH, return_value=physical_counts),
+            patch.object(
+                ForecastService,
+                "_distribute_forecast_by_weight_enabled",
+                return_value=True,
+            ),
+        ):
+            forecast = ForecastService().create_forecast_with_related_objects(data)
+
+        amounts = {
+            sc.share.share_type_variation_id: sc.amount
+            for sc in ShareContent.objects.filter(forecast=forecast).select_related(
+                "share"
+            )
+        }
+        assert amounts[stv_s.pk] == Decimal("4")
+        assert amounts[stv_m.pk] == Decimal("10")
+
     def test_the_split_takes_the_target_weights_of_the_forecast_week(self, tenant):
         article, stv_s, stv_m, sdd, station, data, totals = self._setup_two_sizes()
         # M's target doubles from week 16 (Monday 13 April); the clock stands in
@@ -1173,7 +1203,9 @@ class TestForecastDistributeByWeight:
             target_weight=Decimal("4"),
         )
         data["delivery_week"] = 16
-        # 10 S-shares, 5 M-shares -> k = 100/(10*1 + 5*4) = 3.33 -> S=3.3, M=13.3
+        # 10 S-shares, 5 M-shares -> k = 100/(10*1 + 5*4) = 3.33 -> in steps of
+        # 50 g S=3.3, M=13.3; both lost the same, and the 0.5 kg left over gives
+        # the heavier M's five shares the next 50 g.
         physical_counts = [
             {"share__share_type_variation_id": str(stv_s.pk), "total_quantity": 10},
             {"share__share_type_variation_id": str(stv_m.pk), "total_quantity": 5},
@@ -1196,7 +1228,7 @@ class TestForecastDistributeByWeight:
             )
         }
         assert amounts[stv_s.pk] == Decimal("3.3")
-        assert amounts[stv_m.pk] == Decimal("13.3")
+        assert amounts[stv_m.pk] == Decimal("13.35")
 
     def test_flag_off_keeps_the_default_amount(self, tenant):
         # Flag defaults off (no TenantSettings row) + no defaults configured ->

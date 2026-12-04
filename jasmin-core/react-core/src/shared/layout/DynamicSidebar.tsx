@@ -20,10 +20,9 @@ const ConfigurationSidebar = lazy(
 );
 const EconomicsSidebar = lazy(() => import("./sidebars/EconomicsSidebar"));
 const MembersSidebar = lazy(() => import("./sidebars/MembersSidebar"));
-const ExportSidebar = lazy(() => import("./sidebars/ExportSidebar"));
 const StaffSidebar = lazy(() => import("./sidebars/StaffSidebar"));
 const WarehouseSidebar = lazy(() => import("./sidebars/WarehouseSidebar"));
-const AboSidebar = lazy(() => import("./sidebars/AboSidebar"));
+const SubscriptionSidebar = lazy(() => import("./sidebars/SubscriptionSidebar"));
 const MobileSidebar = lazy(() => import("./sidebars/MobileSidebar"));
 
 export default function DynamicSidebar() {
@@ -60,14 +59,13 @@ export default function DynamicSidebar() {
   // Desktop sidebar logic
   const desktopSidebarMap: Record<string, LazyExoticComponent<ComponentType<{ openKeys?: string[]; onOpenChange?: (keys: string[]) => void }>>> = {
     [NAVIGATION_SECTIONS.MEMBERS]: MembersSidebar,
-    [NAVIGATION_SECTIONS.ABOS]: AboSidebar,
+    [NAVIGATION_SECTIONS.ABOS]: SubscriptionSidebar,
     [NAVIGATION_SECTIONS.COMMISSIONING]: CommissioningSidebar,
     [NAVIGATION_SECTIONS.COMMISSIONING_DATA]: CommissioningDataSidebar,
     [NAVIGATION_SECTIONS.STAFF]: StaffSidebar,
     [NAVIGATION_SECTIONS.WAREHOUSE]: WarehouseSidebar,
     [NAVIGATION_SECTIONS.ECONOMICS]: EconomicsSidebar,
     [NAVIGATION_SECTIONS.CULTIVATION]: CultivationSidebar,
-    [NAVIGATION_SECTIONS.EXPORTS]: ExportSidebar,
     [NAVIGATION_SECTIONS.CONFIGURATION]: ConfigurationSidebar,
   };
 

@@ -1,4 +1,3 @@
-import { AppstoreOutlined } from "@ant-design/icons";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -10,6 +9,7 @@ import {
 } from "@shared/api/generated/cultivation/cultivation";
 import type { CultivationPlot } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { EditIcon } from "@shared/icons";
 import {
   CrudListPage,
   type CrudResource,
@@ -74,7 +74,7 @@ export default function ListPlots() {
         render: (_: unknown, record: PlotRow) =>
           record.key === -1 || !record.id ? null : (
             <IconActionButton
-              icon={<AppstoreOutlined />}
+              icon={<EditIcon />}
               label={t("cultivation.edit_beds")}
               onClick={() => setContentPlot(record)}
             />
@@ -88,7 +88,7 @@ export default function ListPlots() {
     <CrudListPage<PlotRow>
       titleKey="cultivation.list_plots"
       descriptionKey="cultivation.plots_description"
-      explainerKey="explainers.list_plots"
+      explainerKey="explainers.list_cultivation_plots"
       resource={plotsResource}
       permissions={permissions}
       withHideInactive={false}

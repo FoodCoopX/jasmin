@@ -9,6 +9,8 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from apps.commissioning.errors import ShareImportBatchInTerminalStatus
 from apps.commissioning.models import (
@@ -151,6 +153,16 @@ class TestShareImportPipeline:
         assert not outcome.is_ok
         assert batch.status == ShareImportBatch.STATUS_FAILED
         assert batch.error_count == 1
+        assert outcome.errors["1"] == [
+            {
+                "code": "unknown_code",
+                "params": {
+                    "column": "delivery_station_code",
+                    "code": "STN-DOES-NOT-EXIST",
+                },
+                "message": "unknown delivery_station_code: 'STN-DOES-NOT-EXIST'",
+            }
+        ]
 
     def test_validate_rejects_mismatched_year_or_week(self, import_world):
         user = JasminUserFactory(roles=["office"])
@@ -175,6 +187,13 @@ class TestShareImportPipeline:
         )
         outcome = ShareImportService.parse_and_validate(batch)
         assert not outcome.is_ok
+        assert outcome.errors["1"] == [
+            {
+                "code": "week_mismatch",
+                "params": {"row_year": 2026, "row_week": 14, "year": 2026, "week": 15},
+                "message": "row year/week (2026/14) does not match batch (2026/15)",
+            }
+        ]
 
     def test_validate_flags_within_file_duplicates(self, import_world):
         user = JasminUserFactory(roles=["office"])
@@ -207,6 +226,16 @@ class TestShareImportPipeline:
         )
         outcome = ShareImportService.parse_and_validate(batch)
         assert not outcome.is_ok
+        assert outcome.errors == {
+            "2": [
+                {
+                    "code": "duplicate_row",
+                    "params": {"row": 1},
+                    "message": "duplicate of row 1 "
+                    "(same variation + station-day in this file)",
+                }
+            ]
+        }
 
     def test_full_apply_creates_share_and_demand(self, import_world):
         user = JasminUserFactory(roles=["office"])
@@ -319,9 +348,14 @@ class TestShareImportPipeline:
 
         assert not outcome.is_ok
         assert batch.status == ShareImportBatch.STATUS_FAILED
-        assert any(
-            "Missing columns" in msg for msgs in outcome.errors.values() for msg in msgs
-        )
+        assert outcome.errors["1"] == [
+            {
+                "code": "missing_columns",
+                "params": {"columns": "quantity"},
+                "message": "Missing columns: ['quantity']",
+            }
+        ]
+        assert batch.validation_report == outcome.errors
 
     def test_validate_flags_non_integer_quantity(self, import_world):
         user = JasminUserFactory(roles=["office"])
@@ -339,6 +373,13 @@ class TestShareImportPipeline:
         )
         outcome = ShareImportService.parse_and_validate(batch)
         assert not outcome.is_ok
+        assert outcome.errors["1"] == [
+            {
+                "code": "not_whole_numbers",
+                "params": {},
+                "message": "year/delivery_week/quantity must be integers",
+            }
+        ]
 
     def test_validate_flags_negative_quantity(self, import_world):
         user = JasminUserFactory(roles=["office"])
@@ -363,11 +404,13 @@ class TestShareImportPipeline:
         )
         outcome = ShareImportService.parse_and_validate(batch)
         assert not outcome.is_ok
-        assert any(
-            "quantity must be >= 0" in msg
-            for msgs in outcome.errors.values()
-            for msg in msgs
-        )
+        assert outcome.errors["1"] == [
+            {
+                "code": "negative_quantity",
+                "params": {"quantity": -1},
+                "message": "quantity must be >= 0",
+            }
+        ]
 
     def test_validate_flags_unlinked_station_day(self, tenant):
         """Station + day exist & are mapped, but no DeliveryStationDay
@@ -419,11 +462,19 @@ class TestShareImportPipeline:
         outcome = ShareImportService.parse_and_validate(batch)
 
         assert not outcome.is_ok
-        assert any(
-            "no DeliveryStationDay links" in msg
-            for msgs in outcome.errors.values()
-            for msg in msgs
-        )
+        assert outcome.errors["1"] == [
+            {
+                "code": "no_station_day",
+                "params": {
+                    "station_code": "STN-1",
+                    "day_code": "WED",
+                    "year": 2026,
+                    "week": 15,
+                },
+                "message": "no DeliveryStationDay links the given station and day "
+                "in week 15 of 2026",
+            }
+        ]
 
     def test_preview_reports_updated_and_removed(self, import_world):
         """A second import for the same week with a changed qty for one
@@ -516,6 +567,52 @@ class TestShareImportPipeline:
         assert diff.updated[0]["old_quantity"] == 4
         assert diff.updated[0]["new_quantity"] == 9
         assert diff.removed[0]["quantity"] == 2
+        # Each row names its variation and station day, also as stored.
+        variation = import_world["variation"]
+        assert diff.updated[0]["variation_label"] == (
+            f"{variation.share_type.name} - {variation.size}"
+        )
+        station = import_world["station"]
+        day_number = import_world["day"].day_number
+        assert diff.updated[0]["station_name"] == (station.short_name or str(station))
+        assert diff.updated[0]["delivery_day_number"] == day_number
+        assert diff.removed[0]["variation_label"] == (
+            f"{variation2.share_type.name} - {variation2.size}"
+        )
+        assert diff.removed[0]["station_name"] == (station2.short_name or str(station2))
+        assert diff.removed[0]["delivery_day_number"] == day_number
+        b2.refresh_from_db()
+        assert b2.diff_report["updated"] == diff.updated
+
+    def test_preview_labels_take_one_query_per_kind(self, import_world):
+        station2 = DeliveryStationFactory()
+        station_day2 = DeliveryStationDayFactory(
+            delivery_station=station2, delivery_day=import_world["day"]
+        )
+        variation2 = ShareTypeVariationFactory()
+        rows = [
+            {
+                "variation_id": variation.pk,
+                "delivery_station_day_id": station_day.pk,
+                "quantity": 1,
+            }
+            for variation in (import_world["variation"], variation2)
+            for station_day in (import_world["station_day"], station_day2)
+        ]
+
+        with CaptureQueriesContext(connection) as queries:
+            ShareImportService._label_diff_rows(rows)
+
+        selects = [
+            query
+            for query in queries.captured_queries
+            if not query["sql"].lstrip().upper().startswith("SET ")
+        ]
+        assert len(selects) == 2
+        assert {row["station_name"] for row in rows} == {
+            import_world["station"].short_name or str(import_world["station"]),
+            station2.short_name or str(station2),
+        }
 
     def test_apply_rejects_batch_in_wrong_status(self, import_world):
         """Calling apply() on a batch that isn't validated/preview_ready
@@ -1041,7 +1138,14 @@ class TestRaggedRows:
 
         outcome = ShareImportService.parse_and_validate(batch)
 
-        assert "more cells than the header" in outcome.errors["1"][0]
+        assert outcome.errors["1"] == [
+            {
+                "code": "extra_cells",
+                "params": {"count": 1},
+                "message": "row has more cells than the header (1 extra) — check "
+                "for a stray or unquoted separator",
+            }
+        ]
         assert [row.row_number for row in outcome.rows] == [2]
         batch.refresh_from_db()
         assert batch.status == ShareImportBatch.STATUS_FAILED
@@ -1157,8 +1261,16 @@ class TestMappingToAMissingObject:
         outcome = ShareImportService.parse_and_validate(batch)
 
         assert outcome.errors["1"] == [
-            "variation_code 'VEG-M' is mapped to 'missing00000', but no variation "
-            "has that id — correct the mapping"
+            {
+                "code": "mapping_target_missing",
+                "params": {
+                    "column": "variation_code",
+                    "code": "VEG-M",
+                    "internal_id": "missing00000",
+                },
+                "message": "variation_code 'VEG-M' is mapped to 'missing00000', "
+                "but no variation has that id — correct the mapping",
+            }
         ]
 
 
@@ -1213,7 +1325,7 @@ class TestTheVersionsValidInTheBatchWeek:
         station_day.valid_until = date(2026, 3, 29)
         station_day.save()
 
-        assert self._validate(15).errors["1"] == [
+        assert [error["message"] for error in self._validate(15).errors["1"]] == [
             "no DeliveryStationDay links the given station and day in week 15 of 2026"
         ]
 
@@ -1227,8 +1339,19 @@ class TestTheVersionsValidInTheBatchWeek:
         outcome = ShareImportService.parse_and_validate(batch)
 
         assert outcome.errors["1"] == [
-            f"variation_code 'VEG-M' is mapped to {old.pk!r}, which isn't valid in "
-            "week 15 of 2026 — point the mapping at the variation valid then"
+            {
+                "code": "mapping_target_not_running",
+                "params": {
+                    "column": "variation_code",
+                    "code": "VEG-M",
+                    "internal_id": old.pk,
+                    "year": 2026,
+                    "week": 15,
+                },
+                "message": f"variation_code 'VEG-M' is mapped to {old.pk!r}, which "
+                "isn't valid in week 15 of 2026 — point the mapping at the "
+                "variation valid then",
+            }
         ]
         # Pointed at the version running then, the same file goes through.
         ExternalCodeMapping.objects.filter(external_code="VEG-M").update(
@@ -1244,7 +1367,7 @@ class TestTheVersionsValidInTheBatchWeek:
             day_number=old.day_number, valid_from=date(2026, 3, 30)
         )
 
-        assert self._validate(15).errors["1"] == [
+        assert [error["message"] for error in self._validate(15).errors["1"]] == [
             f"delivery_day_code 'WED' is mapped to {old.pk!r}, which isn't valid in "
             "week 15 of 2026 — point the mapping at the day valid then"
         ]

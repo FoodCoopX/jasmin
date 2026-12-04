@@ -210,11 +210,8 @@ describe("ListWeeklyPlanCategory", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", {
-        level: 5,
-        name: "staff.weekly_plan_categories_description",
-      }),
-    ).toBeInTheDocument();
+      screen.getByText("staff.weekly_plan_categories_description"),
+    ).toHaveClass("page-subtitle");
     for (const heading of [
       /commissioning\.is_active/,
       "staff.sort_order",
@@ -297,7 +294,7 @@ describe("ListWeeklyPlanCategory", () => {
     await addCategory(user, { sortOrder: "4" });
 
     expect(
-      await screen.findByText("table.save_failed_generic — table.save_failed_hint"),
+      await screen.findByText("table.required_missing — table.save_failed_hint"),
     ).toBeInTheDocument();
     expect(editedInputs().name).toHaveAttribute("aria-invalid", "true");
     expect(editedInputs().maxLines).toHaveAttribute("aria-invalid", "true");

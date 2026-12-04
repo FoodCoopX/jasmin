@@ -2,24 +2,24 @@
   "title": "Bestehende Abos importieren",
   "abos_link": "Bestehende Abos importieren (Onboarding)",
   "members_title": "Bestehende Mitglieder importieren",
-  "members_intro": "Bestehende Mitglieder per CSV-Import übernehmen. Für die händische Erfassung den Onboarding-Modus unten auf der Mitglieder-Seite einschalten.",
+  "members_intro": "Bestehende Mitglieder per CSV-Import übernehmen. Für die händische Erfassung den Onboarding-Modus unten auf der Mitgliederseite einschalten.",
   "members_csv_title": "Per CSV importieren",
   "members_upload_disabled": "Der CSV-Upload ist für diesen Tenant deaktiviert (Einstellung „Upload für Datenlisten erlauben“).",
-  "members_manual_hint": "Händisch erfassen: Schalte unten auf der Mitglieder-Seite den Onboarding-Modus ein. Dann sind Mitgliedsnummer und Eintrittsdatum in der Tabelle editierbar.",
+  "members_manual_hint": "Händisch erfassen: Schalte unten auf der Mitgliederseite den Onboarding-Modus ein. Dann sind Mitgliedsnummer und Eintrittsdatum in der Tabelle editierbar.",
   "members_link": "Bestehende Mitglieder importieren (Onboarding)",
-  "intro": "Bestehende Mitglieder und Abos können mit dieser Anleitung importiert werden: zuerst die Stammdaten, dann die Mitglieder, dann die Abos. Abos verweisen per Klartext-Schlüssel (Mitgliedsnummer, Variantenname …) auf die zuvor angelegten Daten.",
+  "intro": "Bestehende Mitglieder und Abos können mit dieser Anleitung importiert werden: zuerst die Stammdaten, dann die Mitglieder, dann die Abos. Abos verweisen per Klartextschlüssel (Mitgliedsnummer, Variantenname …) auf die zuvor angelegten Daten.",
   "stage1": {
     "title": "1. Stammdaten anlegen",
-    "body": "Lege zuerst die Daten an, auf die Abos verweisen: Ernte-Anteile und ihre Varianten (inkl. Preise), Lieferstationen und Liefertage sowie die Zahlungszyklen."
+    "body": "Lege zuerst die Daten an, auf die Abos verweisen: Ernte-Anteile und ihre Varianten (inkl. Preise), Verteilstationen und Liefertage sowie die Zahlungszyklen."
   },
   "stage2": {
     "title": "2. Mitglieder importieren",
     "body": "Importiere die Mitglieder aus der CSV. Jedes Mitglied bekommt eine Mitgliedsnummer, auf die die Abos verweisen.",
-    "link": "Zur Mitglieder-Seite"
+    "link": "Zur Mitgliederseite"
   },
   "stage3": {
     "title": "3. Abos importieren",
-    "body": "Lade die Abos hoch. Jede Zeile verweist per Klartext-Schlüssel auf ein Mitglied, eine Anteilsvariante, einen Zahlungszyklus und (optional) eine Lieferstation samt Liefertag. Validiere zuerst per Probelauf und importiere dann.",
+    "body": "Lade die Abos hoch. Jede Zeile verweist per Klartextschlüssel auf ein Mitglied, eine Anteilsvariante, einen Zahlungszyklus und (optional) eine Verteilstation samt Liefertag. Validiere zuerst per Probelauf und importiere dann.",
     "drafts_notice": "Importierte Abos werden als unbestätigte Entwürfe angelegt (keine Lieferungen, keine Abrechnung). Das Büro bestätigt sie anschließend im normalen Ablauf – dabei entstehen Lieferungen und Abrechnungen unter den üblichen Kapazitätsprüfungen."
   },
   "columns_title": "Spalten der Abo-CSV",
@@ -28,28 +28,28 @@
     "share_type": "Ernte-Anteil (Typ)",
     "size": "Größe",
     "payment_cycle": "Zahlungszyklus",
-    "delivery_station": "Lieferstation",
+    "delivery_station": "Verteilstation",
     "delivery_day": "Liefertag",
     "valid_from": "Gültig ab",
     "valid_until": "Gültig bis",
     "quantity": "Menge",
     "price_per_delivery": "Preis pro Lieferung",
     "is_trial": "Probeabo",
-    "subscription_number": "Abo-Nummer"
+    "subscription_number": "Abonummer"
   },
   "sub_help": {
     "member_number": "Mitgliedsnummer (eindeutig) – verweist auf das Mitglied.",
     "share_type": "Name des Ernte-Anteils (ShareType).",
     "size": "Größe der Variante (z. B. M), zusammen mit dem Typ am „Gültig ab“-Datum.",
-    "payment_cycle": "Zahlungszyklus-Code (z. B. MONTHLY).",
-    "delivery_station": "Kurzname der Lieferstation (optional, zusammen mit Liefertag).",
+    "payment_cycle": "Zahlungszykluscode (z. B. MONTHLY).",
+    "delivery_station": "Kurzname der Verteilstation (optional, zusammen mit Liefertag).",
     "delivery_day": "Liefertag als Zahl (0 = Montag …), optional.",
     "valid_from": "Startdatum (Montag), Format JJJJ-MM-TT.",
     "valid_until": "Enddatum (Sonntag), erforderlich – unbefristete Abos sind nicht möglich.",
     "quantity": "Anzahl der Anteile, Standard 1.",
     "price_per_delivery": "Preis pro Lieferung (optional).",
     "is_trial": "Probeabo? true/false (Standard false).",
-    "subscription_number": "Abo-Nummer (optional, als Referenz)."
+    "subscription_number": "Abonummer (optional, als Referenz)."
   },
   "sepa_title": "Bestehende SEPA-Mandate importieren",
   "sepa_link": "Bestehende SEPA-Mandate importieren (Onboarding)",
@@ -91,7 +91,7 @@
     "is_increase": "Aufstockung über den Pflichtanteil hinaus? true/false (Standard false).",
     "due_date": "Optional – Zahlungsfrist für die Anteile (JJJJ-MM-TT).",
     "paid_at": "Optional – Datum, an dem das Mitglied tatsächlich bezahlt hat (JJJJ-MM-TT). Leer lassen, wenn noch offen.",
-    "note": "Freitext-Notiz (optional)."
+    "note": "Freitextnotiz (optional)."
   },
   "mode": {
     "switch_label": "Onboarding-Modus",
@@ -99,21 +99,21 @@
     "banner_title": "Onboarding-Modus ist aktiv",
     "banner_intro": "Solange der Onboarding-Modus aktiv ist, gilt für den ganzen Tenant:",
     "effects": {
-      "no_emails": "Es werden keine E-Mails verschickt außer Anmelde-, Wiederverkäufer- und DSGVO-E-Mails. Nicht verschickt werden: E-Mails an Mitglieder zu Aufnahme, Ablehnung, Kündigung und Umwandlung einer Probemitgliedschaft, Einladungen ins Mitgliederportal, Wartelisten-Angebote sowie Hinweise ans Büro zu Selbstkündigungen und fehlgeschlagenen Abo-Verlängerungen. Mitglieder einladen und Wartelistenplätze anbieten ist nicht möglich. Weiterhin verschickt werden: Passwort-Zurücksetzen, E-Mail-Bestätigungscodes, Einladungen und Willkommens-E-Mails für Zugänge von Büro, GärtnerInnen und Wiederverkäufern sowie für die Selbstregistrierung; Angebote, Rechnungen (auch an die Buchhaltungs-E-Mail), Lieferscheine und Zahlungserinnerungen an Wiederverkäufer; DSGVO-Lösch-E-Mails; und Test-E-Mails an die eigene Adresse.",
+      "no_emails": "Es werden keine E-Mails verschickt außer Anmelde-, Wiederverkäufer- und DSGVO-E-Mails. Nicht verschickt werden: E-Mails an Mitglieder zu Aufnahme, Ablehnung, Kündigung und Umwandlung einer Probemitgliedschaft, Einladungen ins Mitgliederportal, Wartelistenangebote sowie Hinweise ans Büro zu Selbstkündigungen und fehlgeschlagenen Aboverlängerungen. Mitglieder einladen und Wartelistenplätze anbieten ist nicht möglich. Weiterhin verschickt werden: Passwort-Zurücksetzen, E-Mail-Bestätigungscodes, Einladungen und Willkommens-E-Mails für Zugänge von Büro, GärtnerInnen und Wiederverkäufern sowie für die Selbstregistrierung; Angebote, Rechnungen (auch an die Buchhaltungs-E-Mail), Lieferscheine und Zahlungserinnerungen an Wiederverkäufer; DSGVO-Lösch-E-Mails; und Test-E-Mails an die eigene Adresse.",
       "confirmation_dates": "Das Bestätigungsdatum kann händisch gesetzt werden.",
-      "member_fields": "Mitgliedsnummer und Eintrittsdatum sind in der Mitglieder-Tabelle editierbar.",
+      "member_fields": "Mitgliedsnummer und Eintrittsdatum sind in der Mitgliedertabelle editierbar.",
       "past_start": "Abos dürfen in der Vergangenheit beginnen.",
       "backfill": "Beim Bestätigen eines Abos werden Lieferungen bis zu 6 Wochen rückwirkend angelegt.",
       "departed_members": "Abos von bereits ausgetretenen Mitgliedern können bestätigt werden, wenn das Mitglied bestätigt ist und das Abo spätestens am Austrittsdatum endet.",
-      "confirm_members_first": "Mitglieder zuerst auf der Mitglieder-Seite mit ihrem Bestätigungsdatum bestätigen. Wird ein Mitglied stattdessen über ein Abo, eine angenommene Einladung oder als Probemitglied über einen neuen Genossenschaftsanteil aufgenommen, erhält es das heutige Bestätigungs- und Eintrittsdatum."
+      "confirm_members_first": "Mitglieder zuerst auf der Mitgliederseite mit ihrem Bestätigungsdatum bestätigen. Wird ein Mitglied stattdessen über ein Abo, eine angenommene Einladung oder als Probemitglied über einen neuen Genossenschaftsanteil aufgenommen, erhält es das heutige Bestätigungs- und Eintrittsdatum."
     },
     "banner_outro": "Schalte den Modus nach der Übernahme unten auf der Seite wieder aus.",
-    "subscription_confirm_hint": "Onboarding-Modus: Ist das Mitglied noch nicht bestätigt, nimmt die Bestätigung dieses Abos es mit dem heutigen Datum auf. Bestätige das Mitglied vorher auf der Mitglieder-Seite, um das tatsächliche Bestätigungsdatum einzutragen.",
+    "subscription_confirm_hint": "Onboarding-Modus: Ist das Mitglied noch nicht bestätigt, nimmt die Bestätigung dieses Abos es mit dem heutigen Datum auf. Bestätige das Mitglied vorher auf der Mitgliederseite, um das tatsächliche Bestätigungsdatum einzutragen.",
     "no_email_hint": "Der Onboarding-Modus ist aktiv, daher wird keine E-Mail verschickt.",
     "invitation_disabled": "Der Onboarding-Modus ist aktiv, solange werden keine Einladungen an Mitglieder verschickt. Zum Einladen den Onboarding-Modus ausschalten.",
-    "offer_spot_disabled": "Der Onboarding-Modus ist aktiv, solange werden keine Wartelisten-Angebote verschickt. Zum Anbieten des Platzes den Onboarding-Modus ausschalten.",
+    "offer_spot_disabled": "Der Onboarding-Modus ist aktiv, solange werden keine Wartelistenangebote verschickt. Zum Anbieten des Platzes den Onboarding-Modus ausschalten.",
     "reject_warning_title": "Onboarding-Modus ist aktiv: Es wird keine Ablehnungs-E-Mail verschickt.",
-    "reject_warning_body": "Die antragstellende Person wird nicht benachrichtigt. Die Ablehnung wird sofort gespeichert und kann über diese Oberfläche nicht rückgängig gemacht werden.",
+    "reject_warning_body": "Die antragstellende Person wird nicht benachrichtigt. Die Ablehnung wird sofort gespeichert und kann über diese Oberfläche nicht rückgängig gemacht werden. Offene Abo-Anträge werden mit abgelehnt und ihre Wartelistenplätze frei; ein Zugang zum Mitgliederportal wird deaktiviert.",
     "reject_reason_label": "Begründung (wird gespeichert, nicht verschickt)"
   },
   "confirmation_date": {

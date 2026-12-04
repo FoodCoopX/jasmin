@@ -7,6 +7,7 @@ freely when a new failure mode is introduced.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from core.errors import BadRequestError, ConflictError, NotFoundError
@@ -35,19 +36,32 @@ class RetentionPeriodActive(GDPRError):
       correspondence) — 10 years.
     - **UStG §14b** — issued invoices — 10 years.
 
-    The error's ``details`` carry per-reason explanations the
-    frontend can render as a list (e.g. "Cannot delete: 2 unpaid
-    invoices, 3 active CoopShares, active subscription until …").
+    The error's ``details`` carry the obligations twice: ``reasons``, one
+    English sentence each, and ``blocker_codes``, the same obligations as
+    ``{code, count}`` for the frontend to word in the user's language.
     """
 
     code = "gdpr.retention_active"
 
-    def __init__(self, reasons: list[str], **details: Any) -> None:
+    def __init__(
+        self,
+        reasons: list[str],
+        *,
+        blocker_codes: Sequence[Mapping[str, Any]],
+        **details: Any,
+    ) -> None:
         message = (
             "Cannot anonymize: data subject has open retention obligations. "
             "Reasons: " + "; ".join(reasons)
         )
-        super().__init__(message, details={"reasons": reasons, **details})
+        super().__init__(
+            message,
+            details={
+                "reasons": reasons,
+                "blocker_codes": list(blocker_codes),
+                **details,
+            },
+        )
 
 
 class DeletionTokenInvalid(NotFoundError):

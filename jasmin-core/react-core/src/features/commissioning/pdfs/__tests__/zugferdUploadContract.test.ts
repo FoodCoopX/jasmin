@@ -96,9 +96,13 @@ const tenant = {
   phone_number: "+43 1 234 5678",
   uid: "ATU12345678",
   payment_terms_reseller_in_days: 14,
-  early_payment_discount_percent: 2,
-  early_payment_discount_days: 7,
   organic_control_number: "AT-BIO-301",
+};
+
+const paymentTerms = {
+  days: 14,
+  earlyPaymentDiscountPercent: 2,
+  earlyPaymentDiscountDays: 7,
 };
 
 const bankDetails = {
@@ -256,7 +260,7 @@ const awkwardBankDetails = {
 const awkwardT = ((key: string) => awkward(key)) as unknown as TFunction;
 
 const generatedXml = (input: GeneratorInput) =>
-  generateZUGFeRDXML(input, bankDetails, tenant, t);
+  generateZUGFeRDXML(input, bankDetails, tenant, t, "EUR", paymentTerms);
 
 const generatedAwkwardXml = (input: GeneratorInput) =>
   generateZUGFeRDXML(
@@ -264,6 +268,8 @@ const generatedAwkwardXml = (input: GeneratorInput) =>
     awkwardBankDetails,
     awkwardTenant,
     awkwardT,
+    "EUR",
+    paymentTerms,
   );
 
 describe("ZUGFeRD XML against the e-invoice upload checks", () => {

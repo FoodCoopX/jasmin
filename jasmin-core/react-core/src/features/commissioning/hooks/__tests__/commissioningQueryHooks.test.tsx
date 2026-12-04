@@ -13,7 +13,7 @@ const client = vi.hoisted(() => ({
   stationsQueryOptions: vi.fn(),
   shareOptionsList: vi.fn(),
   granularityRetrieve: vi.fn(),
-  historicalAveragesRetrieve: vi.fn(),
+  targetWeightAveragesRetrieve: vi.fn(),
 }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
@@ -21,14 +21,14 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
   getCommissioningDeliveryStationsListQueryOptions: client.stationsQueryOptions,
   useCommissioningShareOptionsList: client.shareOptionsList,
   useCommissioningGranularityRetrieve: client.granularityRetrieve,
-  useCommissioningHistoricalShareTypeVariationAveragesRetrieve:
-    client.historicalAveragesRetrieve,
+  useCommissioningTargetWeightShareTypeVariationAveragesRetrieve:
+    client.targetWeightAveragesRetrieve,
 }));
 
 import { useDeliveryStations, useDeliveryStationsPerDay } from "../useDeliveryStations";
-import { useHistoricalShareTypeVariationAverages } from "../useHistoricalShareTypeVariationAverages";
 import { useShareContentGranularity } from "../useShareContentGranularity";
 import { useShareOptions } from "../useShareOptions";
+import { useTargetWeightShareTypeVariationAverages } from "../useTargetWeightShareTypeVariationAverages";
 
 const queryOptionsOf = (mock: ReturnType<typeof vi.fn>) =>
   mock.mock.calls.at(-1)?.[1] as { query: { enabled: boolean } };
@@ -43,7 +43,7 @@ beforeEach(() => {
     error: null,
     refetch: vi.fn(),
   });
-  client.historicalAveragesRetrieve.mockReturnValue({
+  client.targetWeightAveragesRetrieve.mockReturnValue({
     data: undefined,
     isLoading: false,
     error: null,
@@ -171,78 +171,49 @@ describe("useShareContentGranularity", () => {
   });
 });
 
-describe("useHistoricalShareTypeVariationAverages", () => {
+describe("useTargetWeightShareTypeVariationAverages", () => {
   const paramsOf = () =>
-    client.historicalAveragesRetrieve.mock.calls.at(-1)?.[0] as Record<string, unknown>;
+    client.targetWeightAveragesRetrieve.mock.calls.at(-1)?.[0] as Record<string, unknown>;
 
-  it("waits for a week and either variation ids or a share option", () => {
-    renderHook(() => useHistoricalShareTypeVariationAverages({ year: 2026, delivery_week: 42 }));
-    expect(queryOptionsOf(client.historicalAveragesRetrieve).query.enabled).toBe(false);
-
-    renderHook(() =>
-      useHistoricalShareTypeVariationAverages({
-        year: 2026,
-        delivery_week: 42,
-        share_type_variation_ids: [],
-      }),
-    );
-    expect(queryOptionsOf(client.historicalAveragesRetrieve).query.enabled).toBe(false);
+  it("waits for a week and a share option", () => {
+    renderHook(() => useTargetWeightShareTypeVariationAverages({ year: 2026, delivery_week: 42 }));
+    expect(queryOptionsOf(client.targetWeightAveragesRetrieve).query.enabled).toBe(false);
   });
 
-  it("joins the variation ids and looks two years back by default", () => {
+  it("resolves the sizes from a share option", () => {
     renderHook(() =>
-      useHistoricalShareTypeVariationAverages({
-        year: 2026,
-        delivery_week: 42,
-        share_type_variation_ids: ["v1", "v2"],
-      }),
-    );
-    expect(queryOptionsOf(client.historicalAveragesRetrieve).query.enabled).toBe(true);
-    expect(paramsOf()).toEqual({
-      year: 2026,
-      delivery_week: 42,
-      share_type_variation_ids: "v1,v2",
-      years_back: 2,
-    });
-  });
-
-  it("resolves the variations from a share option", () => {
-    renderHook(() =>
-      useHistoricalShareTypeVariationAverages({
+      useTargetWeightShareTypeVariationAverages({
         year: 2026,
         delivery_week: 42,
         share_option: "HARVEST_SHARE",
         active_at_date: "2026-10-17",
-        years_back: 3,
       }),
     );
-    expect(queryOptionsOf(client.historicalAveragesRetrieve).query.enabled).toBe(true);
+    expect(queryOptionsOf(client.targetWeightAveragesRetrieve).query.enabled).toBe(true);
     expect(paramsOf()).toEqual({
       year: 2026,
       delivery_week: 42,
-      share_type_variation_ids: "",
       share_option: "HARVEST_SHARE",
       active_at_date: "2026-10-17",
-      years_back: 3,
     });
   });
 
   it("skips the request when the caller turns it off", () => {
     renderHook(() =>
-      useHistoricalShareTypeVariationAverages({
+      useTargetWeightShareTypeVariationAverages({
         year: 2026,
         delivery_week: 42,
         share_option: "HARVEST_SHARE",
         enabled: false,
       }),
     );
-    expect(queryOptionsOf(client.historicalAveragesRetrieve).query.enabled).toBe(false);
+    expect(queryOptionsOf(client.targetWeightAveragesRetrieve).query.enabled).toBe(false);
   });
 
-  it("gives null data until the answer arrives", () => {
+  it("gives null until the answer arrives", () => {
     const { result } = renderHook(() =>
-      useHistoricalShareTypeVariationAverages({ year: 2026, delivery_week: 42 }),
+      useTargetWeightShareTypeVariationAverages({ year: 2026, delivery_week: 42 }),
     );
-    expect(result.current.data).toBeNull();
+    expect(result.current).toBeNull();
   });
 });

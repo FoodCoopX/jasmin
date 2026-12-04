@@ -213,32 +213,9 @@ describe("usePackingBaseColumns cells", () => {
   });
 });
 
-// ── PDF ─────────────────────────────────────────────────────────────────────
+// ── Labels for the printed lists ────────────────────────────────────────────
 
-describe("usePackingBaseColumns PDF", () => {
-  it("prints the article, then the unit and size labels, then the note", () => {
-    const { baseColumns, noteColumn } = columnsFor();
-
-    expect(baseColumns.map((c) => c.pdf)).toEqual([
-      { include: true, width: "30%", dataKey: "share_article_name", align: "left", title: "commissioning.vegetables_and_fruits" },
-      { include: true, width: "10%", dataKey: "unit_label", align: "center", title: "commissioning.unit" },
-      { include: true, width: "10%", dataKey: "size_label", align: "center", title: "commissioning.size" },
-    ]);
-    expect(noteColumn.pdf).toEqual({
-      include: true,
-      width: "10%",
-      dataKey: "note",
-      align: "left",
-      title: "commissioning.note",
-    });
-  });
-
-  it("gives the note the width the caller asks for", () => {
-    const { noteColumn } = columnsFor({ noteWidth: "25%" });
-
-    expect(noteColumn.pdf?.width).toBe("25%");
-  });
-
+describe("usePackingBaseColumns labels", () => {
   it("adds the unit and size labels to each row, empty where a row has none", () => {
     const { withUnitSizeLabels } = columnsFor();
     const rows = [savedRow({ size: "L" }), savedRow({ key: "pl-2", id: "pl-2", unit: null, size: "" })];

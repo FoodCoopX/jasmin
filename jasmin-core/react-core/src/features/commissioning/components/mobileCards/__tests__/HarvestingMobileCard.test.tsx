@@ -174,13 +174,15 @@ describe("HarvestingMobileCard contents", () => {
     expect(screen.getByText("commissioning.bed_number: 0")).toBeInTheDocument();
   });
 
-  it("shows the plot header only on the card that starts a plot, and only with a plot name", () => {
+  it("shows the plot header only on the card that starts a plot, the rows on none headed as such", () => {
     const { unmount } = renderCard({ showPlotHeader: false });
     expect(screen.queryByText("North field")).not.toBeInTheDocument();
     unmount();
 
     renderCard({ record: harvestRow({ forecast_plot_name: null }) });
-    expect(document.querySelector(".harvest-plot-header")).toBeNull();
+    expect(document.querySelector(".harvest-plot-header")).toHaveTextContent(
+      "commissioning.harvest_without_plot",
+    );
   });
 
   it.each([

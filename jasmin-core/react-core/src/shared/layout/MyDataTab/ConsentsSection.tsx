@@ -1,4 +1,3 @@
-import { EyeOutlined, StopOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -25,6 +24,7 @@ import { CommissioningConsentDocumentsCurrentRetrieveKind } from "@shared/api/ge
 import { isSupersededConsent } from "@shared/consent/supersededConsent";
 import { useLocale } from "@shared/contexts/LocaleContext";
 import { useDateFormat } from "@hooks/index";
+import { CancelIcon, ViewIcon } from "@shared/icons";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 
@@ -100,7 +100,7 @@ export default function ConsentsSection() {
                     <Button
                       size="small"
                       type="link"
-                      icon={<EyeOutlined />}
+                      icon={<ViewIcon />}
                       onClick={() =>
                         setViewing({ kind: c.kind, locale: c.document_locale })
                       }
@@ -135,7 +135,7 @@ export default function ConsentsSection() {
                   <Button
                     danger
                     size="small"
-                    icon={<StopOutlined />}
+                    icon={<CancelIcon />}
                     onClick={() => setRevokeTargetId(c.id)}
                   >
                     {t("consent.revoke")}

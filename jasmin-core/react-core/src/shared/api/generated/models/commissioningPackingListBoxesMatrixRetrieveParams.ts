@@ -32,6 +32,12 @@ is_packed_bulk?: boolean;
  */
 is_past?: boolean;
 /**
+ * Only the articles packed at this packing station; the box combinations and their counts stay the whole day's. Omit for every station.
+ * @minimum 0
+ * @maximum 10
+ */
+packing_station?: number;
+/**
  * @minimum 0
  * @maximum 20
  */

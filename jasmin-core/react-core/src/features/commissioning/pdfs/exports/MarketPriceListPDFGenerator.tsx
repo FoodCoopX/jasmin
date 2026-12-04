@@ -10,6 +10,7 @@ interface MarketPriceListPDFGeneratorProps {
   groups: MarketPriceListPDFProps["groups"] | null;
   /** False while the week's prices are still loading. */
   isReady?: boolean;
+  tenant: MarketPriceListPDFProps["tenant"];
   year: number;
   week: number;
   subtitle?: string;
@@ -21,6 +22,7 @@ interface MarketPriceListPDFGeneratorProps {
 export default function MarketPriceListPDFGenerator({
   groups,
   isReady,
+  tenant,
   year,
   week,
   subtitle,
@@ -36,7 +38,7 @@ export default function MarketPriceListPDFGenerator({
       filename={filename}
       buttonText={buttonText}
       documentLoader={() => import("./MarketPriceListPDF")}
-      documentProps={{ groups: groups ?? [], year, week, subtitle, t }}
+      documentProps={{ groups: groups ?? [], tenant, year, week, subtitle, t }}
     />
   );
 }

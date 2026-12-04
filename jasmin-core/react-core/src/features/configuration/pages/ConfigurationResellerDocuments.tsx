@@ -60,6 +60,7 @@ export default function ConfigurationResellerDocuments() {
           {
             key: "delivery_note_number_prefix",
             label: t("settings.reseller.delivery_note_prefix"),
+            description: t("settings.reseller.delivery_note_prefix_desc"),
             type: "input",
             defaultValue: "LS",
             maxLength: 10,
@@ -76,6 +77,7 @@ export default function ConfigurationResellerDocuments() {
           {
             key: "invoice_number_prefix",
             label: t("settings.reseller.invoice_prefix"),
+            description: t("settings.reseller.invoice_prefix_desc"),
             type: "input",
             defaultValue: "RE",
             maxLength: 10,
@@ -83,6 +85,7 @@ export default function ConfigurationResellerDocuments() {
           {
             key: "correction_invoice_number_prefix",
             label: t("settings.reseller.correction_invoice_prefix"),
+            description: t("settings.reseller.correction_invoice_prefix_desc"),
             type: "input",
             defaultValue: "RK",
             maxLength: 10,

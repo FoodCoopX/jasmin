@@ -5,7 +5,7 @@ from decimal import Decimal
 from statistics import stdev
 from typing import Any
 
-from django.db.models import Count, QuerySet
+from django.db.models import Count, Q, QuerySet
 from django.db.models.functions import TruncMonth, TruncWeek, TruncYear
 from django.utils import timezone
 
@@ -38,6 +38,19 @@ _KG_PER_FIELD = {
 
 # A station's place in the averages: (delivery day, variation, delivery station).
 _StationKey = tuple[str, str, str]
+
+# The ShareContent columns the averages read.
+_AVERAGE_FIELDS = (
+    "amount",
+    "unit",
+    "size",
+    *_KG_PER_FIELD.values(),
+    "share__delivery_day__id",
+    "share__delivery_week",
+    "share__year",
+    "share__share_type_variation_id",
+    "delivery_station__id",
+)
 
 
 def _kg_of(record: dict[str, Any]) -> Decimal:
@@ -119,17 +132,14 @@ def _compute_variation_averages(
         iso_week_bound((year, delivery_week), "lt", prefix="share__"),
         share__share_type_variation_id__in=share_type_variation_ids,
         share__year__gte=year - years_back,
-    ).values(
-        "amount",
-        "unit",
-        "size",
-        *_KG_PER_FIELD.values(),
-        "share__delivery_day__id",
-        "share__delivery_week",
-        "share__year",
-        "share__share_type_variation_id",
-        "delivery_station__id",
-    )
+    ).values(*_AVERAGE_FIELDS)
+    return _averages_by_key(records)
+
+
+def _averages_by_key(records) -> dict[str, float]:
+    """The station, tour and day averages of ``records``, ShareContent rows
+    with the ``_AVERAGE_FIELDS``, under the keys
+    ``_compute_variation_averages`` describes."""
     station_averages = _station_averages(records)
     tours = _tour_numbers(station_averages)
 
@@ -173,6 +183,57 @@ def calculate_historical_share_type_variation_averages(
     return _compute_variation_averages(
         list(share_type_variation_ids), year, delivery_week, years_back
     )
+
+
+def calculate_target_weight_share_type_variation_averages(
+    share_type_variation_ids: Iterable[str], year: int, delivery_week: int
+) -> dict[str, Any]:
+    """The averages of :func:`calculate_historical_share_type_variation_averages`,
+    each size's over the weeks before ``delivery_week`` since the target weight
+    it has in that week began, and per size that weight, since when it holds
+    and in how many weeks the size had contents since. A size without a target
+    weight in the week has neither."""
+    variation_ids = {str(each) for each in share_type_variation_ids}
+    monday = week_day_to_date(year, delivery_week, 0)
+    weights = target_weights_for(variation_ids)
+    held = {
+        variation_id: run
+        for variation_id in variation_ids
+        if (run := weights.held_since(variation_id, monday)) is not None
+    }
+    if not held:
+        return {"averages": {}, "periods": []}
+
+    since_their_weight = Q()
+    for variation_id, (_, since) in held.items():
+        since_year, since_week, _ = since.isocalendar()
+        since_their_weight |= Q(
+            share__share_type_variation_id=variation_id
+        ) & iso_week_bound((since_year, since_week), "gte", prefix="share__")
+    records = list(
+        ShareContent.objects.filter(
+            since_their_weight,
+            iso_week_bound((year, delivery_week), "lt", prefix="share__"),
+        ).values(*_AVERAGE_FIELDS)
+    )
+
+    weeks: dict[str, set[tuple[int, int]]] = defaultdict(set)
+    for record in records:
+        weeks[record["share__share_type_variation_id"]].add(
+            (record["share__year"], record["share__delivery_week"])
+        )
+    return {
+        "averages": _averages_by_key(records),
+        "periods": [
+            {
+                "share_type_variation": variation_id,
+                "target_weight": target_weight,
+                "since": since,
+                "weeks": len(weeks[variation_id]),
+            }
+            for variation_id, (target_weight, since) in sorted(held.items())
+        ],
+    }
 
 
 def calculate_member_dashboard_statistics() -> dict:

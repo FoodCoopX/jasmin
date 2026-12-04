@@ -674,6 +674,7 @@ class DeliveryStationDayViewSet(
 
         queryset = queryset.annotate(
             delivery_station_short_name=F("delivery_station__short_name"),
+            delivery_station_is_active=F("delivery_station__is_active"),
             delivery_day_number=F("delivery_day__day_number"),
         )
         return queryset.order_by("delivery_day__day_number", "-valid_from")

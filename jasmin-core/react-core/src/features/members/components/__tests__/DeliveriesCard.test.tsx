@@ -68,6 +68,7 @@ function renderCard(
   shareDeliveries: ShareDelivery[],
   exceptionGaps: DeliveryExceptionGap[] = [],
   onEditDelivery = vi.fn(),
+  canEditDelivery?: (delivery: ShareDelivery) => boolean,
 ) {
   render(
     <DeliveriesCard
@@ -76,6 +77,7 @@ function renderCard(
       currentYear={2099}
       currentWeek={10}
       onEditDelivery={onEditDelivery}
+      canEditDelivery={canEditDelivery}
       onToggleOptin={vi.fn()}
       togglingOptinId={null}
     />,
@@ -143,6 +145,22 @@ describe("DeliveriesCard", () => {
     expect(
       screen.queryByRole("button", { name: "members.edit_delivery" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers the edit only on the coming deliveries the page allows", () => {
+    renderCard(
+      [
+        delivery({ id: "changeable", delivery_week: 11 }),
+        delivery({ id: "locked", delivery_week: 12 }),
+      ],
+      [],
+      vi.fn(),
+      (row) => row.id === "changeable",
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: "members.edit_delivery" }),
+    ).toHaveLength(1);
   });
 
   it("opens the edit for a coming week's delivery", async () => {

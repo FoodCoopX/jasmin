@@ -97,6 +97,16 @@ describe("useIsActiveColumn", () => {
     expect(result.current).toMatchObject({ dataIndex: "is_active", disabled: true, width: "6em", sortable: false });
   });
 
+  it("explains the column with the caller's tooltip, which stays out of the column config", () => {
+    const options = { tooltipTitle: "An inactive station gets no amounts." };
+    const { result } = renderHook(() => useIsActiveColumn(options));
+
+    expect(result.current).not.toHaveProperty("tooltipTitle");
+    render(<>{result.current.title}</>);
+    expect(screen.getByRole("img", { name: "An inactive station gets no amounts." })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "tooltip.is_active_description" })).not.toBeInTheDocument();
+  });
+
   it("hands back the same column on every render without options", () => {
     const { result, rerender } = renderHook(() => useIsActiveColumn());
     const first = result.current;

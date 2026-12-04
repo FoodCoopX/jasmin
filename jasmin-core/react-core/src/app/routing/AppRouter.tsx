@@ -6,6 +6,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 // shell chunk every authenticated user loads.
 import MissingWorkDaysBanner from "@features/commissioning/components/MissingWorkDaysBanner";
 import TenantDashboardPage from "@features/platform/pages/TenantDashboard";
+import LoadingState from "@shared/ui/LoadingState";
 import UnauthorizedPage from "../UnauthorizedPage";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { routeGroups } from "./routeConfig";
@@ -22,13 +23,7 @@ export const AppRouter = ({ defaultRedirect = "/" }: AppRouterProps) => {
   useRouteTitle();
 
   return (
-    <Suspense
-      fallback={
-        <div className="page-loading" role="status" aria-live="polite">
-          <div>Loading page...</div>
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingState />}>
       <Routes>
         <Route
           path="/"

@@ -215,15 +215,13 @@ export default function InvoicePDF({
   paymentTerms,
   previewMode = false,
 }: InvoicePDFProps) {
-  // Resolve payment terms: per-invoice prop > tenant default > 14.
-  // Same shape ZUGFeRD uses, kept here so the visible PDF and the
+  // Resolve payment terms: per-invoice prop > tenant default > 14, without
+  // Skonto. Same shape ZUGFeRD uses, kept here so the visible PDF and the
   // embedded XML always print the same terms.
   const resolvedTerms: InvoicePaymentTerms = paymentTerms ?? {
     days: tenantSettings.payment_terms_reseller_in_days || 14,
-    earlyPaymentDiscountPercent:
-      tenantSettings.early_payment_discount_percent ?? null,
-    earlyPaymentDiscountDays:
-      tenantSettings.early_payment_discount_days ?? null,
+    earlyPaymentDiscountPercent: null,
+    earlyPaymentDiscountDays: null,
   };
   const skontoActive =
     resolvedTerms.earlyPaymentDiscountPercent != null &&

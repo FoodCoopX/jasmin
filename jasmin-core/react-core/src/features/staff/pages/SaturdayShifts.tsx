@@ -19,14 +19,14 @@ import type {
 import { useRoles } from "@shared/auth";
 import { YearSelector } from "@shared/selectors";
 import { ReadOnlyReportTable, type TotalsRow } from "@shared/tables";
-import { AutoSaveIndicator, ExplainerText } from "@shared/ui";
+import { AutoSaveIndicator, ExplainerText, PageHeader } from "@shared/ui";
 import {
   dateForWeekDayNumber,
   generatePdfFilename,
   notify,
 } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
-import { useDateFormat, useYearWeekState } from "@hooks/index";
+import { useDateFormat, useTenant, useYearWeekState } from "@hooks/index";
 import type { SaturdayShiftsPDFProps } from "@features/staff/pdfs/SaturdayShiftsPDF";
 import SaturdayShiftsPDFGenerator from "@features/staff/pdfs/SaturdayShiftsPDFGenerator";
 import { SATURDAY } from "@features/staff/utils/weekdays";
@@ -47,6 +47,7 @@ export default function SaturdayShifts() {
   const { selectedYear, setSelectedYear, currentYear, currentWeek } =
     useYearWeekState();
   const { formatDate, mobileDateFormat } = useDateFormat();
+  const { tenantName, logoUrl } = useTenant();
 
   const yearParams = useMemo(() => ({ year: selectedYear }), [selectedYear]);
   const { data: saturdays, isFetching } =
@@ -146,14 +147,12 @@ export default function SaturdayShifts() {
     const year = saturdays?.year ?? selectedYear;
     return {
       year,
+      tenant: { name: tenantName, logoUrl },
       t,
       rows: (saturdays?.employees ?? []).map((employee) => ({
         id: employee.id,
-        name: employee.is_active
-          ? employee.short_name_for_weekly_plan
-          : t("staff.inactive_employee", {
-              employee: employee.short_name_for_weekly_plan,
-            }),
+        name: employee.short_name_for_weekly_plan,
+        inactive: !employee.is_active,
         saturdays: employee.weeks.map((week) => ({
           date:
             formatDate(
@@ -164,7 +163,15 @@ export default function SaturdayShifts() {
         })),
       })),
     };
-  }, [formatDate, mobileDateFormat, saturdays, selectedYear, t]);
+  }, [
+    formatDate,
+    logoUrl,
+    mobileDateFormat,
+    saturdays,
+    selectedYear,
+    t,
+    tenantName,
+  ]);
 
   const weekCount = saturdays?.weeks ?? 0;
   // How many work each week's Saturday, under the name and count columns'
@@ -273,7 +280,7 @@ export default function SaturdayShifts() {
 
   return (
     <div>
-      <h1>{t("staff.saturday_shifts")}</h1>
+      <PageHeader title={t("staff.saturday_shifts")} />
       <AutoSaveIndicator
         saving={savingEmployees.length > 0}
         hasChanges={false}

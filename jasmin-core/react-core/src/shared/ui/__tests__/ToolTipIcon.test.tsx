@@ -24,12 +24,4 @@ describe("ToolTipIcon", () => {
     const icon = screen.getByRole("img", { name: "Beside" });
     expect(icon).toHaveClass("tooltip-icon", "tooltip-icon-beside-button");
   });
-
-  it("falls back to its default label without a title", () => {
-    render(<ToolTipIcon />);
-
-    expect(
-      screen.getByRole("img", { name: "Additional information" }),
-    ).toBeInTheDocument();
-  });
 });

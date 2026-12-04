@@ -73,10 +73,15 @@
 }
 
 .sidebar-section-header {
-  font-size: 0.9em;
+  font-size: 15px;
   line-height: 1.1;
+  font-weight: 400;
+  font-variant: small-caps;
+}
+
+/* The section holding the open page. */
+.ant-menu-submenu-selected > .ant-menu-submenu-title .sidebar-section-header {
   font-weight: 500;
-  text-transform: uppercase;
 }
 
 .sidebar-section-header-small {

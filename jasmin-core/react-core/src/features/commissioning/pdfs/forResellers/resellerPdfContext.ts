@@ -1,25 +1,25 @@
 /**
  * Shared tenant-PDF context assembly for the reseller documents
  * (delivery note / invoice / offer). Every generator repeated the same
- * three things: convert the tenant logo(s) to base64, build
+ * three things: load the tenant logo(s) as data URLs, build
  * ``tenantSettings`` / ``footerSettings`` / currency symbol, and read the
  * six ``entry_line_* / greeting_line_*`` (plus offer-only
  * ``order_instructions``) reseller-doc text settings. This module owns
  * that so each generator just picks its ``docType``.
  *
  * Lazy-loading: this module only re-uses the react-pdf-free helpers from
- * ``pdfBase`` (``buildTenantSettings`` / ``buildFooterSettings`` /
- * ``convertLogoToBase64``) plus the currency util — exactly what the
- * generators and the imperative ``generate*PDF`` twins already imported.
+ * ``pdfBase`` (``buildTenantSettings`` / ``buildFooterSettings``) and
+ * ``pdfImage`` (``pdfImageDataUrl``) plus the currency util — exactly what
+ * the generators and the imperative ``generate*PDF`` twins already imported.
  * It adds no new ``@react-pdf/renderer`` coupling.
  */
 
 import { useEffect, useState } from "react";
 import { currencyCodeToSymbol } from "@shared/utils/currency";
+import { pdfImageDataUrl } from "../pdfImage";
 import {
   buildFooterSettings,
   buildTenantSettings,
-  convertLogoToBase64,
   type FooterSettings,
   type TenantPDFSettings,
 } from "./pdfBase";
@@ -89,9 +89,9 @@ export async function buildResellerPdfContext({
   bioLogoUrl?: string | null;
   docType: ResellerDocType;
 }): Promise<ResellerPdfContext> {
-  const logoDataUrl = logoUrl ? await convertLogoToBase64(logoUrl) : null;
+  const logoDataUrl = logoUrl ? await pdfImageDataUrl(logoUrl) : null;
   const bioLogoDataUrl = bioLogoUrl
-    ? await convertLogoToBase64(bioLogoUrl)
+    ? await pdfImageDataUrl(bioLogoUrl)
     : null;
   return {
     tenantSettings: buildTenantSettings(
@@ -134,7 +134,7 @@ export function useResellerPdfContext({
       setLogoDataUrl(null);
       return;
     }
-    convertLogoToBase64(logoUrl).then(setLogoDataUrl);
+    pdfImageDataUrl(logoUrl).then(setLogoDataUrl);
   }, [logoUrl]);
 
   useEffect(() => {
@@ -142,7 +142,7 @@ export function useResellerPdfContext({
       setBioLogoDataUrl(null);
       return;
     }
-    convertLogoToBase64(bioLogoUrl).then(setBioLogoDataUrl);
+    pdfImageDataUrl(bioLogoUrl).then(setBioLogoDataUrl);
   }, [bioLogoUrl]);
 
   return {

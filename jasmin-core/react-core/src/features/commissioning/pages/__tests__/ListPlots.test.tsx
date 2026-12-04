@@ -299,7 +299,7 @@ describe("ListPlots loading and layout", () => {
     await renderLoaded();
 
     expect(heading()).toBeVisible();
-    expect(screen.getByRole("heading", { level: 5, name: "commissioning.plots_description" })).toBeVisible();
+    expect(screen.getByText("commissioning.plots_description")).toHaveClass("page-subtitle");
     expect(columnTitles()).toEqual(["table.actions", ACTIVE, NAME]);
     expect(screen.getByText("common.info")).toBeInTheDocument();
     expect(screen.getByText("explainers.list_plots")).toBeInTheDocument();

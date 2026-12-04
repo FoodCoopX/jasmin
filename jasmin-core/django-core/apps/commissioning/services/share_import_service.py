@@ -5,10 +5,11 @@ Pipeline stages:
 1. ``ingest_upload``  — persist the file + checksum, create a ``ShareImportBatch``.
 2. ``parse_and_validate`` — read the CSV, resolve external codes via
    :class:`ExternalCodeMapping`, run per-row validation, fill
-   ``validation_report``. Status -> ``validated`` or ``failed``.
+   ``validation_report`` with coded :class:`RowError` entries.
+   Status -> ``validated`` or ``failed``.
 3. ``build_preview`` — diff incoming rows vs. currently applied
-   ``ExternalShareDemand`` for the same ``(year, delivery_week)``.
-   Status -> ``preview_ready``.
+   ``ExternalShareDemand`` for the same ``(year, delivery_week)``, each row
+   labelled with its variation and station day. Status -> ``preview_ready``.
 4. ``apply`` — atomic transaction:
      * mark older applied batches for the same ``(year, week)`` as superseded,
      * upsert the matching ``Share`` rows so the rest of the app finds them,
@@ -48,7 +49,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
-from typing import Any
+from typing import Any, TypedDict
 
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -108,6 +109,36 @@ def _delimiter_of(header_line: str) -> str:
 # --- DTOs -------------------------------------------------------------------
 
 
+class RowError(TypedDict):
+    """One reason a row of the file was refused: ``code`` names it for the
+    frontend to word, ``params`` holds the values its text needs and
+    ``message`` is the English text. ``code`` is None for a reason stored as
+    plain text."""
+
+    code: str | None
+    params: dict[str, Any]
+    message: str
+
+
+def _row_error(code: str, message: str, /, **params: Any) -> RowError:
+    return {"code": code, "params": params, "message": message}
+
+
+def stored_row_errors(
+    report: dict[str, list[RowError | str]],
+) -> dict[str, list[RowError]]:
+    """A batch's ``validation_report`` as coded row errors. Older batches hold
+    plain English strings in place of coded entries; each comes back with no
+    code and the string as its message."""
+
+    def coded(entry: RowError | str) -> RowError:
+        if isinstance(entry, str):
+            return {"code": None, "params": {}, "message": entry}
+        return entry
+
+    return {row: [coded(entry) for entry in entries] for row, entries in report.items()}
+
+
 @dataclass
 class ParsedRow:
     row_number: int  # 1-based, matches spreadsheet line excluding header
@@ -123,7 +154,7 @@ class ParsedRow:
 @dataclass
 class ValidationOutcome:
     rows: list[ParsedRow] = field(default_factory=list)
-    errors: dict[str, list[str]] = field(default_factory=dict)  # {row_no: [...]}
+    errors: dict[str, list[RowError]] = field(default_factory=dict)  # {row_no: [...]}
 
     @property
     def is_ok(self) -> bool:
@@ -159,8 +190,13 @@ class _WeekLookups:
     targets: dict[str, dict[str, bool]]
     # {(station_id, day_id): station_day_id}, for the station days valid then
     station_day_by_pair: dict[tuple[str, str], str]
-    # "week 15 of 2026", for the row errors
-    week_label: str
+    # the batch's week, for the row errors
+    year: int
+    week: int
+
+    @property
+    def week_label(self) -> str:
+        return f"week {self.week} of {self.year}"
 
 
 # --- service ---------------------------------------------------------------
@@ -264,7 +300,11 @@ class ShareImportService:
             AttributeError,
             IndexError,
         ) as exc:
-            outcome.errors["file"] = [f"Could not parse file: {exc}"]
+            outcome.errors["file"] = [
+                _row_error(
+                    "unreadable_file", f"Could not parse file: {exc}", reason=str(exc)
+                )
+            ]
             cls._persist_validation(batch, outcome, ok=False)
             return outcome
 
@@ -280,17 +320,27 @@ class ShareImportService:
                 # More cells than the header has columns: the surplus has no
                 # field name, so the row cannot be read. Report it and move on.
                 outcome.errors[str(line_no)] = [
-                    f"row has more cells than the header ({len(surplus)} "
-                    "extra) — check for a stray or unquoted separator"
+                    _row_error(
+                        "extra_cells",
+                        f"row has more cells than the header ({len(surplus)} "
+                        "extra) — check for a stray or unquoted separator",
+                        count=len(surplus),
+                    )
                 ]
                 continue
 
-            row_errors: list[str] = []
+            row_errors: list[RowError] = []
             data = {k.strip().lower(): (v or "").strip() for k, v in raw.items()}
 
             missing = REQUIRED_COLUMNS - data.keys()
             if missing:
-                row_errors.append(f"Missing columns: {sorted(missing)}")
+                row_errors.append(
+                    _row_error(
+                        "missing_columns",
+                        f"Missing columns: {sorted(missing)}",
+                        columns=", ".join(sorted(missing)),
+                    )
+                )
                 outcome.errors[str(line_no)] = row_errors
                 continue
 
@@ -300,16 +350,32 @@ class ShareImportService:
                 week_val = int(data["delivery_week"])
                 qty = int(data["quantity"])
             except ValueError:
-                row_errors.append("year/delivery_week/quantity must be integers")
+                row_errors.append(
+                    _row_error(
+                        "not_whole_numbers",
+                        "year/delivery_week/quantity must be integers",
+                    )
+                )
                 outcome.errors[str(line_no)] = row_errors
                 continue
 
             if qty < 0:
-                row_errors.append("quantity must be >= 0")
+                row_errors.append(
+                    _row_error(
+                        "negative_quantity", "quantity must be >= 0", quantity=qty
+                    )
+                )
             if year_val != batch.year or week_val != batch.delivery_week:
                 row_errors.append(
-                    f"row year/week ({year_val}/{week_val}) does not match "
-                    f"batch ({batch.year}/{batch.delivery_week})"
+                    _row_error(
+                        "week_mismatch",
+                        f"row year/week ({year_val}/{week_val}) does not match "
+                        f"batch ({batch.year}/{batch.delivery_week})",
+                        row_year=year_val,
+                        row_week=week_val,
+                        year=batch.year,
+                        week=batch.delivery_week,
+                    )
                 )
 
             resolved: dict[str, str | None] = {}
@@ -332,8 +398,15 @@ class ShareImportService:
                 station_day_id = lookups.station_day_by_pair.get((station_id, day_id))
                 if station_day_id is None:
                     row_errors.append(
-                        "no DeliveryStationDay links the given station and day "
-                        f"in {lookups.week_label}"
+                        _row_error(
+                            "no_station_day",
+                            "no DeliveryStationDay links the given station and day "
+                            f"in {lookups.week_label}",
+                            station_code=data["delivery_station_code"],
+                            day_code=data["delivery_day_code"],
+                            year=lookups.year,
+                            week=lookups.week,
+                        )
                     )
 
             if row_errors:
@@ -359,8 +432,12 @@ class ShareImportService:
             key = (row.variation_id, row.delivery_station_day_id)
             if key in seen:
                 outcome.errors.setdefault(str(row.row_number), []).append(
-                    f"duplicate of row {seen[key]} "
-                    "(same variation + station-day in this file)"
+                    _row_error(
+                        "duplicate_row",
+                        f"duplicate of row {seen[key]} "
+                        "(same variation + station-day in this file)",
+                        row=seen[key],
+                    )
                 )
             else:
                 seen[key] = row.row_number
@@ -413,10 +490,43 @@ class ShareImportService:
                     }
                 )
 
+        cls._label_diff_rows([*diff.added, *diff.updated, *diff.removed])
         batch.diff_report = diff.as_dict()
         batch.status = ShareImportBatch.STATUS_PREVIEW_READY
         batch.save(update_fields=["diff_report", "status"])
         return diff
+
+    @staticmethod
+    def _label_diff_rows(rows: list[dict[str, Any]]) -> None:
+        """Name each diff row's variation as the rest of the app does —
+        "<share type> - <size>" — and give it its station day's station name and
+        weekday number, which the page turns into "<day> - <station>" in the
+        reader's language. One query per kind for the whole diff."""
+        variations = ShareTypeVariation.objects.filter(
+            pk__in={row["variation_id"] for row in rows}
+        ).select_related("share_type")
+        variation_labels = {
+            variation.pk: f"{variation.share_type.name} - {variation.size}"
+            for variation in variations
+        }
+        station_days = DeliveryStationDay.objects.filter(
+            pk__in={row["delivery_station_day_id"] for row in rows}
+        ).select_related("delivery_station__contact", "delivery_day")
+        station_day_parts = {
+            station_day.pk: (
+                station_day.delivery_station.short_name
+                or str(station_day.delivery_station),
+                station_day.delivery_day.day_number,
+            )
+            for station_day in station_days
+        }
+        for row in rows:
+            row["variation_label"] = variation_labels.get(
+                row["variation_id"], row["variation_id"]
+            )
+            parts = station_day_parts.get(row["delivery_station_day_id"])
+            if parts is not None:
+                row["station_name"], row["delivery_day_number"] = parts
 
     # ---- 4. apply --------------------------------------------------------
 
@@ -664,7 +774,8 @@ class ShareImportService:
                 (station_id, day_id): station_day_id
                 for station_day_id, station_id, day_id in station_days
             },
-            week_label=f"week {batch.delivery_week} of {batch.year}",
+            year=batch.year,
+            week=batch.delivery_week,
         )
 
     @staticmethod
@@ -697,23 +808,38 @@ class ShareImportService:
     @staticmethod
     def _resolve_code(
         kind: str, column: str, code: str, lookups: _WeekLookups
-    ) -> tuple[str | None, str | None]:
+    ) -> tuple[str | None, RowError | None]:
         """``(internal_id, None)`` for a code the ``kind`` mappings resolve to
         an object valid in the batch's week, else ``(None, why)``."""
         internal_id = lookups.mappings[kind].get(code)
         if internal_id is None:
-            return None, f"unknown {column}: {code!r}"
+            return None, _row_error(
+                "unknown_code",
+                f"unknown {column}: {code!r}",
+                column=column,
+                code=code,
+            )
         valid = lookups.targets[kind].get(internal_id)
         if valid is None:
-            return None, (
+            return None, _row_error(
+                "mapping_target_missing",
                 f"{column} {code!r} is mapped to {internal_id!r}, but no "
-                f"{kind} has that id — correct the mapping"
+                f"{kind} has that id — correct the mapping",
+                column=column,
+                code=code,
+                internal_id=internal_id,
             )
         if not valid:
-            return None, (
+            return None, _row_error(
+                "mapping_target_not_running",
                 f"{column} {code!r} is mapped to {internal_id!r}, which isn't "
                 f"valid in {lookups.week_label} — point the mapping at the "
-                f"{kind} valid then"
+                f"{kind} valid then",
+                column=column,
+                code=code,
+                internal_id=internal_id,
+                year=lookups.year,
+                week=lookups.week,
             )
         return internal_id, None
 

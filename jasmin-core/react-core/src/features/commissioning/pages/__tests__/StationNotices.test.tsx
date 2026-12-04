@@ -12,7 +12,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -42,15 +42,29 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+// Per-test tenant settings; anything unset falls back to the caller's default.
+const tenantSettings = vi.hoisted(() => ({
+  values: {} as Record<string, unknown>,
+}));
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({
     tenantName: "Green Acres",
     logoUrl: "https://example.test/logo.png",
     tenant: { email: "office@example.test", phone_number: "+49 30 1234567" },
+    getSetting: (key: string, defaultValue?: unknown) =>
+      key in tenantSettings.values ? tenantSettings.values[key] : defaultValue,
   });
   return { useTenant: () => tenant };
 });
+
+// What the deployment offers; a name left out is offered.
+const capabilities = vi.hoisted(() => ({
+  values: {} as Record<string, boolean>,
+}));
+vi.mock("@hooks/configuration/useCapability", () => ({
+  useCapability: (name: string) => capabilities.values[name] ?? true,
+}));
 
 const session = vi.hoisted(() => ({ roles: [] as string[] }));
 vi.mock("@shared/contexts/AuthContext", () => ({
@@ -153,8 +167,11 @@ import {
   FARM_SHOP,
   MARKET,
   SCHOOL,
+  CHURCH_HALL,
   FARM_SHOP_CONTENTS,
   MARKET_CONTENTS,
+  VEGETABLES_S_CARD,
+  FRUIT_CARD,
 } from "./deliveryStationsDetails.fixtures";
 
 type ContentsParams = {
@@ -198,11 +215,29 @@ function renderPage() {
 const STATION_NOTICE = /download\.station_contents_station$/;
 const DAY_NOTICE = /download\.station_contents_day$/;
 const WEEK_NOTICE = /download\.station_contents_week$/;
+// The sheets head each page with its delivery day's week, weekday and date.
+const TUESDAY_ON_THE_SHEET = {
+  week: 41,
+  weekday: "COMMON.WEEKDAY_TUESDAY",
+  date: "06.10.2026",
+};
+const TENANT_ON_THE_PDF = {
+  name: "Green Acres",
+  logoUrl: "https://example.test/logo.png",
+  email: "office@example.test",
+  phone: "+49 30 1234567",
+};
 const download = (name: RegExp) => screen.getByRole("button", { name });
+const downloadsIn = (element: HTMLElement) =>
+  within(element)
+    .getAllByRole("button", { name: /download\./ })
+    .map((button) => button.textContent);
 const settle = () => act(() => flushMicrotasks());
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
+  capabilities.values = {};
+  tenantSettings.values = {};
   vi.setSystemTime(NOW);
   session.roles = ["office"];
   printed.documents = [];
@@ -230,7 +265,6 @@ beforeEach(() => {
     .mockImplementation(async (params: { delivery_day?: string }) => [
       ...(farm.stationsByDeliveryDay[params.delivery_day ?? ""] ?? []),
     ]);
-  api.shareTypes.mockReset().mockResolvedValue([]);
   api.stationContents
     .mockReset()
     .mockImplementation(
@@ -262,19 +296,66 @@ describe("StationNotices", () => {
       delivery_station: FARM_SHOP.id,
       is_past: false,
     });
-    expect(
-      screen
-        .getAllByRole("button", { name: /download\./ })
-        .map((button) => button.textContent),
-    ).toEqual([
+    expect(downloadsIn(document.body)).toEqual([
+      "download.station_contents_day",
+      "download.station_contents_week",
       "download.station_contents_station",
+    ]);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("explainers.station_lists_in_tapir"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("puts the day's and the week's notices under all stations, and the station's beside its selector", async () => {
+    renderPage();
+    await waitFor(() => expect(download(STATION_NOTICE)).toBeEnabled());
+
+    const allStations = screen.getByRole("region", {
+      name: "commissioning.download_scopes.all_stations",
+    });
+    const oneStation = screen.getByRole("region", {
+      name: "commissioning.download_scopes.one_station",
+    });
+    expect(downloadsIn(allStations)).toEqual([
       "download.station_contents_day",
       "download.station_contents_week",
     ]);
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(within(allStations).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(downloadsIn(oneStation)).toEqual([
+      "download.station_contents_station",
+    ]);
+    expect(within(oneStation).getByRole("combobox")).toBeInTheDocument();
   });
 
-  it("prints the station's notice, named after the week, day and station", async () => {
+  it("says the day serves no delivery station instead of offering one to pick", async () => {
+    farm.stationsByDeliveryDay["day-tue"] = [];
+    renderPage();
+
+    const oneStation = await screen.findByRole("region", {
+      name: "commissioning.download_scopes.one_station",
+    });
+    expect(
+      await within(oneStation).findByText("commissioning.no_station_days"),
+    ).toBeInTheDocument();
+    expect(within(oneStation).queryByRole("combobox")).not.toBeInTheDocument();
+    expect(downloadsIn(oneStation.parentElement as HTMLElement)).toEqual([
+      "download.station_contents_day",
+      "download.station_contents_week",
+    ]);
+  });
+
+  it("says where the box counts and pickup lists are when the host keeps the delivery stations", async () => {
+    capabilities.values = { delivery_stations: false };
+    renderPage();
+    await waitFor(() => expect(download(STATION_NOTICE)).toBeEnabled());
+
+    expect(
+      screen.getByText("explainers.station_lists_in_tapir"),
+    ).toBeInTheDocument();
+  });
+
+  it("prints the station's notice, a card per share collected there, named after the week, day and station", async () => {
     renderPage();
     await waitFor(() => expect(download(STATION_NOTICE)).toBeEnabled());
 
@@ -287,11 +368,59 @@ describe("StationNotices", () => {
     );
     const [{ template, props }] = printed.documents;
     expect(template).toBe("StationContentsPDF");
+    expect(props.tenant).toEqual(TENANT_ON_THE_PDF);
+    expect(props.pages).toEqual([
+      {
+        key: `${TUESDAY}-${FARM_SHOP.id}`,
+        stationName: "Farm shop",
+        sheetDate: TUESDAY_ON_THE_SHEET,
+        marksKind: false,
+        // Without a control number the farm marks nothing organic.
+        organicControlNumber: "",
+        cards: [VEGETABLES_S_CARD, FRUIT_CARD],
+      },
+    ]);
+  });
+
+  it("marks shares boxed or loose only when the farm packs both ways", async () => {
+    tenantSettings.values = { packing_mode: "MIXED" };
+    renderPage();
+    await waitFor(() => expect(download(STATION_NOTICE)).toBeEnabled());
+
+    await userEvent.click(download(STATION_NOTICE));
+
+    await waitFor(() => expect(printed.documents).toHaveLength(1));
+    const [page] = printed.documents[0].props.pages as {
+      marksKind: boolean;
+      cards: { key: string; loose: boolean }[];
+    }[];
+    expect(page.marksKind).toBe(true);
+    expect(page.cards.map((card) => [card.key, card.loose])).toEqual([
+      ["var-veg-s", false],
+      ["var-fruit", true],
+    ]);
+  });
+
+  it("prints the notices of every station of the day where shares are collected", async () => {
+    farm.stationsByDeliveryDay["day-tue"] = [FARM_SHOP, MARKET, CHURCH_HALL];
+    renderPage();
+    await waitFor(() => expect(download(DAY_NOTICE)).toBeEnabled());
+
+    await userEvent.click(download(DAY_NOTICE));
+
+    await waitFor(() =>
+      expect(printed.files).toEqual([
+        "commissioning.station_contents.file_name_2026_commissioning.KW41_COMMONWEEKDAYTUESDAY_commissioning.all_day.pdf",
+      ]),
+    );
     expect(
-      (props.pages as { stationName: string; cards: unknown[] }[]).map(
-        (page) => [page.stationName, page.cards.length],
+      (printed.documents[0].props.pages as { stationName: string }[]).map(
+        (page) => page.stationName,
       ),
-    ).toEqual([["Farm shop", 2]]);
+    ).toEqual(["Farm shop", "Market"]);
+    expect(api.stationContents).toHaveBeenCalledWith(
+      expect.objectContaining({ delivery_station: CHURCH_HALL.id }),
+    );
   });
 
   it("prints every delivery day's stations where shares are collected for the whole week", async () => {

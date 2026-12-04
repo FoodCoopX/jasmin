@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { ExplainerText, HideInactiveSwitch } from "@shared/ui";
+import { ExplainerText, HideInactiveSwitch, PageHeader } from "@shared/ui";
 
 import EditableTable from "./BasicEditableTable";
 import type {
@@ -24,9 +24,9 @@ type CrudSlot<TRow extends TableRecord> =
 export interface CrudListPageProps<
   TRow extends TableRecord,
 > extends UseCrudListPageOptions<TRow> {
-  /** i18n key for the `<h1>` title. */
+  /** i18n key for the page title. */
   titleKey: string;
-  /** i18n key for the `<h5>` subtitle (optional). */
+  /** i18n key for the line under the title (optional). */
   descriptionKey?: string;
   /** i18n key for the trailing `ExplainerText` (optional). */
   explainerKey?: string;
@@ -90,15 +90,11 @@ export function CrudListPage<TRow extends TableRecord>({
 
   return (
     <div>
-      {resolvedHeader ? (
-        <div className="flex-between">
-          <h1>{t(titleKey)}</h1>
-          {resolvedHeader}
-        </div>
-      ) : (
-        <h1>{t(titleKey)}</h1>
-      )}
-      {descriptionKey && <h5>{t(descriptionKey)}</h5>}
+      <PageHeader
+        title={t(titleKey)}
+        subtitle={descriptionKey && t(descriptionKey)}
+        actions={resolvedHeader}
+      />
       {resolvedToolbar && <div className="mb-12">{resolvedToolbar}</div>}
 
       {list.showHideInactive && (

@@ -1,14 +1,13 @@
-import { EmptyHint } from "@/shared/ui";
-import {
-  DeleteOutlined,
-  EditOutlined,
-  PlusOutlined,
-  SaveOutlined,
-  SearchOutlined,
-  UndoOutlined,
-} from "@ant-design/icons";
+import { EmptyHint, ToolTipIcon } from "@/shared/ui";
 import { useIsMobile, useNumberFormat } from "@hooks/index";
 import { useModal } from "@shared/contexts/ModalContext";
+import {
+  AddIcon,
+  CloseIcon,
+  DeleteIcon,
+  EditIcon,
+  SaveIcon,
+} from "@shared/icons";
 import {
   calculateTableScrollWidth,
   createBooleanSorter,
@@ -21,7 +20,6 @@ import {
   Button,
   Checkbox,
   Form,
-  Input,
   Popconfirm,
   Space,
   Table,
@@ -172,6 +170,26 @@ function withAutoSorter<T extends TableRecord>(
   }
   const sorter = inferSorterForInputType<T>(col.inputType, col.dataIndex);
   return sorter ? { ...col, sorter } : col;
+}
+
+/** A summary row's label, with its tooltip icon and its smaller second line. */
+function SummaryRowLabel({ row }: { row: SummaryRow }) {
+  return (
+    <>
+      {row.label}
+      {row.labelTooltip && (
+        <>
+          {" "}
+          <ToolTipIcon title={row.labelTooltip} />
+        </>
+      )}
+      {row.subLabel && (
+        <div className="text-2xs color-text-tertiary font-normal">
+          {row.subLabel}
+        </div>
+      )}
+    </>
+  );
 }
 
 const EditableTable = <T extends TableRecord = TableRecord>({
@@ -436,9 +454,8 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                         ? summaryRow.subData[column.dataIndex]
                         : undefined;
 
-                    const displayValue = isLabelColumn
-                      ? summaryRow.label
-                      : value !== undefined && value !== null && value !== ""
+                    const displayValue =
+                      value !== undefined && value !== null && value !== ""
                         ? typeof value === "number"
                           ? `${format(value, 2)}${
                               summaryRow.suffix ? ` ${summaryRow.suffix}` : ""
@@ -489,11 +506,10 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                             color: summaryRow.style?.color,
                           }}
                         >
-                          {displayValue}
-                          {isLabelColumn && summaryRow.subLabel && (
-                            <div className="text-2xs color-text-tertiary font-normal">
-                              {summaryRow.subLabel}
-                            </div>
+                          {isLabelColumn ? (
+                            <SummaryRowLabel row={summaryRow} />
+                          ) : (
+                            displayValue
                           )}
                           {subDisplayValue && (
                             <div className="text-2xs color-text-tertiary font-normal">
@@ -649,7 +665,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
             <Space>
               <Button
                 size="small"
-                icon={<EditOutlined />}
+                icon={<EditIcon />}
                 onClick={() => handleModalEdit(record)}
                 disabled={!canEditThisRow}
                 aria-label={t("table.edit")}
@@ -664,7 +680,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
                 >
                   <Button
                     size="small"
-                    icon={<DeleteOutlined />}
+                    icon={<DeleteIcon />}
                     aria-label={t("table.delete")}
                   />
                 </Popconfirm>
@@ -677,7 +693,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
           <Space>
             <Button
               size="small"
-              icon={<SaveOutlined />}
+              icon={<SaveIcon />}
               onClick={() => save(record.key)}
               aria-label={t("table.save")}
             />
@@ -690,7 +706,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
             >
               <Button
                 size="small"
-                icon={<UndoOutlined />}
+                icon={<CloseIcon />}
                 aria-label={t("table.cancel")}
               />
             </Popconfirm>
@@ -699,7 +715,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
           <Space>
             <Button
               size="small"
-              icon={<EditOutlined />}
+              icon={<EditIcon />}
               onClick={() => handleCellClick(record, columns[0]?.dataIndex)}
               disabled={!canEditThisRow}
               aria-label={t("table.edit")}
@@ -714,7 +730,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
               >
                 <Button
                   size="small"
-                  icon={<DeleteOutlined />}
+                  icon={<DeleteIcon />}
                   aria-label={t("table.delete")}
                 />
               </Popconfirm>
@@ -895,7 +911,7 @@ const EditableTable = <T extends TableRecord = TableRecord>({
               {permissions.canAdd && (
                 <Button
                   size="small"
-                  icon={<PlusOutlined aria-hidden />}
+                  icon={<AddIcon />}
                   aria-label={t("table.add_record")}
                   title={t("table.add_record")}
                   onClick={handleAddClick}

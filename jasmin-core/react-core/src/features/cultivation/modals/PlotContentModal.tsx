@@ -1,6 +1,5 @@
-import { PlusOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Flex, Modal, Spin, Tooltip } from "antd";
+import { Button, Flex, Modal, Tooltip } from "antd";
 import type { FC } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +13,7 @@ import {
 } from "@shared/api/generated/cultivation/cultivation";
 import type { PlotContent } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { AddIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import {
   EditableTable,
@@ -26,6 +26,7 @@ import type {
   SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { ExplainerText, LoadingState } from "@shared/ui";
 import BedTypeModal from "./BedTypeModal";
 
 type PlotContentRow = PlotContent & TableRecord;
@@ -177,9 +178,7 @@ const PlotContentModal: FC<PlotContentModalProps> = ({
         footer={[<ModalCloseFooter key="close" onClose={onClose} />]}
       >
         {isLoading ? (
-          <div className="loading-placeholder">
-            <Spin size="large" />
-          </div>
+          <LoadingState />
         ) : (
           <Flex vertical gap="middle" align="start">
             <EditableTable<PlotContentRow>
@@ -198,13 +197,14 @@ const PlotContentModal: FC<PlotContentModalProps> = ({
             />
             <Button
               type="dashed"
-              icon={<PlusOutlined />}
+              icon={<AddIcon />}
               onClick={() => setBedTypeModalOpen(true)}
             >
               {t("cultivation.add_bed_type")}
             </Button>
           </Flex>
         )}
+        <ExplainerText>{t("explainers.list_plot_contents")}</ExplainerText>
       </Modal>
 
       <BedTypeModal

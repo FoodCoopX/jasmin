@@ -22,8 +22,6 @@ import type {
   DeliveryStation,
   GranularityCheckResponse,
   PackingBoxesMatrix,
-  PackingBoxesMatrixAddOn,
-  PackingBoxesMatrixColumn,
   SharesDeliveryDay,
 } from "@shared/api/generated/models";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
@@ -164,11 +162,8 @@ import {
   deliveryDay,
   FARM_SHOP,
   FRIDAY,
-  HONEY_ONLY,
-  HONEY_SMALL,
   MARKET,
   MEDIUM,
-  MEDIUM_WITH_HONEY,
   MEMBER_COLUMNS,
   MONDAY,
   PER_STATION,
@@ -184,12 +179,21 @@ import {
 } from "./packingListBoxes.fixtures";
 import {
   arrow,
+  bodyRows,
+  cardOf,
+  cellsOf,
   choose,
+  countRow,
+  figuresOn,
+  headerRows,
+  isBusy,
   openDropdown,
   optionsOf,
   pending,
+  rowOf,
   selectNamed,
   shownIn,
+  tableIsBusy,
 } from "./packingListBoxes.helpers";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
@@ -270,53 +274,6 @@ const tourPicker = () =>
   null;
 
 const stationPicker = () => screen.queryByRole("combobox", { name: STATION });
-
-function rowOf(text: string): HTMLElement {
-  const row = screen.getByText(text).closest("tr");
-  if (!row) throw new Error(`No table row shows ${text}`);
-  return row;
-}
-
-const bodyRows = () =>
-  document.querySelectorAll<HTMLElement>(".ant-table-tbody > tr.ant-table-row");
-
-const textsOf = (cells: Iterable<Element>) =>
-  Array.from(cells, (cell) => cell.textContent ?? "");
-
-/** The header rows of the table, top to bottom. */
-const headerRows = () =>
-  Array.from(document.querySelectorAll(".ant-table-thead > tr"), (row) =>
-    textsOf(row.querySelectorAll("th")),
-  );
-
-/** Every cell of the article's row, left to right. */
-const cellsOf = (text: string) => textsOf(rowOf(text).querySelectorAll("td"));
-
-/** The box-count row below the articles. */
-const countRow = () => textsOf(document.querySelectorAll(".ant-table-summary td"));
-
-/** The phone card that shows ``text``. */
-function cardOf(text: string): HTMLElement {
-  const card = screen.getByText(text).closest<HTMLElement>(".mobile-card-item");
-  if (!card) throw new Error(`No card shows ${text}`);
-  return card;
-}
-
-/** What a phone card lists: each kind of box with its figure and unit. */
-const figuresOn = (card: HTMLElement) =>
-  Array.from(card.querySelectorAll(".text-muted-xs"), (label) => [
-    label.textContent ?? "",
-    Array.from(label.nextElementSibling?.children ?? [], (part) => part.textContent ?? "").join(
-      " ",
-    ),
-  ]);
-
-const isBusy = (container: HTMLElement = document.body) =>
-  container.querySelector('[aria-busy="true"]') !== null;
-const tableIsBusy = () => {
-  const table = document.querySelector<HTMLElement>(".ant-table-wrapper");
-  return table !== null && isBusy(table);
-};
 
 const downloadButton = () => screen.getByRole("button", { name: DOWNLOAD });
 
@@ -544,6 +501,7 @@ describe("PackingListBoxes for a farm that uploads its weekly share amounts", ()
     await screen.findByText("Lettuce");
 
     expect(lastMemberAmountsRequest()).toMatchObject({ is_packed_bulk: false });
+    expect(screen.getByText("explainers.packing_list_boxes_imported")).toBeInTheDocument();
   });
 
   it("prints the amounts without a box-count row", async () => {
@@ -791,6 +749,48 @@ describe("PackingListBoxes when the amounts differ between stations", () => {
   });
 });
 
+describe("PackingListBoxes choosing the packing station", () => {
+  const PACKING_STATION = "commissioning.packing_station";
+  const ALL_PACKING_STATIONS = "commissioning.all_packing_stations";
+  const packingStationPicker = () => screen.queryByRole("combobox", { name: PACKING_STATION });
+
+  it("starts on all stations, then asks for the chosen one's articles and names the PDF after it", async () => {
+    tenantSettings.values = { number_packing_stations: 2 };
+    renderPage();
+    await screen.findByText("Carrots");
+
+    expect(shownIn(selectNamed(PACKING_STATION))).toBe(ALL_PACKING_STATIONS);
+    expect(lastBoxesRequest()).toEqual(requestFor(TUESDAY));
+    expect(await optionsOf(selectNamed(PACKING_STATION))).toEqual([
+      ALL_PACKING_STATIONS,
+      "commissioning.packing_station_number 1",
+      "commissioning.packing_station_number 2",
+    ]);
+    await userEvent.click(within(openDropdown()).getByText("commissioning.packing_station_number 2"));
+
+    await waitFor(() =>
+      expect(lastBoxesRequest()).toEqual(requestFor(TUESDAY, { packing_station: 2 })),
+    );
+    await screen.findByText("Carrots");
+    await userEvent.click(downloadButton());
+
+    await waitFor(() => expect(printed.files).toHaveLength(1));
+    expect(printed.files[0]).toMatch(/packing_station_number.?2\.pdf$/);
+  });
+
+  it.each([
+    ["packs at one", {}, "Carrots"],
+    ["packs in bulk", { number_packing_stations: 2, packing_mode: "BULK" }, "Carrots"],
+    ["uploads its weekly share amounts", { number_packing_stations: 2, uploads_weekly_share_amount: true }, "Lettuce"],
+  ])("offers no packing station on a farm that %s", async (_farm, settings, article) => {
+    tenantSettings.values = settings;
+    renderPage();
+    await screen.findByText(article);
+
+    expect(packingStationPicker()).not.toBeInTheDocument();
+  });
+});
+
 // ── Week ────────────────────────────────────────────────────────────────────
 
 describe("PackingListBoxes choosing the week", () => {
@@ -889,10 +889,9 @@ describe("PackingListBoxes download", () => {
     expect(template).toBe("PackingBoxesMatrixPDF");
     expect(props).toMatchObject({
       columns: TUESDAY_BOXES.columns,
-      week: 41,
-      dayName: "COMMON.WEEKDAY_TUESDAY",
-      showSize: false,
-      showCountRow: true,
+      tenant: { name: undefined, logoUrl: null },
+      year: 2026, week: 41, dayName: "COMMON.WEEKDAY_TUESDAY",
+      showSize: false, showCountRow: true, decimalMark: expect.any(String),
     });
     expect(props.data).toEqual([
       expect.objectContaining({

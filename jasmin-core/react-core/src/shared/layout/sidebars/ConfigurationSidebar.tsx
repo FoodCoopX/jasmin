@@ -1,6 +1,23 @@
-import { SettingOutlined } from "@ant-design/icons";
 import { useCapability, useTenant } from "@hooks/index";
 import { filterByRole, useRoles, type RoleGatedItem } from "@shared/auth";
+import {
+  AppConfigurationIcon,
+  BankDetailsIcon,
+  CommissioningConfigurationIcon,
+  ConsentsIcon,
+  DataProtectionIcon,
+  DeliveryDaysIcon,
+  DeliveryExceptionsIcon,
+  EmailIcon,
+  EmailTemplatesIcon,
+  GeneralConfigurationIcon,
+  LabelsIcon,
+  MembersIcon,
+  ResellerDocumentsIcon,
+  ShareTypeVariationsIcon,
+  SubscriptionsIcon,
+  UsersConfigurationIcon,
+} from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import SidebarShell from "./SidebarShell";
@@ -29,7 +46,7 @@ export default function ConfigurationSidebar({
   const paymentsItem = {
     key: "configuration-payments",
     requireRole: "isAdmin",
-    icon: <SettingOutlined />,
+    icon: <BankDetailsIcon />,
     label: (
       <Link to="/configuration/payments">{t("configuration.payments")}</Link>
     ),
@@ -44,13 +61,13 @@ export default function ConfigurationSidebar({
         {
           key: "configuration-app",
           requireRole: "isAdmin",
-          icon: <SettingOutlined />,
+          icon: <AppConfigurationIcon />,
           label: <Link to="/configuration/app">{t("configuration.app")}</Link>,
         },
         {
           key: "configuration-general",
           requireRole: "isAdmin",
-          icon: <SettingOutlined />,
+          icon: <GeneralConfigurationIcon />,
           label: (
             <Link to="/configuration/general">
               {t("configuration.general")}
@@ -62,7 +79,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-email",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <EmailIcon />,
                 label: (
                   <Link to="/configuration/email">
                     {t("configuration.email")}
@@ -78,7 +95,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-email-templates-general",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <EmailTemplatesIcon />,
                 label: (
                   <Link to="/configuration/email-templates/general">
                     {t("configuration.email_templates")}
@@ -88,7 +105,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-users",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <UsersConfigurationIcon />,
                 label: (
                   <Link to="/configuration/users">{t("users.title")}</Link>
                 ),
@@ -112,7 +129,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-members",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <MembersIcon />,
                 label: (
                   <Link to="/configuration/members">
                     {t("configuration.members")}
@@ -122,7 +139,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-subscriptions",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <SubscriptionsIcon />,
                 label: (
                   <Link to="/configuration/subscriptions">
                     {t("configuration.subscriptions")}
@@ -133,7 +150,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-gdpr",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <DataProtectionIcon />,
                 label: (
                   <Link to="/configuration/gdpr">
                     {t("configuration.data_protection")}
@@ -143,7 +160,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-consents",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <ConsentsIcon />,
                 label: (
                   <Link to="/configuration/consents">
                     {t("consent.admin.title")}
@@ -153,7 +170,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-email-templates-members",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <EmailTemplatesIcon />,
                 label: (
                   <Link to="/configuration/email-templates/members">
                     {t("configuration.email_templates")}
@@ -171,7 +188,7 @@ export default function ConfigurationSidebar({
         {
           key: "configuration-share-type-variations",
           requireRole: "isAdmin",
-          icon: <SettingOutlined />,
+          icon: <ShareTypeVariationsIcon />,
           label: (
             <Link to="/configuration/share-type-variations">
               {t("configuration.share_type_variations")}
@@ -181,7 +198,7 @@ export default function ConfigurationSidebar({
         {
           key: "configuration-commissioning",
           requireRole: "isAdmin",
-          icon: <SettingOutlined />,
+          icon: <CommissioningConfigurationIcon />,
           label: (
             <Link to="/configuration/commissioning">
               {t("configuration.commissioning")}
@@ -192,7 +209,7 @@ export default function ConfigurationSidebar({
         {
           key: "configuration-time-management",
           requireRole: "isAdmin",
-          icon: <SettingOutlined />,
+          icon: <DeliveryDaysIcon />,
           label: (
             <Link to="/configuration/time-management">
               {t("configuration.delivery_days")}
@@ -207,7 +224,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-delivery-exceptions",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <DeliveryExceptionsIcon />,
                 label: (
                   <Link to="/configuration/delivery-exceptions">
                     {t("commissioning.delivery_exceptions")}
@@ -225,7 +242,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-reseller-documents",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <ResellerDocumentsIcon />,
                 label: (
                   <Link to="/configuration/reseller-documents">
                     {t("configuration.reseller_documents")}
@@ -235,7 +252,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-labels",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <LabelsIcon />,
                 label: (
                   <Link to="/configuration/labels">
                     {t("commissioning.labels.template_title")}
@@ -245,7 +262,7 @@ export default function ConfigurationSidebar({
               {
                 key: "configuration-email-templates-resellers",
                 requireRole: "isAdmin",
-                icon: <SettingOutlined />,
+                icon: <EmailTemplatesIcon />,
                 label: (
                   <Link to="/configuration/email-templates/resellers">
                     {t("configuration.email_templates")}

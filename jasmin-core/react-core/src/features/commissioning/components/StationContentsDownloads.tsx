@@ -15,6 +15,8 @@ import {
 } from "../hooks/useStationContentsPages";
 import type { WeekStationSlot } from "../hooks/useWeekStationSlots";
 
+type NoticeScope = "station" | "day" | "week";
+
 interface StationContentsDownloadsProps {
   year: number;
   week: number;
@@ -26,6 +28,8 @@ interface StationContentsDownloadsProps {
   weekSlots: WeekStationSlot[];
   /** Off when the week has one delivery day, whose notices the day's are. */
   showWeek: boolean;
+  /** The downloads this instance offers, so a page can place them apart. */
+  scopes: readonly NoticeScope[];
 }
 
 const fileNamePart = (text: string) => text.replace(/[^a-zA-Z0-9]/g, "_");
@@ -43,6 +47,7 @@ export default function StationContentsDownloads({
   dayStations,
   weekSlots,
   showWeek,
+  scopes,
 }: StationContentsDownloadsProps) {
   const { t } = useTranslation();
   const { tenantName, logoUrl, tenant } = useTenant();
@@ -56,34 +61,39 @@ export default function StationContentsDownloads({
     [tenantName, logoUrl, tenant],
   );
 
+  // A scope left out loads nothing: its slots stay empty.
+  const offersStation = scopes.includes("station");
+  const offersDay = scopes.includes("day");
+  const offersWeek = scopes.includes("week") && showWeek;
+
   const stationSlots = useMemo<StationContentsSlot[]>(
     () =>
-      dayNumber !== null && station
+      offersStation && dayNumber !== null && station
         ? [{ dayNumber, stationId: station.value, stationName: station.label }]
         : [],
-    [dayNumber, station],
+    [offersStation, dayNumber, station],
   );
   const daySlots = useMemo<StationContentsSlot[]>(
     () =>
-      dayNumber === null
+      !offersDay || dayNumber === null
         ? []
         : dayStations.map((option) => ({
             dayNumber,
             stationId: option.value,
             stationName: option.label,
           })),
-    [dayNumber, dayStations],
+    [offersDay, dayNumber, dayStations],
   );
   const weekNoticeSlots = useMemo<StationContentsSlot[]>(
     () =>
-      showWeek
+      offersWeek
         ? weekSlots.map((slot) => ({
             dayNumber: slot.dayNum,
             stationId: slot.station.value,
             stationName: slot.station.label,
           }))
         : [],
-    [showWeek, weekSlots],
+    [offersWeek, weekSlots],
   );
   const stationNotices = useStationContentsPages(year, week, stationSlots);
   const dayNotices = useStationContentsPages(year, week, daySlots);
@@ -92,44 +102,52 @@ export default function StationContentsDownloads({
   const fileName = t("commissioning.station_contents.file_name");
 
   return (
-    <div className="delivery-stations-details__pdf-buttons">
-      <StationContentsPDFGenerator
-        pages={stationNotices}
-        tenant={tenantInfo}
-        filename={generatePdfFilename([
-          fileName,
-          year,
-          formatWeekLabel(week, t),
-          formatDayLabel(dayNumber, t),
-          fileNamePart(station?.label ?? ""),
-        ])}
-        buttonText={t("download.station_contents_station")}
-        t={t}
-      />
-      <ToolTipIcon
-        title={t("tooltip.station_contents_station")}
-        className="tooltip-icon-beside-button"
-      />
+    <div className="download-scope__buttons">
+      {offersStation && (
+        <>
+          <StationContentsPDFGenerator
+            pages={stationNotices}
+            tenant={tenantInfo}
+            filename={generatePdfFilename([
+              fileName,
+              year,
+              formatWeekLabel(week, t),
+              formatDayLabel(dayNumber, t),
+              fileNamePart(station?.label ?? ""),
+            ])}
+            buttonText={t("download.station_contents_station")}
+            t={t}
+          />
+          <ToolTipIcon
+            title={t("tooltip.station_contents_station")}
+            className="tooltip-icon-beside-button"
+          />
+        </>
+      )}
 
-      <StationContentsPDFGenerator
-        pages={dayNotices}
-        tenant={tenantInfo}
-        filename={generatePdfFilename([
-          fileName,
-          year,
-          formatWeekLabel(week, t),
-          formatDayLabel(dayNumber, t),
-          t("commissioning.all_day"),
-        ])}
-        buttonText={t("download.station_contents_day")}
-        t={t}
-      />
-      <ToolTipIcon
-        title={t("tooltip.station_contents_day")}
-        className="tooltip-icon-beside-button"
-      />
+      {offersDay && (
+        <>
+          <StationContentsPDFGenerator
+            pages={dayNotices}
+            tenant={tenantInfo}
+            filename={generatePdfFilename([
+              fileName,
+              year,
+              formatWeekLabel(week, t),
+              formatDayLabel(dayNumber, t),
+              t("commissioning.all_day"),
+            ])}
+            buttonText={t("download.station_contents_day")}
+            t={t}
+          />
+          <ToolTipIcon
+            title={t("tooltip.station_contents_day")}
+            className="tooltip-icon-beside-button"
+          />
+        </>
+      )}
 
-      {showWeek && (
+      {offersWeek && (
         <>
           <StationContentsPDFGenerator
             pages={weekNotices}

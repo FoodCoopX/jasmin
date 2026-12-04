@@ -1,4 +1,3 @@
-import { StopOutlined } from "@ant-design/icons";
 import {
   Alert,
   Checkbox,
@@ -20,6 +19,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import { notify, toApiDate } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
+import { CancelIcon } from "@shared/icons";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
 import OnboardingNoEmailHint from "@shared/ui/OnboardingNoEmailHint";
 import { useDateFormat } from "@hooks/index";
@@ -148,7 +148,7 @@ export const CancelMembershipModal: FC<CancelMembershipModalProps> = ({
           onPrimary={handleSubmit}
           loading={loading}
           primaryDanger
-          primaryIcon={<StopOutlined />}
+          primaryIcon={<CancelIcon />}
           primaryLabel={t("members.cancel_membership_primary")}
         />
       }

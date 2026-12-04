@@ -156,6 +156,35 @@ describe("GdprSubjectActions", () => {
           message: "Cannot anonymize",
           details: {
             reasons: ["1 open CoopShare(s)"],
+            blocker_codes: [{ code: "open_coop_shares", count: 1 }],
+            request_id: "r",
+          },
+        },
+      },
+    });
+    const onErased = renderActions();
+
+    await chooseChannelAndErase("gdpr.channel.phone");
+
+    expect(
+      await screen.findByText("gdpr.office_actions.blocked_title"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("gdpr.blocker.open_coop_shares")).toBeInTheDocument();
+    expect(screen.queryByText("1 open CoopShare(s)")).not.toBeInTheDocument();
+    expect(onErased).not.toHaveBeenCalled();
+    expect(state.notify.error).not.toHaveBeenCalled();
+  });
+
+  it("lists the English reasons of an error without coded blockers", async () => {
+    state.eraseMember.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 409,
+        data: {
+          code: "gdpr.retention_active",
+          message: "Cannot anonymize",
+          details: {
+            reasons: ["1 open CoopShare(s)"],
             request_id: "r",
           },
         },

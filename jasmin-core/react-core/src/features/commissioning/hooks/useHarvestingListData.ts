@@ -5,7 +5,8 @@
  *
  *   summary query → row filter → computed amount fields (total /
  *   share_content / order_content variants) → optional round-up to
- *   full VPE → gardener filter+sort → crate summary aggregation
+ *   full VPE → gardener filter+sort → crate summary aggregation and the
+ *   printed sheet's rows
  *
  * plus the related-days / variations-totals wiring for the selected
  * harvest day. The page component only holds UI state (selected
@@ -25,11 +26,13 @@ import {
   getCommissioningDocumentationSummarySummaryRetrieveQueryKey,
   useCommissioningDocumentationSummarySummaryRetrieve,
 } from "@shared/api/generated/commissioning/commissioning";
+import { ShareTypeEnum } from "@shared/api/generated/models";
 import type {
   CommissioningDocumentationSummarySummaryRetrieveParams,
   CommissioningSharesDeliveryDaysListParams,
 } from "@shared/api/generated/models";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
+import { buildHarvestSheetRows } from "../utils/harvestSheet";
 import { useAggregatedVariationsTotals } from "./useAggregatedVariationsTotals";
 import type { DocumentationSummaryRecord } from "./useDocumentationSummaryPage";
 import { useCurrentDays } from "./useCurrentDays";
@@ -39,6 +42,14 @@ import { useVegetableSizeOptions } from "@hooks/useVegetableSizeOptions";
 import { useUnitOptions } from "@hooks/useUnitOptions";
 import type { ShareDeliveryDayOption } from "./useShareDeliveryDays";
 import { useShareDeliveryDays } from "./useShareDeliveryDays";
+
+// "Field 2" before "Field 10".
+const byPlotName = new Intl.Collator(undefined, { numeric: true }).compare;
+
+const harvestedShareOptions: ReadonlySet<string> = new Set([
+  ShareTypeEnum.HARVEST_SHARE,
+  ShareTypeEnum.HARVEST_SHARE_FRUIT,
+]);
 
 function parseNumber(value: unknown): number {
   const num = parseFloat(value as string);
@@ -88,7 +99,7 @@ export function useHarvestingListData({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { getUnitLabel } = useUnitOptions();
-  const { format } = useNumberFormat();
+  const { format, separators } = useNumberFormat();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
 
   // ── Related days + variations totals for the selected harvest day ──
@@ -182,9 +193,11 @@ export function useHarvestingListData({
 
   // Same totals the on-screen ``VariationsTotalsCard`` shows; pulled here
   // raw (and filtered to non-zero, matching the card's hideZero default)
-  // so the PDF first-page card displays identical numbers.
+  // so the printed sheet's box counts are identical numbers. Both count only
+  // the harvest shares (vegetables and fruit).
   const { entries: aggregatedVariationsTotals } = useAggregatedVariationsTotals(
     variationsTotalsFilters,
+    harvestedShareOptions,
   );
   const variationsTotals = useMemo(
     () => aggregatedVariationsTotals.filter((v) => v.totalQuantity > 0),
@@ -299,18 +312,6 @@ export function useHarvestingListData({
       if (record.note) noteParts.push(record.note as string);
       if (record.forecast_note) noteParts.push(record.forecast_note as string);
 
-      const plotParts: string[] = [];
-      if (record.forecast_plot_name) {
-        plotParts.push(
-          `${t("commissioning.plot")}: ${record.forecast_plot_name}`,
-        );
-      }
-      if (record.forecast_bed_number) {
-        plotParts.push(
-          `${t("commissioning.bed_number")}: ${record.forecast_bed_number}`,
-        );
-      }
-
       const sizeLabel =
         record.size && record.size !== "M"
           ? ` (${getVegetableSizeLabel(record.size as string)})`
@@ -323,7 +324,6 @@ export function useHarvestingListData({
         computed_amount_per_pu_text: amountPerPuText,
         computed_article_with_size: `${record.share_article_name}${sizeLabel}`,
         computed_note_line: noteParts.join(", "),
-        computed_plot_line: plotParts.join(", "),
         computed_unit_label: unitLabel,
       } as TableRecord;
     });
@@ -356,9 +356,9 @@ export function useHarvestingListData({
     });
   }, [processedData, roundUpToFullPU, t, format]);
 
-  // Filter + sort used by the gardener view AND by the PDF (which is
-  // always rendered in gardener layout). Drops rows where there's nothing
-  // to harvest so the gardener doesn't see a wall of empty "—" cells.
+  // Filter + sort used by the gardener view AND by the printed sheet. Drops
+  // rows where there's nothing to harvest so the gardener doesn't see a wall
+  // of empty "—" cells.
   const applyGardenerFilter = useCallback(
     (rows: TableRecord[]): TableRecord[] => {
       const filtered = rows.filter((record) => {
@@ -375,14 +375,18 @@ export function useHarvestingListData({
         return hasShareContent || hasOrderContent || hasCombinedAmount;
       });
 
+      // By plot name, the rows without a plot last; within a plot by bed, the
+      // rows without a bed last.
       return [...filtered].sort((a, b) => {
         const plotA = (a.forecast_plot_name as string) || "";
         const plotB = (b.forecast_plot_name as string) || "";
-        const cmp = plotA.localeCompare(plotB);
-        if (cmp !== 0) return cmp;
-        const bedA = (a.forecast_bed_number as number) ?? Infinity;
-        const bedB = (b.forecast_bed_number as number) ?? Infinity;
-        return bedA - bedB;
+        const byPlot =
+          Number(plotA === "") - Number(plotB === "") ||
+          byPlotName(plotA, plotB);
+        if (byPlot !== 0) return byPlot;
+        const bedA = (a.forecast_bed_number as number | null) ?? Infinity;
+        const bedB = (b.forecast_bed_number as number | null) ?? Infinity;
+        return bedA === bedB ? 0 : bedA < bedB ? -1 : 1;
       });
     },
     [],
@@ -392,18 +396,30 @@ export function useHarvestingListData({
     return isGardenerView ? applyGardenerFilter(roundedData) : roundedData;
   }, [roundedData, isGardenerView, applyGardenerFilter]);
 
-  // PDF always uses the gardener-view filter, regardless of which view the
-  // user has selected on screen — the PDF columns are fixed to the flat
-  // layout, so the same "hide rows with nothing to harvest" rule applies.
-  const pdfData = useMemo(
-    () => applyGardenerFilter(roundedData),
-    [roundedData, applyGardenerFilter],
+  // The printed sheet lists what there is to harvest in the gardener view's
+  // order — by plot, then bed — whichever view is on screen.
+  const sheetRows = useMemo(
+    () =>
+      buildHarvestSheetRows(applyGardenerFilter(roundedData), {
+        format,
+        decimalChar: separators.decimalChar,
+        roundUpToFullPU,
+      }),
+    [
+      roundedData,
+      applyGardenerFilter,
+      format,
+      separators.decimalChar,
+      roundUpToFullPU,
+    ],
   );
 
   // Pre-compute which record IDs start a new plot group (for mobile headers)
   // Uses record.id because EditableTable remaps key to id internally
+  // A list without any plot has no groups to head.
   const plotGroupFirstIds = useMemo(() => {
     const ids = new Set<unknown>();
+    if (!filteredData.some((record) => record.forecast_plot_name)) return ids;
     let lastPlot: string | null = null;
     for (const record of filteredData) {
       const plot = (record.forecast_plot_name as string) || "";
@@ -447,12 +463,13 @@ export function useHarvestingListData({
     loading,
     isFetching,
     filteredData,
-    pdfData,
+    sheetRows,
     plotGroupFirstIds,
     crateSummary,
     deliveryDaysForHarvesting,
     deliveryDateOf,
     variationsTotalsFilters,
+    harvestedShareOptions,
     variationsTotals,
     invalidateData,
     onSaveSuccess,

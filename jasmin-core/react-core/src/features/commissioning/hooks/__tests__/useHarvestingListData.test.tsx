@@ -1,6 +1,6 @@
 /**
  * useHarvestingListData: the harvesting list's rows, as the table, the phone
- * cards and the PDF show them.
+ * cards and the printed sheet show them.
  *
  * The Total cell writes an amount at its unit's precision — kilograms at two
  * decimals, every other unit at one — followed by the packaging units it
@@ -126,7 +126,7 @@ describe("useHarvestingListData — the Total cell", () => {
   });
 
   it("writes the rounded-up total at the unit's precision and the PUs whole", () => {
-    const { filteredData, pdfData } = renderRows(
+    const { filteredData, sheetRows } = renderRows(
       [
         summaryRow("carrots", "KG", "20.3", "4.5"),
         summaryRow("pumpkins", "PCS", "12.5", "2.5"),
@@ -136,8 +136,15 @@ describe("useHarvestingListData — the Total cell", () => {
 
     expect(totalOf(filteredData, "carrots")).toBe(`22,50 ${KG} - 5 ${PU}`);
     expect(totalOf(filteredData, "pumpkins")).toBe(`12,5 ${PCS} - 5 ${PU}`);
-    // The PDF prints the same text the table shows.
-    expect(totalOf(pdfData, "carrots")).toBe(`22,50 ${KG} - 5 ${PU}`);
+    // The printed sheet carries the same numbers the table shows.
+    const carrots = sheetRows.find((row) => row.key === "carrots");
+    expect(carrots).toMatchObject({
+      unitLabel: KG,
+      shares: { amount: { whole: "22", fraction: ",50" }, packagingUnits: "5" },
+      resellers: null,
+      amountPerPu: { whole: "4", fraction: ",50" },
+      crate: "E2",
+    });
   });
 
   it("doesn't let floating-point noise round a full PU up to one more", () => {
@@ -177,5 +184,33 @@ describe("useHarvestingListData — the per-PU hint", () => {
 
     expect(hintOf("carrots")).toBe(`4,50 ${KG}/${PU}`);
     expect(hintOf("pumpkins")).toBe(`2,5 ${PCS}/${PU}`);
+  });
+});
+
+describe("useHarvestingListData — the printed sheet's order", () => {
+  it("lists the rows by plot, Field 2 before Field 10, then by bed, those without a bed or a plot last", () => {
+    const onPlot = (id: string, plot: string | null, bed: number | null) => ({
+      ...summaryRow(id, "KG", "5", "1"),
+      forecast_plot_name: plot,
+      forecast_bed_number: bed,
+    });
+    const { sheetRows } = renderRows(
+      [
+        onPlot("parsley", null, null),
+        onPlot("kale", "Field 10", 1),
+        onPlot("beans", "Field 2", null),
+        onPlot("leeks", "Field 2", 10),
+        onPlot("chard", "Field 2", 2),
+      ],
+      false,
+    );
+
+    expect(sheetRows.map((row) => [row.key, row.plot])).toEqual([
+      ["chard", "Field 2"],
+      ["leeks", "Field 2"],
+      ["beans", "Field 2"],
+      ["kale", "Field 10"],
+      ["parsley", ""],
+    ]);
   });
 });

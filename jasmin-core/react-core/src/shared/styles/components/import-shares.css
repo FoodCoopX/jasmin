@@ -1,4 +1,12 @@
-/* Import shares page: the CSV explainer under the import history. */
+/* Import shares page: the upload's drop zone and the CSV explainer under the
+   import history. */
+
+/* The drop zone's mark, at the size and colour Ant Design gives its own icon
+   there. */
+.import-shares__drop-icon {
+  font-size: 48px;
+  color: var(--color-primary);
+}
 
 /* The example CSV. It sits in the explainer's AntD text, whose own
    ``.ant-typography pre`` rule (0,1,1) sets a pre's margin, padding and

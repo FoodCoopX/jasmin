@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Card, Form, Input, Button, Alert, Typography, Space } from "antd";
-import { LockOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { authPasswordResetConfirmCreate } from "@shared/api/generated/auth/auth";
+import { PasswordIcon } from "@shared/icons";
 import { getErrorMessage } from "@shared/utils/apiError";
 import {
   FriendlyCaptcha,
@@ -130,7 +130,7 @@ const ResetPasswordPage = () => {
                 ]}
               >
                 <Input.Password
-                  prefix={<LockOutlined />}
+                  prefix={<PasswordIcon />}
                   onChange={(e) => setPassword(e.target.value)}
                   autoFocus
                 />
@@ -158,7 +158,7 @@ const ResetPasswordPage = () => {
                     ),
                 ]}
               >
-                <Input.Password prefix={<LockOutlined />} />
+                <Input.Password prefix={<PasswordIcon />} />
               </Form.Item>
 
               <FriendlyCaptcha

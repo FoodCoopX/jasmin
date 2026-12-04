@@ -22,7 +22,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, PastWarningMessage, ToolTipIcon } from "@shared/ui";
+import {
+  ExplainerText,
+  PastWarningMessage,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 // Typed wrapper that internally lazy-imports the PDF template + the
 // @react-pdf/renderer library. See PurchaseListPDFGenerator /
@@ -33,6 +38,7 @@ import {
   useIsMobile,
   useNoteColumn,
   useNumberFormat,
+  useTenant,
   useVegetableSizeOptions,
   useUnitOptions,
   useYearWeekState,
@@ -50,6 +56,7 @@ import {
   isWeekInPast,
   nextIsoWeek,
 } from "@shared/utils";
+import { buildPurchaseSheetRows } from "@features/commissioning/utils/purchaseSheet";
 import {
   isNextWeekOnlyRowKey,
   mergePurchaseListRows,
@@ -62,11 +69,11 @@ const shareArticleFilters = {
 };
 
 /**
- * The PDF's file name and subtitle for the selected week, and next week when it
- * is included. Next week goes by its own year when it lies in the next one, as
- * week 1 does after the last week of a year.
+ * The PDF's file name for the selected week, and next week when it is included.
+ * Next week goes by its own year when it lies in the next one, as week 1 does
+ * after the last week of a year.
  */
-function describePdfPeriod({
+function pdfFilename({
   title,
   resellerLabel,
   year,
@@ -80,22 +87,14 @@ function describePdfPeriod({
   week: number | null;
   nextWeek: { year: number; week: number } | null;
   t: TFunction;
-}): { filename: string; subtitle: string } {
-  const weekLabel = formatWeekLabel(week, t);
-  const kw = `${t("commissioning.KW")} ${week}`;
-  let period = `${year}_${weekLabel}`;
-  let subtitle = `${kw}/${year}`;
+}): string {
+  let period = `${year}_${formatWeekLabel(week, t)}`;
   if (nextWeek && nextWeek.year !== year) {
     period += `+${nextWeek.year}_${formatWeekLabel(nextWeek.week, t)}`;
-    subtitle += `+${nextWeek.week}/${nextWeek.year}`;
   } else if (nextWeek) {
     period += `+${nextWeek.week}`;
-    subtitle = `${kw}+${nextWeek.week}/${year}`;
   }
-  return {
-    filename: generatePdfFilename([title, resellerLabel, period]),
-    subtitle,
-  };
+  return generatePdfFilename([title, resellerLabel, period]);
 }
 
 export default function PurchaseList() {
@@ -111,7 +110,8 @@ export default function PurchaseList() {
   const isMobile = useIsMobile();
 
   const { getUnitLabel } = useUnitOptions();
-  const { format } = useNumberFormat();
+  const { format, separators } = useNumberFormat();
+  const { tenantName, logoUrl } = useTenant();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { sellers } = useSellers();
   const { noteColumn } = useNoteColumn();
@@ -271,10 +271,8 @@ export default function PurchaseList() {
       const totalPurchaseListAmount =
         theoreticalPurchaseInPu + additionalPurchaseInPu;
 
-      // Format text representations. These strings end up in BOTH the
-      // on-screen cell render AND the PDF (via the `dataKey` PDF option
-      // below), so they have to be locale-aware — otherwise the user
-      // sees "2.34 KG/PU" instead of "2,34 KG/PU" everywhere.
+      // The cells' text, in the tenant's number format ("2,34 KG/PU", not
+      // "2.34 KG/PU").
       const amountPerPuText =
         amountPerPu > 0
           ? `${format(amountPerPu, 2)} ${getUnitLabel(record.unit as string)}/${t("commissioning.pu")}`
@@ -295,7 +293,7 @@ export default function PurchaseList() {
           ? `${format(totalPurchaseListAmount, 2)} ${t("commissioning.pu")}`
           : "";
 
-      // Article name with size for PDF
+      // Article name with its size, for the PDF
       const sizeLabel =
         record.size && record.size !== "M"
           ? ` (${getVegetableSizeLabel(record.size as string)})`
@@ -396,18 +394,8 @@ export default function PurchaseList() {
     {
       ...shareArticleColumn,
       disabled: (record: Record<string, unknown>) => record.key != -1,
-      pdf: {
-        include: true,
-        width: "30%",
-        align: "left",
-        dataKey: "computed_article_with_size",
-        title: t("commissioning.vegetables_and_fruits"),
-      },
     },
-    ...amountUnitSizeColumns.map((col) => ({
-      ...col,
-      pdf: { include: false },
-    })),
+    ...amountUnitSizeColumns,
     {
       title: <>{t("commissioning.theoretical_purchase")}</>,
       dataIndex: "theoretical_purchase_amount",
@@ -418,7 +406,6 @@ export default function PurchaseList() {
       disabled: true,
       hideInModal: true,
       hidden: isMobile,
-      pdf: { include: false },
       render: (_: unknown, record: Record<string, unknown>) => {
         const current = parseNumber(record.theoretical_purchase_amount);
         const nextWeekAmount = parseNumber(record.computed_next_week_theoretical);
@@ -451,7 +438,6 @@ export default function PurchaseList() {
       hidden: isMobile,
       readOnly: true,
       hideInModal: true,
-      pdf: { include: false },
     },
     {
       title: <>{t("commissioning.to_purchase")}</>,
@@ -463,7 +449,6 @@ export default function PurchaseList() {
       disabled: true,
       hidden: isMobile,
       readOnly: true,
-      pdf: { include: false },
       render: (_: unknown, record: Record<string, unknown>) => {
         const nextWeekAmount = parseNumber(record.computed_next_week_theoretical);
         if (nextWeekAmount > 0) {
@@ -485,13 +470,6 @@ export default function PurchaseList() {
       width: "8em",
       render: (_: unknown, record: Record<string, unknown>) =>
         record.computed_amount_per_pu_text as ReactNode,
-      pdf: {
-        include: true,
-        width: "15%",
-        align: "center",
-        title: t("commissioning.amount_per_pu"),
-        dataKey: "computed_amount_per_pu_text",
-      },
     },
     {
       title: <>{t("commissioning.theoretical_purchase_in_pu")}</>,
@@ -531,48 +509,40 @@ export default function PurchaseList() {
       width: "12em",
       align: "center",
       disabled: true,
-      pdf: {
-        include: true,
-        width: "15%",
-        align: "center",
-        title: t("commissioning.ordered_amount_purchasing_list"),
-        dataKey: "computed_total_purchase_list_amount_text",
-      },
     },
     {
       ...noteColumn,
       inputType: "optional",
-      pdf: {
-        include: true,
-        width: "40%",
-        align: "left",
-        title: t("commissioning.note"),
-        dataKey: "note",
-      },
     },
   ];
 
-  const { filename: generateFilename, subtitle: pdfSubtitle } = useMemo(
+  const nextWeek = useMemo(
     () =>
-      describePdfPeriod({
+      includeNextWeek
+        ? { year: nextWeekParams.year, week: nextWeekParams.delivery_week }
+        : null,
+    [includeNextWeek, nextWeekParams.year, nextWeekParams.delivery_week],
+  );
+  const sheetRows = useMemo(
+    () =>
+      buildPurchaseSheetRows(processedData, {
+        format,
+        decimalChar: separators.decimalChar,
+      }),
+    [processedData, format, separators.decimalChar],
+  );
+
+  const generateFilename = useMemo(
+    () =>
+      pdfFilename({
         title: t("commissioning.purchase_list"),
         resellerLabel: selectedResellerLabel,
         year: selectedYear,
         week: selectedWeek,
-        nextWeek: includeNextWeek
-          ? { year: nextWeekParams.year, week: nextWeekParams.delivery_week }
-          : null,
+        nextWeek,
         t,
       }),
-    [
-      selectedYear,
-      selectedWeek,
-      includeNextWeek,
-      nextWeekParams.year,
-      nextWeekParams.delivery_week,
-      t,
-      selectedResellerLabel,
-    ],
+    [selectedYear, selectedWeek, nextWeek, t, selectedResellerLabel],
   );
 
   // The table saves a next-week-only row through ``update`` under its key. The
@@ -614,7 +584,7 @@ export default function PurchaseList() {
 
   return (
     <div>
-      <h1>{t("commissioning.purchase_list")}</h1>
+      <PageHeader title={t("commissioning.purchase_list")} />
 
       <WeekSelector
         selectedYear={selectedYear}
@@ -638,14 +608,15 @@ export default function PurchaseList() {
         </Flex>
       </div>
       <PurchaseListPDFGenerator
-        data={processedData}
+        rows={sheetRows}
+        tenant={{ name: tenantName, logoUrl }}
+        year={selectedYear}
+        week={selectedWeek}
+        nextWeek={nextWeek}
+        supplier={selectedResellerLabel}
         filename={generateFilename}
         buttonText={t("download.purchase_list")}
-        title={t("commissioning.purchase_list_pdf", {
-          resellerLabel: selectedResellerLabel,
-        })}
-        subtitle={pdfSubtitle}
-        columns={columns}
+        t={t}
       />
 
       {isPast && (

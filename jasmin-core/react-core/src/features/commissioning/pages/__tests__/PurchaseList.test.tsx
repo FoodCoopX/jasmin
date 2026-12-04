@@ -87,7 +87,9 @@ vi.mock("@hooks/index", async () => {
     }),
     useNumberFormat: () => ({
       format: (value: number) => String(value),
+      separators: { decimalChar: "." },
     }),
+    useTenant: () => ({ tenantName: "Sunny Acre Farm", logoUrl: "/logo.png" }),
     useVegetableSizeOptions: () => ({
       getVegetableSizeLabel: (value: string) => value,
     }),
@@ -174,7 +176,12 @@ vi.mock("@shared/tables", async () => {
   };
 });
 
-vi.mock("@shared/ui", () => ({
+vi.mock("@shared/ui", async () => ({
+  PageHeader: (
+    await vi.importActual<typeof import("@shared/ui/PageHeader")>(
+      "@shared/ui/PageHeader",
+    )
+  ).default,
   ExplainerText: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="explainer-text">{children}</div>
   ),
@@ -189,15 +196,18 @@ vi.mock("@features/commissioning/components", () => ({
 }));
 
 // Lazy react-pdf generator — must be stubbed or it pulls in @react-pdf/renderer.
-// It shows the file name and subtitle it was handed.
+// It keeps the props it was handed and shows the file name.
+const pdfGenerator = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
 vi.mock("@features/commissioning/pdfs/exports/PurchaseListPDFGenerator", () => ({
-  default: ({ filename, subtitle }: { filename: string; subtitle: string }) => (
-    <div
-      data-testid="purchase-list-pdf-generator"
-      data-filename={filename}
-      data-subtitle={subtitle}
-    />
-  ),
+  default: (props: Record<string, unknown>) => {
+    pdfGenerator.props = props;
+    return (
+      <div
+        data-testid="purchase-list-pdf-generator"
+        data-filename={String(props.filename)}
+      />
+    );
+  },
 }));
 
 // ── Imports under test ───────────────────────────────────────────────────────
@@ -358,6 +368,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   table.props = null;
+  pdfGenerator.props = null;
   api.summaryRetrieve
     .mockReset()
     .mockImplementation(
@@ -669,11 +680,19 @@ describe("PurchaseList saves", () => {
 describe("PurchaseList PDF", () => {
   const pdf = () => screen.getByTestId("purchase-list-pdf-generator");
 
-  it("names the selected week and next week under their year", async () => {
+  it("hands the PDF the farm, the selected week and, once ticked, next week", async () => {
     renderPage();
+    expect(pdfGenerator.props).toMatchObject({
+      tenant: { name: "Sunny Acre Farm", logoUrl: "/logo.png" },
+      year: 2026,
+      week: 41,
+      nextWeek: null,
+      supplier: null,
+    });
+
     await includeNextWeek();
 
-    expect(pdf()).toHaveAttribute("data-subtitle", "commissioning.KW 41+42/2026");
+    expect(pdfGenerator.props).toMatchObject({ nextWeek: { year: 2026, week: 42 } });
     expect(pdf().getAttribute("data-filename")).toMatch(/_2026_commissioning\.KW41\+42$/);
   });
 
@@ -684,9 +703,29 @@ describe("PurchaseList PDF", () => {
     await includeNextWeek();
 
     expect(lastNextWeekParams()).toMatchObject({ year: 2027, delivery_week: 1 });
-    expect(pdf()).toHaveAttribute("data-subtitle", "commissioning.KW 53/2026+1/2027");
+    expect(pdfGenerator.props).toMatchObject({
+      year: 2026,
+      week: 53,
+      nextWeek: { year: 2027, week: 1 },
+    });
     expect(pdf().getAttribute("data-filename")).toMatch(
       /_2026_commissioning\.KW53\+2027_commissioning\.KW1$/,
     );
+  });
+
+  it("prints each row's article, amount per PU, PUs to order and note", async () => {
+    renderPage();
+    await screen.findByText("commissioning.purchase_list");
+
+    const rows = pdfGenerator.props?.rows as { article: string }[];
+    expect(rows.find((row) => row.article === "Apples")).toEqual({
+      key: "cur-a",
+      article: "Apples",
+      unitLabel: "KG",
+      // 2 kg per PU; 4 kg of apples are 2 PUs.
+      amountPerPu: { whole: "2", fraction: "" },
+      packagingUnits: { whole: "2", fraction: "" },
+      note: "apples this week",
+    });
   });
 });

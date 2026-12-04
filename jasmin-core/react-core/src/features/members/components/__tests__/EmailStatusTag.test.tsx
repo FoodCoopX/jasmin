@@ -20,23 +20,36 @@ vi.mock("react-i18next", () => ({
 
 import EmailStatusTag from "../EmailStatusTag";
 
+const tagOf = (label: string) =>
+  screen.getByText(label).closest(".email-status-tag") as HTMLElement;
+
 describe("EmailStatusTag", () => {
   it("shows a sent email's label without a hint", async () => {
     render(<EmailStatusTag status="sent" />);
 
-    const tag = screen.getByText("email_matrix.status.sent");
-    expect(tag).toHaveClass("email-status-tag");
+    const tag = tagOf("email_matrix.status.sent");
     expect(tag).not.toHaveAttribute("aria-describedby");
 
     await userEvent.hover(tag);
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["failed", "ant-tag-error"],
+    ["pending", "ant-tag-processing"],
+    ["rate_limited", "ant-tag-warning"],
+    ["sent", "ant-tag-success"],
+    ["suppressed", "ant-tag-default"],
+  ])("shows a %s email in the look of its state", (status, look) => {
+    render(<EmailStatusTag status={status} />);
+
+    expect(tagOf(`email_matrix.status.${status}`)).toHaveClass(look);
+  });
+
   it("explains a suppressed email on hover and to assistive technology", async () => {
     render(<EmailStatusTag status="suppressed" />);
 
-    const tag = screen.getByText("email_matrix.status.suppressed");
-    expect(tag).toHaveClass("email-status-tag");
+    const tag = tagOf("email_matrix.status.suppressed");
     expect(tag).toHaveAccessibleDescription(
       "email_matrix.status_hint.suppressed",
     );
@@ -50,8 +63,8 @@ describe("EmailStatusTag", () => {
   it("explains an email held back by the hourly limit", () => {
     render(<EmailStatusTag status="rate_limited" />);
 
-    expect(
-      screen.getByText("email_matrix.status.rate_limited"),
-    ).toHaveAccessibleDescription("email_matrix.status_hint.rate_limited");
+    expect(tagOf("email_matrix.status.rate_limited")).toHaveAccessibleDescription(
+      "email_matrix.status_hint.rate_limited",
+    );
   });
 });

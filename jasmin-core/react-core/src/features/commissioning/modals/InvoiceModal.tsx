@@ -162,7 +162,7 @@ export default function InvoiceModal({
         onFieldChange: handleUnitChange,
       },
       amount: {
-        title: t("commissioning.ordered_amount"),
+        title: t("commissioning.invoiced_amount"),
         width: "6em",
         inputType: "positive_decimal3",
         onFieldChange: handleAmountChange,

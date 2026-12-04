@@ -1,8 +1,7 @@
 /**
- * Column factory for the HarvestingList page — both the on-screen
- * table (office grouped layout / gardener flat layout) and the PDF
- * (always flat). Pulled out of the page component so the page only
- * wires state + data; every column shape lives here.
+ * Column factory for the HarvestingList page's table (office grouped
+ * layout / gardener flat layout). Pulled out of the page component so the
+ * page only wires state + data; every column shape lives here.
  */
 
 import type { ReactNode } from "react";
@@ -10,38 +9,17 @@ import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   EditableColumnConfig,
-  EditableColumnPdfConfig,
   InputType,
-  SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { ToolTipIcon } from "@shared/ui";
 import { amountCellText, editableOnlyOnCreate } from "@shared/utils";
 import { useCrates } from "../useCrates";
-import { useTenant } from "@hooks/configuration/useTenant";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import { useVegetableSizeOptions } from "@hooks/useVegetableSizeOptions";
 import { useAmountUnitSizeColumns } from "./useAmountUnitSizeColumns";
 import { useNoteColumn } from "@hooks/columns/useNoteColumn";
 import { useShareArticleColumn } from "./useShareArticleColumn";
-
-const widthShareArticle = "24%";
-const widthAmountCombined = "15%";
-const widthAmountPerPu = "10%";
-const widthHarvestingCrate = "8%";
-const widthNote = "22%";
-
-/** Pulls the two computed note pieces (free-form + plot/bed line) off a row.
- *  Returned as an array so callers can render them as separate <div>s or join
- *  them with "\n" for the PDF. */
-function getNoteLines(record: TableRecord): string[] {
-  const lines: string[] = [];
-  if (record.computed_note_line)
-    lines.push(record.computed_note_line as string);
-  if (record.computed_plot_line)
-    lines.push(record.computed_plot_line as string);
-  return lines;
-}
 
 const shareArticleFilters = {
   is_harvest_share_article: "true",
@@ -102,19 +80,30 @@ export function useHarvestingListColumns({
   isMobile,
   isGardenerView,
   isPastDay = false,
+  showsResellers,
+  showsPlot = false,
+  showsBed = false,
+  plotGroupFirstIds,
 }: {
   isMobile: boolean;
   isGardenerView: boolean;
+  /** Whether the farm sells to resellers, whose amounts then get columns. */
+  showsResellers: boolean;
   /** A day before today, whose additional amounts stay as they are. */
   isPastDay?: boolean;
+  /** Whether any row's forecast names a plot, which then gets a column. */
+  showsPlot?: boolean;
+  /** Whether any row's forecast names a bed, which then gets a column. */
+  showsBed?: boolean;
+  /** The ids of the rows that start a plot in the gardener view, the only
+   *  rows there that name their plot. */
+  plotGroupFirstIds?: ReadonlySet<unknown>;
 }) {
   const { t } = useTranslation();
-  const { getSetting } = useTenant();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { crates } = useCrates();
   const { noteColumn } = useNoteColumn();
   const { format } = useNumberFormat();
-  const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
 
   const { shareArticleColumn, handleUnitChange } = useShareArticleColumn({
     filters: shareArticleFilters,
@@ -180,7 +169,6 @@ export function useHarvestingListColumns({
         readOnly?: boolean;
         bold?: boolean;
         renderText?: (record: TableRecord, key: string) => ReactNode;
-        pdf?: EditableColumnPdfConfig;
       } = {},
     ) => {
       const {
@@ -189,7 +177,6 @@ export function useHarvestingListColumns({
         readOnly,
         bold,
         renderText,
-        pdf,
       } = opts;
 
       const buildChild = (
@@ -225,7 +212,6 @@ export function useHarvestingListColumns({
           hidden: isMobile || isGardenerView,
           ...(readOnly ? { readOnly: true } : {}),
           render,
-          pdf: pdf ?? { include: false },
           ...extra,
         };
       };
@@ -255,21 +241,19 @@ export function useHarvestingListColumns({
             suffix: "_share_content",
             colorClassName: "text-share-content",
             titleSuffix: t("commissioning.title_share_content"),
-            pdfTitle: t("commissioning.title_share_content"),
             className: "column-group-start",
           },
           {
             suffix: "_order_content",
             colorClassName: "text-order-content",
             titleSuffix: t("commissioning.title_order_content"),
-            pdfTitle: t("commissioning.title_order_content"),
             className: undefined as string | undefined,
           },
         ] as const
-      ).map(({ suffix, colorClassName, titleSuffix, pdfTitle, className }) => ({
+      ).map(({ suffix, colorClassName, titleSuffix, className }) => ({
         // Without resellers the share amount is the only one, so it needs no
         // "share content" qualifier.
-        title: sellsToResellers ? (
+        title: showsResellers ? (
           <>
             {t("commissioning.amount_harvesting_list")}
             <br />({titleSuffix})
@@ -286,17 +270,8 @@ export function useHarvestingListColumns({
         disabled: true,
         ...(className ? { className } : {}),
         render: renderCombinedCell(colorClassName, suffix),
-        pdf: {
-          include: true,
-          width: widthAmountCombined,
-          align: "center",
-          title: sellsToResellers
-            ? pdfTitle
-            : t("commissioning.amount_harvesting_list"),
-          dataKey: `computed_amount_combined${suffix}`,
-        },
       })),
-    [t, sellsToResellers],
+    [t, showsResellers],
   );
 
   // Office view: grouped columns with share/order children.
@@ -349,7 +324,9 @@ export function useHarvestingListColumns({
           bold: true,
           renderText: (record, key) =>
             amountCellText(
-              record[key.replace("amount", "additional_theoretical_harvest_amount")],
+              record[
+                key.replace("amount", "additional_theoretical_harvest_amount")
+              ],
               record.unit as string,
               format,
             ),
@@ -384,17 +361,17 @@ export function useHarvestingListColumns({
           disabled: true,
           ...(className ? { className } : {}),
           render: renderCombinedCell(colorClassName, suffix),
-          pdf: {
-            include: true,
-            width: widthAmountCombined,
-            align: "center",
-            title: t("commissioning.amount"),
-            dataKey: `computed_amount_combined${suffix}`,
-          },
         })),
       },
     ],
-    [t, makeShareOrderChildren, titleShareContent, titleOrderContent, format, isPastDay],
+    [
+      t,
+      makeShareOrderChildren,
+      titleShareContent,
+      titleOrderContent,
+      format,
+      isPastDay,
+    ],
   );
 
   const columns: EditableColumnConfig<TableRecord>[] = useMemo(
@@ -402,18 +379,8 @@ export function useHarvestingListColumns({
       {
         ...shareArticleColumn,
         disabled: editableOnlyOnCreate,
-        pdf: {
-          include: true,
-          width: widthShareArticle,
-          align: "left",
-          dataKey: "computed_article_with_size",
-          title: t("commissioning.vegetables_and_fruits"),
-        },
       },
-      ...amountUnitSizeColumns.map((col) => ({
-        ...col,
-        pdf: { include: false },
-      })),
+      ...amountUnitSizeColumns,
       ...(isGardenerView ? columnsAmountsSeparateFlat : columnsAmountsSeparate),
       {
         title: t("commissioning.per_pu"),
@@ -430,18 +397,6 @@ export function useHarvestingListColumns({
               {record.computed_amount_per_pu_text as string}
             </div>
           ) : null,
-        // ``style`` is consumed by pdfColumns' PdfColumn but isn't declared on
-        // EditableColumnPdfConfig — the cast keeps the extra key.
-        pdf: {
-          include: true,
-          width: widthAmountPerPu,
-          align: "center",
-          dataKey: "computed_amount_per_pu_text",
-          style: {
-            fontSize: 8,
-            color: "var(--color-text-secondary)",
-          },
-        } as EditableColumnPdfConfig,
       },
 
       {
@@ -462,13 +417,6 @@ export function useHarvestingListColumns({
           valueField: "harvesting_crate",
           displayField: "harvesting_crate_name",
         },
-        pdf: {
-          include: true,
-          width: widthHarvestingCrate,
-          align: "center",
-          dataKey: "harvesting_crate_name",
-          title: t("commissioning.harvesting_crate_short"),
-        },
       },
 
       {
@@ -476,25 +424,48 @@ export function useHarvestingListColumns({
         inputType: "optional",
         className: "column-group-start",
         disabled: isMobile || isGardenerView,
-        render: (_: unknown, record: TableRecord) => (
-          <div>
-            {getNoteLines(record).map((line, i) => (
-              <div key={i} className="text-hint-md">
-                {line}
-              </div>
-            ))}
-          </div>
-        ),
-        // ``render`` is consumed by pdfColumns' PdfColumn but isn't declared on
-        // EditableColumnPdfConfig — the cast keeps the extra key.
-        pdf: {
-          include: true,
-          width: widthNote,
-          align: "left",
-          title: t("commissioning.note"),
-          render: (record: TableRecord) => getNoteLines(record).join("\n"),
-        } as EditableColumnPdfConfig,
+        render: (_: unknown, record: TableRecord) =>
+          record.computed_note_line ? (
+            <div className="text-hint-md">
+              {record.computed_note_line as string}
+            </div>
+          ) : null,
       },
+      ...(showsPlot
+        ? [
+            {
+              title: t("commissioning.plot"),
+              dataIndex: "forecast_plot_name",
+              key: "forecast_plot_name",
+              inputType: "text" as const,
+              required: false,
+              width: "8em",
+              disabled: true,
+              hideInModal: true,
+              className: "column-group-start",
+              render: (value: unknown, record: TableRecord) =>
+                !isGardenerView || plotGroupFirstIds?.has(record.id) ? (
+                  <span className="text-bold">{(value as string) ?? ""}</span>
+                ) : null,
+            },
+          ]
+        : []),
+      ...(showsBed
+        ? [
+            {
+              title: t("commissioning.bed_number"),
+              dataIndex: "forecast_bed_number",
+              key: "forecast_bed_number",
+              inputType: "text" as const,
+              required: false,
+              width: "5em",
+              align: "center" as const,
+              disabled: true,
+              hideInModal: true,
+              ...(showsPlot ? {} : { className: "column-group-start" }),
+            },
+          ]
+        : []),
     ],
     [
       shareArticleColumn,
@@ -506,92 +477,16 @@ export function useHarvestingListColumns({
       noteColumn,
       columnsAmountsSeparate,
       columnsAmountsSeparateFlat,
+      showsPlot,
+      showsBed,
+      plotGroupFirstIds,
     ],
-  );
-
-  // PDF always uses gardener-view (flat) columns for readability
-
-  const pdfColumns: EditableColumnConfig<TableRecord>[] = useMemo(
-    () => [
-      {
-        ...shareArticleColumn,
-        pdf: {
-          include: true,
-          width: widthShareArticle,
-          align: "left",
-          dataKey: "computed_article_with_size",
-          title: t("commissioning.vegetables_and_fruits"),
-        },
-      },
-      ...columnsAmountsSeparateFlat,
-      // PDF-only stubs: ``title``/``dataIndex`` are never rendered on screen —
-      // the ``pdf`` block (dataKey / render / tickBox) drives the PDF cells.
-      {
-        title: null,
-        dataIndex: "computed_amount_per_pu_text",
-        key: "amount_per_pu_pdf",
-        pdf: {
-          include: true,
-          width: widthAmountPerPu,
-          align: "center",
-          dataKey: "computed_amount_per_pu_text",
-          title: t("commissioning.per_pu"),
-          style: { fontSize: 8, color: "var(--color-text-secondary)" },
-        } as EditableColumnPdfConfig,
-      },
-      {
-        title: null,
-        dataIndex: "harvesting_crate_name",
-        key: "harvesting_crate_pdf",
-        pdf: {
-          include: true,
-          width: widthHarvestingCrate,
-          align: "center",
-          dataKey: "harvesting_crate_name",
-          title: t("commissioning.harvesting_crate_short"),
-        },
-      },
-      {
-        title: null,
-        dataIndex: "",
-        key: "note_pdf",
-        // ``render`` is consumed by pdfColumns' PdfColumn but isn't declared on
-        // EditableColumnPdfConfig — the cast keeps the extra key.
-        pdf: {
-          include: true,
-          // Without resellers the note takes the resellers' amount's width too.
-          width: sellsToResellers
-            ? widthNote
-            : `${parseFloat(widthNote) + parseFloat(widthAmountCombined)}%`,
-          align: "left",
-          title: t("commissioning.note"),
-          render: (record: TableRecord) => getNoteLines(record).join("\n"),
-        } as EditableColumnPdfConfig,
-      },
-      {
-        title: null,
-        dataIndex: "",
-        key: "done_pdf",
-        pdf: {
-          include: true,
-          width: "6%",
-          align: "center",
-          title: "✓",
-          tickBox: true,
-        },
-      },
-    ],
-    [shareArticleColumn, columnsAmountsSeparateFlat, sellsToResellers, t],
   );
 
   return useMemo(
-    () =>
-      sellsToResellers
-        ? { columns, pdfColumns }
-        : {
-            columns: withoutResellerColumns(columns),
-            pdfColumns: withoutResellerColumns(pdfColumns),
-          },
-    [sellsToResellers, columns, pdfColumns],
+    () => ({
+      columns: showsResellers ? columns : withoutResellerColumns(columns),
+    }),
+    [showsResellers, columns],
   );
 }

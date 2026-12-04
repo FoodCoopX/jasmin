@@ -10,7 +10,7 @@ import type {
   ShareWeightsSummary,
 } from "@shared/api/generated/models";
 import { useIsDarkTheme } from "@shared/contexts/LocaleContext";
-import { ExplainerText, StatsBarChart } from "@shared/ui";
+import { ExplainerText, StatsBarChart, PageHeader } from "@shared/ui";
 import type { StatsBarSeries } from "@shared/ui";
 import {
   colorRamp,
@@ -196,7 +196,7 @@ export default function StatisticsShareWeights() {
 
   return (
     <div>
-      <h1>{t("commissioning.statistics_share_weights")}</h1>
+      <PageHeader title={t("commissioning.statistics_share_weights")} />
 
       <Spin spinning={isLoading}>
         <StatisticsRangePicker

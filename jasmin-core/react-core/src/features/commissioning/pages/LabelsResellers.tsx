@@ -1,4 +1,4 @@
-import { Alert, Button, Spin } from "antd";
+import { Alert, Button } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useMemo, useState, type Key } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +33,14 @@ import {
 import { useRoles } from "@shared/auth";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { ReadOnlyReportTable } from "@shared/tables";
-import { ExplainerText, MobileStack, PastWarningMessage } from "@shared/ui";
+import {
+  ExplainerText,
+  MobileStack,
+  PastWarningMessage,
+  ToolTipIcon,
+  PageHeader,
+  LoadingState,
+} from "@shared/ui";
 import NumberInput from "@shared/ui/NumberInput";
 import {
   dateForWeekDayNumber,
@@ -253,7 +260,7 @@ export default function LabelsResellers() {
 
   return (
     <div>
-      <h1>{t("commissioning.labels.page_title")}</h1>
+      <PageHeader title={t("commissioning.labels.page_title")} />
       <MobileStack>
         <WeekSelector
           selectedYear={selectedYear}
@@ -320,6 +327,7 @@ export default function LabelsResellers() {
               value={startPosition}
               onChange={(value) => setStartPosition(value ?? 1)}
             />
+            <ToolTipIcon title={t("commissioning.labels.start_position_hint")} />
           </label>
         )}
         <span className="text-bold">
@@ -328,9 +336,7 @@ export default function LabelsResellers() {
       </div>
 
       {loadingOrders ? (
-        <div className="flex-center">
-          <Spin />
-        </div>
+        <LoadingState />
       ) : ordersFailed ? (
         // A failed load is shown as such, never as a day without orders.
         <Alert

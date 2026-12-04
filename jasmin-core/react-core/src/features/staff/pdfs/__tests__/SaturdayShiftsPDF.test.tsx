@@ -26,39 +26,63 @@ vi.mock("@react-pdf/renderer", async (importOriginal) => {
   };
 });
 
+import { styleOf } from "@features/commissioning/pdfs/__tests__/pdfDomPrimitives";
+import { pdfTheme } from "@features/commissioning/pdfs/exports/pdfTheme";
 import SaturdayShiftsPDF from "../SaturdayShiftsPDF";
 
 const t = ((key: string, values?: Record<string, unknown>) =>
   values ? `${key} ${JSON.stringify(values)}` : key) as unknown as TFunction;
+const { sheet } = pdfTheme.colors;
 
 const ROWS = [
   {
     id: "emp-anna",
     name: "Anna",
+    inactive: false,
     saturdays: [
       { date: "17.01.", absent: false },
       { date: "11.04.", absent: true },
     ],
   },
-  { id: "emp-ben", name: "Ben", saturdays: [] },
+  { id: "emp-ben", name: "Ben", inactive: true, saturdays: [] },
 ];
 
+const renderSheet = () =>
+  render(
+    <SaturdayShiftsPDF
+      year={2026}
+      rows={ROWS}
+      tenant={{ name: "Sunny Acre Farm", logoUrl: null }}
+      t={t}
+    />,
+  );
+
 const rowOf = (name: string) =>
-  screen.getByText(name).closest("[data-wrap='false']")?.textContent;
+  screen.getByText(name, { exact: false }).closest("[data-wrap='false']")!;
 
 describe("SaturdayShiftsPDF", () => {
-  it("prints the year and each employee with their Saturdays", () => {
-    render(<SaturdayShiftsPDF year={2026} rows={ROWS} t={t} />);
-
+  it("heads the page with the farm, the list's name and the year, and names both in the foot", () => {
+    renderSheet();
+    expect(screen.getByText("Sunny Acre Farm")).toBeInTheDocument();
+    expect(screen.getAllByText("staff.saturday_shifts")).toHaveLength(2);
+    expect(screen.getByText("2026")).toBeInTheDocument();
     expect(
       screen.getByText('staff.saturday_shifts_pdf_title {"year":2026}'),
     ).toBeInTheDocument();
-    expect(rowOf("Anna")).toBe("Anna17.01., 11.04. (staff.absent_mark)");
   });
 
-  it("prints a dash for an employee without a Saturday shift", () => {
-    render(<SaturdayShiftsPDF year={2026} rows={ROWS} t={t} />);
+  it("prints each employee with their Saturdays, an absence in words beside its date", () => {
+    renderSheet();
+    expect(rowOf("Anna").textContent).toBe(
+      "Anna17.01., 11.04. (staff.absent_mark)",
+    );
+    expect(styleOf(screen.getByText("(staff.absent_mark)"))).toMatchObject({
+      color: sheet.secondary,
+    });
+  });
 
-    expect(rowOf("Ben")).toBe("Ben–");
+  it("marks an inactive employee and prints a dash where there is no Saturday shift", () => {
+    renderSheet();
+    expect(rowOf("Ben").textContent).toBe("Ben (staff.inactive_mark)–");
   });
 });

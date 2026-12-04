@@ -21,12 +21,10 @@ export default function WashingList() {
       additionalTooltipKey="tooltip.additional_theoretical_wash_amount"
       amountColumnTitleKey="commissioning.amount_washing_list"
       totalAmountTextField="computed_total_wash_amount_text"
-      renderPdf={(data, { year, week, dayName, filename, t }) => (
+      renderPdf={(data, { filename, t, ...documentProps }) => (
         <WashingListPDFGenerator
+          {...documentProps}
           data={data}
-          year={year}
-          week={week}
-          dayName={dayName}
           filename={filename}
           buttonText={t("download.washing_list")}
           t={t}

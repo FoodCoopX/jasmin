@@ -49,6 +49,7 @@ from .services import (
     send_deletion_confirmation_email,
     send_deletion_rejected_email,
 )
+from .services.retention import RetentionBlocker, retention_reasons
 from .services.subjects import ErasureSubject
 
 logger = logging.getLogger("gdpr")
@@ -501,17 +502,18 @@ def gdpr_admin_pending_deletions_view(request: Request) -> Response:
     """List ``DeletionRequest`` rows that have passed the email gate
     and are now waiting on an admin to approve or reject.
 
-    Each row carries a ``blockers`` list — the retention obligations
-    that would refuse an Approve right now. Empty list = ready to
-    approve; non-empty = admin must resolve them first (typically by
-    cancelling CoopShares or settling open invoices). Computed
-    per-row via ``check_retention_blocks`` so the inbox reflects the
-    current state, not whatever was true at request time.
+    Each row carries the retention obligations that would refuse an
+    Approve right now, twice: ``blockers`` as English sentences and
+    ``blocker_codes`` as ``{code, count}``. Empty = ready to approve;
+    non-empty = admin must resolve them first (typically by cancelling
+    CoopShares or settling open invoices). Computed per row so the inbox
+    reflects the current state, not whatever was true at request time.
 
     Returned shape per row: ``id`` (the request_id the approve/reject
     endpoints take), ``requested_email`` (captured at request time —
     survives the user FK being anonymised later), ``requested_at``,
-    ``email_confirmed_at``, ``current_user_email``, ``blockers``."""
+    ``email_confirmed_at``, ``current_user_email``, ``blockers``,
+    ``blocker_codes``."""
     pending_requests = list(
         DeletionRequest.objects.filter(state=DeletionRequestState.PENDING_ADMIN)
         .select_related("user", "member", "reseller__contact")
@@ -519,7 +521,7 @@ def gdpr_admin_pending_deletions_view(request: Request) -> Response:
     )
     # Compute retention blockers for every pending user in a constant number
     # of queries (one grouped COUNT per obligation), not ~5 per request.
-    blockers_by_user = GDPRService.check_retention_blocks_bulk(
+    blockers_by_user = GDPRService.retention_blockers_bulk(
         [
             deletion_request.user
             for deletion_request in pending_requests
@@ -527,7 +529,7 @@ def gdpr_admin_pending_deletions_view(request: Request) -> Response:
         ]
     )
 
-    def blockers(deletion_request: DeletionRequest) -> list[str]:
+    def blockers(deletion_request: DeletionRequest) -> list[RetentionBlocker]:
         if deletion_request.user_id:
             return blockers_by_user.get(deletion_request.user_id, [])
         # Filed by the office for a member or reseller without a login: rare
@@ -535,8 +537,12 @@ def gdpr_admin_pending_deletions_view(request: Request) -> Response:
         subject = GDPRService.subject_of_request(deletion_request)
         if subject is None:
             return []
-        return GDPRService.check_retention_blocks_for_subject(subject)
+        return GDPRService.retention_blockers_for_subject(subject)
 
+    blockers_by_request = {
+        deletion_request.pk: blockers(deletion_request)
+        for deletion_request in pending_requests
+    }
     pending = [
         {
             "id": deletion_request.id,
@@ -550,7 +556,8 @@ def gdpr_admin_pending_deletions_view(request: Request) -> Response:
             "current_user_email": (
                 deletion_request.user.email if deletion_request.user_id else None
             ),
-            "blockers": blockers(deletion_request),
+            "blockers": retention_reasons(blockers_by_request[deletion_request.pk]),
+            "blocker_codes": blockers_by_request[deletion_request.pk],
         }
         for deletion_request in pending_requests
     ]
@@ -847,7 +854,9 @@ def _erase_subject(request: Request, subject: ErasureSubject) -> Response:
         )
     except RetentionPeriodActive as exc:
         raise RetentionPeriodActive(
-            exc.details["reasons"], request_id=deletion_request.pk
+            exc.details["reasons"],
+            blocker_codes=exc.details["blocker_codes"],
+            request_id=deletion_request.pk,
         ) from None
 
     send_deletion_approved_email(deletion_request)

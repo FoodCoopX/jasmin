@@ -26,7 +26,7 @@ import type {
   TheoreticalWashAmount,
 } from "@shared/api/generated/models";
 import { YearSelector } from "@shared/selectors";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import type { TablePaginationConfig } from "antd";
 import { DatePicker, Divider, Switch, Tag } from "antd";
@@ -424,8 +424,10 @@ export default function LoggingStorage() {
 
   return (
     <div>
-      <h1>{t("commissioning.storage_logging")}</h1>
-      <h5>{t("commissioning.storage_logging_explanation")}</h5>
+      <PageHeader
+        title={t("commissioning.storage_logging")}
+        subtitle={t("commissioning.storage_logging_explanation")}
+      />
 
       <div className="logging-storage-filters">
         <StorageSelector
@@ -483,8 +485,8 @@ export default function LoggingStorage() {
 
       <Divider className="logging-storage-divider" />
 
-      <h1>{t("commissioning.internal_workflow")}</h1>
-      <h5>{t("commissioning.workflow_explanation")}</h5>
+      <h2>{t("commissioning.internal_workflow")}</h2>
+      <p className="page-subtitle">{t("commissioning.workflow_explanation")}</p>
 
       <div className="mb-1em">
         <YearSelector

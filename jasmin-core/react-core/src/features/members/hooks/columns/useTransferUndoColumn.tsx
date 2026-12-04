@@ -1,4 +1,3 @@
-import { RollbackOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Popconfirm } from "antd";
 import { useMemo } from "react";
@@ -8,6 +7,7 @@ import {
   getCommissioningMembersListQueryKey,
   useCommissioningCoopSharesReverseTransferCreate,
 } from "@shared/api/generated/commissioning/commissioning";
+import { UndoIcon } from "@shared/icons";
 import type {
   EditableColumnConfig,
   TableRecord,
@@ -81,7 +81,7 @@ export function useTransferUndoColumn({
           >
             <Button
               size="small"
-              icon={<RollbackOutlined />}
+              icon={<UndoIcon />}
               loading={isPending && variables?.id === String(record.id)}
             >
               {t("members.undo_transfer")}

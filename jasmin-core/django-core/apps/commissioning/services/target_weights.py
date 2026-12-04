@@ -36,6 +36,39 @@ class TargetWeights:
                 return window.target_weight
         return None
 
+    def in_week(
+        self, variation_ids: Iterable[str], year: int, week: int
+    ) -> dict[str, Decimal | None]:
+        """Each of ``variation_ids``' target weight in an ISO week."""
+        monday = week_day_to_date(year, week, 0)
+        return {str(each): self.on(each, monday) for each in variation_ids}
+
+    def held_since(
+        self, variation_id: str, on_date: datetime.date
+    ) -> tuple[Decimal, datetime.date] | None:
+        """The target weight of ``variation_id`` on ``on_date`` and the day it
+        has held since. A window directly before with the same weight counts as
+        the same weight, so saving it again as a new window keeps its start."""
+        windows = sorted(
+            self._windows_by_variation.get(str(variation_id), ()),
+            key=lambda window: window.valid_from,
+            reverse=True,
+        )
+        current = next((each for each in windows if each.is_active_at(on_date)), None)
+        if current is None:
+            return None
+        since = current.valid_from
+        for window in windows:
+            if window.valid_from >= since:
+                continue
+            if (
+                window.valid_until != since - datetime.timedelta(days=1)
+                or window.target_weight != current.target_weight
+            ):
+                break
+            since = window.valid_from
+        return current.target_weight, since
+
 
 def target_weights_for(variation_ids: Iterable[str]) -> TargetWeights:
     windows: dict[str, list[ShareTypeVariationTargetWeight]] = defaultdict(list)
@@ -55,12 +88,7 @@ def target_weights_in_week(
 ) -> dict[str, Decimal | None]:
     """Each size's target weight in an ISO week, keyed by its id."""
     variation_ids = {str(each) for each in variation_ids}
-    target_weights = target_weights_for(variation_ids)
-    monday = week_day_to_date(year, week, 0)
-    return {
-        variation_id: target_weights.on(variation_id, monday)
-        for variation_id in variation_ids
-    }
+    return target_weights_for(variation_ids).in_week(variation_ids, year, week)
 
 
 def active_target_weight(on_date: datetime.date, variation_ref: str = "pk") -> Subquery:

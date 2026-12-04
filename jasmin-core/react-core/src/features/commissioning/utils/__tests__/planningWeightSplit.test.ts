@@ -30,9 +30,45 @@ describe("suggestPerShareAmounts", () => {
     expect(r.actualTotal).toBe(100);
   });
 
-  it("floors a fractional split to the tenth (mirror: {S:3.3, M:6.6})", () => {
+  it("gives the rest of the rounding to the size that lost most (mirror: {S:3.3, M:6.7})", () => {
+    // Floored 3.3 and 6.6 leave 1.0; M lost more and its ten shares get a tenth.
     const r = suggestPerShareAmounts(100, 1, smallAndMediumVariations(10, 10));
-    expect(r.amountsByVariation).toEqual({ S: 3.3, M: 6.6 });
+    expect(r.amountsByVariation).toEqual({ S: 3.3, M: 6.7 });
+    expect(r.actualTotal).toBe(100);
+  });
+
+  it("leaves a rest too small for every share of a size (mirror: lettuce 450)", () => {
+    const r = suggestPerShareAmounts(
+      450,
+      1,
+      [
+        { variationId: "small", targetWeight: 2.5, subscriberCount: 100 },
+        { variationId: "large", targetWeight: 5, subscriberCount: 100 },
+      ],
+      { floorStep: 1 },
+    );
+    expect(r.amountsByVariation).toEqual({ small: 1, large: 3 });
+    expect(r.actualTotal).toBe(400);
+  });
+
+  it("gives the rest to the heavier size on a tie (mirror: pumpkins 6)", () => {
+    const r = suggestPerShareAmounts(
+      6,
+      1,
+      [
+        { variationId: "small", targetWeight: 1, subscriberCount: 1 },
+        { variationId: "large", targetWeight: 3, subscriberCount: 1 },
+      ],
+      { floorStep: 1 },
+    );
+    expect(r.amountsByVariation).toEqual({ small: 1, large: 5 });
+  });
+
+  it("gives nothing more to a size the rounding left whole (mirror: step 2)", () => {
+    const r = suggestPerShareAmounts(100, 1, smallAndMediumVariations(10, 5), {
+      floorStep: 2,
+    });
+    expect(r.amountsByVariation).toEqual({ S: 4, M: 10 });
   });
 
   it("never over-allocates (floored total ≤ target)", () => {
@@ -97,11 +133,38 @@ describe("suggestPerShareAmounts", () => {
     expect(suggestPerShareAmounts(-5, 1, smallAndMediumVariations(10, 5)).distributable).toBe(false);
   });
 
-  it("floors to whole units for piece-based units (floorStep=1)", () => {
-    // PCS: you can't deliver 0.3 of a lettuce — whole pieces only.
-    const r = suggestPerShareAmounts(100, 1, smallAndMediumVariations(10, 10), { floorStep: 1 });
-    // per-weight unit = 100/30 = 3.33; S=floor(3.33)=3, M=floor(6.66)=6
-    expect(r.amountsByVariation).toEqual({ S: 3, M: 6 });
+  it("comes in whole units for a step of 1 (mirror: lettuce 500)", () => {
+    // 500 heads over 100 small (2.5 kg) and 100 large (5 kg) shares: exactly
+    // 1.67 and 3.33; whole heads give 1 and 3, and the 100 left over give each
+    // small share one more.
+    const r = suggestPerShareAmounts(
+      500,
+      1,
+      [
+        { variationId: "small", targetWeight: 2.5, subscriberCount: 100 },
+        { variationId: "large", targetWeight: 5, subscriberCount: 100 },
+      ],
+      { floorStep: 1 },
+    );
+    expect(r.amountsByVariation).toEqual({ small: 2, large: 3 });
+    expect(r.actualTotal).toBe(500);
+  });
+
+  it("caps an amount over 99.999 to 99.99 (mirror: forecast 200 over 1 share)", () => {
+    const r = suggestPerShareAmounts(200, 1, [
+      { variationId: "S", targetWeight: 1, subscriberCount: 1 },
+    ]);
+    expect(r.amountsByVariation.S).toBe(99.99);
+  });
+
+  it("keeps an amount that fits the column in finer steps (mirror: 99.95 in 0.05 steps)", () => {
+    const r = suggestPerShareAmounts(
+      99.95,
+      1,
+      [{ variationId: "S", targetWeight: 1, subscriberCount: 1 }],
+      { floorStep: 0.05 },
+    );
+    expect(r.amountsByVariation.S).toBe(99.95);
   });
 
   it("avoids float-noise off-by-a-tenth (0.4, not a naive-floored 0.3)", () => {

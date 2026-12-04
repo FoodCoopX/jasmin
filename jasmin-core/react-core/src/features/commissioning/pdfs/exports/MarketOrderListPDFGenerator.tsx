@@ -10,6 +10,7 @@ interface MarketOrderListPDFGeneratorProps {
   groups: MarketOrderListPDFProps["groups"] | null;
   /** False while the PLUs or the week's prices are still loading. */
   isReady?: boolean;
+  tenant: MarketOrderListPDFProps["tenant"];
   year: number;
   week: number;
   subtitle?: string;
@@ -21,6 +22,7 @@ interface MarketOrderListPDFGeneratorProps {
 export default function MarketOrderListPDFGenerator({
   groups,
   isReady,
+  tenant,
   year,
   week,
   subtitle,
@@ -36,7 +38,7 @@ export default function MarketOrderListPDFGenerator({
       filename={filename}
       buttonText={buttonText}
       documentLoader={() => import("./MarketOrderListPDF")}
-      documentProps={{ groups: groups ?? [], year, week, subtitle, t }}
+      documentProps={{ groups: groups ?? [], tenant, year, week, subtitle, t }}
     />
   );
 }

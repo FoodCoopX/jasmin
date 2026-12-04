@@ -1,4 +1,3 @@
-import { LockOutlined } from "@ant-design/icons";
 import { Tooltip } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo } from "react";
@@ -12,6 +11,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { OfferGroup } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { LockedIcon } from "@shared/icons";
 import {
   CrudListPage,
   type CrudResource,
@@ -81,7 +81,13 @@ export default function ListOfferGroups() {
             <span>
               {(value as string) ?? ""}{" "}
               <Tooltip title={t("commissioning.offer_group_default_hint")}>
-                <LockOutlined className="color-text-tertiary" />
+                <span
+                  className="color-text-tertiary"
+                  role="img"
+                  aria-label={t("commissioning.offer_group_default_hint")}
+                >
+                  <LockedIcon />
+                </span>
               </Tooltip>
             </span>
           ) : (

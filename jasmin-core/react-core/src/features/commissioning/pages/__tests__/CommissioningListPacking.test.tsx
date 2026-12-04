@@ -58,6 +58,8 @@ const tenantSettings = vi.hoisted(() => ({
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({
+    tenantName: "Green Acres",
+    logoUrl: "https://example.test/logo.png",
     getSetting: (key: string, defaultValue?: unknown) =>
       key in tenantSettings.values ? tenantSettings.values[key] : defaultValue,
   });
@@ -500,6 +502,7 @@ describe("CommissioningListPacking rows", () => {
         rows: [onPaper("Potatoes", KG, "1,250.00"), onPaper("Carrots", BUNCH, "12.0")],
       },
     ]);
+    expect(printed.documents[0].props.decimalChar).toBe(".");
   });
 
   it("leaves out the articles no share needs that day", async () => {
@@ -810,9 +813,11 @@ describe("CommissioningListPacking download", () => {
     const [{ template, props }] = printed.documents;
     expect(template).toBe("CommissioningListPackingPDF");
     expect(props).toMatchObject({
+      tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" },
       year: 2026,
       week: 41,
       dayName: "COMMON.WEEKDAY_TUESDAY",
+      decimalChar: ",",
       showSize: false,
     });
     expect(props.groups).toEqual([

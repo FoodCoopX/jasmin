@@ -27,8 +27,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 
 // Variable Inter font — one woff2 covers every weight (100-900) via
 // the OpenType variations table.
-// PDF generation uses @fontsource/roboto static weights (see
-// features/commissioning/pdfs/registerRoboto.ts) because @react-pdf/renderer
+// PDF generation uses the static @fontsource packages instead (see
+// features/commissioning/pdfs/registerFonts.ts) because @react-pdf/renderer
 // expects per-weight font files at Font.register() time.
 import "@fontsource-variable/inter";
 import "@shared/styles/index.css";

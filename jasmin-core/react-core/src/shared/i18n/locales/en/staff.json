@@ -54,6 +54,7 @@
   "saturday_shifts_pdf": "Saturday shifts (PDF)",
   "saturday_shifts_pdf_title": "Saturday shifts {{year}}",
   "absent_mark": "absent",
+  "inactive_mark": "inactive",
   "sum": "Total",
   "hr_system_tag": "from time tracking",
   "cell_absent": "{{day}}, {{category}}, row {{row}}: {{employee}}, absent",

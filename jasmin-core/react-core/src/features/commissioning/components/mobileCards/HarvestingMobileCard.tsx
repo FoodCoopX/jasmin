@@ -1,7 +1,7 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { Button } from "antd";
 import { useTranslation } from "react-i18next";
 import { useVegetableSizeOptions } from "@hooks/index";
+import { ApproveIcon } from "@shared/icons";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import {
   MobileCard,
@@ -19,7 +19,8 @@ interface HarvestingMobileCardProps {
   onEdit?: (record: TableRecord) => void;
   onConfirmHarvest: (record: TableRecord) => void;
   /** Whether to show the plot-name header above this card (computed by the
-   *  parent: true when this row starts a new plot group). */
+   *  parent: true when this row starts a new plot group), "without plot" for
+   *  the rows on none. */
   showPlotHeader: boolean;
   /** True if the user has already confirmed this harvest in the current
    *  session (or it has a saved harvest_amount > 0). */
@@ -99,8 +100,10 @@ export function HarvestingMobileCard({
 
   return (
     <>
-      {showPlotHeader && plotName && (
-        <div className="harvest-plot-header">{plotName}</div>
+      {showPlotHeader && (
+        <div className="harvest-plot-header">
+          {plotName || t("commissioning.harvest_without_plot")}
+        </div>
       )}
       <MobileCard onClick={onEdit && (() => onEdit(record))}>
         {bedNumber != null && (
@@ -165,7 +168,7 @@ export function HarvestingMobileCard({
                   ? "harvest-confirm-button is-confirmed"
                   : "harvest-confirm-button"
               }
-              icon={<CheckOutlined />}
+              icon={<ApproveIcon />}
               title={t("commissioning.actual_harvest")}
               aria-label={t("commissioning.actual_harvest")}
             />

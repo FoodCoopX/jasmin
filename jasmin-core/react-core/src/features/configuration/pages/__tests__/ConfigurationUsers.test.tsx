@@ -83,8 +83,12 @@ vi.mock("@shared/ui", async () => {
   const tooltip = await vi.importActual<
     typeof import("@shared/ui/DisabledReasonTooltip")
   >("@shared/ui/DisabledReasonTooltip");
+  const pageHeader = await vi.importActual<
+    typeof import("@shared/ui/PageHeader")
+  >("@shared/ui/PageHeader");
   return {
     DisabledReasonTooltip: tooltip.default,
+    PageHeader: pageHeader.default,
     ExplainerText: ({ children }: { children?: React.ReactNode }) => (
       <div>{children}</div>
     ),

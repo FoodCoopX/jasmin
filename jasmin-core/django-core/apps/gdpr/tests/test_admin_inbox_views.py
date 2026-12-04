@@ -102,6 +102,7 @@ class TestAdminPendingDeletionsView:
         assert row["requested_at"] is not None
         assert row["email_confirmed_at"] is not None
         assert row["blockers"] == []
+        assert row["blocker_codes"] == []
 
     def test_blockers_list_populated_from_retention_check(self, tenant):
         """The frontend uses ``blockers`` to disable the Approve
@@ -121,6 +122,21 @@ class TestAdminPendingDeletionsView:
         assert len(rows) == 1
         assert len(rows[0]["blockers"]) == 1
         assert "2 open CoopShare(s)" in rows[0]["blockers"][0]
+
+    def test_blocker_codes_name_each_obligation_with_its_count(self, tenant):
+        """``blocker_codes`` carries the obligations of ``blockers`` as a code
+        and a count the frontend words itself."""
+        user = JasminUserFactory(roles=["member"])
+        member = MemberFactory(user=user)
+        CoopShareFactory(member=member)
+        CoopShareFactory(member=member)
+        _land_in_pending_admin(user)
+
+        client, _ = _admin_client()
+        (row,) = client.get(self.URL).json()["pending"]
+
+        assert row["blocker_codes"] == [{"code": "open_coop_shares", "count": 2}]
+        assert row["blockers"] == GDPRService.check_retention_blocks(user)
 
     def test_forbidden_for_non_admin(self, tenant):
         user = JasminUserFactory(roles=["member"])

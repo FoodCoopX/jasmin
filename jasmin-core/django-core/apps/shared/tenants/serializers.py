@@ -496,8 +496,8 @@ class TenantNonStaffReadSerializer(
 
       * Banking: ``iban``, ``sepa_creditor_id``, ``sepa_creditor_name``,
         ``sepa_creditor_bic``
-      * Operational-internal: ``email_for_orders``,
-        ``days_until_payment_due``, ``created_at``, ``updated_at``
+      * Operational-internal: ``email_for_orders``, ``created_at``,
+        ``updated_at``
 
     If a future member/customer feature needs one of those, surface it
     via a dedicated endpoint (e.g. an explicit "SEPA mandate context"
@@ -591,7 +591,6 @@ class TenantSettingsToDictSerializer(serializers.ModelSerializer):
 
     # ``to_dict`` ships these non-money DecimalFields as floats, not the
     # 2dp strings a plain ModelSerializer would emit.
-    early_payment_discount_percent = serializers.FloatField(allow_null=True)
     default_tax_rate_articles = serializers.FloatField()
     default_tax_rate_crates = serializers.FloatField()
     default_tax_rate_shares = serializers.FloatField()

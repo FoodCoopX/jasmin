@@ -22,6 +22,8 @@
     "save_failed_title": "Speichern fehlgeschlagen",
     "save_failed_hint": "Bitte die Daten korrigieren und erneut speichern.",
     "save_failed_generic": "Beim Speichern ist ein Fehler aufgetreten.",
+    "required_missing": "Pflichtfelder nicht ausgefüllt: {{fields}}",
+    "required_missing_one": "Pflichtfeld nicht ausgefüllt: {{fields}}",
     "delete_failed_title": "Löschen fehlgeschlagen",
     "delete_failed_generic": "Beim Löschen ist ein Fehler aufgetreten.",
     "load_failed_title": "Laden fehlgeschlagen",
@@ -30,6 +32,8 @@
     "bulk_partial_skipped": "{{skipped}} von {{total}} Zeile(n) übersprungen: {{reason}}",
     "bulk_select_at_least_one": "Bitte mindestens eine Zeile auswählen.",
     "select_all_pages": "Alle Seiten auswählen",
-    "select_none": "Auswahl aufheben"
+    "select_none": "Auswahl aufheben",
+    "validity": "Gültigkeit",
+    "original_value": "Ursprünglicher Wert"
 
   }

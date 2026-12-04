@@ -1,6 +1,6 @@
-import { SendOutlined } from "@ant-design/icons";
 import { Modal } from "antd";
 
+import { SendIcon } from "@shared/icons";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
 import { CheckboxMultiSelectList } from "@shared/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -107,7 +107,7 @@ export default function SendOffersModal({
           onPrimary={handleSend}
           loading={sending}
           primaryDisabled={noneSelected}
-          primaryIcon={<SendOutlined />}
+          primaryIcon={<SendIcon />}
           primaryLabel={`${t("commissioning.send")} (${selectedIds.length})`}
         />
       }

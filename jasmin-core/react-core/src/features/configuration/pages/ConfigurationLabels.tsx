@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Spin, Tag } from "antd";
+import { Alert, Button, Card } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,7 @@ import {
   type PlacedElement,
 } from "@features/commissioning/utils/labelLayout";
 import { useDateFormat } from "@hooks/index";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, LoadingState, PageHeader, StatusTag } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { todayApiDate } from "@shared/utils/apiDate";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -134,11 +134,7 @@ export default function ConfigurationLabels() {
   );
 
   if (isLoading) {
-    return (
-      <div className="flex-center">
-        <Spin />
-      </div>
-    );
+    return <LoadingState />;
   }
   // A failed load is shown as such, never as a farm without a template: a
   // save from the default would create a second one.
@@ -160,7 +156,7 @@ export default function ConfigurationLabels() {
 
   return (
     <div>
-      <h1>{t("commissioning.labels.template_title")}</h1>
+      <PageHeader title={t("commissioning.labels.template_title")} />
       <div className="labels-editor__actions">
         <Button type="primary" onClick={save} loading={saving} disabled={!draft && !!stored}>
           {t("commissioning.labels.save")}
@@ -174,7 +170,9 @@ export default function ConfigurationLabels() {
           filename={t("commissioning.labels.test_print_file")}
           buttonText={t("commissioning.labels.test_print")}
         />
-        {(draft || !stored) && <Tag color="orange">{t("commissioning.labels.unsaved")}</Tag>}
+        {(draft || !stored) && (
+          <StatusTag state="warning">{t("commissioning.labels.unsaved")}</StatusTag>
+        )}
       </div>
 
       {/* Top to bottom: how it prints, the label at its real size, the

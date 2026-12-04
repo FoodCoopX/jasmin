@@ -12,7 +12,6 @@ interface NoteColumnOptions {
   disabled?: EditableColumnConfig<TableRecord>["disabled"];
   className?: string;
   render?: EditableColumnConfig<TableRecord>["render"];
-  pdf?: EditableColumnConfig<TableRecord>["pdf"];
 }
 
 export const useNoteColumn = ({
@@ -21,7 +20,6 @@ export const useNoteColumn = ({
   disabled,
   className,
   render,
-  pdf,
 }: NoteColumnOptions = {}) => {
   const { t } = useTranslation();
 
@@ -41,9 +39,8 @@ export const useNoteColumn = ({
       ...(disabled !== undefined ? { disabled } : {}),
       ...(className !== undefined ? { className } : {}),
       ...(render !== undefined ? { render } : {}),
-      ...(pdf !== undefined ? { pdf } : {}),
     }),
-    [t, inputType, width, disabled, className, render, pdf],
+    [t, inputType, width, disabled, className, render],
   );
 
   return { noteColumn };

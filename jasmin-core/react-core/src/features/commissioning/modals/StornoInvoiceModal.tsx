@@ -1,7 +1,8 @@
-import { StopOutlined } from "@ant-design/icons";
 import { Input, Modal, Space, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+
+import { CancelIcon } from "@shared/icons";
 
 const { Text } = Typography;
 
@@ -40,7 +41,7 @@ export default function StornoInvoiceModal({
       open={open}
       title={
         <Space>
-          <StopOutlined className="text-error" />
+          <CancelIcon className="text-error" />
           {t("commissioning.create_storno")}
         </Space>
       }
@@ -56,6 +57,7 @@ export default function StornoInvoiceModal({
           <Text strong>{invoiceLabel}</Text>
         </Text>
       </div>
+      <p className="modal-intro">{t("commissioning.storno_intro")}</p>
       <div>
         <Text>{t("commissioning.correction_reason")} *</Text>
         <Input.TextArea

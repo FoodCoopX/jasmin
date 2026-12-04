@@ -1,13 +1,3 @@
-import {
-  BgColorsOutlined,
-  DownOutlined,
-  GlobalOutlined,
-  IdcardOutlined,
-  LockOutlined,
-  LogoutOutlined,
-  SafetyOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
 import { Avatar, Button, Dropdown, Space } from "antd";
 import type { MenuProps } from "antd";
 import { useState } from "react";
@@ -17,6 +7,16 @@ import { useCommissioningMembersRetrieve } from "@shared/api/generated/commissio
 import { useRoles } from "@shared/auth/useRoles";
 import { useAuth } from "@shared/contexts/AuthContext";
 import { useCapability, useIsMobile } from "@hooks/index";
+import {
+  DataProtectionIcon,
+  DropdownIcon,
+  LanguageIcon,
+  LogoutIcon,
+  MemberPageIcon,
+  ThemeIcon,
+  TwoFactorIcon,
+  UserIcon,
+} from "@shared/icons";
 import PreferenceButtons from "./PreferenceButtons";
 import UserProfileModal, { type UserProfileTab } from "./UserProfileModal";
 import { usePreferenceMenuItems } from "./usePreferenceMenuItems";
@@ -110,7 +110,7 @@ export default function UserMenu() {
     .filter(Boolean)
     .slice(0, 2)
     .map((s) => s[0].toUpperCase())
-    .join("") || <UserOutlined />;
+    .join("") || <UserIcon />;
   const memberId = currentUser?.member_id;
 
   const openProfile = (tab: UserProfileTab) => {
@@ -129,7 +129,7 @@ export default function UserMenu() {
     ? [
         {
           key: "logout",
-          icon: <LogoutOutlined />,
+          icon: <LogoutIcon />,
           label: t("common.logout"),
           onClick: logout,
           danger: true,
@@ -142,7 +142,7 @@ export default function UserMenu() {
       ? [
           {
             key: "profile",
-            icon: <UserOutlined />,
+            icon: <UserIcon />,
             label: t("profile.title"),
             onClick: () => openProfile("profile"),
           },
@@ -150,13 +150,13 @@ export default function UserMenu() {
       : []),
     {
       key: "language",
-      icon: <GlobalOutlined />,
+      icon: <LanguageIcon />,
       label: t("profile.menu_language"),
       children: languageItems,
     },
     {
       key: "theme",
-      icon: <BgColorsOutlined />,
+      icon: <ThemeIcon />,
       label: t("profile.menu_theme"),
       children: themeItems,
     },
@@ -164,7 +164,7 @@ export default function UserMenu() {
       ? [
           {
             key: "member-page",
-            icon: <IdcardOutlined />,
+            icon: <MemberPageIcon />,
             label: t("profile.my_member_page"),
             onClick: () => navigate(`/members/members/${memberId}`),
           },
@@ -177,7 +177,7 @@ export default function UserMenu() {
       ? [
           {
             key: "my-data",
-            icon: <SafetyOutlined />,
+            icon: <DataProtectionIcon />,
             label: t("profile.tab_my_data"),
             onClick: () => openProfile("my_data"),
           },
@@ -187,7 +187,7 @@ export default function UserMenu() {
       ? [
           {
             key: "two-factor",
-            icon: <LockOutlined />,
+            icon: <TwoFactorIcon />,
             label: t("profile.tab_two_factor"),
             onClick: () => openProfile("two_factor"),
           },
@@ -217,7 +217,7 @@ export default function UserMenu() {
             {!isMobile && (
               <>
                 <span>{displayName}</span>
-                <DownOutlined className="user-menu-button__caret" />
+                <DropdownIcon className="user-menu-button__caret" />
               </>
             )}
           </Space>

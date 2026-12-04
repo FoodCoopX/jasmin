@@ -556,8 +556,11 @@ describe("ListResellers filters", () => {
 
 describe("ListResellers new reseller", () => {
   it("adds a reseller with the tenant's payment terms and the default offer group", async () => {
-    const discount = { early_payment_discount_percent: "2.00", early_payment_discount_days: 10 };
-    tenantSettings.values = { payment_terms_reseller_in_days: 30, ...discount };
+    tenantSettings.values = {
+      payment_terms_reseller_in_days: 30,
+      early_payment_discount_percent: "2.00",
+      early_payment_discount_days: 10,
+    };
     const { user } = await renderLoaded();
 
     await user.click(addButton()!);
@@ -576,9 +579,10 @@ describe("ListResellers new reseller", () => {
         company_name: "Gasthaus Linde", address: "Lindenweg 3", zip_code: "4400", city: "Steyr",
         is_reseller: true, is_active_reseller: true, is_seller: false, offer_group: "og-standard",
         is_also_delivery_station: false, payment_terms_in_days: 30,
-        early_payment_discount_percent: "2.00", early_payment_discount_days: 10,
       }),
     );
+    // A Skonto is the reseller's own; a stored tenant value isn't pre-filled.
+    expect(api.createReseller.mock.calls[0][0].early_payment_discount_percent ?? null).toBeNull();
     await screen.findByText("Gasthaus Linde");
     expect(within(rowOf("Gasthaus Linde")).getByText("Standard")).toBeInTheDocument();
     expect(statusButton("Gasthaus Linde")).toHaveAccessibleName("button_library.user_not_invited");
@@ -612,7 +616,7 @@ describe("ListResellers new reseller", () => {
     await typeInto(user, "resellers.company_name", "Gasthaus Linde");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(3);
     expect(api.createReseller).not.toHaveBeenCalled();
   });

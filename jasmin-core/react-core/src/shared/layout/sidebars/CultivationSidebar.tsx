@@ -3,14 +3,22 @@ import { Link } from "react-router-dom";
 import { filterByRole, useRoles, type RoleGatedItem } from "@shared/auth";
 import SidebarShell from "./SidebarShell";
 
-import BlurOnIcon from "@mui/icons-material/BlurOn";
-import BubbleChartIcon from "@mui/icons-material/BubbleChart";
-import CloudySnowingIcon from "@mui/icons-material/CloudySnowing";
-import EmojiNatureIcon from "@mui/icons-material/EmojiNature";
-import FilterVintageIcon from "@mui/icons-material/FilterVintage";
-import LightModeIcon from "@mui/icons-material/LightMode";
-import LineWeightIcon from "@mui/icons-material/LineWeight";
-import LocalFloristIcon from "@mui/icons-material/LocalFlorist";
+import {
+  AmountsIcon,
+  DataIcon,
+  CultivationDocumentationIcon,
+  CultivationPlannerIcon,
+  FertilizerIcon,
+  IndoorsCultivationIcon,
+  OrderListsIcon,
+  OutdoorsCultivationIcon,
+  PesticidesIcon,
+  PlantingIcon,
+  SeedlingsIcon,
+  SeedsIcon,
+  SowingIcon,
+  WorkingListsIcon,
+} from "@shared/icons";
 
 interface CultivationSidebarProps {
   openKeys?: string[];
@@ -28,7 +36,7 @@ export default function CultivationSidebar({
     {
       key: "cultivation-planner",
       requireRole: "canEditCultivation",
-      icon: <BubbleChartIcon />,
+      icon: <CultivationPlannerIcon />,
       label: (
         <Link to="/cultivation/planner">{t("cultivation.planner")}</Link>
       ),
@@ -37,7 +45,7 @@ export default function CultivationSidebar({
       key: "cultivation-amounts-for-cultivation",
 
       requireRole: "canEditCultivation",
-      icon: <LineWeightIcon />,
+      icon: <AmountsIcon />,
       label: (
         <Link to="/cultivation/amounts-for-cultivation">
           {t("cultivation.amounts_for_cultivation")}
@@ -48,7 +56,7 @@ export default function CultivationSidebar({
       key: "cultivation-outdoors-cultivation",
 
       requireRole: "canEditCultivation",
-      icon: <CloudySnowingIcon />,
+      icon: <OutdoorsCultivationIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("cultivation.outdoors_cultivation")}
@@ -91,7 +99,7 @@ export default function CultivationSidebar({
       key: "cultivation-indoors-cultivation",
 
       requireRole: "canEditCultivation",
-      icon: <LightModeIcon />,
+      icon: <IndoorsCultivationIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("cultivation.indoors_cultivation")}
@@ -133,7 +141,7 @@ export default function CultivationSidebar({
     {
       key: "cultivation-working-lists",
       requireRole: "canEditCultivation",
-      icon: <LightModeIcon />,
+      icon: <WorkingListsIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("cultivation.working_lists")}
@@ -144,7 +152,7 @@ export default function CultivationSidebar({
           key: "cultivation-list-planting",
 
           requireRole: "canEditCultivation",
-          icon: <EmojiNatureIcon />,
+          icon: <PlantingIcon />,
           label: (
             <Link to="/cultivation/list-planting">
               {t("cultivation.list_planting")}
@@ -155,7 +163,7 @@ export default function CultivationSidebar({
           key: "cultivation-list-sowing",
 
           requireRole: "canEditCultivation",
-          icon: <BlurOnIcon />,
+          icon: <SowingIcon />,
           label: (
             <Link to="/cultivation/list-sowing">
               {t("cultivation.list_sowing")}
@@ -167,7 +175,7 @@ export default function CultivationSidebar({
     {
       key: "cultivation-order-lists",
       requireRole: "canEditCultivation",
-      icon: <LightModeIcon />,
+      icon: <OrderListsIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("cultivation.order_lists")}
@@ -178,7 +186,7 @@ export default function CultivationSidebar({
           key: "cultivation-order-seedlings",
 
           requireRole: "canEditCultivation",
-          icon: <EmojiNatureIcon />,
+          icon: <SeedlingsIcon />,
           label: (
             <Link to="/cultivation/order-seedlings">
               {t("cultivation.order_seedlings")}
@@ -189,7 +197,7 @@ export default function CultivationSidebar({
           key: "cultivation-order-seeds",
 
           requireRole: "canEditCultivation",
-          icon: <BlurOnIcon />,
+          icon: <SeedsIcon />,
           label: (
             <Link to="/cultivation/order-seeds">
               {t("cultivation.order_seeds")}
@@ -201,7 +209,7 @@ export default function CultivationSidebar({
     {
       key: "cultivation-documentation",
       requireRole: "canEditCultivation",
-      icon: <LightModeIcon />,
+      icon: <CultivationDocumentationIcon />,
       label: (
         <div className="sidebar-section-header">
           {t("cultivation.documentation")}
@@ -212,7 +220,7 @@ export default function CultivationSidebar({
           key: "cultivation-fertilizer",
 
           requireRole: "canEditCultivation",
-          icon: <LocalFloristIcon />,
+          icon: <FertilizerIcon />,
           label: (
             <Link to="/cultivation/documentation-fertilizers">
               {t("cultivation.documentation_fertilizer")}
@@ -223,7 +231,7 @@ export default function CultivationSidebar({
           key: "cultivation-pesticides",
 
           requireRole: "canEditCultivation",
-          icon: <FilterVintageIcon />,
+          icon: <PesticidesIcon />,
           label: (
             <Link to="/cultivation/documentation-pesticides">
               {t("cultivation.documentation_pesticides")}
@@ -235,7 +243,7 @@ export default function CultivationSidebar({
     {
       key: "cultivation-data",
       requireRole: "canEditCultivation",
-      icon: <BubbleChartIcon />,
+      icon: <DataIcon />,
       label: (
         <div className="sidebar-section-header">{t("cultivation.data")}</div>
       ),

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import PrivacyPolicyEditorCard from "@features/configuration/components/PrivacyPolicyEditorCard";
 import VVTControllerFieldsCard from "@features/configuration/components/VVTControllerFieldsCard";
 import VVTExportCard from "@features/configuration/components/VVTExportCard";
+import { PageHeader } from "@shared/ui";
 
 /**
  * Admin GDPR configuration (tenant settings — stays in Configuration):
@@ -17,7 +18,7 @@ export default function ConfigurationGDPR() {
 
   return (
     <div>
-      <h1>{t("gdpr.title")}</h1>
+      <PageHeader title={t("gdpr.title")} />
       <Space direction="vertical" size="middle" className="w-full">
         <PrivacyPolicyEditorCard />
         {/* Art. 30 VVT: the controller-identity fields (legal form, DPO,

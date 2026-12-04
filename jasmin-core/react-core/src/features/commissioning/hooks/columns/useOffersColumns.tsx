@@ -281,13 +281,18 @@ export function useOffersColumns({
         render: renderNumber(format, 2),
       },
       {
-        title: <>{t("commissioning.used_crate")}</>,
+        title: (
+          <>
+            {t("commissioning.used_crate")}
+            <ToolTipIcon title={t("tooltip.used_crate_offers")} />
+          </>
+        ),
         dataIndex: "used_crate_name",
         key: "used_crate_name",
         inputType: "select",
-        // ``used_crate`` is nullable (per-offer override of the article's
-        // default crate). ``useCrates`` already includes a null "clear" option;
-        // required:false lets the office actually clear it back to the default.
+        // Picking the article copies its default reseller crate in; from then
+        // on the offer's own crate counts. The null option ("-") is no crate:
+        // orders from the offer then carry no deposit crates.
         options: crates,
         required: false,
         disabled: (record: TableRecord) =>

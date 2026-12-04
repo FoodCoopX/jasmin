@@ -225,10 +225,11 @@ describe("OrderInfoPanel note", () => {
   const noteDisplay = () => within(row(NOTE)).getByRole("button");
   const noteInput = () => within(row(NOTE)).getByRole("textbox");
 
-  it("shows a dash for an order without a note", () => {
+  it("shows a dash for an order without a note, named as editable", () => {
     renderPanel(ORDERED);
 
     expect(noteDisplay()).toHaveTextContent("—");
+    expect(noteDisplay()).toHaveAccessibleName("— common.edit");
     expect(within(row(NOTE)).queryByRole("textbox")).not.toBeInTheDocument();
   });
 

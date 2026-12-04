@@ -10,149 +10,132 @@ import { getShareSizeLabelOrEmpty } from "@features/commissioning/utils/sizeLabe
 import { marksPackingKind } from "@features/commissioning/utils/stationContents";
 
 import {
+  ComboGroupRow,
   comboColumnWidth,
+  comboEdge,
   formatComboCount,
   groupComboColumns,
+  groupFirstKeys,
   pickComboOrientation,
   type PdfOrientation,
 } from "./boxComboPdf";
-import { listStyles } from "./listPdfBase";
-import type { TenantInfo } from "./ListPDFSharedComponents";
-import { pdfTheme } from "./pdfTheme";
 import {
-  KindChip,
-  ShareIcon,
-  SizeBadge,
-  StationSheetFooter,
-  StationSheetHeader,
-  StationSheetLegend,
-  TickCircle,
-  shareTint,
-} from "./stationSheet";
+  SheetHeader,
+  SheetTickBox,
+  type SheetDate,
+  type TenantInfo,
+} from "./ListPDFSharedComponents";
+import { pdfTheme } from "./pdfTheme";
+import { sheetStyles } from "./sheetBase";
+import { StationSheetFooter, StationSheetLegend } from "./stationSheet";
 
 // Re-exported so ``DeliveryStationDetailsPDFGenerator`` keeps importing the
 // tenant-info shape from here; it's the shared ``ListPDFSharedComponents`` type.
 export type { TenantInfo };
 
-const { colors } = pdfTheme;
+const { sheet } = pdfTheme.colors;
 
 // Fixed pt widths; the member-name column takes the rest. The tick column
 // leaves room for initials, not only a tick.
-const LETTER_WIDTH = 16;
-const TICK_WIDTH = 64;
+const TICK_WIDTH = 51;
 const NAME_MIN_WIDTH = 130;
-const FIXED_WIDTH = LETTER_WIDTH + TICK_WIDTH;
-// Below this a column shows the crate or basket without its word.
-const CHIP_LABEL_MIN_WIDTH = 50;
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
+  table: {
+    borderBottomWidth: 0.75,
+    borderBottomColor: sheet.accent,
   },
-  groupCell: {
-    paddingVertical: 4,
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: 9,
-    fontWeight: 700,
-    color: colors.text.primary,
+  nameColumn: {
+    flex: 1,
+    minWidth: NAME_MIN_WIDTH,
   },
   columnHeaderRow: {
     flexDirection: "row",
-    alignItems: "stretch",
-    borderBottomWidth: 1.5,
-    borderBottomColor: colors.text.primary,
+    borderBottomWidth: 1.1,
+    borderBottomColor: sheet.accent,
+  },
+  nameHeader: {
+    justifyContent: "flex-end",
+    paddingBottom: 6,
   },
   columnHeader: {
-    paddingVertical: 5,
-    paddingHorizontal: 2,
     alignItems: "center",
-    justifyContent: "flex-start",
-    gap: 3,
+    paddingVertical: 6,
+    paddingHorizontal: 1.5,
   },
-  headerLabel: {
-    fontSize: 8,
+  size: {
+    fontSize: 15,
     fontWeight: 700,
-    color: colors.text.tertiary,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    color: sheet.ink,
   },
   oneSize: {
-    height: 24,
-    justifyContent: "center",
-    fontSize: 8,
-    fontWeight: 700,
-    color: colors.text.tertiary,
+    paddingVertical: 4,
+    fontSize: 7.5,
+    fontWeight: 600,
+    color: sheet.label,
+  },
+  addOns: {
+    minHeight: 21,
+    alignItems: "center",
   },
   addOn: {
-    fontSize: 7,
-    color: colors.text.secondary,
+    fontSize: 7.5,
+    fontWeight: 500,
+    color: sheet.text,
     textAlign: "center",
   },
-  iconChip: {
-    padding: 2,
-    borderRadius: 7,
-    borderWidth: 1,
-    borderColor: colors.brand,
-    backgroundColor: colors.page,
+  kind: {
+    marginTop: 3,
+    fontSize: 7.5,
   },
-  iconChipLoose: {
-    backgroundColor: colors.brand,
+  tickColumn: {
+    width: TICK_WIDTH,
+    alignItems: "center",
+    justifyContent: "center",
+    borderLeftWidth: 0.75,
+    borderLeftColor: sheet.groupRule,
+  },
+  tickHeader: {
+    justifyContent: "flex-end",
+    paddingBottom: 6,
   },
   memberRow: {
     flexDirection: "row",
-    alignItems: "center",
-    minHeight: 24,
-    borderBottomWidth: 0.5,
-    borderBottomColor: colors.border.light,
+    minHeight: 22.5,
   },
-  memberRowAlt: {
-    backgroundColor: colors.rowAlt,
+  memberRowRule: {
+    borderTopWidth: 0.75,
+    borderTopColor: sheet.rowRule,
   },
-  letter: {
-    width: LETTER_WIDTH,
-    paddingLeft: 5,
-    fontSize: 9,
-    fontWeight: 700,
-    color: colors.brand,
+  cell: {
+    justifyContent: "center",
   },
   name: {
-    flex: 1,
-    minWidth: NAME_MIN_WIDTH,
-    paddingVertical: 4,
-    paddingHorizontal: 5,
-    fontSize: 11,
+    paddingVertical: 3,
+    paddingRight: 3,
+    fontSize: 11.25,
     fontWeight: 500,
+    color: sheet.ink,
   },
   count: {
-    textAlign: "center",
-    fontSize: 13,
-    fontWeight: 700,
-  },
-  tickCell: {
-    width: TICK_WIDTH,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  countText: {
+    fontSize: 13.5,
+    fontWeight: 700,
+    color: sheet.ink,
   },
   totalRow: {
     flexDirection: "row",
-    alignItems: "center",
-    minHeight: 22,
-    backgroundColor: colors.brandSurface,
+    minHeight: 27,
+    borderTopWidth: 1.1,
+    borderTopColor: sheet.accent,
   },
   totalLabel: {
-    flex: 1,
-    minWidth: NAME_MIN_WIDTH,
-    paddingHorizontal: 5,
-    fontSize: 9,
+    fontSize: 9.75,
     fontWeight: 700,
-    color: colors.text.tertiary,
-  },
-  totalCount: {
-    textAlign: "center",
-    fontSize: 10,
-    fontWeight: 700,
-    color: colors.text.tertiary,
+    color: sheet.ink,
   },
 });
 
@@ -164,8 +147,9 @@ interface MemberRow {
 
 export interface StationPageData {
   stationName: string;
-  /** The delivery day as the page heads it; see ``useStationSheetLabels``. */
-  dateLabel: string;
+  /** The delivery day as the page's head shows it; see
+   *  ``useStationSheetLabels``. */
+  sheetDate: SheetDate;
   // Each station has its OWN box-combination columns (different members ⇒
   // different combinations), so the columns travel with the page, not shared.
   columns: PackingBoxesMatrixColumn[];
@@ -175,8 +159,6 @@ export interface StationPageData {
 export interface DeliveryStationDetailsPDFProps {
   pages: StationPageData[];
   packingMode: PackingModeEnum;
-  /** Each share type's tint; see ``useStationSheetLabels``. */
-  tints: Record<string, number>;
   tenant: TenantInfo;
   t: TFunction;
 }
@@ -200,26 +182,25 @@ function ColumnHeader({
   column,
   loose,
   width,
-  tint,
+  firstOfShareType,
   packingMode,
   t,
 }: {
   column: PackingBoxesMatrixColumn;
   loose: boolean;
   width: number;
-  tint: string;
+  firstOfShareType: boolean;
   packingMode: PackingModeEnum;
   t: TFunction;
 }) {
   const marksKind = marksPackingKind(packingMode);
   const baseSize = sizeLabel(column.base_size, t);
-  const kindLabel = loose
-    ? t("commissioning.pickup_sheet.loose_chip")
-    : t("commissioning.pickup_sheet.box_chip");
   return (
-    <View style={[styles.columnHeader, { width, backgroundColor: tint }]}>
+    <View
+      style={[styles.columnHeader, comboEdge(firstOfShareType), { width }]}
+    >
       {baseSize ? (
-        <SizeBadge label={baseSize} />
+        <Text style={styles.size}>{baseSize}</Text>
       ) : (
         <Text style={styles.oneSize}>
           {column.base_variation_id
@@ -227,35 +208,29 @@ function ColumnHeader({
             : "—"}
         </Text>
       )}
-      {column.add_ons.map((addOn) => {
-        const addOnSize = sizeLabel(addOn.size, t);
-        // An add-on that lies loose beside a boxed base says so itself.
-        const addOnLoose = marksKind && !loose && addOn.is_packed_bulk;
-        return (
-          <Text key={addOn.variation_id} style={styles.addOn}>
-            {`+ ${addOn.share_type_short_name}${addOnSize ? ` ${addOnSize}` : ""}${
-              addOnLoose
-                ? ` · ${t("commissioning.pickup_sheet.loose_chip")}`
-                : ""
-            }`}
-          </Text>
-        );
-      })}
-      {marksKind &&
-        (width >= CHIP_LABEL_MIN_WIDTH ? (
-          <KindChip loose={loose} label={kindLabel} />
-        ) : (
-          <View
-            style={
-              loose ? [styles.iconChip, styles.iconChipLoose] : styles.iconChip
-            }
-          >
-            <ShareIcon
-              loose={loose}
-              color={loose ? colors.page : colors.brand}
-            />
-          </View>
-        ))}
+      <View style={styles.addOns}>
+        {column.add_ons.map((addOn) => {
+          const addOnSize = sizeLabel(addOn.size, t);
+          // An add-on that lies loose beside a boxed base says so itself.
+          const addOnLoose = marksKind && !loose && addOn.is_packed_bulk;
+          return (
+            <Text key={addOn.variation_id} style={styles.addOn}>
+              {`+ ${addOn.share_type_short_name}${addOnSize ? ` ${addOnSize}` : ""}${
+                addOnLoose
+                  ? ` · ${t("commissioning.pickup_sheet.loose_chip")}`
+                  : ""
+              }`}
+            </Text>
+          );
+        })}
+      </View>
+      {marksKind && (
+        <Text style={[sheetStyles.groupLabel, styles.kind]}>
+          {loose
+            ? t("commissioning.pickup_sheet.loose_chip")
+            : t("commissioning.pickup_sheet.box_chip")}
+        </Text>
+      )}
     </View>
   );
 }
@@ -264,14 +239,12 @@ function StationPage({
   page,
   orientation,
   packingMode,
-  tints,
   tenant,
   t,
 }: {
   page: StationPageData;
   orientation: PdfOrientation;
   packingMode: PackingModeEnum;
-  tints: Record<string, number>;
   tenant: TenantInfo;
   t: TFunction;
 }) {
@@ -280,31 +253,25 @@ function StationPage({
   const comboWidth = comboColumnWidth({
     orientation,
     comboCount: columns.length,
-    fixedWidth: FIXED_WIDTH,
+    fixedWidth: TICK_WIDTH,
     flexMinWidth: NAME_MIN_WIDTH,
   });
-  const groupTint = (groupId: string) =>
-    groupId in tints ? shareTint(tints[groupId]) : colors.tableHeader;
   const looseByKey = new Map(
     columns.map((column) => [column.key, combinationIsLoose(column)]),
   );
   const looseKinds = [...looseByKey.values()];
-
-  // The first member of each initial carries the letter, so a member finds
-  // their name by its first letter.
-  const initials = rows.map((member, index) => {
-    const initial = (member.name ?? "").charAt(0).toUpperCase();
-    const previous = (rows[index - 1]?.name ?? "").charAt(0).toUpperCase();
-    return index === 0 || initial !== previous ? initial : "";
-  });
+  const firstOfShareType = groupFirstKeys(groups);
+  const edgeOf = (column: PackingBoxesMatrixColumn) =>
+    comboEdge(firstOfShareType.has(column.key));
 
   return (
-    <Page size="A4" orientation={orientation} style={listStyles.page}>
-      <StationSheetHeader
-        pill={t("commissioning.pickup_sheet.pill")}
-        stationName={page.stationName}
-        dateLabel={page.dateLabel}
-        tenant={tenant}
+    <Page size="A4" orientation={orientation} style={sheetStyles.page}>
+      <SheetHeader
+        tenant={{ name: tenant.name, logoUrl: tenant.logoUrl }}
+        title={page.stationName}
+        question={t("commissioning.pickup_sheet.pill")}
+        sheetDate={page.sheetDate}
+        t={t}
       />
       {marksPackingKind(packingMode) && (
         <StationSheetLegend
@@ -327,49 +294,35 @@ function StationPage({
         />
       )}
 
-      <View>
+      <View style={styles.table}>
         {/* Both header rows repeat on every page the list runs over. */}
-        <View style={styles.row} fixed>
-          <View style={{ width: LETTER_WIDTH }} />
-          <View style={styles.name} />
-          {groups.map((group) => (
-            <View
-              key={group.id}
-              style={[
-                styles.groupCell,
-                {
-                  width: comboWidth * group.cols.length,
-                  backgroundColor: groupTint(group.id),
-                },
-              ]}
-            >
-              <Text>{group.name}</Text>
-            </View>
-          ))}
-          <View style={{ width: TICK_WIDTH }} />
-        </View>
+        <ComboGroupRow
+          groups={groups}
+          comboWidth={comboWidth}
+          leading={<View style={styles.nameColumn} />}
+          trailing={<View style={{ width: TICK_WIDTH }} />}
+        />
         <View style={styles.columnHeaderRow} fixed>
-          <View style={{ width: LETTER_WIDTH }} />
-          <View style={[styles.name, { justifyContent: "flex-end" }]}>
-            <Text style={styles.headerLabel}>
+          <View style={[styles.nameColumn, styles.nameHeader]}>
+            <Text style={sheetStyles.columnLabel}>
               {t("commissioning.pickup_sheet.find_your_name")}
             </Text>
           </View>
           {groups.flatMap((group) =>
-            group.cols.map((column) => (
+            group.cols.map((column, index) => (
               <ColumnHeader
                 key={column.key}
                 column={column}
                 loose={looseByKey.get(column.key) ?? false}
                 width={comboWidth}
-                tint={groupTint(group.id)}
+                firstOfShareType={index === 0}
                 packingMode={packingMode}
                 t={t}
               />
             )),
           )}
-          <View style={[styles.tickCell, { justifyContent: "flex-end" }]}>
-            <Text style={styles.headerLabel}>
+          <View style={[styles.tickColumn, styles.tickHeader]}>
+            <Text style={sheetStyles.columnLabel}>
               {t("commissioning.pickup_sheet.collected")}
             </Text>
           </View>
@@ -379,47 +332,54 @@ function StationPage({
           <View
             key={member.id || index}
             style={
-              index % 2
-                ? [styles.memberRow, styles.memberRowAlt]
-                : styles.memberRow
+              index === 0
+                ? styles.memberRow
+                : [styles.memberRow, styles.memberRowRule]
             }
             wrap={false}
           >
-            <Text style={styles.letter}>{initials[index]}</Text>
-            <Text style={styles.name}>{member.name || "-"}</Text>
+            <View style={[styles.nameColumn, styles.cell]}>
+              <Text style={styles.name}>{member.name || "-"}</Text>
+            </View>
             {columns.map((column) => (
-              <Text
+              <View
                 key={column.key}
-                style={[styles.count, { width: comboWidth }]}
+                style={[styles.count, edgeOf(column), { width: comboWidth }]}
               >
-                {formatComboCount(member[column.key])}
-              </Text>
+                <Text style={styles.countText}>
+                  {formatComboCount(member[column.key])}
+                </Text>
+              </View>
             ))}
-            <View style={styles.tickCell}>
-              <TickCircle />
+            <View style={styles.tickColumn}>
+              <SheetTickBox />
             </View>
           </View>
         ))}
 
         <View style={styles.totalRow} wrap={false}>
-          <View style={{ width: LETTER_WIDTH }} />
-          <Text style={styles.totalLabel}>
-            {t("commissioning.pickup_sheet.total")}
-          </Text>
-          {columns.map((column) => (
-            <Text
-              key={column.key}
-              style={[styles.totalCount, { width: comboWidth }]}
-            >
-              {formatComboCount(column.count)}
+          <View style={[styles.nameColumn, styles.cell]}>
+            <Text style={styles.totalLabel}>
+              {t("commissioning.pickup_sheet.total")}
             </Text>
+          </View>
+          {columns.map((column) => (
+            <View
+              key={column.key}
+              style={[styles.count, edgeOf(column), { width: comboWidth }]}
+            >
+              <Text style={styles.countText}>
+                {formatComboCount(column.count)}
+              </Text>
+            </View>
           ))}
-          <View style={{ width: TICK_WIDTH }} />
+          <View style={styles.tickColumn} />
         </View>
       </View>
 
       <StationSheetFooter
         question={t("commissioning.pickup_sheet.missing")}
+        stationName={page.stationName}
         tenant={tenant}
         numbered
         t={t}
@@ -433,7 +393,6 @@ function StationPage({
 export default function DeliveryStationDetailsPDF({
   pages,
   packingMode,
-  tints,
   tenant,
   t,
 }: DeliveryStationDetailsPDFProps) {
@@ -444,7 +403,7 @@ export default function DeliveryStationDetailsPDF({
   );
   const orientation = pickComboOrientation({
     maxComboCount,
-    fixedWidth: FIXED_WIDTH,
+    fixedWidth: TICK_WIDTH,
     flexMinWidth: NAME_MIN_WIDTH,
   });
 
@@ -456,7 +415,6 @@ export default function DeliveryStationDetailsPDF({
           page={page}
           orientation={orientation}
           packingMode={packingMode}
-          tints={tints}
           tenant={tenant}
           t={t}
         />

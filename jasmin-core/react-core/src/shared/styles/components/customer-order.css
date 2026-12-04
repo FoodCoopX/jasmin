@@ -5,6 +5,12 @@
   margin: 0 auto;
 }
 
+/* Every card on the page, the header's among them, framed in the jasmin
+   green. */
+.customer-order-page .ant-card.ant-card-bordered {
+  border-color: var(--color-primary);
+}
+
 /* Shown instead of the page when the login has no reseller. */
 .customer-order-no-reseller {
   padding: 48px;

@@ -102,9 +102,6 @@ const Orders = lazy(() => import("@features/commissioning/pages/Orders"));
 const LabelsResellers = lazy(
   () => import("@features/commissioning/pages/LabelsResellers"),
 );
-const OverviewResellers = lazy(
-  () => import("@features/commissioning/pages/OverviewResellers"),
-);
 const PackingListBulk = lazy(
   () => import("@features/commissioning/pages/PackingListBulk"),
 );
@@ -514,14 +511,6 @@ export const commissioningRoutes: AppRoute[] = [
     element: (
       <RequireRole flag="isOffice">
         <CustomerOrderPage />
-      </RequireRole>
-    ),
-  },
-  {
-    path: "/commissioning/overview-resellers",
-    element: (
-      <RequireRole flag="isOffice">
-        <OverviewResellers />
       </RequireRole>
     ),
   },

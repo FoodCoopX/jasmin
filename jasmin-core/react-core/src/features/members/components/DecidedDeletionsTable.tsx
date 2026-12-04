@@ -2,6 +2,8 @@ import { useTimeFormat } from "@hooks/index";
 import { useGdprAdminDecidedDeletionsList } from "@shared/api/generated/gdpr/gdpr";
 import type { AdminDecidedDeletion } from "@shared/api/generated/models";
 import { ReadOnlyReportTable } from "@shared/tables";
+import { StatusTag } from "@shared/ui";
+import type { StatusTagState } from "@shared/ui";
 import { Space, Tag, Typography } from "antd";
 import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
@@ -15,11 +17,11 @@ const HISTORY_PAGE_SIZE = 20;
 // to the neutral default.
 type DecidedState = "rejected" | "executed" | "cancelled" | "expired";
 
-const STATE_TAG_COLOR: Record<DecidedState, string> = {
-  rejected: "red",
-  executed: "purple",
-  cancelled: "default",
-  expired: "default",
+const DECIDED_TAG_STATE: Record<DecidedState, StatusTagState> = {
+  rejected: "failed",
+  executed: "success",
+  cancelled: "cancelled",
+  expired: "neutral",
 };
 
 const stateTagLabel = (state: DecidedState, t: TFunction) =>
@@ -64,12 +66,12 @@ export default function DecidedDeletionsTable() {
         width: 130,
         render: (state: string) => {
           // Narrow at the column boundary; unknown future values
-          // fall through to the neutral grey tag.
+          // fall through to the neutral tag.
           const known = state as DecidedState;
           return (
-            <Tag color={STATE_TAG_COLOR[known] ?? "default"}>
+            <StatusTag state={DECIDED_TAG_STATE[known] ?? "neutral"}>
               {stateTagLabel(known, t) ?? state}
-            </Tag>
+            </StatusTag>
           );
         },
       },

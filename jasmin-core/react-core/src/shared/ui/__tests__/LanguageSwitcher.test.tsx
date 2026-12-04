@@ -63,20 +63,16 @@ describe("LanguageSwitcher", () => {
     expect(switcher()).toBeInTheDocument();
   });
 
-  it("lists the languages the app offers, each read by its own name with the label and flag shown", async () => {
+  it("lists the languages the app offers, each read by its own name with the label shown", async () => {
     render(<LanguageSwitcher />);
 
     const options = within(await openList()).getAllByRole("option");
 
     expect(options).toHaveLength(SUPPORTED_LANGUAGES.length);
-    SUPPORTED_LANGUAGES.forEach(({ code, label, name, flag }, index) => {
+    SUPPORTED_LANGUAGES.forEach(({ code, label, name }, index) => {
       expect(options[index]).toHaveAccessibleName(name);
       expect(options[index]).toHaveAttribute("lang", code);
       expect(options[index]).toHaveTextContent(label);
-      expect(within(options[index]).getByText(flag)).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
     });
   });
 

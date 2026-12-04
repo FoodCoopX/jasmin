@@ -1,5 +1,5 @@
-import { QuestionCircleOutlined } from "@ant-design/icons";
 import { useRoles } from "@shared/auth";
+import { HelpIcon } from "@shared/icons";
 import SupportDrawer from "@shared/support/SupportDrawer";
 import { Button } from "antd";
 import { useState } from "react";
@@ -23,7 +23,7 @@ export default function HelpButton() {
       <Button
         type="text"
         className="help-button"
-        icon={<QuestionCircleOutlined />}
+        icon={<HelpIcon />}
         onClick={() => setOpen(true)}
         aria-label={t("support.help_button")}
       />

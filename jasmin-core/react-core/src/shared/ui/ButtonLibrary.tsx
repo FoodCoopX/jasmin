@@ -1,20 +1,19 @@
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { Button, Tooltip } from "antd";
 import { useTranslation } from "react-i18next";
-import {
-  BankOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CloseCircleOutlined,
-  CreditCardOutlined,
-  EyeOutlined,
-  UserOutlined,
-  MailOutlined,
-  ExclamationCircleOutlined,
-  HistoryOutlined,
-  StopOutlined,
-} from "@ant-design/icons";
 import { useHref, useLinkClickHandler } from "react-router-dom";
+import {
+  BankDetailsIcon,
+  CancelIcon,
+  CoopSharesIcon,
+  EmailIcon,
+  FailedIcon,
+  HistoryIcon,
+  PendingIcon,
+  SuccessIcon,
+  UserIcon,
+  ViewIcon,
+} from "@shared/icons";
 
 type ButtonType = "default" | "primary" | "dashed" | "text" | "link";
 type ButtonSize = "small" | "middle" | "large";
@@ -36,73 +35,61 @@ const BUTTON_CONFIGS: Record<string, ButtonConfig> = {
   view: {
     type: "text",
     size: "small",
-    icon: <EyeOutlined className="lib-status-icon" />,
+    icon: <ViewIcon />,
     labelKey: "button_library.view",
     className: "small-squared-button",
   },
   logging: {
     type: "text",
-    icon: (
-      <HistoryOutlined className="lib-status-icon lib-status-icon--future-blue" />
-    ),
+    icon: <HistoryIcon className="lib-status-icon--future-blue" />,
     className: "small-squared-button",
     labelKey: "button_library.logging",
   },
   emails: {
     type: "text",
-    icon: (
-      <MailOutlined className="lib-status-icon lib-status-icon--future-blue" />
-    ),
+    icon: <EmailIcon className="lib-status-icon--future-blue" />,
     className: "small-squared-button",
     labelKey: "button_library.emails",
   },
   coopshares: {
     type: "text",
-    icon: <BankOutlined className="lib-status-icon lib-status-icon--primary" />,
+    icon: <CoopSharesIcon className="lib-status-icon--primary" />,
     className: "small-squared-button",
     labelKey: "button_library.coopshares",
   },
   bankDetails: {
     type: "text",
-    icon: (
-      <CreditCardOutlined className="lib-status-icon lib-status-icon--future-blue" />
-    ),
+    icon: <BankDetailsIcon className="lib-status-icon--future-blue" />,
     className: "small-squared-button",
     labelKey: "button_library.bank_details",
   },
   coopsharesAlert: {
     type: "text",
-    icon: <BankOutlined className="lib-status-icon lib-status-icon--error" />,
+    icon: <CoopSharesIcon className="lib-status-icon--error" />,
     className: "small-squared-button",
     labelKey: "button_library.coopshares_alert",
   },
   cancel: {
     type: "text",
-    icon: <StopOutlined className="lib-status-icon lib-status-icon--error" />,
+    icon: <CancelIcon className="lib-status-icon--error" />,
     className: "small-squared-button",
     labelKey: "button_library.cancel",
   },
   ok: {
     type: "text",
-    icon: (
-      <CheckCircleOutlined className="lib-status-icon lib-status-icon--success" />
-    ),
+    icon: <SuccessIcon className="lib-status-icon--success" />,
     className: "small-squared-button",
     labelKey: "button_library.ok",
   },
   not_ok: {
     type: "text",
-    icon: (
-      <ExclamationCircleOutlined className="lib-status-icon lib-status-icon--error" />
-    ),
+    icon: <FailedIcon className="lib-status-icon--error" />,
     className: "small-squared-button",
     labelKey: "button_library.not_ok",
   },
   adminConfirmed: {
     type: "text",
-    icon: (
-      <CheckCircleOutlined className="lib-status-icon lib-status-icon--base" />
-    ),
+    icon: <SuccessIcon className="lib-status-icon--base" />,
     className: "small-squared-button",
     labelKey: "button_library.admin_confirmed",
     // The themed primary lightens in dark mode, so the label takes the base
@@ -114,17 +101,13 @@ const BUTTON_CONFIGS: Record<string, ButtonConfig> = {
   },
   adminPending: {
     type: "text",
-    icon: (
-      <ClockCircleOutlined className="lib-status-icon lib-status-icon--warning" />
-    ),
+    icon: <PendingIcon className="lib-status-icon--warning" />,
     className: "small-squared-button",
     labelKey: "button_library.admin_pending",
   },
   adminRejected: {
     type: "text",
-    icon: (
-      <CloseCircleOutlined className="lib-status-icon lib-status-icon--on-solid" />
-    ),
+    icon: <FailedIcon className="lib-status-icon--on-solid" />,
     className: "small-squared-button",
     labelKey: "button_library.admin_rejected",
     style: {
@@ -134,51 +117,45 @@ const BUTTON_CONFIGS: Record<string, ButtonConfig> = {
   },
   userActive: {
     type: "text",
-    icon: <UserOutlined className="lib-status-icon lib-status-icon--success" />,
+    icon: <UserIcon className="lib-status-icon--success" />,
     className: "small-squared-button",
     labelKey: "button_library.user_active",
   },
   userPendingApproval: {
     type: "text",
-    icon: (
-      <ClockCircleOutlined className="lib-status-icon lib-status-icon--warning" />
-    ),
+    icon: <PendingIcon className="lib-status-icon--warning" />,
     className: "small-squared-button",
     labelKey: "button_library.user_pending_approval",
   },
+  // The invitation states show the invitation's email, their colour telling
+  // the state apart.
   userPendingInvitation: {
     type: "text",
-    icon: (
-      <MailOutlined className="lib-status-icon lib-status-icon--future-blue" />
-    ),
+    icon: <EmailIcon className="lib-status-icon--future-blue" />,
     className: "small-squared-button",
     labelKey: "button_library.user_pending_invitation",
   },
   userPendingInvitationExpired: {
     type: "text",
-    icon: <MailOutlined className="lib-status-icon lib-status-icon--error" />,
+    icon: <EmailIcon className="lib-status-icon--error" />,
     className: "small-squared-button",
     labelKey: "button_library.user_pending_invitation_expired",
   },
   userInactive: {
     type: "text",
-    icon: (
-      <UserOutlined className="lib-status-icon lib-status-icon--tertiary" />
-    ),
+    icon: <UserIcon className="lib-status-icon--tertiary" />,
     className: "small-squared-button",
     labelKey: "button_library.user_inactive",
   },
   userInvited: {
     type: "text",
-    icon: <MailOutlined className="lib-status-icon lib-status-icon--warning" />,
+    icon: <EmailIcon className="lib-status-icon--warning" />,
     className: "small-squared-button",
     labelKey: "button_library.user_invited",
   },
   userNotInvited: {
     type: "text",
-    icon: (
-      <ExclamationCircleOutlined className="lib-status-icon lib-status-icon--warning" />
-    ),
+    icon: <FailedIcon className="lib-status-icon--warning" />,
     className: "small-squared-button",
     labelKey: "button_library.user_not_invited",
   },

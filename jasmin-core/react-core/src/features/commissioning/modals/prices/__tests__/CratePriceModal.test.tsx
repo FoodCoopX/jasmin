@@ -460,7 +460,7 @@ describe("CratePriceModal new price", () => {
     await save();
 
     expect(
-      await screen.findByText("table.save_failed_generic — table.save_failed_hint"),
+      await screen.findByText("table.required_missing — table.save_failed_hint"),
     ).toBeInTheDocument();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(2);
     expect(within(editingRow()).getByLabelText(VAT)).toHaveAttribute(

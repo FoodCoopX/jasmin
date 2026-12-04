@@ -2,7 +2,7 @@
 # Managed by scripts/ruff_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/ruff_baseline.py freeze
-# 175 finding(s).
+# 174 finding(s).
 
 apps/accounts/backends.py: N806 Variable `UserModel` in function should be lowercase
 apps/accounts/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
@@ -78,7 +78,6 @@ apps/commissioning/services/order_content_service.py: PLR0913 Too many arguments
 apps/commissioning/services/packing_list_boxes_matrix_service.py: C901 `get_weekly_combination_matrix` is too complex (12 > 10)
 apps/commissioning/services/packing_list_boxes_matrix_service.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/commissioning/services/packing_list_boxes_matrix_service.py: PLR0913 Too many arguments in function definition (6 > 5)
-apps/commissioning/services/packing_list_boxes_matrix_service.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/commissioning/services/packing_list_boxes_matrix_service.py: PLR0913 Too many arguments in function definition (8 > 5)
 apps/commissioning/services/packing_list_boxes_matrix_service.py: PLR0913 Too many arguments in function definition (9 > 5)
 apps/commissioning/services/packing_list_service.py: C901 `_bulk_rows_for_share_type` is too complex (11 > 10)

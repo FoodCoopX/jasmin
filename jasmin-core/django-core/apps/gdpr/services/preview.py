@@ -6,7 +6,7 @@ currently refuse the deletion, and the per-model field list — WITHOUT writing
 anything, so an admin can review before firing the irreversible erasure.
 
 It reads the SAME sources of truth the executor does
-(:meth:`check_retention_blocks_for_subject` + ``FIELD_CLASSIFICATION``) and
+(:meth:`retention_blockers_for_subject` + ``FIELD_CLASSIFICATION``) and
 mirrors which rows :meth:`anonymize_subject` touches, so the preview can't
 silently drift from what actually happens on execute.
 """
@@ -32,6 +32,7 @@ from apps.notifications.models import EmailLog
 from apps.payments.models import BillingProfile
 
 from ..field_classes import FieldClass, get_classification
+from .retention import retention_reasons
 from .subject_emails import SubjectEmailKeys, subject_email_keys
 from .subjects import ErasureSubject
 
@@ -118,15 +119,16 @@ class PreviewMixin:
         ``user_id`` (empty for a subject without a login), ``user_email``
         (the address the subject is best known by), ``persona``,
         ``has_member`` / ``has_reseller``, ``can_anonymize_now`` (False while
-        retention blocks exist), ``retention_blocks`` (the human-readable
-        reasons), ``models`` (per present model: label + affected
+        retention blocks exist), ``retention_blocks`` (the English reasons)
+        and ``retention_block_codes`` (the same as ``{code, count}``),
+        ``models`` (per present model: label + affected
         ``row_count`` + the ``scrubbed_fields`` list), and ``side_channels``
         (auditlog / axes / on-disk exports that are also cleared but aren't
         field-classified).
         """
         user, member, reseller = subject.user, subject.member, subject.reseller
         persona = GDPRService.detect_subject_persona(subject)
-        retention_blocks = GDPRService.check_retention_blocks_for_subject(subject)
+        retention_blockers = GDPRService.retention_blockers_for_subject(subject)
         email_keys = subject_email_keys(subject)
 
         presence = GDPRService._preview_presence(subject, email_keys)
@@ -166,8 +168,9 @@ class PreviewMixin:
             "persona": str(persona),
             "has_member": member is not None,
             "has_reseller": reseller is not None,
-            "can_anonymize_now": not retention_blocks,
-            "retention_blocks": retention_blocks,
+            "can_anonymize_now": not retention_blockers,
+            "retention_blocks": retention_reasons(retention_blockers),
+            "retention_block_codes": retention_blockers,
             "model_count": len(models),
             "field_count": field_count,
             "models": models,

@@ -437,7 +437,7 @@ describe("ListExtraArticles new extra", () => {
     await typeInto(user, DESCRIPTION, "Guided, ninety minutes");
     await saveRow(user);
 
-    expect(await screen.findByText("table.save_failed_generic — table.save_failed_hint")).toBeVisible();
+    expect(await screen.findByText("table.required_missing — table.save_failed_hint")).toBeVisible();
     expect(within(editingRow()).getAllByText("table.required")).toHaveLength(1);
     expect(input(NAME)).toBeInvalid();
     expect(api.createArticle).not.toHaveBeenCalled();

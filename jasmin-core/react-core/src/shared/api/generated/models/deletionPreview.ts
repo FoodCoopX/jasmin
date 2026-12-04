@@ -5,6 +5,7 @@
  * CSA Management Platform API
  * OpenAPI spec version: 1.0.0
  */
+import type { RetentionBlocker } from './retentionBlocker';
 import type { PreviewModel } from './previewModel';
 import type { PreviewSideChannel } from './previewSideChannel';
 
@@ -22,6 +23,7 @@ export interface DeletionPreview {
   has_reseller: boolean;
   can_anonymize_now: boolean;
   retention_blocks: string[];
+  retention_block_codes: RetentionBlocker[];
   model_count: number;
   field_count: number;
   models: PreviewModel[];

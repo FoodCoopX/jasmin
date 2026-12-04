@@ -1,5 +1,5 @@
-import { EditOutlined } from "@ant-design/icons";
-import { Button, Card, Space, Tag, Typography } from "antd";
+import { Button, Card, Space, Typography } from "antd";
+import { EditIcon } from "@shared/icons";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,8 +9,9 @@ import { useNotificationsEmailTemplatesList } from "@shared/api/generated/notifi
 import { useTenant, useTimeFormat } from "@hooks/index";
 
 import EmailTemplateEditorModal from "@features/configuration/modals/EmailTemplateEditorModal";
+import { PageHeader, StatusTag } from "@shared/ui";
 
-const { Text, Paragraph } = Typography;
+const { Text } = Typography;
 
 // Display order + localized labels for category groupings. Must match
 // CATEGORY_ORDER in apps/notifications/registry.py.
@@ -107,11 +108,13 @@ export default function ConfigurationEmailTemplates({
       render: (val: string[] | undefined) => {
         const isCustom = (val ?? []).length > 0;
         return isCustom ? (
-          <Tag color="blue">
+          <StatusTag state="success">
             {t("email_templates.status_custom")}
-          </Tag>
+          </StatusTag>
         ) : (
-          <Tag>{t("email_templates.status_default")}</Tag>
+          <StatusTag state="neutral">
+            {t("email_templates.status_default")}
+          </StatusTag>
         );
       },
     },
@@ -128,7 +131,7 @@ export default function ConfigurationEmailTemplates({
       render: (_: unknown, row: EmailTemplateListItem) => (
         <Button
           size="small"
-          icon={<EditOutlined />}
+          icon={<EditIcon />}
           onClick={() => setEditingSlug(row.slug)}
         >
           {t("common.edit")}
@@ -139,10 +142,10 @@ export default function ConfigurationEmailTemplates({
 
   return (
     <>
-      <h1>{t(titleKey)}</h1>
-      <Paragraph type="secondary">
-        {t("email_templates.page_intro")}
-      </Paragraph>
+      <PageHeader
+        title={t(titleKey)}
+        subtitle={t("email_templates.page_intro")}
+      />
 
       <Space direction="vertical" size="large" className="w-full">
         {grouped.map(({ category, rows }) => (

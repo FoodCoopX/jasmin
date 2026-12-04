@@ -1,4 +1,4 @@
-import { SummaryStatsCard } from "@shared/ui";
+import { SummaryStatsCard, ToolTipIcon } from "@shared/ui";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommissioningMemberDashboardStatisticsRetrieve } from "@shared/api/generated/commissioning/commissioning";
@@ -116,13 +116,27 @@ export default function MemberStatsCards({
   return (
     <div className="flex-col gap-8 mb-12">
       <SummaryStatsCard
-        title={t("statistics.section_members")}
+        title={
+          <>
+            {t("statistics.section_members")}
+            {memberStats && (
+              <ToolTipIcon title={t("tooltip.kpi_members_strip")} />
+            )}
+          </>
+        }
         stats={memberItems}
         equalWidth
       />
       {coopItems.length > 0 && (
         <SummaryStatsCard
-          title={t("statistics.section_coopshares")}
+          title={
+            <>
+              {t("statistics.section_coopshares")}
+              {memberStats && (
+                <ToolTipIcon title={t("tooltip.kpi_coop_shares_strip")} />
+              )}
+            </>
+          }
           stats={coopItems}
           equalWidth
         />

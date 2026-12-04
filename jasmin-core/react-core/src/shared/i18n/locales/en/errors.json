@@ -247,7 +247,15 @@
   },
   "share_delivery": {
     "station_day_not_running": "The chosen station-day doesn't run in this delivery's week. Choose a station-day that runs that week.",
-    "outside_subscription_term": "The delivery can't lie in a week outside its subscription's term: it would be packed there but never billed."
+    "outside_subscription_term": "The delivery can't lie in a week outside its subscription's term: it would be packed there but never billed.",
+    "member_change_deadline_passed": "Changes to this delivery were possible until {{deadline}}. Now only the office can make them.",
+    "member_change_deadline_passed_unknown": "This delivery can't be changed here. Please contact the office.",
+    "member_station_change_not_allowed": "The delivery station of a delivery can't be changed here. To switch stations, please contact the office.",
+    "member_station_inactive": "This delivery station isn't taking deliveries at the moment. Please pick another one.",
+    "jokers_not_available": "There are no jokers for this delivery. To skip it, please contact the office.",
+    "donation_jokers_not_available": "There are no donation jokers for this delivery. To donate it, please contact the office.",
+    "joker_allowance_used_up": "This subscription's jokers are used up: {{taken}} of {{allowed}} taken. Removing a joker from another upcoming delivery frees it again.",
+    "donation_joker_allowance_used_up": "This subscription's donation jokers are used up: {{taken}} of {{allowed}} taken. Removing one from another upcoming delivery frees it again."
   },
   "invoice": {
     "not_found": "Invoice not found.",
@@ -281,7 +289,7 @@
     "insufficient_stock": "Not enough stock available — available: {{available}}.",
     "offer_required": "You can only order offers.",
     "offer_not_in_offer_group": "This offer is not part of your offer group.",
-    "offer_not_finalized": "This offer is not approved yet.",
+    "offer_not_finalized": "This offer is not finalized yet.",
     "offer_week_mismatch": "This offer is for a different week than the order.",
     "item_change_forbidden": "An order line's offer can't be changed, and only office staff can change its article.",
     "offer_change_refused": "An order line's offer can't be changed: delete the line and add it again with the other offer.",
@@ -647,6 +655,7 @@
     "weekly_plan_category_in_use": "This weekly plan category can't be deleted because it is used in the weekly plan. Deactivate it instead.",
     "absence_category_in_use": "This absence category can't be deleted because absences still reference it. Deactivate it instead.",
     "weekly_plan_category_shrink_blocked": "The number of rows can't be reduced because the rows that would disappear still hold entries. Please clear those entries first.",
+    "weekly_plan_category_deactivation_blocked": "The category can't be deactivated while it still holds entries in this or a later week (week {{week_list}}). Please move those entries to other categories or clear them first.",
     "weekly_plan_copy_source_rows_out_of_range": "The source week holds entries in rows the category no longer has, because its number of rows has since been reduced. Copied over, those entries would travel along invisibly and be deleted the next time the target week is saved. Please raise the category's number of rows again, or clear the affected entries in the source week.",
     "weekly_plan_copy_source_category_inactive": "The source week holds entries in categories that are deactivated. The weekly plan only shows active categories, so copied over, those entries would travel along invisibly and be deleted the next time the target week is saved. Please reactivate the category, or clear the affected entries in the source week.",
     "employee_short_name_taken": "Another staff member already has this weekly-plan name, even if they are deactivated.",

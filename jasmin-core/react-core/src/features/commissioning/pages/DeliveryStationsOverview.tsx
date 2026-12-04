@@ -1,5 +1,6 @@
 import {
   useBoxCombinationColumns,
+  useDeliveryStations,
   useShareDeliveryDays,
   useShareTypeVariations,
 } from "@features/commissioning/hooks";
@@ -21,7 +22,13 @@ import type {
   TourOverview,
 } from "@shared/api/generated/models";
 import { DaySelector, WeekSelector } from "@shared/selectors";
-import { EmptyHint, ExplainerText, PastWarningMessage } from "@shared/ui";
+import {
+  EmptyHint,
+  ExplainerText,
+  LoadingState,
+  PageHeader,
+  PastWarningMessage,
+} from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import {
   activeAtDateForWeek,
@@ -30,7 +37,6 @@ import {
   generatePdfFilename,
   getDayName,
 } from "@shared/utils";
-import { Spin } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useState } from "react";
@@ -177,7 +183,7 @@ export default function DeliveryStationsOverview() {
   );
 
   const { t } = useTranslation();
-  const { getSetting } = useTenant();
+  const { getSetting, tenantName, logoUrl } = useTenant();
   const usesExternalDemand = getSetting(
     "uploads_weekly_share_amount",
     false,
@@ -192,6 +198,7 @@ export default function DeliveryStationsOverview() {
 
   const {
     dayNumbers,
+    shareDeliveryDayOf,
     pending: daysPending,
     noDaysListed: weekHasNoDays,
     error: daysError,
@@ -215,6 +222,19 @@ export default function DeliveryStationsOverview() {
   const dayInWeek =
     selectedDeliveryDay !== null &&
     dayNumbers.some((day) => day === selectedDeliveryDay);
+
+  // The day's stations tell a day that serves none apart from one with
+  // nothing to deliver.
+  const selectedDeliveryDayId =
+    shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;
+  const { noStationsListed } = useDeliveryStations(
+    selectedDeliveryDayId
+      ? {
+          delivery_day: selectedDeliveryDayId,
+          active_at_date: shareDeliveryDaysFilters.active_at_date,
+        }
+      : {},
+  );
 
   // The retrieve-params type marks year/delivery_week/day_number as
   // required. We always return a fully-typed object (with 0 placeholders
@@ -289,8 +309,10 @@ export default function DeliveryStationsOverview() {
 
   return (
     <div>
-      <h1>{t("commissioning.tour_lists")}</h1>
-      <p className="page-subtitle">{t("commissioning.tour_lists_subtitle")}</p>
+      <PageHeader
+        title={t("commissioning.tour_lists")}
+        subtitle={t("commissioning.tour_lists_subtitle")}
+      />
 
       <WeekSelector
         selectedYear={selectedYear}
@@ -318,6 +340,8 @@ export default function DeliveryStationsOverview() {
               columns: tour.columns,
               stations: tour.stations,
             }))}
+            tenant={{ name: tenantName, logoUrl }}
+            year={selectedYear}
             week={selectedWeek}
             dayName={
               selectedDeliveryDay !== null
@@ -349,21 +373,21 @@ export default function DeliveryStationsOverview() {
           />
         ))}
 
-      {showTours && tours.length === 0 && (
-        <PastWarningMessage>
-          {t("commissioning.packing_list_no_columns")}
-        </PastWarningMessage>
-      )}
+      {showTours &&
+        tours.length === 0 &&
+        (noStationsListed ? (
+          <PastWarningMessage>
+            {t("commissioning.no_station_days")}
+          </PastWarningMessage>
+        ) : (
+          <EmptyHint>{t("commissioning.packing_list_no_columns")}</EmptyHint>
+        ))}
 
       {weekHasNoDays && (
         <EmptyHint>{t("commissioning.no_delivery_days_in_week")}</EmptyHint>
       )}
 
-      {showSpinner && (
-        <div className="flex-center">
-          <Spin />
-        </div>
-      )}
+      {showSpinner && <LoadingState />}
 
       <ExplainerText title={t("common.info")}>
         {t("explainers.delivery_stations_overview")}

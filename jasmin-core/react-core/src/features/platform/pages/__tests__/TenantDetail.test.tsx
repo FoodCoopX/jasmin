@@ -638,13 +638,15 @@ describe("TenantDetail role editing", () => {
 
     await user.click(within(row).getByRole("checkbox", { name: "office" }));
     await user.click(within(row).getByRole("checkbox", { name: "member" }));
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save roles" }));
 
     expect(api.patch).toHaveBeenCalledWith(
       "/api/super-admin/tenants/t-1/users/u-2/roles/",
       { roles: ["office"] },
     );
-    expect(within(row).getByRole("button", { name: "..." })).toBeDisabled();
+    expect(
+      within(row).getByRole("button", { name: "Save roles" }),
+    ).toBeDisabled();
 
     backend.users = {
       admin_users: [ADA],
@@ -666,7 +668,7 @@ describe("TenantDetail role editing", () => {
     const { user, row } = await openRoleEditor(OLLY.email);
 
     await user.click(within(row).getByRole("checkbox", { name: "office" }));
-    await user.click(within(row).getByRole("button", { name: "✕" }));
+    await user.click(within(row).getByRole("button", { name: "Cancel" }));
 
     expect(within(row).queryAllByRole("checkbox")).toHaveLength(0);
     expect(within(row).getByText("member")).toHaveClass("sa-role-chip");
@@ -679,16 +681,18 @@ describe("TenantDetail role editing", () => {
     const { user, row } = await openRoleEditor(OLLY.email);
 
     await user.click(within(row).getByRole("checkbox", { name: "member" }));
-    await user.click(within(row).getByRole("button", { name: "✓" }));
+    await user.click(within(row).getByRole("button", { name: "Save roles" }));
 
     await waitFor(() =>
       expect(notify.error).toHaveBeenCalledWith(
         "A user needs at least one role.",
       ),
     );
-    expect(
-      await within(row).findByRole("button", { name: "✓" }),
-    ).toBeEnabled();
+    await waitFor(() =>
+      expect(
+        within(row).getByRole("button", { name: "Save roles" }),
+      ).toBeEnabled(),
+    );
     expect(
       within(row).getByRole("checkbox", { name: "member" }),
     ).toHaveAttribute("aria-checked", "false");

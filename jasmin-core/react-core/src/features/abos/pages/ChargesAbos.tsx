@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Pagination, Space, Tag } from "antd";
+import { Button, Pagination, Popconfirm, Space } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -14,13 +14,22 @@ import type {
   PaymentsChargeSchedulesListParams,
 } from "@shared/api/generated/models";
 import { MemberSelector, MonthSelector, YearSelector } from "@shared/selectors";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, PageHeader, StatusTag, ToolTipIcon } from "@shared/ui";
+import type { StatusTagState } from "@shared/ui";
 import { useCurrency, useDateFormat } from "@hooks/index";
 import { notify } from "@shared/utils";
-import {
-  CHARGE_STATUS_COLOR,
-  CHARGE_STATUS_ORDER,
-} from "@shared/utils/chargeStatusColors";
+
+const CHARGE_TAG_STATE: Record<string, StatusTagState> = {
+  PLANNED: "neutral",
+  ISSUED: "pending",
+  PAID: "success",
+  PARTIAL: "warning",
+  FAILED: "failed",
+  WAIVED: "cancelled",
+};
+
+// Display / summary order (logical lifecycle), not alphabetical.
+const CHARGE_STATUS_ORDER = Object.keys(CHARGE_TAG_STATE);
 
 interface MemberGroup {
   memberId: string;
@@ -248,8 +257,8 @@ export default function ChargesAbos() {
           r.type === "subtotal" ? { colSpan: 0 } : {},
         render: (_v: unknown, r: DisplayRow) =>
           r.charge?.status ? (
-            <Tag
-              color={CHARGE_STATUS_COLOR[r.charge.status] ?? "default"}
+            <StatusTag
+              state={CHARGE_TAG_STATE[r.charge.status] ?? "neutral"}
               // AntD Tag is a plain span; these props make the status filter
               // toggle operable by keyboard/SR. aria-pressed reflects the
               // active filter (otherwise signalled only visually).
@@ -273,7 +282,7 @@ export default function ChargesAbos() {
               }}
             >
               {t(`abos.charge_status.${r.charge.status}`)}
-            </Tag>
+            </StatusTag>
           ) : null,
       },
       {
@@ -295,7 +304,7 @@ export default function ChargesAbos() {
 
   return (
     <div>
-      <h1>{t("abos.charges")}</h1>
+      <PageHeader title={t("abos.charges")} />
 
       <YearSelector
         selectedYear={selectedYear}
@@ -313,13 +322,17 @@ export default function ChargesAbos() {
         include_null_option
       />
       <div className="charges-regenerate">
-        <Button
-          type="primary"
-          loading={regenerating}
-          onClick={handleRegenerate}
+        <Popconfirm
+          title={t("abos.charges_regenerate_confirm")}
+          onConfirm={handleRegenerate}
+          okText={t("common.yes")}
+          cancelText={t("common.no")}
         >
-          {t("abos.charges_regenerate")}
-        </Button>
+          <Button type="primary" loading={regenerating}>
+            {t("abos.charges_regenerate")}
+          </Button>
+        </Popconfirm>
+        <ToolTipIcon title={t("abos.charges_regenerate_tooltip")} />
       </div>
 
       {statusTotals.length > 0 && (
@@ -329,9 +342,9 @@ export default function ChargesAbos() {
           </span>
           <Space wrap>
             {statusTotals.map(([st, agg]) => (
-              <Tag
+              <StatusTag
                 key={st}
-                color={CHARGE_STATUS_COLOR[st] ?? "default"}
+                state={CHARGE_TAG_STATE[st] ?? "neutral"}
                 // Keyboard/SR-operable filter chip; aria-pressed conveys the
                 // active filter (otherwise only the bold font-weight does).
                 role="button"
@@ -352,7 +365,7 @@ export default function ChargesAbos() {
               >
                 {t(`abos.charge_status.${st}`)}: {formatCurrency(agg.total)} (
                 {agg.count})
-              </Tag>
+              </StatusTag>
             ))}
           </Space>
         </div>

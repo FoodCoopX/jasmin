@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { nodeText } from "@shared/utils/nodeText";
 import type { EditableColumnConfig, TableRecord } from "./types";
@@ -27,19 +28,80 @@ function fieldMessages(
   return messages;
 }
 
+/** The form's own refusal: AntD's `validateFields` rejects with the fields
+ *  whose rules failed, before anything is sent. */
+interface ValidationFailure {
+  errorFields: { name: (string | number)[]; errors: string[] }[];
+}
+
+function isValidationFailure(error: unknown): error is ValidationFailure {
+  return Array.isArray((error as ValidationFailure | null)?.errorFields);
+}
+
+/** A column's title as text, else the field's name. */
+function titleOf<T extends TableRecord>(
+  columns: EditableColumnConfig<T>[],
+  field: string,
+): string {
+  return (
+    nodeText(columns.find((column) => column.dataIndex === field)?.title) ||
+    field
+  );
+}
+
+/** The banner for a row the form refused: the required fields left empty by
+ *  their titles, then each other refused field with its rule's message. The
+ *  required rule's own message says no more than the red border it draws, so
+ *  it is recognised and replaced. The cells keep the form's red borders. */
+function describeValidationFailure<T extends TableRecord>(
+  failure: ValidationFailure,
+  columns: EditableColumnConfig<T>[],
+  t: TFunction,
+): string {
+  const required = t("table.required");
+  const missing: string[] = [];
+  const others: string[] = [];
+  for (const { name, errors } of failure.errorFields) {
+    const reason = errors[0];
+    if (!reason) continue;
+    const title = titleOf(columns, String(name[0]));
+    if (reason === required) missing.push(title);
+    else others.push(`${title}: ${reason}`);
+  }
+  const parts = [
+    ...(missing.length > 0
+      ? [
+          t("table.required_missing", {
+            fields: missing.join(", "),
+            count: missing.length,
+          }),
+        ]
+      : []),
+    ...others,
+  ];
+  return parts.length > 0 ? parts.join("; ") : t("table.save_failed_generic");
+}
+
 /**
  * What a failed save shows: the per-field messages behind the red borders, and
- * the banner, led by the titles of the fields at fault. The backend speaks two
- * shapes: DRF's top-level `{field: ["msg"]}`, and the canonical
- * `{code, message, details}`, whose `details` hold per-field lists beside
- * scalar context for the coded message (an over-capacity error's
- * `station_day_id`, `year`, `week`) — only the lists name fields.
+ * the banner, led by the titles of the fields at fault. A row the form refused
+ * names its empty required fields. The backend speaks two shapes: DRF's
+ * top-level `{field: ["msg"]}`, and the canonical `{code, message, details}`,
+ * whose `details` hold per-field lists beside scalar context for the coded
+ * message (an over-capacity error's `station_day_id`, `year`, `week`) — only
+ * the lists name fields.
  */
 export function describeSaveFailure<T extends TableRecord>(
   error: unknown,
   columns: EditableColumnConfig<T>[],
-  fallbackMessage: string,
+  t: TFunction,
 ): { fieldErrors: Record<string, string>; message: string } {
+  if (isValidationFailure(error)) {
+    return {
+      fieldErrors: {},
+      message: describeValidationFailure(error, columns, t),
+    };
+  }
   const body = (error as { response?: { data?: unknown } } | null)?.response
     ?.data;
   const fieldErrors: Record<string, string> = {};
@@ -68,11 +130,9 @@ export function describeSaveFailure<T extends TableRecord>(
         : {},
     );
   }
-  const message = getErrorMessage(error, fallbackMessage);
-  const titles = Object.keys(fieldErrors).map(
-    (field) =>
-      nodeText(columns.find((column) => column.dataIndex === field)?.title) ||
-      field,
+  const message = getErrorMessage(error, t("table.save_failed_generic"));
+  const titles = Object.keys(fieldErrors).map((field) =>
+    titleOf(columns, field),
   );
   return {
     fieldErrors,

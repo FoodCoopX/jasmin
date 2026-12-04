@@ -46,6 +46,7 @@
   "no_subscription_data": "No subscription data yet",
   "stat_total": "Total",
   "chart_active_subscriptions_by_variation": "Active subscriptions over time",
+  "chart_active_subscriptions_by_variation_hint": "Per month, the shares of approved subscriptions, by size.",
   "abos_stats_subtitle": "Subscriptions per share type, at a glance",
   "commissioning_title": "Commissioning dashboard",
   "commissioning_subtitle": "What the farm harvested and bought this year",

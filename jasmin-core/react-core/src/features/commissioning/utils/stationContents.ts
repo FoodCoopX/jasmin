@@ -3,6 +3,7 @@ import type {
   StationContentsShare,
 } from "@shared/api/generated/models";
 import type { OrganicStatus } from "@hooks/configuration/useOrganicGate";
+import type { SheetDate } from "@features/commissioning/pdfs/exports/ListPDFSharedComponents";
 import { formatMemberAmount } from "@shared/utils";
 import { getShareSizeLabelOrEmpty, getSizeLabelOrEmpty } from "./sizeLabel";
 
@@ -28,8 +29,6 @@ export interface StationContentsCard {
   sizeLabel: string;
   /** Lies loose at the station, for members to take themselves. */
   loose: boolean;
-  /** Picks the card's tint; see ``useStationSheetLabels``. */
-  tint: number;
   lines: StationContentsLine[];
 }
 
@@ -37,7 +36,7 @@ export interface StationContentsCard {
 export interface StationContentsPage {
   key: string;
   stationName: string;
-  dateLabel: string;
+  sheetDate: SheetDate;
   /** Whether the cards say boxed or loose; see ``marksPackingKind``. */
   marksKind: boolean;
   /** The farm's organic control number, "" where it isn't certified. */
@@ -46,7 +45,6 @@ export interface StationContentsPage {
 }
 
 interface CardLabels {
-  tints: Record<string, number>;
   /** Whether the farm is certified to mark articles organic. */
   marksOrganic: boolean;
   /** Whether members see who sold a bought-in article. */
@@ -76,7 +74,6 @@ export function buildStationContentsCards(
     shareTypeName: share.share_type_name,
     sizeLabel: getShareSizeLabelOrEmpty(share.size, labels.shareSizeLabel),
     loose: share.is_packed_bulk,
-    tint: labels.tints[share.share_type_id] ?? 0,
     lines: share.items.map((item) => {
       const { amount, unit } = formatMemberAmount(
         Number(item.amount),

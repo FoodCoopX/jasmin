@@ -1,5 +1,10 @@
-import FitbitIcon from "@mui/icons-material/Fitbit";
-import BubbleChartIcon from "@mui/icons-material/BubbleChart";
+import {
+  AbsencesIcon,
+  CategoriesIcon,
+  EmployeesIcon,
+  SaturdayShiftsIcon,
+  WeeklyStaffPlanIcon,
+} from "@shared/icons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import SidebarShell from "./SidebarShell";
@@ -18,7 +23,7 @@ export default function StaffSidebar({
   const items = [
     {
       key: "staff-weekly-plan",
-      icon: <FitbitIcon />,
+      icon: <WeeklyStaffPlanIcon />,
       label: (
         <Link to="/staff/weekly-staff-plan">
           {t("staff.weekly_staff_plan")}
@@ -27,12 +32,12 @@ export default function StaffSidebar({
     },
     {
       key: "staff-absences",
-      icon: <FitbitIcon />,
+      icon: <AbsencesIcon />,
       label: <Link to="/staff/absences">{t("staff.absences")}</Link>,
     },
     {
       key: "staff-saturday-shifts",
-      icon: <FitbitIcon />,
+      icon: <SaturdayShiftsIcon />,
       label: (
         <Link to="/staff/saturday-shifts">{t("staff.saturday_shifts")}</Link>
       ),
@@ -40,12 +45,12 @@ export default function StaffSidebar({
 
     {
       key: "staff-employees",
-      icon: <BubbleChartIcon />,
+      icon: <EmployeesIcon />,
       label: <Link to="/staff/employees">{t("staff.employees")}</Link>,
     },
     {
       key: "staff-weekly-plan-categories",
-      icon: <BubbleChartIcon />,
+      icon: <CategoriesIcon />,
 
       label: (
         <Link to="/staff/weekly-plan-categories">

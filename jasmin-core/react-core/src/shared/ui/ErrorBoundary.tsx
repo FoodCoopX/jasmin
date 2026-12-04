@@ -1,7 +1,7 @@
-import { ExclamationCircleFilled } from "@ant-design/icons";
 import { captureReactException } from "@sentry/react";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button, Typography } from "antd";
+import { ErrorIcon } from "@shared/icons";
 import {
   isDynamicImportError,
   reloadOnceForChunkError,
@@ -93,7 +93,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="error-boundary-page">
         <div className="error-boundary-card">
-          <ExclamationCircleFilled className="error-boundary-icon" />
+          <ErrorIcon className="error-boundary-icon" />
           <Title level={3} className="error-boundary-title">
             {i18n.t("errors.boundary.title")}
           </Title>

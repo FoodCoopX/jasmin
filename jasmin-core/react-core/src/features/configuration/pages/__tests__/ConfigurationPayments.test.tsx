@@ -28,15 +28,23 @@ vi.mock("@hooks/index", async () => {
   return { useTenant: () => tenant };
 });
 
-// The page's cards and fields, as it hands them to the shared settings page.
+// The page's cards and fields, as it hands them to the shared settings page,
+// with the card it adds after them.
 vi.mock("@features/configuration/components/SettingsPage", () => ({
-  default: ({ settingsConfig }: { settingsConfig: SettingsCategory[] }) => (
+  default: ({
+    settingsConfig,
+    extraAfter,
+  }: {
+    settingsConfig: SettingsCategory[];
+    extraAfter?: React.ReactNode;
+  }) => (
     <ul>
       {settingsConfig.map((category) => (
         <li key={category.category} data-testid={`card-${category.category}`}>
           {category.settings.map((setting) => setting.key).join(",")}
         </li>
       ))}
+      {extraAfter}
     </ul>
   ),
 }));

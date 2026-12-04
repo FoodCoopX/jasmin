@@ -1,8 +1,8 @@
-import { CloseCircleOutlined } from "@ant-design/icons";
 import { Alert, Input, Modal, Space, Typography } from "antd";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { RejectIcon } from "@shared/icons";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
 
 const { Title, Paragraph } = Typography;
@@ -65,7 +65,7 @@ export const AdminRejectionModal: FC<AdminRejectionModalProps> = ({
           onPrimary={onReject}
           loading={loading}
           primaryDanger
-          primaryIcon={<CloseCircleOutlined />}
+          primaryIcon={<RejectIcon />}
           primaryLabel={t("members.reject_member")}
         />
       }

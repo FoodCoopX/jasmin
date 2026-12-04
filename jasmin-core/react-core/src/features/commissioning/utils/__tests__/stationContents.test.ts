@@ -49,7 +49,6 @@ const share = (
 });
 
 const labels = (overrides = {}) => ({
-  tints: { "st-veg": 2 },
   marksOrganic: true,
   showsSellers: true,
   articleName: (name: string) => name.replace(" Zukauf", ""),
@@ -94,13 +93,12 @@ describe("buildStationContentsCards", () => {
     expect(card.lines.every((line) => line.organicStatus === null)).toBe(true);
   });
 
-  it("takes the share type's tint and leaves out the size of a one-size share", () => {
+  it("leaves out the size of a one-size share", () => {
     const [card] = buildStationContentsCards(
       [share({ size: "ONE_SIZE" })],
       labels(),
     );
 
-    expect(card.tint).toBe(2);
     expect(card.sizeLabel).toBe("");
   });
 });

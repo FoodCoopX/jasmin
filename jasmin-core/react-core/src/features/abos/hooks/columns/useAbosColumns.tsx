@@ -756,7 +756,12 @@ export function useAbosColumns({
         },
       },
       {
-        title: <>{t("members.deliveries")}</>,
+        title: (
+          <>
+            {t("members.deliveries")}
+            <ToolTipIcon title={t("tooltip.deliveries_count")} />
+          </>
+        ),
         // Backend-annotated count of materialised ``ShareDelivery``
         // rows for the subscription, excluding joker-taken weeks
         // (see ``_build_subscription_queryset`` annotation). This is

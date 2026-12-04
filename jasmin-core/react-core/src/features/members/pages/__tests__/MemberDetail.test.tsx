@@ -90,8 +90,15 @@ vi.mock("@features/members/components/ActiveSubscriptionsCard", () => ({
     </div>
   ),
 }));
+// The props the deliveries card received on its last render.
+const deliveriesCard = vi.hoisted(() => ({
+  lastProps: null as Record<string, unknown> | null,
+}));
 vi.mock("@features/members/components/DeliveriesCard", () => ({
-  default: () => <div data-testid="deliveries-card" />,
+  default: (props: Record<string, unknown>) => {
+    deliveriesCard.lastProps = props;
+    return <div data-testid="deliveries-card" />;
+  },
 }));
 vi.mock("@features/members/components/MemberAtAGlance", () => ({
   default: () => <div data-testid="at-a-glance" />,
@@ -174,6 +181,7 @@ function renderPage(client = makeQueryClient()) {
 beforeEach(() => {
   logoutMock.mockReset();
   coopSharesModal.lastProps = null;
+  deliveriesCard.lastProps = null;
   onboardingState.onboardingMode = false;
   authState.user = null;
   // MemberConsentsCard (mounted inside MemberDetail) lists consents on
@@ -607,6 +615,30 @@ describe("MemberDetail (integration)", () => {
       ).toBeInTheDocument();
     });
 
+    it("offers the delivery edit only where the member may change something", async () => {
+      server.use(
+        http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
+          HttpResponse.json({ ...baseMember, admin_confirmed: true }),
+        ),
+        http.get("/api/commissioning/share_delivery/", () =>
+          HttpResponse.json([]),
+        ),
+        http.get("/api/commissioning/abos/", () => HttpResponse.json([])),
+      );
+
+      renderPage();
+      await findName();
+
+      const canEditDelivery = deliveriesCard.lastProps?.canEditDelivery as (
+        delivery: object,
+      ) => boolean;
+      expect(typeof canEditDelivery).toBe("function");
+      // Past its deadline a delivery offers no edit.
+      expect(canEditDelivery({ member_change_deadline: "2000-01-01" })).toBe(
+        false,
+      );
+    });
+
     it("offers no cancellation once the membership is cancelled", async () => {
       server.use(
         http.get(`/api/commissioning/members/${MEMBER_ID}/`, () =>
@@ -651,6 +683,8 @@ describe("MemberDetail (integration)", () => {
     expect(
       screen.queryByText("members.contact_change_hint"),
     ).not.toBeInTheDocument();
+    // The office edits every coming delivery, as before.
+    expect(deliveriesCard.lastProps?.canEditDelivery).toBeUndefined();
   });
 
   describe("pending application page", () => {

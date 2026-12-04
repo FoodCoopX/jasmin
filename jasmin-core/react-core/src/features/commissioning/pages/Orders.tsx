@@ -16,7 +16,12 @@ import {
 import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, LabeledSwitch, ToolTipIcon } from "@shared/ui";
+import {
+  ExplainerText,
+  LabeledSwitch,
+  ToolTipIcon,
+  PageHeader,
+} from "@shared/ui";
 import { useTenant } from "@hooks/index";
 import { useOrderColumns } from "@features/commissioning/hooks";
 // Imported directly from the source module (not the ``hooks`` barrel) to
@@ -28,7 +33,10 @@ import {
 } from "@features/commissioning/hooks/useOrdersData";
 import { refuseRepeatedCrateType } from "@features/commissioning/hooks/useDocumentCrateTable";
 import { OrderDaySelectors } from "@features/commissioning/selectors/OrderDaySelectors";
-import { useOrderDayConfigs } from "@features/commissioning/hooks/useOrderDayConfigs";
+import {
+  useOrderDayConfigs,
+  useOrderDaysTooltip,
+} from "@features/commissioning/hooks/useOrderDayConfigs";
 import { missingOrderDays } from "@features/commissioning/utils/orderDays";
 import { OrderInfoPanel } from "@features/commissioning/components/OrderInfoPanel";
 import "./Orders.css";
@@ -223,6 +231,7 @@ export default function Orders() {
   );
 
   const dayConfigs = useOrderDayConfigs();
+  const orderDaysTooltip = useOrderDaysTooltip();
 
   // Editing must follow the ORDER's finalized flag (what the backend actually
   // gates on — see FinalizedProtectedMixin), NOT the presence of a delivery
@@ -264,7 +273,7 @@ export default function Orders() {
               type="info"
               showIcon
               className="mt-1em"
-              message={t("commissioning.no_offers_for_week")}
+              message={t("commissioning.no_released_offers_for_reseller")}
             />
           ) : (
             <div>
@@ -436,7 +445,7 @@ export default function Orders() {
 
   return (
     <div>
-      <h1>{t("commissioning.orders")}</h1>
+      <PageHeader title={t("commissioning.orders")} />
       <div>
         <WeekSelector
           selectedYear={selectedYear}
@@ -474,6 +483,7 @@ export default function Orders() {
           orderId={orderState.orderId}
           onDayChange={handleDayChange}
           loading={loading}
+          tooltip={orderDaysTooltip}
         />
       )}
 

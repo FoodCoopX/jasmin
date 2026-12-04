@@ -1,11 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Checkbox,
-  Modal,
-  Space,
-  Spin,
-  Typography,
-} from "antd";
+import { Checkbox, Modal, Space, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +17,7 @@ import {
   getShareTypeVariationSizeLabelPure,
   isSmallerShareSize,
 } from "@hooks/index";
+import { LoadingState } from "@shared/ui";
 
 import "./VirtualComponentModal.css";
 
@@ -219,11 +214,12 @@ export default function VirtualComponentModal({
       }
     >
       {loading ? (
-        <div className="virtual-components-loading">
-          <Spin size="large" />
-        </div>
+        <LoadingState />
       ) : (
         <div>
+          <p className="modal-intro">
+            {t("commissioning.virtual_components_intro")}
+          </p>
           {availableVariations.length === 0 ? (
             <Text type="warning">
               {t("commissioning.no_other_variations")}

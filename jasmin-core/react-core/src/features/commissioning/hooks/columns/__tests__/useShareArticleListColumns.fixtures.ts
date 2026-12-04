@@ -51,11 +51,11 @@ export const baseArgs = {
   visibleShareOptions: shareOptions,
   activeFilter: "all",
   sells_to_resellers: true,
-  has_markets: true,
   has_purchases: true,
   show_size_column: true,
   number_packing_stations: 2,
   packingBulk: false,
+  distributes_forecast_by_weight: false,
   renderHarvestNumber: passThroughNumber,
   renderPurchaseNumber: passThroughNumber,
 };

@@ -1,19 +1,24 @@
-import { DesktopOutlined, MoonOutlined, SunOutlined } from "@ant-design/icons";
 import { Space } from "antd";
 import type { MenuProps } from "antd";
 import { useTranslation } from "react-i18next";
 import { ThemeEnum } from "@shared/api/generated/models";
 import { useLocale } from "@shared/contexts/LocaleContext";
 import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
+import {
+  SelectedIcon,
+  ThemeDarkIcon,
+  ThemeLightIcon,
+  ThemeSystemIcon,
+} from "@shared/icons";
 import LanguageMenuItemLabel from "./LanguageMenuItemLabel";
 
 type MenuItem = NonNullable<MenuProps["items"]>[number];
 
 /** The themes on offer, each with its icon. */
 export const THEME_ICONS = {
-  [ThemeEnum.system]: <DesktopOutlined />,
-  [ThemeEnum.light]: <SunOutlined />,
-  [ThemeEnum.dark]: <MoonOutlined />,
+  [ThemeEnum.system]: <ThemeSystemIcon />,
+  [ThemeEnum.light]: <ThemeLightIcon />,
+  [ThemeEnum.dark]: <ThemeDarkIcon />,
 };
 
 /**
@@ -57,9 +62,7 @@ export function usePreferenceMenuItems(): {
       <Space>
         <span>{themeLabels[preference]}</span>
         {themePreference === preference && (
-          <span aria-hidden className="theme-menu-item__check">
-            ✓
-          </span>
+          <SelectedIcon className="theme-menu-item__check" />
         )}
       </Space>
     ),

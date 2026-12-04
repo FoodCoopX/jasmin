@@ -1,26 +1,76 @@
 import {
-  CalendarOutlined,
-  ClockCircleOutlined,
-  EnvironmentOutlined,
-  MessageOutlined,
-  PhoneOutlined,
-  UserOutlined,
-} from "@ant-design/icons";
-import {
   useCommissioningDeliveryStationsDaysRetrieve,
   useCommissioningDeliveryStationsRetrieve,
 } from "@shared/api/generated/commissioning/commissioning";
-import { DeliveryStationMap } from "@shared/ui";
+import type {
+  DeliveryStation,
+  DeliveryStationDay,
+} from "@shared/api/generated/models";
+import {
+  LocationIcon,
+  MessengerIcon,
+  PhoneIcon,
+  UserIcon,
+} from "@shared/icons";
+import { DeliveryStationMap, LoadingState } from "@shared/ui";
 import {
   formatStationDayLabel,
   weekdayLabel,
 } from "@shared/utils/stationDayLabel";
 import { safeExternalHref } from "@shared/utils/safeUrl";
-import { Descriptions, Image, Modal, Space, Spin, Typography } from "antd";
+import { Descriptions, Image, Modal, Space, Typography } from "antd";
 import DOMPurify from "dompurify";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
 const { Link } = Typography;
+
+/** The weekdays after ``deliveryDay`` on which the share can still be picked
+ *  up, ``extraDays`` of them and at most a week's. */
+function extraPickupWeekdays(
+  t: TFunction,
+  deliveryDay: number | string | null | undefined,
+  extraDays: number | null | undefined,
+): string {
+  if (deliveryDay == null || deliveryDay === "" || !extraDays || extraDays < 1) {
+    return "";
+  }
+  return Array.from({ length: Math.min(extraDays, 6) }, (_, index) =>
+    weekdayLabel(t, (Number(deliveryDay) + index + 1) % 7),
+  ).join(", ");
+}
+
+/** The rows for the further pickup days and for self-service, each only where
+ *  the office set it: a station left at the default says nothing either way. */
+function pickupExtraItems(
+  t: TFunction,
+  stationDay: DeliveryStationDay,
+  station: DeliveryStation | undefined,
+) {
+  const alsoPickupOn = extraPickupWeekdays(
+    t,
+    stationDay.delivery_day_number,
+    stationDay.additional_pickup_days,
+  );
+  return [
+    alsoPickupOn && (
+      <Descriptions.Item
+        key="also_pickup_on"
+        label={t("delivery_stations.also_pickup_on")}
+      >
+        {alsoPickupOn}
+      </Descriptions.Item>
+    ),
+    station?.self_service && (
+      <Descriptions.Item
+        key="self_service"
+        label={t("delivery_stations.self_service")}
+      >
+        {t("common.yes")}
+      </Descriptions.Item>
+    ),
+  ].filter(Boolean);
+}
 
 interface DeliveryStationMemberModalProps {
   /** The station-day to show. ``null`` closes the modal. The rich station data
@@ -86,7 +136,7 @@ export default function DeliveryStationMemberModal({
       width={560}
       title={
         <Space>
-          <EnvironmentOutlined />
+          <LocationIcon />
           {stationDay
             ? formatStationDayLabel(t, stationDay)
             : t("members.delivery_station")}
@@ -94,7 +144,7 @@ export default function DeliveryStationMemberModal({
       }
     >
       {dayLoading || !stationDay ? (
-        <Spin />
+        <LoadingState />
       ) : (
         <Space direction="vertical" size={12} className="w-full">
           {pictureSrc && (
@@ -120,6 +170,8 @@ export default function DeliveryStationMemberModal({
             >
               {pickup}
             </Descriptions.Item>
+
+            {pickupExtraItems(t, stationDay, station)}
 
             <Descriptions.Item
               label={
@@ -162,7 +214,7 @@ export default function DeliveryStationMemberModal({
             <Descriptions.Item
               label={
                 <Space size={4}>
-                  <UserOutlined />
+                  <UserIcon />
                   {t("delivery_stations.contact_name")}
                 </Space>
               }
@@ -173,7 +225,7 @@ export default function DeliveryStationMemberModal({
             <Descriptions.Item
               label={
                 <Space size={4}>
-                  <PhoneOutlined />
+                  <PhoneIcon />
                   {t("delivery_stations.phone")}
                 </Space>
               }
@@ -185,7 +237,7 @@ export default function DeliveryStationMemberModal({
               <Descriptions.Item
                 label={
                   <Space size={4}>
-                    <MessageOutlined />
+                    <MessengerIcon />
                     {t("delivery_stations.messenger_group_link")}
                   </Space>
                 }

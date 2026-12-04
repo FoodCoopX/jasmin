@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from decimal import Decimal
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import ArrayField, RangeBoundary, RangeOperators
@@ -20,6 +23,10 @@ from .mixin import (
     TimeBoundMixin,
     time_bound_valid_range_constraint,
 )
+
+if TYPE_CHECKING:
+    from .resellers import OrderContent
+    from .shares import ShareContent
 
 
 class Season(JasminModel, TimeBoundMixin):
@@ -115,21 +122,32 @@ class Storage(JasminModel):
     ) -> Storage | None:
         """Pick the harvest storage for one packing line.
 
-        When the line comes from long-term storage the produce IS deposited
-        there at harvest. A washed/cleaned line is then moved to short-term by
-        the WASH/CLEAN transfer pair (``_create_theoretical_movements``) — which
-        debits ``long_term_harvest()`` and credits ``short_term_harvest()``. So
-        the harvest storage must NOT depend on washing/cleaning: depositing a
-        washed long-term line straight to short-term would double-count it (the
+        When the line comes from long-term storage (``comes_from_long_term``)
+        the produce IS deposited there at harvest. A washed/cleaned line is
+        then moved to short-term by the WASH/CLEAN transfer pair
+        (``_create_theoretical_movements``) — which debits
+        ``long_term_harvest()`` and credits ``short_term_harvest()``. Depositing
+        a washed line straight to short-term would double-count it (the
         transfer also credits short-term) and leave a phantom negative on
-        long-term that the harvest never offset.
+        long-term that the harvest never offset. A farm without a long-term
+        storage harvests into the short-term one, and no transfer moves it.
 
         Operates on already-fetched instances so a caller fetches both once
         (``short_term_harvest()`` / ``long_term_harvest()``) outside its
         per-row loop — no per-row queries."""
-        if comes_from_long_term:
+        if comes_from_long_term and long_term is not None:
             return long_term
         return short_term
+
+    @staticmethod
+    def comes_from_long_term(line: ShareContent | OrderContent) -> bool:
+        """Whether a planned share or order ``line`` is taken from the
+        long-term harvest storage: marked so, or washed or cleaned. Washing and
+        cleaning move the goods from the long-term storage into the short-term
+        one (the WASH/CLEAN transfer pair), so the short-term stock of an
+        article is washed or cleaned already, and the washing and cleaning
+        lists subtract it as such."""
+        return bool(line.comes_from_long_term_storage or line.washing or line.cleaning)
 
 
 # this model contains everything that can go into shares, like vegetable, fruit, mushrooms, eggs
@@ -138,6 +156,15 @@ class ShareArticle(JasminModel, PricingMixin):
         ORGANIC = "organic", "Bio"
         IN_CONVERSION = "in_conversion", "Umstellung"
         CONVENTIONAL = "conventional", "Konventionell"
+
+    # The step a share's amount comes in where the article sets none: whole
+    # pieces and bunches, 50 g, and a tenth of any other unit.
+    DEFAULT_PACKING_STEPS: dict[str, Decimal] = {
+        UnitOptions.KG: Decimal("0.05"),
+        UnitOptions.PCS: Decimal("1"),
+        UnitOptions.BUNCH: Decimal("1"),
+    }
+    DEFAULT_PACKING_STEP = Decimal("0.1")
 
     # Basic info
     is_active = models.BooleanField(default=True, db_index=True)
@@ -291,6 +318,32 @@ class ShareArticle(JasminModel, PricingMixin):
         default=5
     )  # this because the commissioning list packing needs to provide maybe 5% more salads, because experience shows
     # that 5% are bad
+    # The smallest amount a share gets, per unit: what the app's own
+    # distributions round to (``packing_step``).
+    packing_step_kg = models.DecimalField(
+        max_digits=6,
+        decimal_places=3,
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+        help_text="Empty: 0.05.",
+    )
+    packing_step_pieces = models.DecimalField(
+        max_digits=6,
+        decimal_places=3,
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+        help_text="Empty: 1.",
+    )
+    packing_step_bunches = models.DecimalField(
+        max_digits=6,
+        decimal_places=3,
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+        help_text="Empty: 1.",
+    )
 
     # Suppliers
     seller_1 = models.ForeignKey(
@@ -337,6 +390,20 @@ class ShareArticle(JasminModel, PricingMixin):
             "BUNCH": self.default_bunches_per_pu_reseller,
         }
         return unit_map.get(unit.upper())
+
+    def packing_step(self, unit: str | None) -> Decimal:
+        """The step a share's amount of this article comes in, in ``unit``:
+        the article's own, else ``DEFAULT_PACKING_STEPS``."""
+        if unit is None:
+            return self.DEFAULT_PACKING_STEP
+        own: dict[str, Decimal | None] = {
+            UnitOptions.KG: self.packing_step_kg,
+            UnitOptions.PCS: self.packing_step_pieces,
+            UnitOptions.BUNCH: self.packing_step_bunches,
+        }
+        return own.get(unit) or self.DEFAULT_PACKING_STEPS.get(
+            unit, self.DEFAULT_PACKING_STEP
+        )
 
 
 class DefaultShareArticleInShare(JasminModel):

@@ -32,11 +32,13 @@
   gap: 8px 12px;
 }
 
+/* A name keeps its own capitals, unlike the upper-case page titles. */
 .profile-header__name {
   margin: 0;
   font-size: 26px;
   font-weight: 400;
   line-height: 1.25;
+  text-transform: none;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
 }
@@ -65,4 +67,56 @@
 .profile-header__facts dd {
   margin: 0;
   font-weight: 600;
+}
+
+/* Like a letterhead: the sender on the left, the address block on the right.
+   On a phone the sender stays on top. */
+.profile-header__letter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "sender address";
+  align-items: start;
+  gap: 16px 24px;
+}
+
+.profile-header__sender {
+  grid-area: sender;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.profile-header__address {
+  grid-area: address;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.profile-header__address-line:first-child {
+  font-weight: 600;
+}
+
+.profile-header__address .profile-header__facts {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .profile-header__letter {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "sender"
+      "address";
+  }
+
+  .profile-header__address {
+    text-align: left;
+  }
+
+  .profile-header__address .profile-header__facts {
+    justify-content: flex-start;
+  }
 }

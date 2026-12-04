@@ -667,9 +667,12 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   Other features may import FROM the context. A module shared _across_ contexts
   (or domain-free) stays in `shared/`.
 - **Verify a structural move with all four:** `npm run type-check`,
-  `npm run lint`, `npm run build`, `npm run test:run`. type-check skips `.jsx`
-  files + `vi.mock()` strings, so **the build is the real oracle** for `.jsx`;
-  tests catch stale `vi.mock` paths and the `no-raw-axios` allowlist.
+  `npm run lint`, `npm run build`, `npm run test:run`. type-check skips
+  `vi.mock()` strings, so tests catch stale `vi.mock` paths and the
+  `no-raw-axios` allowlist.
+- **Frontend source is TypeScript** — `.ts`/`.tsx`, no new `.js`/`.jsx` in
+  `src/`. ESLint's plain-JS `no-unused-vars` can't see a name used only in
+  JSX, and type-check skips `.jsx`.
 - **Every `eslint-disable` says why**, in ESLint's own syntax on the directive:
   `// eslint-disable-next-line <rule> -- <reason>`. A comment elsewhere in the
   function doesn't count. `src/test/eslint-disable-reasons.test.ts` enforces it.
@@ -690,7 +693,7 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   `themes/dark-mode.css` holds component overrides, not tokens. Styles for
   `@react-pdf/renderer` are exempt — a PDF has no CSS variables.
 - **a11y is a CI gate, not advice.** The `jsx-a11y` recommended set runs at
-  `error` over every hand-written `.jsx`/`.tsx` with zero debt, so a missing
+  `error` over every hand-written `.tsx` with zero debt, so a missing
   `alt`, a label-less control or a stray `autoFocus` fails `npm run lint`. Add
   `aria-label`s as you go rather than discovering them in CI.
 - **Don't use AntD `<Empty/>`** — use the shared `EmptyHint` (`@shared/ui`) for
@@ -933,7 +936,7 @@ isolation (via django-tenants).
 
 - Backend: Django 5.2, Django REST Framework, PostgreSQL (multi-tenant via
   django-tenants), Redis (cache/Huey broker)
-- Frontend: React 18, Vite, TanStack Query, React Router, Material-UI / Ant Design
+- Frontend: React 18, Vite, TanStack Query, React Router, Ant Design, Lucide icons
 - Task queue: Huey (with Redis broker)
 - Authentication: JWT (djangorestframework-simplejwt) with tenant-bound tokens
 - Build/deploy: Docker Compose, Gunicorn, Nginx, Poetry (Python), npm (Node)
@@ -979,7 +982,7 @@ Located in `jasmin-core/django-core/apps/`:
 | `accounts` | User authentication, profiles, roles (member, staff, admin) |
 | `authz` | Authorization, role-based permissions, tenant-bound JWT authentication |
 | `commissioning` | Members, subscriptions, shares and weekly deliveries, stations and tours, resellers and orders, warehouse/stock |
-| `cultivation` | Vegetables, plant families, bed types, plots, cultivation batches and planting history, seed/seedling vendors; a CP-SAT placement planner (`optimizer/`, OR-Tools) run as a Huey job, its candidate plans and solver settings. Writes gated by `CanEditCultivation` (gardener, office, admin). The legacy `.jsx` pages under `src/features/cultivation/pages/` are still placeholders. |
+| `cultivation` | Vegetables, plant families, bed types, plots, cultivation batches and planting history, seed/seedling vendors; a CP-SAT placement planner (`optimizer/`, OR-Tools) run as a Huey job, its candidate plans and solver settings. Writes gated by `CanEditCultivation` (gardener, office, admin). The older pages under `src/features/cultivation/pages/` without a backend are still placeholders. |
 | `economics` | Chart of accounts — `Account` / `AccountValue` (monthly debit/credit). No API surface. Invoicing lives in `commissioning`, billing in `payments`. |
 | `gdpr` | Data export/deletion for GDPR compliance |
 | `notifications` | Email templates, notification dispatch, background jobs (via Huey) |
@@ -1364,8 +1367,9 @@ built from the app's data quotes it.
 
 ### Management commands
 
-The repo's own commands. `check_invoice_hashes`, `reconcile_current_stock` and
-`seed_test_users` work inside one tenant's schema, so they run through
+The repo's own commands. `check_invoice_hashes`, `reconcile_current_stock`,
+`seed_test_users`, `seed_dev_lists` and `seed_dev_saturday_shifts` work inside
+one tenant's schema, so they run through
 `python manage.py tenant_command <command> --schema=<schema>`; the others find
 their schemas themselves. In production, run them in the backend container
 (`docker compose exec backend python manage.py …`).
@@ -1388,6 +1392,8 @@ their schemas themselves. In production, run them in the backend container
 | `rotate_field_encryption` | prod | Re-encrypts every encrypted field with the first key in `FIELD_ENCRYPTION_KEY` — step 3 of the key rotation its docstring describes. `--dry-run`, `--schema`. |
 | `run_periodic_tasks_now` | dev, QA | Runs every Huey periodic task once, in-process (`--only`, `--skip`). Nothing stops it in production, where it does at once what the schedule would. |
 | `seed_dev_tenant` | dev | Creates or refreshes the `test` tenant at `test.localhost` with an admin and the persona logins (`make dev-seed`). |
+| `seed_dev_lists` | dev, after `seed_test_users` | Fills this ISO week and the next with what the printed lists show: December produce with packaging units, crates, plots and suppliers, forecasts and share planning, 36 members (most at the largest station of the last delivery day, some with fruit, bread or honey), four reseller customers' orders and a market price for every PLU, all through the app's services. Builds on the tenant's data and adds only what is missing, so it is idempotent; nothing is deleted or finalized. A first run takes a few minutes, as subscription confirmations are capped per minute. |
+| `seed_dev_saturday_shifts` | dev | Gives every ISO week of the current year without a Saturday row two employees on Saturday (every third week three), in turns and passing over an absence, for the Saturday-shift page and its PDF. Idempotent. |
 | `seed_e2e` | dev | Creates or refreshes the E2E suite's `e2e` and `e2e_other` tenants (`e2e.localhost`, `e2e-other.localhost`) with the persona logins; in `e2e` the commissioning data the flows use (`seed_e2e_commissioning`: share type, day, station, order-day defaults, a share article, a confirmed subscription for the member persona), SMTP to MailHog and the `de` CSV format; and the platform super-admin `e2e-superadmin@example.com`. `--reset` drops and recreates those two tenants only. `make e2e` runs it. |
 | `seed_test_users` | dev | Creates or resets the `test-*@example.com` persona logins, password `Test-Test-2026`. |
 | `seed_user_status_demo` | dev | Seeds members and resellers in every account status, for the status-button demos (`--schema`, `--clean`). |

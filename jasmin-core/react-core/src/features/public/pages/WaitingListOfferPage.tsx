@@ -1,14 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Descriptions,
-  Result,
-  Space,
-  Spin,
-  Typography,
-} from "antd";
+import { Button, Descriptions, Result, Space, Typography } from "antd";
 import {
   commissioningWaitingListOffersAcceptCreate,
   commissioningWaitingListOffersDeclineCreate,
@@ -22,6 +15,7 @@ import {
   useTenant,
 } from "@hooks/index";
 import PublicCard from "../components/PublicCard";
+import { LoadingState } from "@shared/ui";
 
 const { Title, Paragraph } = Typography;
 
@@ -75,9 +69,7 @@ export default function WaitingListOfferPage() {
   if (isLoading) {
     return (
       <PublicCard logoUrl={logoUrl}>
-        <div className="text-center p-24">
-          <Spin />
-        </div>
+        <LoadingState />
       </PublicCard>
     );
   }
@@ -206,6 +198,9 @@ export default function WaitingListOfferPage() {
           {t("abos.offer_page.accept")}
         </Button>
       </Space>
+      <Paragraph type="secondary" className="mt-16 mb-0">
+        {t("abos.offer_page.decline_note")}
+      </Paragraph>
     </PublicCard>
   );
 }

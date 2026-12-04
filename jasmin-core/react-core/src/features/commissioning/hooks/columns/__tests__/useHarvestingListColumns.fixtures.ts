@@ -35,7 +35,8 @@ export const carrotRow: TableRecord = {
   harvesting_crate_name: "E2",
   note: "vom Feld 3",
   computed_note_line: "vom Feld 3",
-  computed_plot_line: "Feld 3, Beet 2",
+  forecast_plot_name: "Feld 3",
+  forecast_bed_number: 2,
 };
 
 /** A bunch row with no PU, note or plot. */
@@ -49,7 +50,6 @@ export const radishRow: TableRecord = {
   theoretical_harvest_amount_share_content: 30,
   computed_amount_per_pu_text: "",
   computed_note_line: "",
-  computed_plot_line: "",
 };
 
 /** The row the table adds before its first save. */

@@ -1,26 +1,14 @@
-import type { TFunction } from "i18next";
-import type { WashingListPDFProps } from "./WashingListPDF";
-import ArticleAmountTickListPDFGenerator from "./ArticleAmountTickListPDFGenerator";
-import { washAmountAccessor } from "./ArticleAmountTickListPDF";
-
-interface WashingListPDFGeneratorProps {
-  data: WashingListPDFProps["data"] | null;
-  year: number;
-  week: number;
-  dayName: string;
-  filename: string;
-  buttonText: string;
-  t: TFunction;
-}
+import ArticleAmountTickListPDFGenerator, {
+  type ArticleAmountTickListPDFGeneratorProps,
+} from "./ArticleAmountTickListPDFGenerator";
 
 export default function WashingListPDFGenerator(
-  props: WashingListPDFGeneratorProps,
+  props: Omit<ArticleAmountTickListPDFGeneratorProps, "titleKey">,
 ) {
   return (
     <ArticleAmountTickListPDFGenerator
       {...props}
-      pillKey="commissioning.washing_list"
-      amountAccessor={washAmountAccessor}
+      titleKey="commissioning.washing_list"
     />
   );
 }

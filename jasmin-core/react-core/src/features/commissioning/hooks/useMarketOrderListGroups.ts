@@ -6,6 +6,7 @@ import type { MarketPrice } from "@shared/api/generated/models";
 import { useCurrency } from "@hooks/configuration/useCurrency";
 import { useUnitOptions } from "@hooks/useUnitOptions";
 import type { MarketOrderListGroup } from "@features/commissioning/pdfs/exports/MarketOrderListPDF";
+import type { MarketListGroup } from "@features/commissioning/pdfs/exports/marketListStyles";
 import { useMarketArticles } from "./useMarketArticles";
 
 /** A product group's heading in the market lists, e.g. "4 Apples". The price
@@ -18,6 +19,21 @@ export const marketProductGroupLabel = (
   number == null
     ? t("commissioning.market_price_list_without_group")
     : `${number} ${name ?? ""}`;
+
+/** A product group's heading as the printed lists set it: its number in the
+ *  PLU column, then its name, under the label the page picks it by. */
+export const marketProductGroupHeading = (
+  number: number | null | undefined,
+  name: string | null | undefined,
+  t: TFunction,
+): MarketListGroup => ({
+  label: marketProductGroupLabel(number, name, t),
+  number: number ?? null,
+  name:
+    number == null
+      ? t("commissioning.market_price_list_without_group")
+      : (name ?? ""),
+});
 
 /** Whether the group labelled `label` is among the picked ones; none picked
  *  means all of them. */
@@ -47,17 +63,13 @@ export const useMarketOrderListGroups = (
     const priceByArticle = new Map(
       prices.map((price) => [price.market_article, price]),
     );
-    const byLabel = new Map<string, MarketOrderListGroup & { number: number }>();
+    const byLabel = new Map<string, MarketOrderListGroup>();
     for (const plu of [...marketArticles].sort(
       (a, b) => a.plu_number - b.plu_number,
     )) {
       const group = plu.product_group ? groupById.get(plu.product_group) : null;
-      const label = marketProductGroupLabel(group?.number, group?.name, t);
-      const entry = byLabel.get(label) ?? {
-        label,
-        number: group?.number ?? Number.MAX_SAFE_INTEGER,
-        rows: [],
-      };
+      const heading = marketProductGroupHeading(group?.number, group?.name, t);
+      const entry = byLabel.get(heading.label) ?? { ...heading, rows: [] };
       const price = priceByArticle.get(plu.id);
       entry.rows.push({
         id: plu.id,
@@ -66,11 +78,11 @@ export const useMarketOrderListGroups = (
         unit_label: getUnitLabel(plu.unit),
         price_text: price ? formatCurrency(Number(price.gross_price)) : "",
       });
-      byLabel.set(label, entry);
+      byLabel.set(heading.label, entry);
     }
-    return [...byLabel.values()]
-      .sort((a, b) => a.number - b.number)
-      .map(({ label, rows }) => ({ label, rows }));
+    const sortNumber = (group: MarketOrderListGroup) =>
+      group.number ?? Number.MAX_SAFE_INTEGER;
+    return [...byLabel.values()].sort((a, b) => sortNumber(a) - sortNumber(b));
   }, [
     prices,
     articlesLoading,

@@ -51,6 +51,7 @@ from .statistic_views import (
     purchase_cost_by_week,
     share_weights_by_week,
     share_weights_summary,
+    target_weight_share_type_variation_averages,
 )
 from .stock_bulk_views import (
     bulk_finalize_current_stock,

@@ -1,5 +1,6 @@
 import { Space } from "antd";
 import type { SupportedLanguage } from "@shared/i18n/languages";
+import { SelectedIcon } from "@shared/icons";
 
 interface LanguageMenuItemLabelProps {
   language: SupportedLanguage;
@@ -7,8 +8,8 @@ interface LanguageMenuItemLabelProps {
 }
 
 /**
- * A language's entry in the user menu: the flag and short ``label`` for the
- * eye, and the language's own ``name``, in that language, for a screen reader,
+ * A language's entry in the user menu: the short ``label`` for the eye, and
+ * the language's own ``name``, in that language, for a screen reader,
  * which would otherwise spell a label such as "DE" letter by letter. The name
  * is the hover title too. A check mark shows the language in effect.
  */
@@ -18,7 +19,6 @@ export default function LanguageMenuItemLabel({
 }: LanguageMenuItemLabelProps) {
   return (
     <Space>
-      <span aria-hidden>{language.flag}</span>
       <span>
         <span aria-hidden title={language.name}>
           {language.label}
@@ -27,11 +27,7 @@ export default function LanguageMenuItemLabel({
           {language.name}
         </span>
       </span>
-      {isCurrent && (
-        <span aria-hidden className="language-menu-item__check">
-          ✓
-        </span>
-      )}
+      {isCurrent && <SelectedIcon className="language-menu-item__check" />}
     </Space>
   );
 }

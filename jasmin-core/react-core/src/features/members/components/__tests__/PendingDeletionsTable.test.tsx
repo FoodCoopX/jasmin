@@ -14,10 +14,11 @@ const approval = vi.hoisted(() => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (key: string, options?: unknown) =>
-      options && typeof options === "object" && "channel" in options
-        ? `${key}:${String((options as { channel: string }).channel)}`
-        : key,
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (options && "channel" in options) return `${key}:${String(options.channel)}`;
+      if (options && "count" in options) return `${key}:${String(options.count)}`;
+      return key;
+    },
     i18n: { language: "de", changeLanguage: () => Promise.resolve() },
   }),
   Trans: ({ children }: { children?: ReactNode }) => <>{children}</>,
@@ -71,6 +72,7 @@ function row(overrides: Partial<AdminPendingDeletion>): AdminPendingDeletion {
     email_confirmed_at: "2026-10-01T10:05:00Z",
     current_user_email: "self@example.com",
     blockers: [],
+    blocker_codes: [],
     ...overrides,
   };
 }
@@ -88,6 +90,7 @@ describe("PendingDeletionsTable", () => {
         email_confirmed_at: null,
         current_user_email: null,
         blockers: ["1 open CoopShare(s)"],
+        blocker_codes: [{ code: "open_coop_shares", count: 1 }],
       }),
     ];
 
@@ -103,7 +106,32 @@ describe("PendingDeletionsTable", () => {
     expect(
       screen.getAllByText("gdpr.filed_by_office:gdpr.channel.letter"),
     ).toHaveLength(1);
-    expect(screen.getByText("1 open CoopShare(s)")).toBeInTheDocument();
+  });
+
+  it("words what still blocks a request and can't approve it", () => {
+    rows.pending = [
+      row({
+        blockers: [
+          "2 open CoopShare(s) (GenG §5: cancel before anonymisation)",
+          "1 unpaid finalized invoice(s) (UStG §14b: 10-year retention from issue date)",
+        ],
+        blocker_codes: [
+          { code: "open_coop_shares", count: 2 },
+          { code: "unpaid_invoices", count: 1 },
+        ],
+      }),
+    ];
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PendingDeletionsTable onRejectRequested={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText("gdpr.blocker.open_coop_shares:2")).toBeInTheDocument();
+    expect(screen.getByText("gdpr.blocker.unpaid_invoices:1")).toBeInTheDocument();
+    expect(screen.queryByText(/open CoopShare/)).not.toBeInTheDocument();
+    expect(screen.getByText("gdpr.approve").closest("button")).toBeDisabled();
   });
 
   it("shows what the erasure deletes before approving it", () => {
@@ -117,6 +145,7 @@ describe("PendingDeletionsTable", () => {
       has_reseller: false,
       can_anonymize_now: true,
       retention_blocks: [],
+      retention_block_codes: [],
       model_count: 1,
       field_count: 2,
       models: [
@@ -164,6 +193,7 @@ describe("PendingDeletionsTable", () => {
       has_reseller: false,
       can_anonymize_now: false,
       retention_blocks: ["1 open CoopShare(s)"],
+      retention_block_codes: [{ code: "open_coop_shares", count: 1 }],
       model_count: 0,
       field_count: 0,
       models: [],
@@ -178,7 +208,10 @@ describe("PendingDeletionsTable", () => {
     fireEvent.click(screen.getByText("gdpr.approve"));
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("1 open CoopShare(s)")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText("gdpr.blocker.open_coop_shares:1"),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText("1 open CoopShare(s)")).not.toBeInTheDocument();
     expect(
       within(dialog).getByText("gdpr.preview.approve").closest("button"),
     ).toBeDisabled();

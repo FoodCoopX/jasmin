@@ -1,32 +1,58 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
-import { listStyles } from "./listPdfBase";
-import { ListPDFFooter, ListPDFHeader } from "./ListPDFSharedComponents";
+import {
+  HeadedSection,
+  SheetFooter,
+  SheetHeader,
+  type TenantInfo,
+} from "./ListPDFSharedComponents";
+import { GroupHeading } from "./marketListSheet";
+import {
+  marketListStyles as list,
+  type MarketListGroup,
+} from "./marketListStyles";
 import { pdfTheme } from "./pdfTheme";
+import { sheetStyles } from "./sheetBase";
 
-// ─── Market-order-list specific styles ──────────────────────────────────────
+const { sheet } = pdfTheme.colors;
 
-const localStyles = StyleSheet.create({
+const styles = StyleSheet.create({
+  unit: {
+    width: 42,
+    flexShrink: 0,
+    textAlign: "center",
+  },
+  price: {
+    width: 66,
+    flexShrink: 0,
+    paddingRight: 6,
+    textAlign: "right",
+  },
+  // A column left blank for the stock counted or the amount to order, its
+  // edge drawn down through the group headings too.
+  writeIn: {
+    width: 84,
+    flexShrink: 0,
+    alignSelf: "stretch",
+    borderLeftWidth: 0.75,
+    borderLeftColor: sheet.groupRule,
+  },
+  writeInLabel: {
+    paddingTop: 6,
+    paddingLeft: 9,
+  },
   // Room to write the stock and the order by hand.
   row: {
     minHeight: 16,
+    fontSize: 9,
+    color: sheet.ink,
   },
-  colPlu: {
-    width: "9%",
+  name: {
+    fontWeight: 500,
   },
-  colName: {
-    flex: 1,
-  },
-  colUnit: {
-    width: "9%",
-  },
-  colPrice: {
-    width: "12%",
-  },
-  colWriteIn: {
-    width: "15%",
-    borderLeftWidth: 0.5,
-    borderLeftColor: pdfTheme.colors.border.light,
+  unitValue: {
+    fontSize: 8.25,
+    color: sheet.secondary,
   },
 });
 
@@ -42,14 +68,13 @@ export interface MarketOrderListItem {
   price_text: string;
 }
 
-export interface MarketOrderListGroup {
-  /** The product group, e.g. "4 Apples"; used as the section heading. */
-  label: string;
+export interface MarketOrderListGroup extends MarketListGroup {
   rows: MarketOrderListItem[];
 }
 
 export interface MarketOrderListPDFProps {
   groups: MarketOrderListGroup[];
+  tenant: TenantInfo;
   year: number;
   week: number;
   /** The product groups the list was narrowed to. */
@@ -57,31 +82,44 @@ export interface MarketOrderListPDFProps {
   t: TFunction;
 }
 
-// ─── Header ─────────────────────────────────────────────────────────────────
+// ─── Parts ──────────────────────────────────────────────────────────────────
 
-function TableHeader({ t }: { t: TFunction }) {
+const WriteInColumns = () => (
+  <>
+    <View style={styles.writeIn} />
+    <View style={styles.writeIn} />
+  </>
+);
+
+function ColumnLabels({ t }: { t: TFunction }) {
+  const label = [sheetStyles.columnLabel, list.columnLabel];
   return (
-    <View style={listStyles.tableHeader} fixed>
-      <View style={[listStyles.compactCell, localStyles.colPlu]}>
-        <Text>{t("commissioning.plu_number")}</Text>
-      </View>
-      <View style={[listStyles.compactCell, localStyles.colName]}>
-        <Text>{t("commissioning.market_label")}</Text>
-      </View>
-      <View style={[listStyles.compactCell, localStyles.colUnit]}>
-        <Text>{t("commissioning.unit")}</Text>
-      </View>
-      <View
-        style={[listStyles.compactCell, localStyles.colPrice, listStyles.cellRight]}
-      >
-        <Text>{t("commissioning.gross_price")}</Text>
-      </View>
-      <View style={[listStyles.compactCell, localStyles.colWriteIn]}>
-        <Text>{t("commissioning.in_stock")}</Text>
-      </View>
-      <View style={[listStyles.compactCell, localStyles.colWriteIn]}>
-        <Text>{t("commissioning.order_amount")}</Text>
-      </View>
+    <View style={list.columnLabels} fixed>
+      <Text style={[...label, list.plu]}>{t("commissioning.plu_number")}</Text>
+      <Text style={[...label, list.name]}>{t("commissioning.market_label")}</Text>
+      <Text style={[...label, styles.unit]}>{t("commissioning.unit")}</Text>
+      <Text style={[...label, styles.price]}>{t("commissioning.gross_price")}</Text>
+      <Text style={[...label, styles.writeIn, styles.writeInLabel]}>
+        {t("commissioning.in_stock")}
+      </Text>
+      <Text style={[...label, styles.writeIn, styles.writeInLabel]}>
+        {t("commissioning.order_amount")}
+      </Text>
+    </View>
+  );
+}
+
+function OrderRow({ item, last }: { item: MarketOrderListItem; last: boolean }) {
+  return (
+    <View
+      style={[list.row, styles.row, ...(last ? [list.lastOfGroup] : [])]}
+      wrap={false}
+    >
+      <Text style={list.plu}>{item.plu_number}</Text>
+      <Text style={[list.name, styles.name]}>{item.name}</Text>
+      <Text style={[styles.unit, styles.unitValue]}>{item.unit_label}</Text>
+      <Text style={styles.price}>{item.price_text}</Text>
+      <WriteInColumns />
     </View>
   );
 }
@@ -93,65 +131,47 @@ function TableHeader({ t }: { t: TFunction }) {
  *  order. */
 const MarketOrderListPDF = ({
   groups,
+  tenant,
   year,
   week,
   subtitle,
   t,
 }: MarketOrderListPDFProps) => {
+  const listName = t("commissioning.market_order_list");
   const groupsWithRows = groups.filter((group) => group.rows.length > 0);
 
   return (
     <Document>
-      <Page size="A4" style={listStyles.page}>
-        <ListPDFHeader pill={t("commissioning.market_order_list")}>
-          <Text style={listStyles.title}>
-            {t("commissioning.KW")} {week}/{year}
-          </Text>
-          {subtitle ? <Text style={listStyles.subtitle}>{subtitle}</Text> : null}
-        </ListPDFHeader>
-
+      <Page size="A4" style={sheetStyles.page}>
+        <SheetHeader
+          tenant={tenant}
+          title={listName}
+          subtitle={subtitle}
+          sheetDate={{ week, date: String(year) }}
+          t={t}
+        />
         <View>
-          <TableHeader t={t} />
-
+          <ColumnLabels t={t} />
           {groupsWithRows.map((group) => (
-            <View key={group.label}>
-              <Text style={listStyles.compactGroupHeading} minPresenceAhead={30}>
-                {group.label}
-              </Text>
-
-              {group.rows.map((item) => (
-                <View
+            <HeadedSection key={group.label} room={54}>
+              <GroupHeading group={group}>
+                <WriteInColumns />
+              </GroupHeading>
+              {group.rows.map((item, index) => (
+                <OrderRow
                   key={item.id}
-                  style={[listStyles.compactRow, localStyles.row]}
-                  wrap={false}
-                >
-                  <View style={[listStyles.compactCell, localStyles.colPlu]}>
-                    <Text>{item.plu_number}</Text>
-                  </View>
-                  <View style={[listStyles.compactCell, localStyles.colName]}>
-                    <Text>{item.name}</Text>
-                  </View>
-                  <View style={[listStyles.compactCell, localStyles.colUnit]}>
-                    <Text>{item.unit_label}</Text>
-                  </View>
-                  <View
-                    style={[
-                      listStyles.compactCell,
-                      localStyles.colPrice,
-                      listStyles.cellRight,
-                    ]}
-                  >
-                    <Text>{item.price_text}</Text>
-                  </View>
-                  <View style={[listStyles.compactCell, localStyles.colWriteIn]} />
-                  <View style={[listStyles.compactCell, localStyles.colWriteIn]} />
-                </View>
+                  item={item}
+                  last={index === group.rows.length - 1}
+                />
               ))}
-            </View>
+            </HeadedSection>
           ))}
         </View>
-
-        <ListPDFFooter t={t} />
+        <SheetFooter
+          text={`${listName} · ${t("commissioning.KW")} ${week}/${year}`}
+          pages="document"
+          t={t}
+        />
       </Page>
     </Document>
   );

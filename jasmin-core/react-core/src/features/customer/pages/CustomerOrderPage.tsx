@@ -10,6 +10,7 @@ import {
 } from "antd";
 import type { ThemeConfig } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
+import { ExplainerText } from "@shared/ui";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -155,6 +156,7 @@ export default function CustomerOrderPage() {
     oddDefaults,
     selectedYear,
     selectedWeek,
+    selectedDay,
   );
 
   const invalidateOrders = useCallback(
@@ -481,6 +483,11 @@ export default function CustomerOrderPage() {
           />
         </Col>
       </Row>
+      {isOffice && (
+        <ExplainerText title={t("common.info")}>
+          {t("explainers.customer_order")}
+        </ExplainerText>
+      )}
     </div>
   );
 }

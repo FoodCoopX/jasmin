@@ -283,6 +283,31 @@ class TestCreateTheoreticalCleanAmount:
 
         assert not TheoreticalCleanAmount.objects.exists()
 
+    def test_cleaning_moves_the_amount_out_of_the_long_term_store(self, tenant):
+        """A cleaned line counts as taken from the long-term store though it
+        isn't marked so: cleaning moves its amount into the short-term one."""
+        short_term = StorageFactory(is_short_term_harvest_storage=True)
+        long_term = StorageFactory(is_long_term_harvest_storage=True)
+        OrdersDeliveryDayFactory(
+            day_number=2,
+            default_harvesting_day=1,
+            default_cleaning_day=1,
+        )
+        offer = OfferFactory(
+            share_article=ShareArticleFactory(),
+            amount=Decimal("100"),
+            cleaning=True,
+            comes_from_long_term_storage=False,
+        )
+
+        _create(ResellerFactory(), offer, Decimal("12"))
+
+        moves = {
+            move.storage_id: move.amount
+            for move in MovementShareArticle.objects.filter(movement_type="CLEAN")
+        }
+        assert moves == {long_term.pk: Decimal("-12"), short_term.pk: Decimal("12")}
+
 
 # ═══════════════════════════════════════════════════════
 # UPDATE – movements & theoretical objects are recreated

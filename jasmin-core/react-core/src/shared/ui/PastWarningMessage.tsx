@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ExclamationCircleOutlined } from "@ant-design/icons";
+import { WarningIcon } from "@shared/icons";
 
 interface PastWarningMessageProps {
   children: ReactNode;
@@ -25,7 +25,7 @@ const PastWarningMessage = ({
       }}
       {...props}
     >
-      <ExclamationCircleOutlined className="past-warning-message__icon" />
+      <WarningIcon className="past-warning-message__icon" />
       <span>{children}</span>
     </div>
   );

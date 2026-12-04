@@ -1,42 +1,27 @@
 import ListPDFGenerator from "./ListPDFGenerator";
+import type { PurchaseListPDFProps } from "./PurchaseListPDF";
 
-// ``BaseListPDF`` (the generic table PDF) is NOT statically imported —
-// see ListPDFGenerator's docstring. The lazy factory keeps
-// @react-pdf/renderer + the PDF template out of PurchaseList's
-// eager bundle.
+// ``PurchaseListPDF`` is NOT statically imported — see ListPDFGenerator's
+// docstring. The lazy factory keeps @react-pdf/renderer + the PDF template
+// out of PurchaseList's eager bundle.
 
-interface PurchaseListPDFGeneratorProps {
-  data: Record<string, unknown>[] | null;
-  title: string;
-  subtitle: string;
-  pill?: string;
-  columns: unknown[];
+type PurchaseListPDFGeneratorProps = PurchaseListPDFProps & {
   filename: string;
   buttonText: string;
-}
+};
 
 export default function PurchaseListPDFGenerator({
-  data,
-  title,
-  subtitle,
-  pill,
-  columns,
   filename,
   buttonText,
+  ...documentProps
 }: PurchaseListPDFGeneratorProps) {
   return (
     <ListPDFGenerator
-      data={data}
+      data={documentProps.rows}
       filename={filename}
       buttonText={buttonText}
-      documentLoader={() => import("./BaseListPDF")}
-      documentProps={{
-        data: data ?? [],
-        title,
-        subtitle,
-        pill,
-        columns,
-      }}
+      documentLoader={() => import("./PurchaseListPDF")}
+      documentProps={documentProps}
     />
   );
 }

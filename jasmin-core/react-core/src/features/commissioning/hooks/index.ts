@@ -8,7 +8,7 @@ export { useDeliveryStationOfDay } from './useDeliveryStationOfDay';
 export { useDocumentationSummaryPage } from './useDocumentationSummaryPage';
 export { useStorageDocumentationPage } from './useStorageDocumentationPage';
 export { useHarvestingListData } from './useHarvestingListData';
-export { useHistoricalShareTypeVariationAverages } from './useHistoricalShareTypeVariationAverages';
+export { useTargetWeightShareTypeVariationAverages } from './useTargetWeightShareTypeVariationAverages';
 export { useLabelFarm } from './useLabelFarm';
 export { useOfferGroups } from './useOfferGroups';
 export { useMarketProductGroups } from './useMarketProductGroups';
@@ -16,6 +16,7 @@ export { useScaleTaxCodes } from './useScaleTaxCodes';
 export { useMarketArticles } from './useMarketArticles';
 export {
   isPickedGroup,
+  marketProductGroupHeading,
   marketProductGroupLabel,
   useMarketOrderListGroups,
 } from './useMarketOrderListGroups';
@@ -42,6 +43,7 @@ export { useYearShareTypeVariations } from './useYearShareTypeVariations';
 export { useStationContentsPages } from './useStationContentsPages';
 export type { StationContentsSlot } from './useStationContentsPages';
 export { useWeekStationSlots } from './useWeekStationSlots';
+export { useStationPickupWeeksPages } from './useStationPickupWeeksPages';
 export { useStationSheetLabels } from './useStationSheetLabels';
 export type { WeekStationSlot } from './useWeekStationSlots';
 export { useStorages } from './useStorages';

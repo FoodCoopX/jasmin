@@ -294,20 +294,11 @@ describe("CommissioningSidebar", () => {
     expect(routes.has("/commissioning/list-sellers")).toBe(true);
   });
 
-  it("gives the members' notices a page of their own where the farm imports its share amounts", () => {
-    settings.uploads_weekly_share_amount = true;
-
+  it("gives the members' notices a page of their own next to the pickup lists", () => {
     const routes = linkedRoutes();
 
     expect(routes.has("/commissioning/delivery-stations-details")).toBe(true);
     expect(routes.has("/commissioning/station-notices")).toBe(true);
-  });
-
-  it("offers the members' notices on the pickup lists, not on a page of their own", () => {
-    const routes = linkedRoutes();
-
-    expect(routes.has("/commissioning/delivery-stations-details")).toBe(true);
-    expect(routes.has("/commissioning/station-notices")).toBe(false);
   });
 
   it("links the bulk packing list in bulk packing", () => {

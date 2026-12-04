@@ -47,16 +47,24 @@ const TENANT = {
   email: "office@example.test",
   phone: "+49 30 1234567",
 };
-const [GREEN, WARM] = pdfTheme.colors.shareTints;
+const SHEET_DATE = { week: 41, weekday: "Tuesday", date: "06.10.2026" };
 
 const textOf = (container: HTMLElement) => container.textContent ?? "";
+
+/** The head shows the week large, with the weekday and date under it. */
+function expectSheetDate() {
+  expect(screen.getByText("commissioning.KW")).toBeInTheDocument();
+  expect(screen.getByText("41")).toBeInTheDocument();
+  expect(screen.getByText("Tuesday")).toBeInTheDocument();
+  expect(screen.getByText("06.10.2026")).toBeInTheDocument();
+}
 
 // ── The members' notice ─────────────────────────────────────────────────────
 
 const noticePage = (marksKind: boolean): StationContentsPage => ({
   key: "1-farm-shop",
   stationName: "Farm shop",
-  dateLabel: "Tuesday, 06.10.2026 · KW 41",
+  sheetDate: SHEET_DATE,
   marksKind,
   organicControlNumber: "",
   cards: [
@@ -65,7 +73,6 @@ const noticePage = (marksKind: boolean): StationContentsPage => ({
       shareTypeName: "Vegetables",
       sizeLabel: "S",
       loose: false,
-      tint: 0,
       lines: [
         {
           key: "carrots",
@@ -94,7 +101,6 @@ const noticePage = (marksKind: boolean): StationContentsPage => ({
       shareTypeName: "Fruit",
       sizeLabel: "",
       loose: true,
-      tint: 1,
       lines: [
         {
           key: "apples",
@@ -130,7 +136,7 @@ describe("StationContentsPDF", () => {
       screen.getByText("commissioning.station_contents.pill"),
     ).toBeInTheDocument();
     expect(screen.getByText("Farm shop")).toBeInTheDocument();
-    expect(screen.getByText("Tuesday, 06.10.2026 · KW 41")).toBeInTheDocument();
+    expectSheetDate();
     const vegetables = cardOf(container, "Vegetables");
     expect(within(vegetables).getByText("S")).toBeInTheDocument();
     expect(
@@ -138,13 +144,25 @@ describe("StationContentsPDF", () => {
         "commissioning.station_contents.article_count:2",
       ),
     ).toBeInTheDocument();
-    expect(textOf(vegetables)).toContain("Carrots500 g");
+    expect(textOf(vegetables)).toContain("Carrots500g");
     expect(textOf(vegetables)).toContain("Leek · large");
     expect(within(vegetables).getByText("The thin ones")).toBeInTheDocument();
-    expect(styleOf(vegetables.firstElementChild).backgroundColor).toBe(GREEN);
-    expect(
-      styleOf(cardOf(container, "Fruit").firstElementChild).backgroundColor,
-    ).toBe(WARM);
+  });
+
+  it("heads a boxed share with a solid green rule and a loose one with a dashed one, on no filled band", () => {
+    const { container } = render(
+      <StationContentsPDF pages={[noticePage(false)]} tenant={TENANT} t={t} />,
+    );
+
+    const head = (shareTypeName: string) =>
+      styleOf(cardOf(container, shareTypeName).firstElementChild);
+    expect(head("Vegetables")).toMatchObject({
+      borderBottomColor: pdfTheme.colors.sheet.accent,
+      borderBottomStyle: "solid",
+    });
+    expect(head("Fruit").borderBottomStyle).toBe("dashed");
+    expect(head("Vegetables").backgroundColor).toBeUndefined();
+    expect(head("Fruit").backgroundColor).toBeUndefined();
   });
 
   it("says boxed or loose only when the page marks it", () => {
@@ -162,7 +180,14 @@ describe("StationContentsPDF", () => {
       <StationContentsPDF pages={[noticePage(true)]} tenant={TENANT} t={t} />,
     );
 
-    // The legend explains both kinds; each card carries its own.
+    // The legend explains both kinds, each after the rule its cards are
+    // headed with; each card carries its own.
+    const legendRules = Array.from(
+      container.querySelectorAll("[data-pdf='view']"),
+    )
+      .map((view) => styleOf(view).borderTopStyle)
+      .filter(Boolean);
+    expect(legendRules).toEqual(["solid", "dashed"]);
     expect(
       screen.getByText("commissioning.station_contents.in_box_hint", {
         exact: false,
@@ -178,14 +203,15 @@ describe("StationContentsPDF", () => {
         "commissioning.station_contents.in_box",
       ),
     ).toBeInTheDocument();
-    expect(
-      within(cardOf(container, "Fruit")).getByText(
-        "commissioning.station_contents.take_yourself",
-      ),
-    ).toBeInTheDocument();
+    // A word in green capitals, with no icon and no filled band to print.
+    const looseLabel = within(cardOf(container, "Fruit")).getByText(
+      "commissioning.station_contents.take_yourself",
+    );
+    expect(styleOf(looseLabel).color).toBe(pdfTheme.colors.sheet.accent);
+    expect(styleOf(looseLabel).backgroundColor).toBeUndefined();
   });
 
-  it("puts a circle to tick before each line of a loose share, without marking it loose when every share is", () => {
+  it("puts a square to tick before each line of a loose share, without marking it loose when every share is", () => {
     const everythingLoose = {
       ...noticePage(false),
       cards: noticePage(false).cards.map((card) => ({ ...card, loose: true })),
@@ -196,7 +222,9 @@ describe("StationContentsPDF", () => {
 
     const ticks = (card: HTMLElement) =>
       Array.from(card.querySelectorAll("[data-pdf='view']")).filter(
-        (view) => styleOf(view).borderRadius === 4.5,
+        (view) =>
+          styleOf(view).borderColor === pdfTheme.colors.sheet.tick &&
+          styleOf(view).width === 10.5,
       );
     expect(ticks(cardOf(container, "Vegetables"))).toHaveLength(2);
     expect(ticks(cardOf(container, "Fruit"))).toHaveLength(1);
@@ -225,11 +253,13 @@ describe("StationContentsPDF", () => {
     expect(textOf(cardOf(container, "Vegetables"))).toContain(
       "Leek · large  commissioning.organic.organic",
     );
-    expect(
-      screen.getByText(
-        "commissioning.organic.organic: commissioning.organic.organic_footer, DE-ÖKO-123",
-      ),
-    ).toBeInTheDocument();
+    // The note names the mark as the cards print it, then what it means.
+    const note = screen.getByText(
+      "commissioning.organic.organic_footer, DE-ÖKO-123",
+    ).parentElement!;
+    expect(note.textContent).toBe(
+      "commissioning.organic.organiccommissioning.organic.organic_footer, DE-ÖKO-123",
+    );
     expect(textOf(container)).not.toContain(
       "commissioning.organic.in_conversion_footer",
     );
@@ -330,7 +360,7 @@ const LARGE_LOOSE = vegetableColumn("L", 1, { loose: true });
 
 const pickupPage = {
   stationName: "Farm shop",
-  dateLabel: "Tuesday, 06.10.2026 · KW 41",
+  sheetDate: SHEET_DATE,
   columns: [SMALL, MEDIUM_HONEY, LARGE_LOOSE],
   rows: [
     { id: "ana", name: "Ana Example", [SMALL.key]: 1 },
@@ -339,7 +369,7 @@ const pickupPage = {
   ],
 };
 
-/** Each member's row as printed: initial, name, boxes per column. */
+/** Each member's row as printed: name, boxes per column. */
 const memberRows = (container: HTMLElement) =>
   Array.from(
     container.querySelectorAll<HTMLElement>("[data-wrap='false']"),
@@ -354,7 +384,6 @@ function renderPickupList(packingMode: "BOXES" | "BULK" | "MIXED" = "BOXES") {
     <DeliveryStationDetailsPDF
       pages={[pickupPage]}
       packingMode={packingMode}
-      tints={{ "st-veg": 0 }}
       tenant={TENANT}
       t={t}
     />,
@@ -362,26 +391,28 @@ function renderPickupList(packingMode: "BOXES" | "BULK" | "MIXED" = "BOXES") {
 }
 
 describe("DeliveryStationDetailsPDF", () => {
-  it("heads the page with the station and its day and prints each member's boxes, with the first of each initial lettered", () => {
+  it("heads the page with the station and its day and prints each member's boxes", () => {
     const { container } = renderPickupList();
 
     expect(
       screen.getByText("commissioning.pickup_sheet.pill"),
     ).toBeInTheDocument();
     expect(screen.getByText("Farm shop")).toBeInTheDocument();
-    expect(screen.getByText("Tuesday, 06.10.2026 · KW 41")).toBeInTheDocument();
+    expectSheetDate();
     expect(memberRows(container)).toEqual([
-      ["A", "Ana Example", "1", "", ""],
-      ["", "Anton Muster", "", "1", ""],
-      ["B", "Bea Beispiel", "1", "", "1"],
+      ["Ana Example", "1", "", ""],
+      ["Anton Muster", "", "1", ""],
+      ["Bea Beispiel", "1", "", "1"],
       // The boxes of each combination at the station.
       ["commissioning.pickup_sheet.total", "2", "1", "1"],
     ]);
   });
 
-  it("numbers a station's pages", () => {
+  it("numbers a station's pages after the station's name", () => {
     renderPickupList();
-    expect(screen.getByText("common.page 1 common.of 2")).toBeInTheDocument();
+    expect(
+      screen.getByText("Farm shop · common.page 1 common.of 2"),
+    ).toBeInTheDocument();
   });
 
   it("numbers the pages even where the farm gives no contact", () => {
@@ -389,19 +420,18 @@ describe("DeliveryStationDetailsPDF", () => {
       <DeliveryStationDetailsPDF
         pages={[pickupPage]}
         packingMode="BOXES"
-        tints={{ "st-veg": 0 }}
         tenant={{ ...TENANT, email: "", phone: "" }}
         t={t}
       />,
     );
 
-    expect(textOf(container)).toContain("common.page 1 common.of 2");
+    expect(textOf(container)).toContain("Farm shop · common.page 1 common.of 2");
     expect(textOf(container)).not.toContain(
       "commissioning.pickup_sheet.missing",
     );
   });
 
-  it("labels each column with its size and add-ons under the share type's tint", () => {
+  it("labels each column with its size and add-ons under its share type's name, the share type's first column set off", () => {
     const { container } = renderPickupList();
 
     const header = Array.from(
@@ -411,10 +441,15 @@ describe("DeliveryStationDetailsPDF", () => {
     expect(within(header).getByText("commissioning.M")).toBeInTheDocument();
     // An add-on in one size shows no size.
     expect(within(header).getByText("+ Honey")).toBeInTheDocument();
-    const groupBand = within(container)
-      .getByText("Veg")
-      .closest("[data-pdf='view']");
-    expect(styleOf(groupBand).backgroundColor).toBe(GREEN);
+    expect(within(container).getByText("Veg")).toBeInTheDocument();
+    const columnOf = (size: string) =>
+      within(header).getByText(size).closest("[data-pdf='view']");
+    expect(styleOf(columnOf("commissioning.S")).borderLeftColor).toBe(
+      pdfTheme.colors.sheet.groupRule,
+    );
+    expect(styleOf(columnOf("commissioning.M")).borderLeftColor).toBe(
+      pdfTheme.colors.sheet.guide,
+    );
   });
 
   it("counts a combination without a base as loose when all its add-ons are", () => {
@@ -444,7 +479,6 @@ describe("DeliveryStationDetailsPDF", () => {
           },
         ]}
         packingMode="MIXED"
-        tints={{}}
         tenant={TENANT}
         t={t}
       />,

@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Crate, DocumentationSummaryRow, ShareArticle, UnitEnum } from "@shared/api/generated/models";
 import { makeCrate, makeShareArticle } from "@/test/modelFixtures";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
+import { printedSheet } from "./harvestingList.helpers";
 
 const NOW = vi.hoisted(() => {
   const now = new Date(2026, 9, 6, 12, 0);
@@ -78,7 +79,7 @@ vi.mock("@shared/contexts/AuthContext", () => ({
 
 const api = vi.hoisted(() => ({
   summary: vi.fn(), add: vi.fn(), update: vi.fn(), confirm: vi.fn(), shares: vi.fn(), deliveryDays: vi.fn(),
-  totals: vi.fn(), variations: vi.fn(), crates: vi.fn(), shareArticles: vi.fn(), saveSettings: vi.fn(),
+  totals: vi.fn(), variations: vi.fn(), crates: vi.fn(), shareArticles: vi.fn(), shareTypes: vi.fn(), saveSettings: vi.fn(),
 }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
@@ -107,6 +108,7 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
     useCommissioningShareTypeVariationsList: queryHook("share_type_variations", api.variations),
     useCommissioningCratesList: queryHook("crates", api.crates),
     useCommissioningShareArticlesList: queryHook("share_articles", api.shareArticles),
+    useCommissioningShareTypesList: queryHook("share_types", api.shareTypes),
   };
 });
 vi.mock("@shared/api/generated/tenants/tenants", () => ({
@@ -141,7 +143,7 @@ const E2: Crate = makeCrate({ id: "crate-e2", name: "Euro crate 60", short_name:
 const CRATES = [E1, E2];
 
 const article = (name: string, unit: UnitEnum, fields: Partial<ShareArticle> = {}): ShareArticle =>
-  makeShareArticle({ id: `art-${name.toLowerCase()}`, name, default_movement_unit: unit, is_active: true, is_purchased: false, ...fields });
+  makeShareArticle({ id: `art-${name.toLowerCase()}`, name, default_movement_unit: unit, is_active: true, is_purchased: false, harvest_share: true, ...fields });
 const CARROTS = article("Carrots", "KG", { default_kg_per_pu_harvest: "10", default_crate_harvest: E2.id });
 const KOHLRABI = article("Kohlrabi", "PCS", { default_pieces_per_pu_harvest: "12", default_crate_harvest: E1.id });
 const LETTUCE = article("Lettuce", "PCS"), RADISHES = article("Radishes", "BUNCH"), BEETROOT = article("Beetroot", "KG");
@@ -211,15 +213,19 @@ const sharesOf = ({ year, delivery_week }: { year: number; delivery_week: number
 const DELIVERY_DAYS = ["dd-wed", "dd-thu", "dd-fri"].map((id, index) => ({ id, day_number: index + 2, valid_from: "2026-01-05" }));
 const VARIATIONS = (
   [["stv-veg-s", "S", "Vegetables", 1], ["stv-veg-m", "M", "Vegetables", 2], ["stv-veg-l", "L", "Vegetables", 3],
-    ["stv-fruit-m", "M", "Fruit", 1]] as const
-).map(([id, size, share_type_name, sort_order]) => ({ id, size, share_type_name, sort_order }));
+    ["stv-bread-m", "M", "Bread", 1]] as const
+).map(([id, size, share_type_name, sort_order]) =>
+  ({ id, size, share_type_name, sort_order, share_type: share_type_name === "Bread" ? "st-bread" : "st-veg" }));
+// Bread is no harvest share, so the harvest counts none of its boxes.
+const SHARE_TYPES = [{ id: "st-veg", name: "Vegetables", share_option: "HARVEST_SHARE" },
+  { id: "st-bread", name: "Bread", share_option: "BREAD_SHARE" }];
 const counts = (...rows: [string, string, number][]) =>
   rows.map(([id, size, total_quantity]) =>
     ({ share__share_type_variation_id: id, share__share_type_variation__size: size, total_quantity }));
 /** The shares delivered on each delivery day, per variation. */
 const SHARE_COUNTS: Record<string, ReturnType<typeof counts>> = {
   "dd-wed": counts(["stv-veg-s", "S", 40], ["stv-veg-m", "M", 25]),
-  "dd-thu": counts(["stv-veg-s", "S", 10], ["stv-fruit-m", "M", 12], ["stv-veg-l", "L", 0]),
+  "dd-thu": counts(["stv-veg-s", "S", 10], ["stv-bread-m", "M", 12], ["stv-veg-l", "L", 0]),
   "dd-fri": counts(["stv-veg-m", "M", 30]),
 };
 
@@ -273,6 +279,7 @@ const TO_HARVEST = "commissioning.to_harvest", ADDED = "commissioning.additional
 const TOTAL = "commissioning.amount_harvesting_list", PER_PU = "commissioning.per_pu";
 const TEAM_SHARES = `${TOTAL} / (${SHARES})`, TEAM_ORDERS = `${TOTAL} / (${ORDERS})`;
 const CRATE = "commissioning.harvesting_crate", NOTE = "commissioning.note", ACTIONS = "table.actions";
+const PLOT = "commissioning.plot", BED = "commissioning.bed_number";
 const OFFICE_VIEW = "commissioning.office_view", TEAM_VIEW = "commissioning.gardener_view";
 const ROUND_UP = "commissioning.round_up_to_full_vpe", CRATES_NEEDED = "commissioning.needed_harvesting_crates";
 const CONFIRM = "commissioning.actual_harvest", SET_AS_EXPECTED = "commissioning.set_as_expected_harvest";
@@ -385,10 +392,11 @@ async function retype(name: string, text: string) {
 
 const cellTexts = (rows: Iterable<HTMLTableRowElement>) =>
   Array.from(rows, (row) => Array.from(row.cells, (cell) => cell.textContent ?? ""));
-/** The crates the day's harvest needs, as the desktop's summary table lists them. */
+/** The crates the day's harvest needs, as their card lists them. */
 function cratesNeeded(): string[][] {
-  const table = screen.getByRole("columnheader", { name: (name) => name.startsWith(CRATES_NEEDED) }).closest("table");
-  return cellTexts(present(table, "No crate summary").querySelectorAll<HTMLTableRowElement>("tbody > tr.ant-table-row"));
+  const card = present(screen.getByText(CRATES_NEEDED).closest<HTMLElement>(".ant-card"), "No crate card");
+  return Array.from(card.querySelectorAll(".harvesting-crate-summary-row"), (line) =>
+    Array.from(line.children, (part) => part.textContent ?? ""));
 }
 
 /** The share totals of the delivery days the harvest is for. */
@@ -436,26 +444,6 @@ const confirmButtonOf = (name: string) => within(cardOf(name)).getByTitle(CONFIR
 const looksConfirmed = (button: HTMLElement) => button.classList.contains("is-confirmed");
 const confirmDialog = () => screen.findByRole("dialog", { name: CONFIRM });
 
-/** The crates the day's harvest needs, as the phone's card lists them. */
-function phoneCratesNeeded(): string[][] {
-  const card = present(screen.getByText(CRATES_NEEDED).closest<HTMLElement>(".ant-card"), "No crate card");
-  return Array.from(card.querySelectorAll(".ant-card-body > div"), (line) => Array.from(line.children, (part) => part.textContent ?? ""));
-}
-
-type PdfConfig = { include?: boolean; title?: unknown; dataKey?: string; tickBox?: boolean; render?: (row: SaveBody) => unknown };
-type PdfColumn = { dataIndex?: string; pdf?: PdfConfig };
-
-/** The header and the rows the PDF prints, read through its (flat) columns as the template does. */
-function printedTable(props: Record<string, unknown>) {
-  const columns = (props.columns as PdfColumn[]).filter((column) => column.pdf?.include);
-  const cell = ({ pdf, dataIndex }: PdfColumn, row: SaveBody) =>
-    pdf?.tickBox ? "☐" : String((pdf?.render ? pdf.render(row) : row[pdf?.dataKey ?? dataIndex ?? ""]) ?? "");
-  return {
-    header: columns.map((column) => String(column.pdf?.title ?? "")),
-    rows: (props.data as SaveBody[]).map((row) => columns.map((column) => cell(column, row))),
-  };
-}
-
 /** Sets the tenant's settings as loaded by the page and kept by the server. */
 function tenantHas(settings: Record<string, unknown>) {
   tenantStore.loaded = { ...settings };
@@ -482,6 +470,7 @@ beforeEach(() => {
   api.variations.mockReset().mockResolvedValue(VARIATIONS);
   api.crates.mockReset().mockResolvedValue(CRATES);
   api.shareArticles.mockReset().mockResolvedValue(ARTICLES);
+  api.shareTypes.mockReset().mockResolvedValue(SHARE_TYPES);
   api.saveSettings.mockReset().mockImplementation(async ({ settings }: { settings: Record<string, unknown> }) => {
     tenantStore.saved = { ...tenantStore.saved, ...settings };
     return { ...tenantStore.saved };
@@ -503,9 +492,8 @@ describe("loading and rows", () => {
     // Potatoes are planned at zero for the day.
     expect(articlesListed()).toEqual(["Carrots", "Lettuce", "Radishes", "Beetroot", "Leeks"]);
     expect(deliveryDaysShown()).toBe("commissioning.delivery_day_sharesWednesday, 07.10.2026 / Thursday, 08.10.2026");
-    await waitFor(() =>
-      expect(shareTotals()).toEqual(["Fruit commissioning.M: 12", "Vegetables commissioning.S: 50", "Vegetables commissioning.M: 25"]),
-    );
+    // Only the harvest shares: the bread share's boxes are left out.
+    await waitFor(() => expect(shareTotals()).toEqual(["Vegetables commissioning.S: 50", "Vegetables commissioning.M: 25"]));
     // Next week's shares too: a harvest late in the week can be for an early delivery of the next.
     expect(api.shares.mock.calls).toEqual([[{ year: 2026, delivery_week: 41 }], [{ year: 2026, delivery_week: 42 }]]);
     expect(api.deliveryDays).toHaveBeenCalledWith({ active_at_date: "2026-10-10" });
@@ -520,7 +508,7 @@ describe("loading and rows", () => {
     expect(columnNames()).toEqual([
       ACTIONS, ARTICLE, UNIT, SIZE,
       ...[PLANNED, IN_STOCK, TO_HARVEST, ADDED, TOTAL].flatMap((group) => [under(group, SHARES), under(group, ORDERS)]),
-      PER_PU, CRATE, NOTE,
+      PER_PU, CRATE, NOTE, PLOT, BED,
     ]);
     expect(screen.getByRole("img", { name: "tooltip.additional_theoretical_harvest" })).toBeInTheDocument();
     expect(cellsOf(rowOf("Carrots"))).toMatchObject({
@@ -529,16 +517,16 @@ describe("loading and rows", () => {
       [under(TO_HARVEST, SHARES)]: "20,00", [under(TO_HARVEST, ORDERS)]: "20,00", [under(ADDED, SHARES)]: "5,00", [under(ADDED, ORDERS)]: "",
       [under(TOTAL, SHARES)]: `25,00 ${KG} / 2,5 ${PU}`, [under(TOTAL, ORDERS)]: `20,00 ${KG} / 2,0 ${PU}`,
       [PER_PU]: `10,00 ${KG}/${PU}`, [CRATE]: "E2",
-      [NOTE]: "Pull by hand, Early variety / commissioning.plot: Field A, commissioning.bed_number: 3",
+      [NOTE]: "Pull by hand, Early variety", [PLOT]: "Field A", [BED]: "3",
     });
     expect(cellsOf(rowOf("Lettuce"))).toMatchObject({
       [UNIT]: PCS, [SIZE]: "commissioning.large", [under(TOTAL, SHARES)]: `66,0 ${PCS} / 5,5 ${PU}`, [under(TOTAL, ORDERS)]: "",
-      [CRATE]: "E1", [NOTE]: "commissioning.plot: Field A, commissioning.bed_number: 1",
+      [CRATE]: "E1", [NOTE]: "", [PLOT]: "Field A", [BED]: "1",
     });
     // A negative stock counts as none; without a PU the amounts stay in bunches.
     expect(cellsOf(rowOf("Radishes"))).toMatchObject({
       [UNIT]: BUNCHES, [under(IN_STOCK, ORDERS)]: "", [under(TO_HARVEST, ORDERS)]: "15,0", [under(ADDED, ORDERS)]: "5,0",
-      [under(TOTAL, ORDERS)]: `20,0 ${BUNCHES}`, [PER_PU]: "", [CRATE]: "-", [NOTE]: "For the farm shop / commissioning.plot: Greenhouse",
+      [under(TOTAL, ORDERS)]: `20,0 ${BUNCHES}`, [PER_PU]: "", [CRATE]: "-", [NOTE]: "For the farm shop", [PLOT]: "Greenhouse",
     });
     // The stock already covers the plan.
     expect(cellsOf(rowOf("Beetroot"))).toMatchObject({
@@ -650,13 +638,16 @@ describe("team view", () => {
     await openPage();
 
     await userEvent.click(screen.getByRole("button", { name: containing(TEAM_VIEW) }));
-    await waitFor(() => expect(columnNames()).toEqual([ACTIONS, ARTICLE, TEAM_SHARES, TEAM_ORDERS, PER_PU, CRATE, NOTE]));
+    await waitFor(() => expect(columnNames()).toEqual([ACTIONS, ARTICLE, TEAM_SHARES, TEAM_ORDERS, PER_PU, CRATE, NOTE, PLOT, BED]));
     // Beetroot needs no harvest: its stock covers the plan.
     expect(articlesListed()).toEqual(["Lettuce (commissioning.large)", "Carrots", "Leeks", "Radishes"]);
     expect(cellsOf(rowOf("Carrots"))).toMatchObject({
       [TEAM_SHARES]: `25,00 ${KG} / 2,5 ${PU}`, [TEAM_ORDERS]: `20,00 ${KG} / 2,0 ${PU}`, [PER_PU]: `10,00 ${KG}/${PU}`, [CRATE]: "E2",
-      [NOTE]: "Pull by hand, Early variety / commissioning.plot: Field A, commissioning.bed_number: 3",
+      [NOTE]: "Pull by hand, Early variety", [PLOT]: "", [BED]: "3",
     });
+    // A plot is named on its first row only.
+    expect(cellsOf(rowOf("Lettuce (commissioning.large)"))).toMatchObject({ [PLOT]: "Field A", [BED]: "1" });
+    expect(cellsOf(rowOf("Leeks"))).toMatchObject({ [PLOT]: "Field B", [BED]: "2" });
     expect(screen.queryByRole("button", { name: ADD_ROW })).not.toBeInTheDocument();
     expect(downloadButton()).toBeEnabled();
 
@@ -762,7 +753,7 @@ describe("correcting the plan", () => {
     await waitFor(() =>
       expect(cellsOf(rowOf("Carrots"))).toMatchObject({
         [PER_PU]: `5,00 ${KG}/${PU}`, [CRATE]: "E1", [under(TOTAL, SHARES)]: `25,00 ${KG} / 5,0 ${PU}`,
-        [NOTE]: "Leave the tops on, Early variety / commissioning.plot: Field A, commissioning.bed_number: 3",
+        [NOTE]: "Leave the tops on, Early variety", [PLOT]: "Field A", [BED]: "3",
       }),
     );
     expect(api.update).toHaveBeenCalledWith("h-carrots", expect.objectContaining({
@@ -858,9 +849,11 @@ describe("past weeks and roles", () => {
 });
 
 describe("download", () => {
-  it("prints what there is to harvest in the team layout with the crates and share totals", async () => {
+  it("prints what there is to harvest by plot and bed, with the share totals, the crates, the farm and the day", async () => {
+    // Planned on no plot, the pumpkins come last.
+    farm.entries.push(entry("h-pumpkins", PUMPKINS, { shares: { planned: 9 }, crate: E1 }));
     await openPage();
-    await waitFor(() => expect(shareTotals()).toHaveLength(3));
+    await waitFor(() => expect(shareTotals()).toHaveLength(2));
 
     await userEvent.click(downloadButton());
     await waitFor(() => expect(printed.files).toEqual(["commissioning.harvesting_list_2026_commissioning.KW41_COMMONWEEKDAYTUESDAY.pdf"]));
@@ -868,28 +861,34 @@ describe("download", () => {
     const [{ template, props }] = printed.documents;
     expect(template).toBe("HarvestingListPDF");
     expect(props).toMatchObject({
-      title: "commissioning.KW 41/2026 · COMMON.WEEKDAY_TUESDAY", subtitle: "", pill: "commissioning.harvesting_list",
-      dataFirstPageOnly: [{ crate_name: "E1", quantity: 6 }, { crate_name: "E2", quantity: 7 }],
+      year: 2026, week: 41, dayName: "COMMON.WEEKDAY_TUESDAY", showsResellers: true,
+      tenant: { name: undefined, logoUrl: null },
+      // Without a PU the pumpkins fill no crate.
+      crates: [{ crate_name: "E1", quantity: 6 }, { crate_name: "E2", quantity: 7 }],
     });
-    // The same share totals as on screen, without the variation that has none.
-    const totals = ([["stv-veg-s", "S", 50], ["stv-veg-m", "M", 25], ["stv-fruit-m", "M", 12]] as const)
-      .map(([id, size, totalQuantity]) => ({ id, size, totalQuantity }));
-    expect(props.variationsTotals).toEqual(expect.arrayContaining(totals));
-    expect(props.variationsTotals).toHaveLength(3);
-    const plot = (name: string, bed: number) => `commissioning.plot: ${name}, commissioning.bed_number: ${bed}`;
+    // The same share totals as on screen, each with its share type.
+    expect(props.variationsTotals).toEqual([
+      { id: "stv-veg-s", size: "S", shareTypeName: "Vegetables", totalQuantity: 50 },
+      { id: "stv-veg-m", size: "M", shareTypeName: "Vegetables", totalQuantity: 25 },
+    ]);
     // Beetroot needs no harvest, so the office view's row isn't printed.
-    expect(printedTable(props)).toEqual({
-      header: [ARTICLE, SHARES, ORDERS, PER_PU, "commissioning.harvesting_crate_short", NOTE, "✓"],
-      rows: [
-        ["Lettuce (commissioning.large)", `66,0 ${PCS} - 5,5 ${PU}`, "", `12,0 ${PCS}/${PU}`, "E1", plot("Field A", 1), "☐"],
-        [
-          "Carrots", `25,00 ${KG} - 2,5 ${PU}`, `20,00 ${KG} - 2,0 ${PU}`, `10,00 ${KG}/${PU}`, "E2",
-          `Pull by hand, Early variety\n${plot("Field A", 3)}`, "☐",
-        ],
-        ["Leeks", `16,00 ${KG} - 2,0 ${PU}`, "", `8,00 ${KG}/${PU}`, "E2", plot("Field B", 2), "☐"],
-        ["Radishes", "", `20,0 ${BUNCHES}`, "", "", "For the farm shop\ncommissioning.plot: Greenhouse", "☐"],
-      ],
-    });
+    expect(printedSheet(props.rows)).toEqual([
+      `Lettuce (commissioning.large) | 66,0 ${PCS} / 5,5 | — | 12,0 | E1 | — | Field A | 1`,
+      `Carrots | 25,00 ${KG} / 2,5 | 20,00 ${KG} / 2,0 | 10,00 | E2 | Pull by hand, Early variety | Field A | 3`,
+      `Leeks | 16,00 ${KG} / 2,0 | — | 8,00 | E2 | — | Field B | 2`,
+      `Radishes | — | 20,0 ${BUNCHES} | — | — | For the farm shop | Greenhouse | —`,
+      `Pumpkins | 9,0 ${PCS} | — | — | E1 | — | — | —`,
+    ]);
+  });
+
+  it("tells the sheet a farm that doesn't sell to resellers, which leaves their amounts out as the table does", async () => {
+    tenantHas({ sells_to_resellers: false });
+    await openPage();
+    expect(columnNames().some((name) => name.includes(ORDERS))).toBe(false);
+
+    await userEvent.click(downloadButton());
+    await waitFor(() => expect(printed.documents).toHaveLength(1));
+    expect(printed.documents[0].props.showsResellers).toBe(false);
   });
 });
 
@@ -913,8 +912,8 @@ describe("on a phone", () => {
     expect(within(carrots).getByText("Pull by hand, Early variety")).toBeInTheDocument();
     expect(amountsOn(cardOf("Radishes"))).toEqual([[`${ORDERS}:`, `20,0 ${BUNCHES}`, ""], ["Σ", `20,0 ${BUNCHES}`, ""]]);
     expect(selectedIn(DAY)).toBe("Tu, 06.10.");
-    expect(phoneCratesNeeded()).toEqual([["E1", "6"], ["E2", "7"]]);
-    await waitFor(() => expect(shareTotals()).toHaveLength(3));
+    expect(cratesNeeded()).toEqual([["E1", "6"], ["E2", "7"]]);
+    await waitFor(() => expect(shareTotals()).toHaveLength(2));
     expect(roundUpBox()).not.toBeChecked();
     for (const name of [/table\.add/, containing(OFFICE_VIEW), containing(TEAM_VIEW), containing("download")]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();

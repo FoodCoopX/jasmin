@@ -7,13 +7,6 @@
   padding: 8px 0;
 }
 
-.mobile-card-list-loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 120px;
-}
-
 .mobile-card-empty {
   text-align: center;
   padding: 24px 0;
@@ -67,12 +60,8 @@
   gap: 6px;
 }
 
-.mobile-card-finalized-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-success);
-  flex-shrink: 0;
+.mobile-card-finalized-icon {
+  color: var(--color-success);
 }
 
 .mobile-card-details {

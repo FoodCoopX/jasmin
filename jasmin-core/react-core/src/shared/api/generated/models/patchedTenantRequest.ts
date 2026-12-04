@@ -167,11 +167,6 @@ export interface PatchedTenantRequest {
    * @nullable
    */
   uid?: string | null;
-  /**
-   * @minimum -2147483648
-   * @maximum 2147483647
-   */
-  days_until_payment_due?: number;
   /** @maxLength 35 */
   sepa_creditor_id?: string;
   /** @maxLength 70 */

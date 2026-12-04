@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Typography } from "antd";
+import { ExplanationIcon } from "@shared/icons";
 
 const { Text } = Typography;
 
@@ -32,9 +33,7 @@ const ExplainerText = ({
   isBlank(children) ? null : (
     <div className="explainer-text" style={{ maxWidth, marginTop, ...style }}>
       <div className="explainer-text__header">
-        <span aria-hidden="true" className="explainer-text__icon">
-          💡
-        </span>
+        <ExplanationIcon className="explainer-text__icon" />
         {title && (
           <Text strong className="explainer-text__title">
             {title}

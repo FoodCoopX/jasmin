@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { ComponentType } from "react";
 import { Button } from "antd";
-import { DownloadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+import { DownloadIcon } from "@shared/icons";
 import { downloadBlob, notify } from "@shared/utils";
 
 /**
@@ -87,7 +87,7 @@ export default function ListPDFGenerator<T, DocProps extends object>({
     <Button
       type="primary"
       className="download-button"
-      icon={<DownloadOutlined />}
+      icon={<DownloadIcon />}
       onClick={handleClick}
       loading={generating}
       disabled={!enabled}

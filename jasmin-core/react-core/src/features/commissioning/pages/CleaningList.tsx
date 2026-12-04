@@ -20,12 +20,10 @@ export default function CleaningList() {
       additionalTooltipKey="tooltip.additional_theoretical_clean_amount"
       amountColumnTitleKey="commissioning.amount_cleaning_list"
       totalAmountTextField="computed_total_clean_amount_text"
-      renderPdf={(data, { year, week, dayName, filename, t }) => (
+      renderPdf={(data, { filename, t, ...documentProps }) => (
         <CleaningListPDFGenerator
+          {...documentProps}
           data={data}
-          year={year}
-          week={week}
-          dayName={dayName}
           filename={filename}
           buttonText={t("download.cleaning_list")}
           t={t}

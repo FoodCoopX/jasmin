@@ -38,14 +38,13 @@ vi.mock("@shared/utils", async (importOriginal) => ({
   notify: notifyMock,
 }));
 
-import ArticleAmountTickListPDF, {
-  cleanAmountAccessor,
-  washAmountAccessor,
-} from "../ArticleAmountTickListPDF";
+import ArticleAmountTickListPDF from "../ArticleAmountTickListPDF";
 import ArticleAmountTickListPDFGenerator from "../ArticleAmountTickListPDFGenerator";
 import CleaningListPDFGenerator from "../CleaningListPDFGenerator";
 import HarvestingListPDF from "../HarvestingListPDF";
 import HarvestingListPDFGenerator from "../HarvestingListPDFGenerator";
+import PurchaseListPDF from "../PurchaseListPDF";
+import PurchaseListPDFGenerator from "../PurchaseListPDFGenerator";
 import WashingListPDFGenerator from "../WashingListPDFGenerator";
 
 const t = ((key: string) => key) as unknown as TFunction;
@@ -54,9 +53,20 @@ const items = [
   {
     id: 1,
     computed_article_with_size: "Carrots",
-    computed_total_wash_amount_text: "4 kg",
+    computed_total_amount_text: "4,00",
+    computed_unit_label: "kg",
   },
 ];
+
+/** What the washing and cleaning lists print besides their rows. */
+const tickListDay = {
+  tenant: { name: "Farm", logoUrl: null },
+  year: 2026,
+  week: 12,
+  dayName: "Tuesday",
+  decimalChar: ",",
+  t,
+};
 
 beforeEach(() => {
   rendered.element = null;
@@ -70,30 +80,23 @@ async function clickDownload() {
 }
 
 describe("ArticleAmountTickListPDFGenerator", () => {
-  it("renders the tick list with the chosen variant and downloads it under the file name", async () => {
+  it("renders the tick list under the chosen title with its farm and day and downloads it under the file name", async () => {
     render(
       <ArticleAmountTickListPDFGenerator
+        {...tickListDay}
         data={items}
-        year={2026}
-        week={12}
-        dayName="Tuesday"
         filename="washing-list-kw12"
         buttonText="Download"
-        pillKey="commissioning.washing_list"
-        amountAccessor={washAmountAccessor}
-        t={t}
+        titleKey="commissioning.washing_list"
       />,
     );
     await clickDownload();
 
     expect(rendered.element!.type).toBe(ArticleAmountTickListPDF);
-    expect(rendered.element!.props).toMatchObject({
+    expect(rendered.element!.props).toEqual({
+      ...tickListDay,
       data: items,
-      year: 2026,
-      week: 12,
-      dayName: "Tuesday",
-      pillKey: "commissioning.washing_list",
-      amountAccessor: washAmountAccessor,
+      titleKey: "commissioning.washing_list",
     });
     expect(downloadBlobMock.mock.calls[0][1]).toBe("washing-list-kw12.pdf");
     expect(notifyMock.error).not.toHaveBeenCalled();
@@ -102,15 +105,11 @@ describe("ArticleAmountTickListPDFGenerator", () => {
   it("keeps the button disabled without data", () => {
     render(
       <ArticleAmountTickListPDFGenerator
+        {...tickListDay}
         data={null}
-        year={2026}
-        week={12}
-        dayName="Tuesday"
         filename="list"
         buttonText="Download"
-        pillKey="commissioning.washing_list"
-        amountAccessor={washAmountAccessor}
-        t={t}
+        titleKey="commissioning.washing_list"
       />,
     );
     expect(screen.getByRole("button", { name: /Download/ })).toBeDisabled();
@@ -119,15 +118,11 @@ describe("ArticleAmountTickListPDFGenerator", () => {
   it("keeps the button disabled for an empty list", () => {
     render(
       <ArticleAmountTickListPDFGenerator
+        {...tickListDay}
         data={[]}
-        year={2026}
-        week={12}
-        dayName="Tuesday"
         filename="list"
         buttonText="Download"
-        pillKey="commissioning.washing_list"
-        amountAccessor={washAmountAccessor}
-        t={t}
+        titleKey="commissioning.washing_list"
       />,
     );
     expect(screen.getByRole("button", { name: /Download/ })).toBeDisabled();
@@ -135,109 +130,125 @@ describe("ArticleAmountTickListPDFGenerator", () => {
 });
 
 describe("WashingListPDFGenerator / CleaningListPDFGenerator", () => {
-  it("the washing button prints the wash amounts under the washing pill", async () => {
+  it("the washing button prints under the washing list's title", async () => {
     render(
       <WashingListPDFGenerator
+        {...tickListDay}
         data={items}
-        year={2026}
-        week={12}
-        dayName="Tuesday"
         filename="washing"
         buttonText="Download"
-        t={t}
       />,
     );
     await clickDownload();
     expect(rendered.element!.props).toMatchObject({
-      pillKey: "commissioning.washing_list",
-      amountAccessor: washAmountAccessor,
+      titleKey: "commissioning.washing_list",
     });
     expect(downloadBlobMock.mock.calls[0][1]).toBe("washing.pdf");
   });
 
-  it("the cleaning button prints the clean amounts under the cleaning pill", async () => {
+  it("the cleaning button prints under the cleaning list's title", async () => {
     render(
       <CleaningListPDFGenerator
+        {...tickListDay}
         data={items}
-        year={2026}
-        week={12}
-        dayName="Tuesday"
         filename="cleaning"
         buttonText="Download"
-        t={t}
       />,
     );
     await clickDownload();
     expect(rendered.element!.props).toMatchObject({
-      pillKey: "commissioning.cleaning_list",
-      amountAccessor: cleanAmountAccessor,
+      titleKey: "commissioning.cleaning_list",
     });
     expect(downloadBlobMock.mock.calls[0][1]).toBe("cleaning.pdf");
   });
 });
 
 describe("HarvestingListPDFGenerator", () => {
-  const columns = [{ key: "a", pdf: { include: true, title: "A" } }];
+  const sheet = {
+    rows: [
+      {
+        key: "carrots",
+        article: "Carrots",
+        unitLabel: "kg",
+        shares: { amount: { whole: "25", fraction: ",00" }, packagingUnits: "2,5" },
+        resellers: null,
+        amountPerPu: { whole: "10", fraction: ",00" },
+        crate: "E2",
+        note: "",
+        plot: "Field A",
+        bed: "3",
+      },
+    ],
+    variationsTotals: [{ id: 1, size: "M", totalQuantity: 20 }],
+    crates: [{ crate_name: "E2", quantity: 3 }],
+    showsResellers: true,
+    tenant: { name: "Farm", logoUrl: null },
+    year: 2026,
+    week: 12,
+    dayName: "TUESDAY",
+    t,
+  };
 
-  it("renders the harvesting list with its first-page totals", async () => {
-    const crates = [{ crate_name: "Euro crate", quantity: 3 }];
-    const totals = [{ id: 1, size: "M", totalQuantity: 20 }];
+  it("renders the harvesting list with its rows, counts, farm and day and downloads it under the file name", async () => {
     render(
       <HarvestingListPDFGenerator
-        data={[{ id: "1", a: "Carrots" }]}
-        dataFirstPageOnly={crates}
-        variationsTotals={totals}
-        title="Harvest list"
-        subtitle="KW 12"
-        pill="Harvest"
-        columns={columns}
+        {...sheet}
         filename="harvest-kw12"
         buttonText="Download"
       />,
     );
     await clickDownload();
     expect(rendered.element!.type).toBe(HarvestingListPDF);
-    expect(rendered.element!.props).toMatchObject({
-      data: [{ id: "1", a: "Carrots" }],
-      dataFirstPageOnly: crates,
-      variationsTotals: totals,
-      title: "Harvest list",
-      subtitle: "KW 12",
-      pill: "Harvest",
-      columns,
-    });
+    expect(rendered.element!.props).toEqual(sheet);
     expect(downloadBlobMock.mock.calls[0][1]).toBe("harvest-kw12.pdf");
   });
 
-  it("passes no crate summary when there is none", async () => {
+  it("keeps the button disabled while there is nothing to harvest", () => {
     render(
       <HarvestingListPDFGenerator
-        data={[{ id: "1", a: "Carrots" }]}
-        dataFirstPageOnly={null}
-        title="Harvest list"
-        subtitle=""
-        columns={columns}
+        {...sheet}
+        rows={[]}
         filename="harvest"
         buttonText="Download"
       />,
     );
+    expect(screen.getByRole("button", { name: /Download/ })).toBeDisabled();
+  });
+});
+
+describe("PurchaseListPDFGenerator", () => {
+  const list = {
+    rows: [
+      {
+        key: "pears",
+        article: "Pears",
+        unitLabel: "kg",
+        amountPerPu: { whole: "12", fraction: ",50" },
+        packagingUnits: { whole: "2", fraction: ",00" },
+        note: "",
+      },
+    ],
+    tenant: { name: "Farm", logoUrl: null },
+    year: 2026,
+    week: 49,
+    nextWeek: { year: 2026, week: 50 },
+    supplier: "Green Farm",
+    t,
+  };
+
+  it("renders the purchase list with its rows, farm, weeks and supplier and downloads it under the file name", async () => {
+    render(
+      <PurchaseListPDFGenerator {...list} filename="purchase-kw49" buttonText="Download" />,
+    );
     await clickDownload();
-    expect(
-      (rendered.element!.props as { dataFirstPageOnly?: unknown })
-        .dataFirstPageOnly,
-    ).toBeUndefined();
+    expect(rendered.element!.type).toBe(PurchaseListPDF);
+    expect(rendered.element!.props).toEqual(list);
+    expect(downloadBlobMock.mock.calls[0][1]).toBe("purchase-kw49.pdf");
   });
 
-  it("keeps the button disabled without data", () => {
+  it("keeps the button disabled while there is nothing to order", () => {
     render(
-      <HarvestingListPDFGenerator
-        data={null}
-        title="Harvest list"
-        subtitle=""
-        columns={columns}
-        filename="harvest"
-        buttonText="Download"
-      />,
+      <PurchaseListPDFGenerator {...list} rows={[]} filename="purchase" buttonText="Download" />,
     );
     expect(screen.getByRole("button", { name: /Download/ })).toBeDisabled();
   });

@@ -71,6 +71,32 @@ describe("ConfigurationSubscriptions", () => {
     ).toBe(false);
   });
 
+  it("shows the members' deadline while jokers or station changes are on", () => {
+    const key = "member_changes_deadline_days_before_delivery";
+    expect(
+      showsWith(key, {
+        uses_jokers: true,
+        allows_delivery_station_change: false,
+      }),
+    ).toBe(true);
+    expect(
+      showsWith(key, {
+        uses_jokers: false,
+        allows_delivery_station_change: true,
+      }),
+    ).toBe(true);
+    expect(
+      showsWith(key, {
+        uses_jokers: false,
+        allows_delivery_station_change: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("offers the members' station change switch", () => {
+    expect(setting("allows_delivery_station_change").type).toBe("checkbox");
+  });
+
   it("keeps the default donation jokers under the backend's field", () => {
     expect(
       showsWith("default_amount_of_additional_donation_jokers", {

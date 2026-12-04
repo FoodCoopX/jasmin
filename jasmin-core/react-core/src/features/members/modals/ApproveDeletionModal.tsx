@@ -1,4 +1,4 @@
-import { Alert, Modal, Spin, Typography } from "antd";
+import { Alert, Modal, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 
 import { useGdprAdminPendingDeletionsPreviewRetrieve } from "@shared/api/generated/gdpr/gdpr";
@@ -6,6 +6,9 @@ import type {
   AdminPendingDeletion,
   DeletionPreview,
 } from "@shared/api/generated/models";
+
+import { retentionBlockerText } from "../utils/retentionBlockers";
+import { LoadingState } from "@shared/ui";
 
 const { Paragraph, Text } = Typography;
 
@@ -75,7 +78,7 @@ export default function ApproveDeletionModal({
       destroyOnHidden
       width={640}
     >
-      {isLoading && <Spin />}
+      {isLoading && <LoadingState />}
       {isError && (
         <Alert type="error" showIcon message={t("gdpr.preview.load_error")} />
       )}
@@ -99,15 +102,15 @@ function DeletionPreviewDetails({
   const { t } = useTranslation();
   return (
     <>
-      {preview.retention_blocks.length > 0 && (
+      {preview.retention_block_codes.length > 0 && (
         <Alert
           type="warning"
           showIcon
           message={t("gdpr.preview.blocked")}
           description={
             <ul>
-              {preview.retention_blocks.map((reason) => (
-                <li key={reason}>{reason}</li>
+              {preview.retention_block_codes.map((blocker) => (
+                <li key={blocker.code}>{retentionBlockerText(t, blocker)}</li>
               ))}
             </ul>
           }

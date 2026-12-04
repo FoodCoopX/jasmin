@@ -192,12 +192,10 @@ export default function ConfigurationPayments() {
   );
 
   return (
-    <>
-      <SettingsPage
-        title={t("configuration.payments")}
-        settingsConfig={settingsConfig}
-      />
-      {!weeklyUpload && <PaymentCyclesCard />}
-    </>
+    <SettingsPage
+      title={t("configuration.payments")}
+      settingsConfig={settingsConfig}
+      extraAfter={weeklyUpload ? null : <PaymentCyclesCard />}
+    />
   );
 }

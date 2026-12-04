@@ -1,6 +1,6 @@
-import { CheckOutlined } from "@ant-design/icons";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { FinalizedIcon } from "@shared/icons";
 import type {
   EditableColumnConfig,
   TableRecord,
@@ -32,7 +32,7 @@ export const useFinalColumn = (config: FinalColumnConfig = {}) => {
       render: (value: unknown) =>
         value ? (
           <>
-            <CheckOutlined aria-hidden className="text-success" />
+            <FinalizedIcon className="text-success" />
             <span className="sr-only">{t("commissioning.finalized")}</span>
           </>
         ) : (

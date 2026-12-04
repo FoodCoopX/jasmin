@@ -1,8 +1,8 @@
-import { GlobalOutlined } from "@ant-design/icons";
 import { Button, Divider, Dropdown, Space } from "antd";
 import { useTranslation } from "react-i18next";
 import { useIsMobile } from "@hooks/index";
 import { useLocale } from "@shared/contexts/LocaleContext";
+import { LanguageIcon } from "@shared/icons";
 import { THEME_ICONS, usePreferenceMenuItems } from "./usePreferenceMenuItems";
 
 /**
@@ -34,7 +34,7 @@ export default function PreferenceButtons() {
         <Button
           type="text"
           className="preference-button"
-          icon={<GlobalOutlined />}
+          icon={<LanguageIcon />}
           aria-label={t("profile.menu_language")}
           title={t("profile.menu_language")}
         />

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime
+
 from core.errors import (
     BadRequestError,
     ConflictError,
@@ -161,6 +163,107 @@ class ShareDeliveryOutsideSubscriptionTerm(BadRequestError):
     it would be packed but never billed. ``field`` is ``share``."""
 
     code = "share_delivery.outside_subscription_term"
+
+
+class MemberChangeDeadlinePassed(ConflictError):
+    """A member's own change to a delivery comes after the last day for it: the
+    delivery date less the tenant's
+    ``member_changes_deadline_days_before_delivery``. For a move to another
+    weekday the earlier of the two days counts. ``details.deadline`` is that
+    last day as an ISO date. Without a resolvable delivery date there is no
+    deadline to name, and ``details.context`` is ``unknown``."""
+
+    code = "share_delivery.member_change_deadline_passed"
+
+    def __init__(self, *, deadline: datetime.date | None) -> None:
+        if deadline is None:
+            super().__init__(
+                "This delivery can't be changed here.",
+                details={"context": "unknown"},
+            )
+            return
+        super().__init__(
+            f"Changes to this delivery were possible until {deadline}.",
+            details={"deadline": deadline.isoformat()},
+        )
+
+
+class MemberStationChangeNotAllowed(ForbiddenError):
+    """A member moves one of their deliveries to another station day, or asks
+    for the following weeks to move too, while the tenant's
+    ``allows_delivery_station_change`` is off."""
+
+    code = "share_delivery.member_station_change_not_allowed"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The delivery station of a delivery can't be changed here.",
+            field="delivery_station_day",
+        )
+
+
+class MemberStationInactive(BadRequestError):
+    """A member moves a delivery, or its following weeks, to a station the
+    office switched off: share planning, the tours and the pickup lists leave
+    an inactive station out, so the box would never be packed."""
+
+    code = "share_delivery.member_station_inactive"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This delivery station takes no deliveries at the moment.",
+            field="delivery_station_day",
+        )
+
+
+class JokersNotAvailable(BadRequestError):
+    """A member takes a joker on a delivery while the tenant has jokers off or
+    the delivery's share type grants none."""
+
+    code = "share_delivery.jokers_not_available"
+
+    def __init__(self) -> None:
+        super().__init__("This delivery has no jokers.", field="joker_taken")
+
+
+class DonationJokersNotAvailable(BadRequestError):
+    """A member takes a donation joker on a delivery while the tenant has jokers
+    or donation jokers off, or the delivery's share type grants none."""
+
+    code = "share_delivery.donation_jokers_not_available"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This delivery has no donation jokers.", field="donation_joker_taken"
+        )
+
+
+class JokerAllowanceUsedUp(ConflictError):
+    """A member takes one more joker than the share type grants their
+    subscription. The office may grant more; a member may not."""
+
+    code = "share_delivery.joker_allowance_used_up"
+
+    def __init__(self, *, taken: int, allowed: int) -> None:
+        super().__init__(
+            f"This subscription's jokers are used up ({taken} of {allowed}).",
+            field="joker_taken",
+            details={"taken": taken, "allowed": allowed},
+        )
+
+
+class DonationJokerAllowanceUsedUp(ConflictError):
+    """The donation-joker twin of ``JokerAllowanceUsedUp``."""
+
+    code = "share_delivery.donation_joker_allowance_used_up"
+
+    def __init__(self, *, taken: int, allowed: int) -> None:
+        super().__init__(
+            f"This subscription's donation jokers are used up ({taken} of "
+            f"{allowed}).",
+            field="donation_joker_taken",
+            details={"taken": taken, "allowed": allowed},
+        )
 
 
 class DeliveryExceptionPeriodLocked(ConflictError):

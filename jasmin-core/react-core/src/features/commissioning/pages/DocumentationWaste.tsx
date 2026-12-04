@@ -27,7 +27,12 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, MobileStack, PastWarningMessage } from "@shared/ui";
+import {
+  ExplainerText,
+  MobileStack,
+  PastWarningMessage,
+  PageHeader,
+} from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import { useRoles } from "@shared/auth";
 import {
@@ -175,7 +180,7 @@ export default function DocumentationWaste() {
 
   return (
     <div>
-      <h1>{t("commissioning.documentation_waste")}</h1>
+      <PageHeader title={t("commissioning.documentation_waste")} />
 
       <MobileStack>
         <WeekSelector

@@ -384,17 +384,18 @@ export function useGdprAdminMembersSubjectAccessRetrieve<TData = Awaited<ReturnT
  * List ``DeletionRequest`` rows that have passed the email gate
 and are now waiting on an admin to approve or reject.
 
-Each row carries a ``blockers`` list — the retention obligations
-that would refuse an Approve right now. Empty list = ready to
-approve; non-empty = admin must resolve them first (typically by
-cancelling CoopShares or settling open invoices). Computed
-per-row via ``check_retention_blocks`` so the inbox reflects the
-current state, not whatever was true at request time.
+Each row carries the retention obligations that would refuse an
+Approve right now, twice: ``blockers`` as English sentences and
+``blocker_codes`` as ``{code, count}``. Empty = ready to approve;
+non-empty = admin must resolve them first (typically by cancelling
+CoopShares or settling open invoices). Computed per row so the inbox
+reflects the current state, not whatever was true at request time.
 
 Returned shape per row: ``id`` (the request_id the approve/reject
 endpoints take), ``requested_email`` (captured at request time —
 survives the user FK being anonymised later), ``requested_at``,
-``email_confirmed_at``, ``current_user_email``, ``blockers``.
+``email_confirmed_at``, ``current_user_email``, ``blockers``,
+``blocker_codes``.
  * @summary List pending deletion requests awaiting admin approval
  */
 export const gdprAdminPendingDeletionsRetrieve = (

@@ -1,5 +1,3 @@
-import { CheckOutlined } from "@ant-design/icons";
-import { Tag } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { isWeekInPast } from "@shared/utils";
@@ -16,6 +14,7 @@ import type {
   CommissioningOrdersOverviewListParams,
   PatchedSetInvoiceNoteRequest,
 } from "@shared/api/generated/models";
+import { FinalizedIcon } from "@shared/icons";
 import { JobProgressDrawer } from "@shared/ui/JobProgressDrawer";
 import { ResellerSelector, WeekSelector } from "@shared/selectors";
 import {
@@ -32,6 +31,8 @@ import {
   BulkActionButton,
   ExplainerText,
   LabeledSwitch,
+  PageHeader,
+  StatusTag,
   ToolTipIcon,
 } from "@shared/ui";
 import {
@@ -123,7 +124,7 @@ export default function PaymentsResellers() {
             <>
               {record.has_finalized_invoice ? (
                 <>
-                  <CheckOutlined aria-hidden className="icon-check-success" />
+                  <FinalizedIcon className="icon-check-success" />
                   <span className="sr-only">
                     {t("commissioning.finalized")}
                   </span>
@@ -192,12 +193,12 @@ export default function PaymentsResellers() {
             <div className="button-row">
               <>
                 {record.invoice_cancelled_by ? (
-                  <Tag color="red">
+                  <StatusTag state="cancelled">
                     {t("commissioning.cancelled_by")}
                     {record.invoice_storno_number
                       ? ` ${record.invoice_storno_number}`
                       : ""}
-                  </Tag>
+                  </StatusTag>
                 ) : (
                   !record.has_been_paid && (
                     <BulkActionButton
@@ -221,6 +222,12 @@ export default function PaymentsResellers() {
         },
         {
           ...noteColumn,
+          title: (
+            <>
+              {t("commissioning.note")}
+              <ToolTipIcon title={t("tooltip.payment_resellers_note")} />
+            </>
+          ),
           inputType: "optional",
           width: "25em",
         },
@@ -252,7 +259,7 @@ export default function PaymentsResellers() {
 
   return (
     <div>
-      <h1>{t("commissioning.payments")}</h1>
+      <PageHeader title={t("commissioning.payments")} />
       <div className="flex-row items-start mb-1em">
         <WeekSelector
           selectedYear={selectedYear}

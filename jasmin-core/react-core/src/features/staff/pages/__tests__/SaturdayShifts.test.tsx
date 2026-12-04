@@ -46,6 +46,7 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({
     tenant: { id: "tenant-1", created_at: "2023-02-01T09:00:00Z" },
+    tenantName: "Sunny Acre Farm",
   });
   return { useTenant: () => tenant };
 });
@@ -443,24 +444,31 @@ describe("SaturdayShifts", () => {
     expect(totals.parentElement?.firstElementChild).toBe(totals);
   });
 
-  it("hands the PDF every employee with the dates of their Saturdays", async () => {
+  it("hands the PDF the farm and every employee with the dates of their Saturdays", async () => {
     renderPage();
     await screen.findByText("Anna");
 
     await waitFor(() =>
       expect(pdfButton.props?.documentProps).toMatchObject({
         year: 2026,
+        tenant: { name: "Sunny Acre Farm", logoUrl: null },
         rows: [
           {
             name: "Anna",
+            inactive: false,
             saturdays: [
               { date: "17.01.", absent: false },
               { date: "11.04.", absent: true },
             ],
           },
-          { name: "Ben", saturdays: [{ date: "14.02.", absent: false }] },
           {
-            name: "staff.inactive_employee",
+            name: "Ben",
+            inactive: false,
+            saturdays: [{ date: "14.02.", absent: false }],
+          },
+          {
+            name: "Carla",
+            inactive: true,
             saturdays: [{ date: "17.01.", absent: false }],
           },
         ],

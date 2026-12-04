@@ -37,7 +37,10 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
-  const tenant = makeUseTenantMock({});
+  const tenant = makeUseTenantMock({
+    tenantName: "Sunny Acre Farm",
+    logoUrl: "https://example.test/logo.png",
+  });
   return { useTenant: () => tenant };
 });
 
@@ -493,10 +496,16 @@ describe("MarketPrices", () => {
     await screen.findByTestId("row-price-1");
 
     await waitFor(() => expect(orderPdfProps.last?.groups).toBeTruthy());
+    // Both week lists head their pages with the farm.
+    const farm = { name: "Sunny Acre Farm", logoUrl: "https://example.test/logo.png" };
+    expect(orderPdfProps.last?.tenant).toEqual(farm);
+    expect(pdfProps.last?.tenant).toEqual(farm);
     const kg = "commissioning.units.kg";
     expect(orderPdfProps.last?.groups).toEqual([
       {
         label: "4 Apples",
+        number: 4,
+        name: "Apples",
         rows: [
           { id: "plu-101", plu_number: 101, name: "Elstar apple DE", unit_label: kg, price_text: "3.49 €" },
           { id: "plu-102", plu_number: 102, name: "Topaz apple", unit_label: kg, price_text: "2.99 €" },
@@ -505,6 +514,8 @@ describe("MarketPrices", () => {
       },
       {
         label: "5 Roots",
+        number: 5,
+        name: "Roots",
         // Off sale this week, but still to count and order.
         rows: [
           { id: "plu-205", plu_number: 205, name: "Leek DE", unit_label: kg, price_text: "3.49 €" },
@@ -513,6 +524,8 @@ describe("MarketPrices", () => {
       {
         // A group switched off still names the PLUs filed under it.
         label: "7 Honey",
+        number: 7,
+        name: "Honey",
         rows: [
           {
             id: "plu-701",
@@ -525,6 +538,8 @@ describe("MarketPrices", () => {
       },
       {
         label: "commissioning.market_price_list_without_group",
+        number: null,
+        name: "commissioning.market_price_list_without_group",
         rows: [
           {
             id: "plu-300",
@@ -604,31 +619,38 @@ describe("MarketPrices", () => {
     expect(pdfProps.last?.groups).toEqual([
       {
         label: "4 Apples",
+        number: 4,
+        name: "Apples",
         rows: [
           {
             id: "price-1",
             plu_number: 101,
             name: "Elstar apple DE",
-            price_text: "3.49 €/commissioning.units.kg",
+            price_text: "3.49 €",
+            unit_label: "commissioning.units.kg",
             is_changed: true,
           },
           {
             id: "price-2",
             plu_number: 102,
             name: "Topaz apple",
-            price_text: "2.99 €/commissioning.units.kg",
+            price_text: "2.99 €",
+            unit_label: "commissioning.units.kg",
             is_changed: false,
           },
         ],
       },
       {
         label: "commissioning.market_price_list_without_group",
+        number: null,
+        name: "commissioning.market_price_list_without_group",
         rows: [
           {
             id: "price-3",
             plu_number: 300,
             name: "Rye bread",
-            price_text: "3.49 €/commissioning.units.pcs",
+            price_text: "3.49 €",
+            unit_label: "commissioning.units.pcs",
             is_changed: true,
           },
         ],

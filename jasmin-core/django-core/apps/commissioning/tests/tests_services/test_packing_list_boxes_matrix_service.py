@@ -507,6 +507,53 @@ class TestGetBoxesMatrix:
         assert len(result["columns"]) == 1
         assert result["columns"][0]["base_variation_id"] == boxed_var.id
 
+    def test_a_packing_station_keeps_its_own_articles_and_every_box(self, tenant):
+        delivery_day = SharesDeliveryDayFactory(day_number=_DAY)
+        station_day = DeliveryStationDayFactory(delivery_day=delivery_day)
+        variation = _base_variation("M")
+        share = _share(variation, delivery_day)
+        for _ in range(2):
+            sub = SubscriptionFactory(
+                member=MemberFactory(),
+                share_type_variation=variation,
+                quantity=1,
+                default_delivery_station_day=station_day,
+            )
+            ShareDeliveryFactory(
+                share=share, delivery_station_day=station_day, subscription=sub
+            )
+        for name, packing_station in (("Möhren", 1), ("Salat", 2)):
+            ShareContentFactory(
+                share=share,
+                share_article=ShareArticleFactory(name=name),
+                delivery_station=station_day.delivery_station,
+                packing_station=packing_station,
+                amount=Decimal("1"),
+                unit="KG",
+                size="M",
+            )
+
+        def matrix(packing_station=None):
+            return PackingListBoxesMatrixService.get_boxes_matrix(
+                year=_YEAR,
+                delivery_week=_WEEK,
+                day_number=_DAY,
+                packing_station=packing_station,
+            )
+
+        everything = matrix()
+        at_station_two = matrix(packing_station=2)
+
+        assert [row["share_article_name"] for row in everything["rows"]] == [
+            "Möhren",
+            "Salat",
+        ]
+        assert [row["share_article_name"] for row in at_station_two["rows"]] == [
+            "Salat"
+        ]
+        assert at_station_two["columns"] == everything["columns"]
+        assert at_station_two["columns"][0]["count"] == 2
+
     def test_columns_tell_whether_the_base_and_each_add_on_lie_loose(self, tenant):
         delivery_day = SharesDeliveryDayFactory(day_number=_DAY)
         station_day = DeliveryStationDayFactory(delivery_day=delivery_day)

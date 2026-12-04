@@ -259,6 +259,7 @@
   max-width: 800px;
 }
 
+/* LoadingState: the spinner of an area with nothing to show yet. */
 .loading-placeholder {
   text-align: center;
   padding: 50px;

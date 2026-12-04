@@ -22,7 +22,7 @@ import type {
   TablePermissions,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, ExplainerText } from "@shared/ui";
+import { DateRangeStatusLegend, ExplainerText, PageHeader } from "@shared/ui";
 import {
   useInvalidateAfterTableMutation,
   useNoteColumn,
@@ -173,7 +173,7 @@ export default function ConfigurationDeliveryExceptions() {
 
   return (
     <div>
-      <h1>{t("commissioning.delivery_exceptions")}</h1>
+      <PageHeader title={t("commissioning.delivery_exceptions")} />
 
       <EditableTable
         columns={columns}

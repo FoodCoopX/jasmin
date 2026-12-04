@@ -1,6 +1,5 @@
-import { CaretRightOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Collapse, Flex, Tag } from "antd";
+import { Button, Collapse, Flex } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +17,7 @@ import type {
 } from "@shared/api/generated/models";
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { DisclosureIcon } from "@shared/icons";
 import { ShareTypeVariationModal } from "@features/commissioning/modals";
 import {
   EditableTable,
@@ -30,7 +30,13 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { DateRangeStatusLegend, ToolTipIcon } from "@shared/ui";
+import {
+  DateRangeStatusLegend,
+  ExplainerText,
+  PageHeader,
+  StatusTag,
+  ToolTipIcon,
+} from "@shared/ui";
 import {
   useActiveShareOptions,
   useActiveStatusColumn,
@@ -356,7 +362,13 @@ export default function ConfigurationShareTypeVariations() {
           title: (
             <>
               {t("commissioning.name")}
-              <ToolTipIcon title={t("tooltip.name_share_type")} />
+              <ToolTipIcon
+                title={t(
+                  offersShareTypes
+                    ? "tooltip.name_share_type"
+                    : "tooltip.name_share_type_synced",
+                )}
+              />
             </>
           ),
           dataIndex: "name",
@@ -368,7 +380,12 @@ export default function ConfigurationShareTypeVariations() {
           disabled: !offersShareTypes,
         },
         {
-          title: t("commissioning.delivery_cycle"),
+          title: (
+            <>
+              {t("commissioning.delivery_cycle")}
+              <ToolTipIcon title={t("tooltip.delivery_cycle")} />
+            </>
+          ),
           dataIndex: "delivery_cycle",
           key: "delivery_cycle",
           inputType: "select",
@@ -427,6 +444,7 @@ export default function ConfigurationShareTypeVariations() {
                 title: (
                   <div className="checkbox-column-title">
                     {t("commissioning.amount_of_jokers")}
+                    <ToolTipIcon title={t("tooltip.amount_of_jokers")} />
                   </div>
                 ),
                 dataIndex: "amount_of_jokers",
@@ -552,13 +570,9 @@ export default function ConfigurationShareTypeVariations() {
                 {getShareOptionLabel(option)}
               </span>
               {isActive && (
-                <Tag
-                  icon={<CheckCircleOutlined />}
-                  color="success"
-                  className="share-option-active-tag m-0"
-                >
+                <StatusTag state="success" className="share-option-active-tag m-0">
                   {t("configuration.active")}
-                </Tag>
+                </StatusTag>
               )}
             </Flex>
           ),
@@ -592,7 +606,7 @@ export default function ConfigurationShareTypeVariations() {
 
   return (
     <div>
-      <h1>{t("configuration.share_type_variations")}</h1>
+      <PageHeader title={t("configuration.share_type_variations")} />
       <div className="mt-4em"></div>
       {/* Share Option Sections — wrapped in a titled Card so the light-blue
           ``settings-card-header`` bar matches the visual rhythm of the other
@@ -602,7 +616,9 @@ export default function ConfigurationShareTypeVariations() {
       <Collapse
         accordion={false}
         expandIcon={({ isActive }) => (
-          <CaretRightOutlined rotate={isActive ? 90 : 0} className="text-14" />
+          <DisclosureIcon
+            className={isActive ? "text-14 app-icon--open" : "text-14"}
+          />
         )}
         items={shareOptionCollapseItems}
         className="w-full"
@@ -615,6 +631,13 @@ export default function ConfigurationShareTypeVariations() {
         onClose={closeShareTypeVariationModal}
         onSave={handleSaveShareTypeVariations}
       />
+      <ExplainerText title={t("common.info")}>
+        {t(
+          offersShareTypes
+            ? "explainers.share_type_variations"
+            : "explainers.share_type_variations_synced",
+        )}
+      </ExplainerText>
     </div>
   );
 }

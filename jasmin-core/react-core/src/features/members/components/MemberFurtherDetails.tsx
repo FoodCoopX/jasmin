@@ -1,10 +1,10 @@
-import { StopOutlined } from "@ant-design/icons";
 import { Button, Card, Collapse, Typography } from "antd";
 import type { CollapseProps } from "antd";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCommissioningConsentsList } from "@shared/api/generated/commissioning/commissioning";
 import { isSupersededConsent } from "@shared/consent/supersededConsent";
+import { CancelIcon } from "@shared/icons";
 import MemberConsentsList from "./MemberConsentsList";
 
 const { Text } = Typography;
@@ -69,7 +69,7 @@ export default function MemberFurtherDetails({
         <>
           <Text type="secondary">{t("members.cancel_membership_self_hint")}</Text>
           <div className="mt-12">
-            <Button danger icon={<StopOutlined />} onClick={onCancelMembership}>
+            <Button danger icon={<CancelIcon />} onClick={onCancelMembership}>
               {t("members.cancel_membership_self_button")}
             </Button>
           </div>

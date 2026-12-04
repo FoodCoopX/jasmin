@@ -3,6 +3,9 @@ invoices."""
 
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Iterable
+from itertools import chain
 from typing import Any
 
 from django.db.models import prefetch_related_objects
@@ -13,7 +16,12 @@ from rest_framework.views import APIView
 
 from apps.authz.permissions import APIViewRolePermissionsMixin, IsOffice
 
-from ..models import InvoiceReseller, Order
+from ..models import (
+    CrateContentInvoiceReseller,
+    InvoiceReseller,
+    InvoiceResellerContent,
+    Order,
+)
 from ..schemas import catalogue_param
 from ..serializers.order_overview_serializer import CombinedOrderOverviewSerializer
 from ..services.delivery_note_invoices import current_invoices_by_delivery_note
@@ -112,6 +120,10 @@ class CombinedOrderOverviewView(APIViewRolePermissionsMixin, APIView):
             ]
         )
 
+        delivery_notes_per_invoice = self._delivery_notes_per_invoice(
+            invoice_by_delivery_note.values()
+        )
+
         # Build response data
         result = []
         for order in orders:
@@ -121,9 +133,38 @@ class CombinedOrderOverviewView(APIViewRolePermissionsMixin, APIView):
                 if delivery_note
                 else None
             )
-            result.append(self._build_order_overview(order, invoice))
+            result.append(
+                self._build_order_overview(
+                    order,
+                    invoice,
+                    delivery_notes_per_invoice.get(invoice.pk, 0) if invoice else 0,
+                )
+            )
 
         return Response(result)
+
+    @staticmethod
+    def _delivery_notes_per_invoice(
+        invoices: Iterable[InvoiceReseller],
+    ) -> dict[str, int]:
+        """How many delivery notes each invoice covers, through its article
+        and its crate lines, in two queries. A summary invoice covers several;
+        all of them count, whatever year's page asks."""
+        invoice_ids = {invoice.pk for invoice in invoices}
+        if not invoice_ids:
+            return {}
+        covered: dict[str, set[str]] = defaultdict(set)
+        for invoice_id, delivery_note_id in chain(
+            InvoiceResellerContent.objects.filter(invoice_id__in=invoice_ids)
+            .values_list("invoice_id", "delivery_note_contents__delivery_note_id")
+            .distinct(),
+            CrateContentInvoiceReseller.objects.filter(invoice_id__in=invoice_ids)
+            .values_list("invoice_id", "crate_delivery_note_contents__delivery_note_id")
+            .distinct(),
+        ):
+            if delivery_note_id is not None:
+                covered[invoice_id].add(delivery_note_id)
+        return {invoice_id: len(notes) for invoice_id, notes in covered.items()}
 
     @staticmethod
     def _invoices_by_delivery_note(
@@ -141,14 +182,19 @@ class CombinedOrderOverviewView(APIViewRolePermissionsMixin, APIView):
         return invoice_by_delivery_note
 
     def _build_order_overview(
-        self, order: Order, invoice: InvoiceReseller | None
+        self,
+        order: Order,
+        invoice: InvoiceReseller | None,
+        delivery_notes_on_invoice: int,
     ) -> dict[str, Any]:
         """Build overview data for a single order. ``invoice`` is resolved by
-        the caller's batched lookup (``None`` when the order has no invoice)."""
+        the caller's batched lookup (``None`` when the order has no invoice),
+        and covers ``delivery_notes_on_invoice`` delivery notes."""
         delivery_note = getattr(order, "delivery_note", None)
         order_date = self._calculate_order_date(
             order.year, order.delivery_week, order.day_number
         )
+        total = self._get_total_price(invoice, delivery_note, order)
 
         return {
             # Order information
@@ -156,7 +202,12 @@ class CombinedOrderOverviewView(APIViewRolePermissionsMixin, APIView):
             "order_number": order.full_number,
             "order_date": order_date.isoformat() if order_date else None,
             "order_is_finalized": order.is_finalized,
-            "sum_netto": self._get_total_price(invoice, delivery_note, order),
+            "sum_netto": total,
+            "delivery_sum_netto": (
+                str(delivery_note.sum_netto)
+                if invoice and delivery_note and delivery_notes_on_invoice > 1
+                else total
+            ),
             # Reseller information
             "reseller_id": str(order.reseller_id),
             "reseller_name": self._get_reseller_name(order),
