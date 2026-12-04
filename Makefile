@@ -108,8 +108,10 @@ huey:
 
 # Run the backend test suite locally against the Postgres dev container
 # (jasmin-postgres, published on host :5433). Uses the resolved venv interpreter
-# so it works regardless of pyenv/poetry shell state. Pass extra args via
-# PYTEST_ARGS, e.g.  make test-local PYTEST_ARGS="-k billing -x".
+# so it works regardless of pyenv/poetry shell state. Runs one xdist worker per
+# physical core; pass other args via PYTEST_ARGS, e.g.
+# make test-local PYTEST_ARGS="-k billing -x".
+PYTEST_ARGS ?= -n auto
 test-local:
 	cd $(DJANGO_DIR) && POSTGRES_HOST=localhost POSTGRES_PORT=5433 \
 		POSTGRES_DB=jasmin POSTGRES_USER=jasmin POSTGRES_PASSWORD=DontForgetMeAgain \
