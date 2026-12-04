@@ -284,10 +284,9 @@ def _held_elsewhere(
     resellers = Reseller.objects.all()
     contacts = ContactEntity.objects.all()
     if reseller is not None:
+        # No other reseller can share the contact (``reseller_unique_contact``).
         resellers = resellers.exclude(pk=reseller.pk)
-        # A contact another reseller shares holds that reseller's addresses too.
-        if not resellers.filter(contact_id=reseller.contact_id).exists():
-            contacts = contacts.exclude(pk=reseller.contact_id)
+        contacts = contacts.exclude(pk=reseller.contact_id)
 
     held = addresses & farm_addresses
     for records, fields in (

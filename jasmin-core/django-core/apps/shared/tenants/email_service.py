@@ -91,11 +91,8 @@ def _resolve_template(
     """
     from apps.notifications import template_renderer
     from apps.notifications.models import EmailTemplate
-    from apps.notifications.registry import (
-        DEFAULT_LANGUAGE,
-        get_spec,
-        template_path,
-    )
+    from apps.notifications.registry import get_spec
+    from apps.notifications.template_spec import DEFAULT_LANGUAGE, template_path
 
     spec = get_spec(slug)
 
@@ -439,7 +436,10 @@ class EmailService:
         override. A language resolved from the tenant default keeps the plain
         order.
         """
-        from apps.notifications.registry import DEFAULT_LANGUAGE, normalize_language
+        from apps.notifications.template_spec import (
+            DEFAULT_LANGUAGE,
+            normalize_language,
+        )
 
         language = normalize_language(language)
         language_explicit = language is not None
@@ -746,19 +746,36 @@ class EmailService:
         # Django's backend replaces a ``None`` username or password with the
         # platform's ``EMAIL_HOST_USER`` / ``EMAIL_HOST_PASSWORD``, and the
         # tenant chooses the host it logs in to. Only the platform's own SMTP
-        # server may receive them: there, a username or password the config
-        # does not store is the platform's. Any other host gets an empty one,
-        # never ``None``, and Django logs in only when both are non-empty, so
-        # such a config sends without a login.
+        # server may receive them, and only as a pair, for a config that
+        # stores neither: half of each would log in as the platform's user
+        # with the tenant's password, and a run of such failures can lock the
+        # platform account that the operator alerts go out through. Any other
+        # host, or a config storing one of the two, gets an empty one, never
+        # ``None``, and Django logs in only when both are non-empty, so such a
+        # config sends without a login.
         username = backend_settings["EMAIL_HOST_USER"]
         password = backend_settings["EMAIL_HOST_PASSWORD"]
-        if _is_platform_smtp_server(
-            backend_settings["EMAIL_HOST"], backend_settings["EMAIL_PORT"]
+        if (
+            username is None
+            and password is None
+            and _is_platform_smtp_server(
+                backend_settings["EMAIL_HOST"], backend_settings["EMAIL_PORT"]
+            )
         ):
-            if username is None:
-                username = settings.EMAIL_HOST_USER
-            if password is None:
-                password = settings.EMAIL_HOST_PASSWORD
+            username = settings.EMAIL_HOST_USER
+            password = settings.EMAIL_HOST_PASSWORD
+            # The platform's login goes out only encrypted: a server that offers
+            # AUTH before STARTTLS would otherwise take it in the clear. Without
+            # a platform login (dev's MailHog) there is nothing to protect.
+            if (
+                username
+                and password
+                and not (
+                    backend_settings["EMAIL_USE_TLS"]
+                    or backend_settings["EMAIL_USE_SSL"]
+                )
+            ):
+                raise ValueError("The platform's login is sent only over TLS or SSL.")
 
         return get_connection(
             backend=backend_settings["EMAIL_BACKEND"],

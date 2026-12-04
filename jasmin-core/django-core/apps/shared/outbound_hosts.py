@@ -73,6 +73,10 @@ def _is_internal_ip(ip: _IpAddress) -> bool:
         or ip.is_reserved
         or ip.is_multicast
         or ip.is_unspecified  # 0.0.0.0, ::
+        # Not routable on the internet: CGNAT (100.64.0.0/10, which a tailnet
+        # or a VPC may use) and the like. Beside the checks above, not instead:
+        # ``is_global`` alone lets multicast through.
+        or not ip.is_global
     )
 
 

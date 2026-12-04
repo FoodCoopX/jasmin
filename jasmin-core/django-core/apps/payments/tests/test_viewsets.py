@@ -464,6 +464,32 @@ class TestBillingRunViewSet:
         assert resp.data["charge_count"] == 1
         assert resp.data["status"] == BillingRunStatus.DRAFT
 
+    @time_machine.travel("2026-02-15")
+    @pytest.mark.usefixtures("tenant", "tenant_settings", "billing_profile")
+    def test_the_list_counts_charges_due_after_the_run_was_created(
+        self, api_client, subscription, member
+    ):
+        _make_charge(member, subscription, due=datetime.date(2026, 2, 5))
+        api_client.post(
+            self.URL,
+            {
+                "period_start": "2026-02-01",
+                "period_end": "2026-02-28",
+                "collection_date": "2026-03-05",
+            },
+            format="json",
+        )
+
+        def counts():
+            rows = api_client.get(self.URL, {"year": 2026}).data
+            return [row["unbundled_charge_count"] for row in rows]
+
+        assert counts() == [0]
+        _make_charge(member, subscription, due=datetime.date(2026, 2, 20))
+        # Due in March, so not the February run's.
+        _make_charge(member, subscription, due=datetime.date(2026, 3, 1))
+        assert counts() == [1]
+
     @time_machine.travel("2026-03-10")
     def test_create_run_rejects_past_collection_date(
         self, api_client, tenant, tenant_settings, billing_profile

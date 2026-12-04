@@ -227,6 +227,26 @@ def daily_subscription_renewals() -> None:
     for_each_tenant(run, label="subscription.renewals")
 
 
+@db_periodic_task(crontab(hour="7", minute="0"), retries=1, retry_delay=300)
+def daily_trial_end_reminders() -> None:
+    """Remind each member whose trial subscription ends this week, per tenant,
+    once per subscription. Runs daily, so a missed day is caught up while the
+    trial still runs."""
+
+    def run(tenant):
+        from apps.commissioning.services.trial_emails import send_trial_end_reminders
+
+        scheduled = send_trial_end_reminders(timezone.localdate(), tenant)
+        if scheduled:
+            ops_log.info(
+                "trial.end_reminders tenant=%s scheduled=%s",
+                tenant.schema_name,
+                scheduled,
+            )
+
+    for_each_tenant(run, label="subscription.trial_end_reminders")
+
+
 # ---------------------------------------------------------------------------
 # Ad-hoc per-request work (BackgroundJob-backed)
 # ---------------------------------------------------------------------------

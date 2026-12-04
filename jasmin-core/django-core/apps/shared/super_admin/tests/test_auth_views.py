@@ -21,7 +21,12 @@ What we cover:
 
 from __future__ import annotations
 
+from datetime import datetime
+from io import StringIO
+
 import pytest
+import time_machine
+from django.core.management import call_command
 from django_tenants.utils import schema_context
 from rest_framework.test import APIRequestFactory, force_authenticate
 
@@ -352,6 +357,30 @@ class TestRefresh:
         assert response.data["access"]
         assert response.data["is_super_admin"] is True
         assert response.data["schema"] == "public"
+
+    def test_a_password_reset_from_the_shell_ends_earlier_sessions(
+        self, factory, super_admin
+    ):
+        def refresh_with(token):
+            request = factory.post("/auth/refresh/")
+            request.COOKIES[SUPER_ADMIN_REFRESH_COOKIE] = str(token)
+            return super_admin_token_refresh_view(request)
+
+        with time_machine.travel(datetime(2026, 6, 22, 12, 0), tick=False):
+            before = self._build_refresh(super_admin)
+        with time_machine.travel(datetime(2026, 6, 22, 12, 5), tick=False):
+            with schema_context("public"):
+                call_command(
+                    "createsuperadmin",
+                    email=super_admin.email,
+                    password="a-long-enough-password",
+                    update_if_exists=True,
+                    stdout=StringIO(),
+                )
+            after = self._build_refresh(super_admin)
+
+            assert refresh_with(before).status_code == 401
+            assert refresh_with(after).status_code == 200
 
     def test_no_cookie_returns_401(self, factory, _tenant_schema):
         request = factory.post("/auth/refresh/")

@@ -38,6 +38,7 @@ from typing import Any
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_email
+from django.utils import timezone
 
 from apps.shared.super_admin.models import SuperAdmin
 
@@ -138,6 +139,7 @@ class Command(BaseCommand):
         existing.first_name = first_name or existing.first_name
         existing.last_name = last_name or existing.last_name
         existing.is_active = True
+        existing.sessions_revoked_at = timezone.now()
         existing.save()
         self.stdout.write(
             self.style.SUCCESS(f"Updated existing SuperAdmin {existing.email}")

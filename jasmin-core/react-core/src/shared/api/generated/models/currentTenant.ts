@@ -58,6 +58,7 @@ must render without authentication.)
         ``subscriptions_end_after_one_year``, ``season_start_week``,
         ``min_weeks_from_creation_to_start_delivery``
       - pricing: ``allows_solidarity_pricing``
+      - the login page's register buttons: ``allows_self_registration``
 
 Everything else (IBAN/BIC for invoice PDFs, the full ``settings`` /
 ``current_settings`` overlays for ``getSetting(...)``, etc.) lives on
@@ -156,5 +157,6 @@ export interface CurrentTenant {
   readonly min_weeks_from_creation_to_start_delivery: number;
   readonly allows_solidarity_pricing: boolean;
   readonly allows_waiting_list_for_subscriptions: boolean;
+  readonly allows_self_registration: boolean;
   readonly capabilities: HostCapabilities;
 }

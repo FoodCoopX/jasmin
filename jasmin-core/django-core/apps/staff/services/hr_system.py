@@ -39,11 +39,13 @@ redirects are not followed.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from time import monotonic
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -69,6 +71,10 @@ from ..models import Absence, AbsenceCategory, Employee, WeeklyPlan
 logger = logging.getLogger(__name__)
 
 HR_SYSTEM_TIMEOUT_SECONDS = 15
+# An answer is refused once it passes either: the timeout above holds per
+# connect and per read, so a slow or huge answer would otherwise hold a worker.
+HR_SYSTEM_ANSWER_MAX_BYTES = 5 * 1024 * 1024
+HR_SYSTEM_DEADLINE_SECONDS = 60
 # The max_length of ``Employee.short_name_for_weekly_plan`` and of its
 # ``first_name`` / ``last_name``.
 SHORT_NAME_MAX_LENGTH = 50
@@ -243,6 +249,7 @@ def _get(url: str, token: str) -> Any:
         raise HrSystemAddressNotAllowed(
             "The HR system's address leads into an internal network."
         )
+    deadline = monotonic() + HR_SYSTEM_DEADLINE_SECONDS
     try:
         response = requests.get(
             url,
@@ -252,27 +259,44 @@ def _get(url: str, token: str) -> Any:
             },
             timeout=HR_SYSTEM_TIMEOUT_SECONDS,
             allow_redirects=False,
+            stream=True,
         )
+        try:
+            status_code = response.status_code
+            body = _read_capped(response, deadline) if status_code == 200 else b""
+        finally:
+            response.close()
     except requests.RequestException as exc:
         logger.warning(
             "hr_system.unreachable host=%s error=%s", host, exc.__class__.__name__
         )
         raise HrSystemUnavailable("The HR system could not be reached.") from exc
 
-    if response.status_code in (401, 403):
+    if status_code in (401, 403):
         raise HrSystemTokenRejected("The HR system does not accept the token.")
-    if response.status_code != 200:
-        logger.warning(
-            "hr_system.bad_status host=%s status=%s", host, response.status_code
-        )
-        raise HrSystemUnavailable(
-            f"The HR system answered with HTTP {response.status_code}."
-        )
+    if status_code != 200:
+        logger.warning("hr_system.bad_status host=%s status=%s", host, status_code)
+        raise HrSystemUnavailable(f"The HR system answered with HTTP {status_code}.")
+    if body is None:
+        logger.warning("hr_system.answer_too_large_or_slow host=%s", host)
+        raise HrSystemUnavailable("The HR system's answer was too large or too slow.")
     try:
-        return response.json()
+        return json.loads(body)
     except ValueError as exc:
         logger.warning("hr_system.bad_response host=%s", host)
         raise HrSystemUnavailable("The HR system's answer could not be read.") from exc
+
+
+def _read_capped(response: requests.Response, deadline: float) -> bytes | None:
+    """The answer's body, or ``None`` once it passes the size cap or the
+    deadline. The deadline is checked between chunks, so a single read can still
+    take up to the read timeout."""
+    body = bytearray()
+    for chunk in response.iter_content(chunk_size=64 * 1024):
+        body += chunk
+        if len(body) > HR_SYSTEM_ANSWER_MAX_BYTES or monotonic() > deadline:
+            return None
+    return bytes(body)
 
 
 def _apply(

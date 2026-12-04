@@ -232,7 +232,7 @@
     "end_after_year": "Subscriptions end after one year",
     "end_after_year_desc": "Does every subscription run one year? Then switch this on: new subscriptions and renewals end on the Sunday before the same week next year. With neither rule on, the end date is entered by hand.",
     "auto_renewed": "Auto-renew subscriptions",
-    "auto_renewed_desc": "Should subscriptions continue unless cancelled? Then switch this on: if a subscription isn't cancelled by the deadline below, the app creates a follow-up draft overnight at the price then in force, and the office approves it. Trial subscriptions don't renew.",
+    "auto_renewed_desc": "Should subscriptions continue unless canceled? Then switch this on: if a subscription isn't canceled by the deadline below, the app creates a follow-up draft overnight at the price then in force, and the office approves it. Trial subscriptions don't renew.",
     "min_weeks_cancel": "Minimum weeks to cancel before end",
     "min_weeks_cancel_description": "How many weeks before a subscription ends is the last chance to cancel it before it renews? A subscription not canceled by then gets a renewal for another term overnight, as a draft the office confirms, e.g. with 6 it's six weeks before the subscription ends. The subscription list shows that date in the \"Cancel by\" column; trial subscriptions don't renew.",
     "share_type_changes": "Allow share size changes during an active subscription",
@@ -310,7 +310,7 @@
     "offer_tier_from": "from",
     "offer_tier_pu": "PU",
     "offer_tier_label": "Tier",
-    "offer_prices_are_per_pu": "Show prices per packaging unit in offers",
+    "offer_prices_are_per_pu": "Show prices per PU in offers",
     "offer_prices_are_per_pu_desc": "Should resellers see the price of a whole PU on the offer instead of per kg, piece or bunch? Then switch it on: the offer converts each price to the PU, e.g. lettuce at €0.80 per piece with 12 pieces per PU → €9.60 per PU. Orders and invoices still charge per kg, piece or bunch. The same switch is on the offers page too.",
     "footer": {
       "title": "Document footers"

@@ -196,6 +196,46 @@ class TestDepartedMemberSubscriptionConfirmFlagOn:
         assert _delivered_mondays(subscription) == []
         assert not ChargeSchedule.objects.filter(subscription=subscription).exists()
 
+    def test_an_exit_recorded_after_the_confirm_ends_the_subscription_on_it(
+        self, api_client, onboarding_mode, variation
+    ):
+        member = MemberFactory(
+            admin_confirmed=True, entry_date=datetime.date(2020, 3, 2)
+        )
+        subscription = SubscriptionFactory(
+            member=member,
+            share_type_variation=variation,
+            default_delivery_station_day=DeliveryStationDayFactory(),
+            valid_from=TERM_START,
+            valid_until=datetime.date(2026, 12, 27),
+            quantity=1,
+            price_per_delivery=Decimal("10.00"),
+            payment_cycle=PaymentCycleFactory(choice="MONTHLY"),
+        )
+        confirmed = api_client.post(_confirm_url(subscription))
+        assert confirmed.status_code == status.HTTP_200_OK, confirmed.data
+
+        resp = api_client.post(
+            reverse("member-cancel", kwargs={"pk": member.pk}),
+            {"effective_at": EXIT_DATE.isoformat(), "force": True},
+            format="json",
+        )
+
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+        subscription.refresh_from_db()
+        assert subscription.cancelled_effective_at == EXIT_DATE
+        # The weeks from the one after the exit up to this one are gone again,
+        # as if the exit had been recorded first.
+        assert _delivered_mondays(subscription)[: len(BACKFILLED_MONDAYS)] == (
+            BACKFILLED_MONDAYS
+        )
+        assert max(_delivered_mondays(subscription)) <= EXIT_DATE
+        assert not ChargeSchedule.objects.filter(
+            subscription=subscription,
+            period_start__gt=EXIT_DATE,
+            expected_amount__gt=Decimal("0.00"),
+        ).exists()
+
     def test_unconfirmed_departed_member_is_refused(
         self, api_client, onboarding_mode, variation
     ):

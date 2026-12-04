@@ -379,6 +379,17 @@ def super_admin_token_refresh_view(request: Request) -> Response:
             client_ip(request),
         )
         raise RefreshTokenInvalid("Invalid or expired refresh token")
+    # In whole seconds, like the tenant realm: a login right after the reset
+    # keeps its session.
+    revoked_at = account.sessions_revoked_at
+    if revoked_at is not None and int(token.get("iat", 0)) < int(
+        revoked_at.timestamp()
+    ):
+        logger.warning(
+            "superadmin.refresh.failed ip=%s reason=session_revoked",
+            client_ip(request),
+        )
+        raise RefreshTokenInvalid("Invalid or expired refresh token")
 
     access_token = token.access_token
     access_token["is_super_admin"] = True

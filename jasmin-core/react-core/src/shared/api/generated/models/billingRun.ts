@@ -26,5 +26,10 @@ export interface BillingRun {
   readonly msg_id: string;
   /** @nullable */
   readonly sepa_xml_export_url: string | null;
+  /**
+   * Charges due in this run's period that are in no run yet, which a further run for the period would take; null outside the list.
+   * @nullable
+   */
+  readonly unbundled_charge_count: number | null;
   notes?: string;
 }

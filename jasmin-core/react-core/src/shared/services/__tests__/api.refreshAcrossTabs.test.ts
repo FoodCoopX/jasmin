@@ -90,18 +90,31 @@ function fakeRefreshBackend({ answerAfterMs = 50 } = {}) {
   return events;
 }
 
-/** An exclusive `navigator.locks`, granted in the order the tabs ask. */
+/** An exclusive `navigator.locks`, granted in the order the tabs ask. A request
+ *  whose signal aborts before its turn is refused with the signal's reason. */
 function installWebLocks() {
   const requested: string[] = [];
   let queue: Promise<unknown> = Promise.resolve();
   Object.defineProperty(navigator, "locks", {
     configurable: true,
     value: {
-      request(name: string, callback: (lock: { name: string }) => unknown) {
+      request(
+        name: string,
+        options: { signal?: AbortSignal },
+        callback: (lock: { name: string }) => unknown,
+      ) {
         requested.push(name);
-        const turn = queue.then(() => callback({ name }));
-        queue = turn.catch(() => undefined);
-        return turn;
+        const { signal } = options;
+        const granted = queue.then(() => {
+          if (signal?.aborted) throw signal.reason;
+          return callback({ name });
+        });
+        queue = granted.catch(() => undefined);
+        if (!signal) return granted;
+        const aborted = new Promise((_resolve, reject) =>
+          signal.addEventListener("abort", () => reject(signal.reason)),
+        );
+        return Promise.race([granted, aborted]);
       },
     },
   });
@@ -166,6 +179,39 @@ describe("two tabs refreshing at once", () => {
       "access 3",
     ]);
   });
+});
+
+describe("a tab that never lets go of the lock", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["refresh", "set cookie 2"],
+    ["logout", "logged out cookie 1"],
+  ] as const)(
+    "holds another tab's %s up for ten seconds at most",
+    async (action, done) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      installWebLocks();
+      const events = fakeRefreshBackend();
+      // Frozen mid-POST: its turn never ends.
+      void navigator.locks.request(
+        "jasmin-auth-refresh",
+        {},
+        () => new Promise(() => {}),
+      );
+      const tab = await openTab();
+
+      const waiting = tab[action]();
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(events).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1_000);
+      await waiting;
+
+      expect(events.at(-1)).toBe(done);
+    },
+  );
 });
 
 describe("a logout while another tab refreshes", () => {

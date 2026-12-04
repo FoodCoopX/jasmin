@@ -15,7 +15,7 @@
   "renewal_reason": {
     "not_confirmed": "not yet confirmed",
     "trial": "trial subscription",
-    "cancelled": "cancelled",
+    "cancelled": "canceled",
     "member_cancelled": "member has left",
     "member_inactive": "member inactive (anonymized/deactivated)",
     "open_ended": "open-ended (no end date to renew from)",
@@ -46,6 +46,8 @@
   "debits_run_deleted": "Run deleted.",
   "debits_run_delete_error": "Could not delete run.",
   "debits_load_error": "Could not load runs.",
+  "debits_charges_left_out_one": "{{month}}: one charge came in after the month's debit run and is in no run. Another run for the month collects it.",
+  "debits_charges_left_out_other": "{{month}}: {{count}} charges came in after the month's debit run and are in no run. Another run for the month collects them.",
   "debits_col_created_at": "Created at",
   "debits_col_period": "Period",
   "debits_col_collection_date": "Collection date",
@@ -172,7 +174,7 @@
     "DRAFT": "Draft",
     "EXPORTED": "Exported",
     "SETTLED": "Settled",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Canceled"
   },
   "charge_status": {
     "PLANNED": "Planned",

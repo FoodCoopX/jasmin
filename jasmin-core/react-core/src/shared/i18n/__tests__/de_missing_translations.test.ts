@@ -13,9 +13,8 @@
  *    way to resolve them statically). If you depend on a variation
  *    template, add the static endpoints explicitly to the DE bundle.
  *  - Plural forms (``t("items", { count })`` resolved at runtime to
- *    ``items_one`` / ``items_other``) appear as missing because the
- *    base key isn't in the JSON. Suppress those by adding a base key
- *    or by editing the IGNORE_PATTERNS list below.
+ *    ``items_one`` / ``items_other``) count as present when the
+ *    ``_other`` form is in the JSON; the ``_one`` form isn't checked.
  *  - This test does NOT detect EXTRA keys (defined in DE but never
  *    used). That's a separate dead-code question — out of scope here.
  */
@@ -197,7 +196,8 @@ describe("DE i18n coverage", () => {
     const missingByKey = new Map<string, Reference[]>();
     for (const ref of refs) {
       if (isIgnored(ref.key)) continue;
-      if (definedKeys.has(ref.key)) continue;
+      // A plural key resolves to its ``_one`` / ``_other`` forms at runtime.
+      if (definedKeys.has(ref.key) || definedKeys.has(`${ref.key}_other`)) continue;
       const list = missingByKey.get(ref.key) ?? [];
       list.push(ref);
       missingByKey.set(ref.key, list);

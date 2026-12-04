@@ -498,3 +498,108 @@ class TestErasure:
             assert row.recipient == SCRUBBED_RECIPIENT
         office_mail.refresh_from_db()
         assert office_mail.recipient == office
+
+
+@pytest.mark.django_db
+class TestSubjectsWithoutALogin:
+    """Without a login every address on the subject's records counts only while
+    no record of anyone else holds it, the login of an ex-member that the
+    erasure keeps included."""
+
+    def _member(self, tenant):
+        """A member holding the office mailbox, another member's login address and
+        an address of their own, with mail to each."""
+        office = _address("office")
+        _set_office_mailbox(tenant, office)
+        other_user, other_member = _member_with_login("berta")
+        own = _address("anna-private")
+        member = MemberFactory(email=office, email_2=other_user.email, email_3=own)
+        others = [
+            _mail(office, "Renewal failures: 3"),
+            _mail(other_user.email, "Unlinked mail to Berta"),
+            _mail(
+                other_user.email,
+                "Welcome, Berta",
+                **_linked_to("member", other_member),
+            ),
+        ]
+        own_mail = [
+            _mail(own, "To the member address"),
+            _mail(office, "Self-cancellation: Anna", **_linked_to("member", member)),
+        ]
+        their_login = _login(other_user.email)
+        return member, others, own_mail, their_login
+
+    def test_a_members_export_holds_only_their_own_mail(self, tenant):
+        member, _, _, _ = self._member(tenant)
+
+        entries = _exported_entries(ErasureSubject(member=member))
+
+        assert set(entries) == {"To the member address", "Self-cancellation: Anna"}
+
+    def test_erasing_a_member_leaves_the_records_of_others(self, tenant):
+        member, others, own_mail, their_login = self._member(tenant)
+
+        GDPRService.anonymize_subject(ErasureSubject(member=member))
+
+        for row in others:
+            recipient = row.recipient
+            row.refresh_from_db()
+            assert row.recipient == recipient
+        assert AccessLog.objects.filter(pk=their_login.pk).exists()
+        for row in own_mail:
+            row.refresh_from_db()
+            assert row.recipient == SCRUBBED_RECIPIENT
+
+    def test_erasing_an_ex_member_leaves_the_mail_of_the_staff_login_it_keeps(
+        self, tenant
+    ):
+        login = JasminUserFactory(roles=["office"], email=_address("anna"))
+        own = _address("anna-private")
+        member = MemberFactory(user=login, email=login.email, email_2=own)
+        subject = ErasureSubject.of_ex_member(member)
+        assert subject.user is None
+        logins_mail = [
+            _mail(login.email, "Password reset", **_linked_to("user", login)),
+            _mail(login.email, "Weekly plan"),
+        ]
+        logins_login = _login(login.email)
+        own_mail = [
+            _mail(own, "Pickup moved"),
+            _mail(login.email, "Welcome, Anna", **_linked_to("member", member)),
+        ]
+
+        assert set(_exported_entries(subject)) == {"Pickup moved", "Welcome, Anna"}
+
+        GDPRService.anonymize_subject(subject)
+
+        for row in logins_mail:
+            row.refresh_from_db()
+            assert row.recipient == login.email
+        assert AccessLog.objects.filter(pk=logins_login.pk).exists()
+        for row in own_mail:
+            row.refresh_from_db()
+            assert row.recipient == SCRUBBED_RECIPIENT
+
+    def test_erasing_a_reseller_leaves_the_mail_of_another_with_the_same_address(
+        self, tenant
+    ):
+        shared = _address("shop")
+        first = ResellerFactory(contact__email=shared)
+        second = ResellerFactory(contact__email=shared)
+        theirs = [
+            _mail(shared, "Offer for week 12"),
+            _mail(shared, "Invoice 2", **_linked_to("reseller", second)),
+        ]
+        own = _mail(shared, "Reminder", **_linked_to("reseller", first))
+        subject = ErasureSubject(reseller=first)
+
+        assert set(_exported_entries(subject)) == {"Reminder"}
+
+        GDPRService.anonymize_subject(subject)
+
+        for row in theirs:
+            row.refresh_from_db()
+            assert row.recipient == shared
+        own.refresh_from_db()
+        assert own.recipient == SCRUBBED_RECIPIENT

@@ -32,7 +32,7 @@
   "delivery_note": "Delivery note",
   "invoice": "Invoice",
   "storno": "Cancellation",
-  "invoice_cancelled": "This invoice has been cancelled.",
+  "invoice_cancelled": "This invoice has been canceled.",
   "prices_are_netto": "Prices are net.",
   "customer_number": "Customer number",
   "offer_for": "Offer for {{date}}",

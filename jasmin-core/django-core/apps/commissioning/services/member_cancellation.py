@@ -122,7 +122,9 @@ def cancel_member_with_coop_shares(
 
     ``shares_transferred`` tells the cancellation email that the member's shares
     went to another member, so no settlement of their share balance follows.
-    ``notify=False`` cancels without scheduling that email.
+    ``notify=False`` cancels without scheduling that email. In onboarding mode a
+    force-ended subscription ends on a backdated exit date itself (see
+    :func:`_force_end_date`).
 
     Returns a :class:`MemberCancellation`, so the caller can surface to the
     office which subscriptions a force-cancel could NOT end (those keep an
@@ -275,9 +277,11 @@ def _cancel_active_subscriptions(
     from ..errors import SubscriptionCancellationError
     from ..models import Subscription
     from ..utils.iso_week_utils import next_sunday
+    from .onboarding_policy import onboarding_mode_enabled
     from .subscription_service import SubscriptionService
 
     aligned_effective = next_sunday(effective)
+    onboarding = onboarding_mode_enabled()
     service = SubscriptionService()
     subscriptions_ended: list[str] = []
     subscriptions_not_ended: list[str] = []
@@ -318,7 +322,10 @@ def _cancel_active_subscriptions(
                     _force_end_subscription(
                         subscription,
                         effective=_force_end_date(
-                            subscription, exit_date=effective, today=today
+                            subscription,
+                            exit_date=effective,
+                            today=today,
+                            onboarding=onboarding,
                         ),
                         now=now,
                         cancelled_by=cancelled_by,
@@ -400,7 +407,9 @@ def _cancel_draft_subscriptions(
     withdraw_from_waiting_list(Subscription.objects.filter(member_id=member.pk))
 
 
-def _force_end_date(subscription, *, exit_date: date, today: date) -> date:
+def _force_end_date(
+    subscription, *, exit_date: date, today: date, onboarding: bool = False
+) -> date:
     """The ``cancelled_effective_at`` a member exit stamps on a subscription it
     force-ends.
 
@@ -408,13 +417,17 @@ def _force_end_date(subscription, *, exit_date: date, today: date) -> date:
     the end of the current ISO week have been packed and handed out, or are
     about to be, and are owed, so the subscription then runs to
     ``next_sunday(today)`` — the earliest end ``cancel_subscription`` accepts.
-    Only the member and its coop shares keep the backdated exit date. Never
-    past ``valid_until`` (``subscription_cancel_before_valid_until``): a term
-    that ends before that Sunday keeps its end and every delivery in it.
+    Only the member and its coop shares keep the backdated exit date. In
+    onboarding mode the office records exits that happened outside Jasmin and
+    the weeks since were never delivered from it, so the exit date stands, as
+    the confirm of a departed member's subscription requires its term to end
+    by then. Never past ``valid_until``
+    (``subscription_cancel_before_valid_until``): a term that ends before that
+    Sunday keeps its end and every delivery in it.
     """
     from ..utils.iso_week_utils import next_sunday
 
-    end = exit_date if exit_date >= today else next_sunday(today)
+    end = exit_date if exit_date >= today or onboarding else next_sunday(today)
     if subscription.valid_until is not None:
         end = min(end, subscription.valid_until)
     return end

@@ -25,110 +25,11 @@ Mustache-style renderer in ``apps.notifications.template_renderer`` —
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
-from apps.shared.languages import DEFAULT_LANGUAGE_CODE, SUPPORTED_LANGUAGE_CODES
-
-# Languages we ship templates for. The first one is the fallback when a
-# requested language has no on-disk file or DB override. Derived from the
-# single source in apps/shared/languages.py so this and the accounts
-# user_language choices can't drift.
-SUPPORTED_LANGUAGES: tuple[str, ...] = SUPPORTED_LANGUAGE_CODES
-DEFAULT_LANGUAGE: str = DEFAULT_LANGUAGE_CODE
-
-
-def normalize_language(raw: str | None) -> str | None:
-    """Map a free-form language value to one of SUPPORTED_LANGUAGES.
-
-    Accepts ``de``, ``de-DE``, ``de_DE``, ``deutsch``, ``german``, ``en``,
-    ``en-US``, ``english``, etc. Returns ``None`` if no supported match — so
-    callers can fall through to a tenant/default language rather than silently
-    mis-resolving a template against an unsupported code.
-
-    Lives here (beside SUPPORTED_LANGUAGES) so the shared EmailService and the
-    notifications viewsets share ONE normalizer instead of two parallel ones.
-    """
-    if not raw:
-        return None
-    val = str(raw).strip().lower().replace("_", "-")
-    if not val:
-        return None
-    aliases = {
-        "de": "de",
-        "deu": "de",
-        "ger": "de",
-        "deutsch": "de",
-        "german": "de",
-        "en": "en",
-        "eng": "en",
-        "english": "en",
-        "englisch": "en",
-    }
-    if val in aliases and aliases[val] in SUPPORTED_LANGUAGES:
-        return aliases[val]
-    head = val.split("-", 1)[0]
-    if head in aliases and aliases[head] in SUPPORTED_LANGUAGES:
-        return aliases[head]
-    if head in SUPPORTED_LANGUAGES:
-        return head
-    return None
-
-
-def template_path(stem: str, language: str, ext: str) -> str:
-    """Build a per-language template path: ``<stem>.<lang>.<ext>``."""
-    return f"{stem}.{language}.{ext}"
-
-
-@dataclass(frozen=True)
-class EmailVariable:
-    """A placeholder available inside an email template.
-
-    name        Dotted path used in the template, e.g. ``user.first_name``.
-                Inserted into the body as ``{{ user.first_name }}``.
-    label       Short, human-friendly name shown as a chip in the editor.
-                Speaks the user's language ("Vorname Mitglied" not
-                "user.first_name").
-    description Longer explanation shown in the chip's tooltip.
-    """
-
-    name: str
-    label: str
-    description: str = ""
-
-
-@dataclass(frozen=True)
-class EmailTemplateSpec:
-    slug: str
-    label: str
-    description: str
-    # Stem of the on-disk default template (NO extension, NO language
-    # suffix). The renderer appends ``.<lang>.html`` / ``.<lang>.txt``.
-    # Example: ``accounts/emails/invitation``.
-    default_template: str
-    # ``default_subject`` is the German (source-of-truth) subject; the bodies are
-    # per-language files, so ``default_subject_en`` supplies the English subject
-    # (else an English send gets an English body under a German subject).
-    # _resolve_template picks by send language.
-    default_subject: str
-    default_subject_en: str | None = None
-    # Grouping shown in the admin UI. One of CATEGORY_ORDER below.
-    category: str = "users"
-    variables: list[EmailVariable] = field(default_factory=list)
-    sample: dict[str, object] = field(default_factory=dict)
-
-
-# Display order for the admin UI. Templates are grouped and sorted by
-# this order; within a group they are ordered by slug.
-CATEGORY_ORDER: tuple[str, ...] = ("members", "resellers", "users", "office")
-CATEGORY_LABELS: dict[str, str] = {
-    "members": "Mitglieder",
-    "resellers": "Wiederverkäufer",
-    "users": "Konten",
-    # The gdpr.deletion_pending_admin_office spec uses category="office";
-    # without this it sorts to the bottom with a raw, untranslated "office" label.
-    "office": "Büro",
-}
-
+from apps.notifications.template_spec import (
+    CATEGORY_ORDER,
+    EmailTemplateSpec,
+    EmailVariable,
+)
 
 # Reusable variable definitions
 _TENANT_NAME = EmailVariable(
@@ -197,6 +98,40 @@ _TENANT_BANK = EmailVariable(
     description="Bankverbindung der Solawi für die Überweisung.",
 )
 
+
+# What both trial-subscription emails can print.
+_TRIAL_SUBSCRIPTION_VARIABLES = (
+    _TENANT_NAME,
+    _MEMBER_FIRST,
+    EmailVariable(
+        name="share_type_name",
+        label="Anteilsart",
+        description="Name der Anteilsart, die probiert wird.",
+    ),
+    EmailVariable(
+        name="valid_from",
+        label="Beginn",
+        description="Erster Tag des Probe-Abos.",
+    ),
+    EmailVariable(
+        name="valid_until",
+        label="Ende",
+        description="Letzter Tag des Probe-Abos.",
+    ),
+    EmailVariable(
+        name="portal_url",
+        label="Portal-Link",
+        description="Login-Adresse des Mitgliederportals.",
+    ),
+)
+_TRIAL_SUBSCRIPTION_SAMPLE: dict[str, object] = {
+    "tenant_name": "Beispiel-Solawi",
+    "member": {"first_name": "Maria"},
+    "share_type_name": "Gemüse",
+    "valid_from": "01.06.2026",
+    "valid_until": "28.06.2026",
+    "portal_url": "https://app.example.org",
+}
 
 REGISTRY: dict[str, EmailTemplateSpec] = {
     "accounts.invitation": EmailTemplateSpec(
@@ -446,6 +381,35 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
             "entry_date": "01.06.2026",
             "portal_url": "https://app.example.org",
         },
+    ),
+    "commissioning.trial_subscription_started": EmailTemplateSpec(
+        slug="commissioning.trial_subscription_started",
+        label="Probe-Abo bestätigt",
+        description=(
+            "Wird gesendet, sobald das Büro ein Probe-Abo bestätigt hat: "
+            "welcher Anteil probiert wird und von wann bis wann."
+        ),
+        default_template="commissioning/emails/trial_subscription_started",
+        default_subject="Dein Probe-Abo bei {{ tenant_name }}",
+        default_subject_en="Your trial subscription at {{ tenant_name }}",
+        category="members",
+        variables=[*_TRIAL_SUBSCRIPTION_VARIABLES],
+        sample=dict(_TRIAL_SUBSCRIPTION_SAMPLE),
+    ),
+    "commissioning.trial_subscription_ending": EmailTemplateSpec(
+        slug="commissioning.trial_subscription_ending",
+        label="Probe-Abo endet bald",
+        description=(
+            "Wird einmal je Probe-Abo in seiner letzten Woche gesendet, außer "
+            "es dauert nur eine Woche oder ist gekündigt, oder das Mitglied ist "
+            "ausgetreten oder hat schon ein weiteres Abo beantragt."
+        ),
+        default_template="commissioning/emails/trial_subscription_ending",
+        default_subject="Dein Probe-Abo bei {{ tenant_name }} endet bald",
+        default_subject_en="Your trial subscription at {{ tenant_name }} ends soon",
+        category="members",
+        variables=[*_TRIAL_SUBSCRIPTION_VARIABLES],
+        sample=dict(_TRIAL_SUBSCRIPTION_SAMPLE),
     ),
     "commissioning.waiting_list_offer": EmailTemplateSpec(
         slug="commissioning.waiting_list_offer",

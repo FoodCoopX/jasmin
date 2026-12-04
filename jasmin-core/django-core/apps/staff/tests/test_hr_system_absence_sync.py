@@ -7,6 +7,7 @@ sync covers the ISO years 2025 to 2027."""
 from __future__ import annotations
 
 import datetime
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -79,7 +80,7 @@ PEOPLE = [_person("hr-1", "Anna"), _person("hr-2", "Ben")]
 
 def _answer(payload, status_code=200):
     response = MagicMock(status_code=status_code)
-    response.json.return_value = payload
+    response.iter_content.return_value = [json.dumps(payload).encode()]
     return response
 
 

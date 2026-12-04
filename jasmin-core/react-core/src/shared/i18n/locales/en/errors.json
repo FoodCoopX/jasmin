@@ -39,7 +39,7 @@
     "renewal_price_unavailable": "Auto-renewal could not resolve a price for the renewal term. Configure a price for the new term and renew again.",
     "cancel": {
       "invalid": "The cancellation is invalid — please check the date.",
-      "not_confirmed": "Only confirmed subscriptions can be cancelled.",
+      "not_confirmed": "Only confirmed subscriptions can be canceled.",
       "not_sunday": "The cancellation date must fall on a Sunday (end of the delivery week).",
       "in_past": "The cancellation date can't be in the past — the earliest possible is the next Sunday.",
       "before_valid_from": "The cancellation date must be on or after the subscription's start date.",
@@ -58,10 +58,10 @@
       "too_many_ids": "At most 500 subscriptions can be renewed per request.",
       "invalid_valid_until": "Invalid end date. Please choose a valid date."
     },
-    "cancel_draft": "Draft subscriptions cannot be cancelled — delete them instead.",
+    "cancel_draft": "Draft subscriptions cannot be canceled — delete them instead.",
     "renewal_chain_number_missing": "The predecessor subscription has no subscription number to inherit — fix the predecessor's numbering first, then renew again.",
     "term_already_renewed": "Subscription {{predecessor}} already continues with {{renewal}} from {{renewal_valid_from}}. Confirm or edit that one — or delete it first — instead of adding another.",
-    "term_predecessor_ambiguous": "{{count}} subscriptions of this member and share type end on {{valid_until}}, so it can't be told which one this one continues. Renew the right one with “Renew selected” in the subscription list and adjust the draft.",
+    "term_predecessor_ambiguous": "{{count}} subscriptions of this member and share type end on {{valid_until}}, so it can't be told which one this one continues. Renew the right one with \"Renew selected\" in the subscription list and adjust the draft.",
     "import": {
       "station_day_incomplete": "Provide both the delivery station and the delivery day, or leave both blank.",
       "already_imported": "Subscription {{subscription_number}} starting {{valid_from}} already exists for member {{member_number}}. The row was skipped (already imported).",
@@ -77,6 +77,8 @@
     "already_rejected": "This member was rejected. Sending them a new invitation re-admits them.",
     "link_conflict": "Cannot link — this user is already attached to a different member.",
     "user_already_linked": "This user is already linked to a member.",
+    "linking_staff_login_needs_admin": "This email address belongs to a staff or customer login. Only an admin can link it to a member, when creating the member.",
+    "login_has_other_roles": "This member's login is also a staff or customer login. Whether it becomes active again is an admin's decision, on the users page.",
     "user_in_blocked_status": "This user is blocked and cannot be invited.",
     "email_held_by_non_member_login": "This email address already has a login with no member profile, such as a staff account. Inviting would take that account over rather than create a new one — link the existing account deliberately instead.",
     "user_already_active": "This user is already active — no invitation needed.",
@@ -94,7 +96,7 @@
     "profile_not_linked": "No member profile is linked to this user account.",
     "locked_after_admin_confirmation": "This field is legally fixed once the member is confirmed and can no longer be changed.",
     "number_not_allowed_for_trial": "Trial members do not get a member number — leave the column blank for trial rows.",
-    "already_cancelled": "This membership is already cancelled.",
+    "already_cancelled": "This membership is already canceled.",
     "confirmation_date_requires_onboarding_mode": "A confirmation date can only be set while onboarding mode is on.",
     "confirmation_date_in_future": "The confirmation date can't be in the future.",
     "confirmation_date_after_exit": "The confirmation date can't be after the member's exit date. Please pick a date up to the exit date.",
@@ -117,14 +119,14 @@
     "invalid_amount": "The number of coop shares must be a whole number greater than 0.",
     "confirmed_immutable": "A confirmed cooperative share can't be deleted — cancel the share (or the member) instead.",
     "confirmed_fields_locked": "The amount, member, due date and increase flag of a confirmed cooperative share can no longer be changed — cancel the share and record a new one instead.",
-    "not_pending": "Only a pending cooperative share (not confirmed, not cancelled) can be confirmed.",
+    "not_pending": "Only a pending cooperative share (not confirmed, not canceled) can be confirmed.",
     "not_from_a_transfer": "This share was not created by a transfer."
   },
   "coop_share_transfer": {
     "same_member": "Cooperative shares can't be transferred to the same member.",
     "giver_not_admitted": "Shares can only be transferred from an admitted member (not a trial member).",
     "receiver_not_admitted": "Shares can only be transferred to an admitted member or trial member.",
-    "receiver_cancelled": "The receiving member is already cancelled.",
+    "receiver_cancelled": "The receiving member is already canceled.",
     "exceeds_held": "The member only holds {{available}} confirmed, paid cooperative shares.",
     "date_in_future": "The transfer date can't be in the future.",
     "date_before_entry": "The transfer date is before the member's entry date ({{entry_date}}).",
@@ -261,7 +263,7 @@
     "not_found": "Invoice not found.",
     "cannot_cancel_self": "An invoice cannot cancel itself.",
     "circular_cancellation": "Cancellation reference loop detected — please check the link.",
-    "storno_missing_target": "A cancellation invoice must reference the invoice being cancelled.",
+    "storno_missing_target": "A cancellation invoice must reference the invoice being canceled.",
     "cannot_storno_storno": "Cannot cancel a cancellation.",
     "already_exists": "An invoice already exists for this delivery note.",
     "already_finalized": "This invoice is already finalized and can no longer be changed.",
@@ -269,7 +271,7 @@
     "empty": "Cannot finalize an invoice with no items.",
     "mixed_resellers": "All delivery notes must belong to the same reseller.",
     "no_delivery_notes": "No delivery notes were provided.",
-    "not_cancellable": "This invoice cannot be cancelled."
+    "not_cancellable": "This invoice cannot be canceled."
   },
   "order": {
     "not_found": "Order not found.",
@@ -575,6 +577,9 @@
   "bulk_invoice_reminder": {
     "model_invalid": "model must be 'invoice'."
   },
+  "background_job": {
+    "already_running": "A send of this kind is still running. Wait until it has finished; whatever it sent is skipped by the next send."
+  },
   "bulk_set_paid": {
     "model_invalid": "model must be 'invoice'."
   },
@@ -618,7 +623,7 @@
     "invalid": "This offer link is invalid or has already been used.",
     "not_available": "This subscription is not a pending waiting-list entry.",
     "member_has_no_email": "This member has no email address to send the offer to. Add one to the member, then offer the spot.",
-    "entry_closed": "No spot can be offered to this entry: the subscription was cancelled or rejected, or the member cancelled their membership or was rejected."
+    "entry_closed": "No spot can be offered to this entry: the subscription was canceled or rejected, or the member canceled their membership or was rejected."
   },
   "onboarding_mode": {
     "email_action_blocked": "This action emails the member, and no member emails are sent while onboarding mode is on. Turn off onboarding mode first."

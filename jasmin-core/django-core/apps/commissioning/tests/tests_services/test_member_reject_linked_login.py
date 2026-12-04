@@ -1,8 +1,9 @@
 """Rejecting a member ends only what the login linked to it holds as that member.
 
-The member create and the CSV import link any login whose email matches, staff
-logins included, and a member below the coop-share minimum, or one created in
-onboarding mode, stays pending for the office to reject. A login there for the
+The member create links a login whose email matches, a staff login only when an
+admin with step-up creates the member, and older data holds such links too. A
+member below the coop-share minimum, or one created in onboarding mode, stays
+pending for the office to reject. A login there for the
 membership alone is deactivated. A login with a staff or customer role keeps
 those roles and its account status: it is unlinked from the rejected member and
 loses only the member role. Deactivating it is an admin's decision with step-up
@@ -26,6 +27,7 @@ from apps.authz.roles import Role
 from apps.commissioning.models import Member, UserInvitation
 from apps.commissioning.models.choices import InvitationStatus
 from apps.commissioning.services.member_service import MemberService
+from apps.commissioning.tests.conftest import make_step_up_token
 from apps.commissioning.tests.factories import (
     JasminUserFactory,
     MemberFactory,
@@ -61,9 +63,9 @@ def _reject(member: Member, *, office) -> None:
 
 @pytest.mark.django_db
 class TestOfficeRejectOnTheOnlyAdminsEmail:
-    """The office creates a member with the only active admin's email and no
-    coop shares, so it is linked to the admin's login and stays pending, then
-    rejects it."""
+    """The admin creates a member with their own email and no coop shares, so
+    it is linked to the admin's login and stays pending, and the office rejects
+    it."""
 
     @pytest.fixture(autouse=True)
     def _only_active_admin(self, tenant):
@@ -79,7 +81,11 @@ class TestOfficeRejectOnTheOnlyAdminsEmail:
         self, api_client, tenant, onboarding_mode
     ):
         _settings(tenant, min_number_coop_shares=3, onboarding_mode=onboarding_mode)
-        created = api_client.post(
+        admin_client = APIClient()
+        admin_client.force_authenticate(
+            user=self.admin, token=make_step_up_token(self.admin)
+        )
+        created = admin_client.post(
             reverse("member-list"),
             {"first_name": "Ada", "last_name": "Lovelace", "email": ADMIN_EMAIL},
             format="json",

@@ -5,6 +5,7 @@ a test says otherwise."""
 
 from __future__ import annotations
 
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -17,6 +18,8 @@ from rest_framework.test import APIClient
 from apps.commissioning.tests.factories import JasminUserFactory
 from apps.staff.models import Employee
 from apps.staff.services.hr_system import (
+    HR_SYSTEM_ANSWER_MAX_BYTES,
+    HR_SYSTEM_DEADLINE_SECONDS,
     SHORT_NAME_MAX_LENGTH,
     HrSystemEmployee,
     weekly_plan_short_names,
@@ -33,7 +36,7 @@ EMPLOYEES_URL = "https://hr.example.com/api/employees"
 
 def _answer(payload=None, status_code=200):
     response = MagicMock(status_code=status_code)
-    response.json.return_value = payload
+    response.iter_content.return_value = [json.dumps(payload).encode()]
     return response
 
 
@@ -608,11 +611,48 @@ class TestSyncRefusals:
 
     def test_reports_an_answer_that_is_no_json(self, api_client, hr_system_tenant):
         answer = _answer()
-        answer.json.side_effect = ValueError("not JSON")
+        answer.iter_content.return_value = [b"<html>maintenance</html>"]
         with patch(_GET, return_value=answer):
             response = api_client.post(reverse(SYNC_URL))
 
         assert response.status_code == status.HTTP_502_BAD_GATEWAY
+
+    def test_stops_reading_an_answer_past_the_size_cap(
+        self, api_client, hr_system_tenant
+    ):
+        answer = _answer()
+        chunk = b" " * (64 * 1024)
+        read = []
+
+        def chunks(**_kwargs):
+            while True:
+                read.append(chunk)
+                yield chunk
+
+        answer.iter_content.side_effect = chunks
+        with patch(_GET, return_value=answer):
+            response = api_client.post(reverse(SYNC_URL))
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert response.data["code"] == "staff.hr_system_unavailable"
+        assert len(read) * len(chunk) <= HR_SYSTEM_ANSWER_MAX_BYTES + len(chunk)
+        answer.close.assert_called_once()
+
+    def test_stops_reading_an_answer_past_the_deadline(
+        self, api_client, hr_system_tenant
+    ):
+        answer = _answer([_entry("hr-1", "Anna", "Müller")])
+        with (
+            patch(_GET, return_value=answer),
+            patch(
+                "apps.staff.services.hr_system.monotonic",
+                side_effect=[0, HR_SYSTEM_DEADLINE_SECONDS + 1],
+            ),
+        ):
+            response = api_client.post(reverse(SYNC_URL))
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert response.data["code"] == "staff.hr_system_unavailable"
 
     @pytest.mark.parametrize("roles", [["gardener"], ["staff"], ["member"]])
     def test_only_the_office_may_sync(self, hr_system_tenant, roles):

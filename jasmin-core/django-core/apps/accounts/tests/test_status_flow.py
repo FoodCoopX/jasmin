@@ -44,6 +44,7 @@ from apps.accounts.services.user_admin_service import (
 from apps.authz.roles import Role
 from apps.commissioning.models import Member
 from apps.commissioning.models.choices import InvitationStatus
+from apps.commissioning.tests.conftest import make_step_up_token
 from apps.commissioning.tests.factories import JasminUserFactory, MemberFactory
 from apps.shared.invitations import (
     accept_invitation,
@@ -97,6 +98,20 @@ class TestJasminUserStatus:
         user.refresh_from_db()
         assert user.is_active is False
         assert user.account_status == "inactive"
+
+    def test_a_stale_save_of_other_fields_leaves_a_deactivation_standing(self, tenant):
+        user = JasminUserFactory(account_status="active")
+        stale = JasminUser.objects.get(pk=user.pk)
+        user.account_status = "inactive"
+        user.save(update_fields=["account_status"])
+
+        stale.first_name = "Renamed"
+        stale.save(update_fields=["first_name"])
+
+        user.refresh_from_db()
+        assert user.first_name == "Renamed"
+        assert user.account_status == "inactive"
+        assert user.is_active is False
 
     def test_manually_setting_is_active_is_overridden(self, tenant):
         """is_active is *derived*; manual writes are clobbered by save()."""
@@ -882,11 +897,7 @@ class TestMemberViewSetCreateEnrol:
 
     def test_links_existing_active_user_and_confirms(self, office_client, tenant):
         client, _ = office_client
-        existing = JasminUserFactory(
-            email="alice@example.com",
-            account_status="active",
-            roles=[Role.STAFF],
-        )
+        existing = JasminUserFactory(email="alice@example.com", account_status="active")
         resp = client.post(
             self.URL,
             data=self._payload(email="alice@example.com", notify_user=False),
@@ -938,6 +949,38 @@ class TestMemberViewSetCreateEnrol:
         member = Member.objects.get(email="invited@example.com")
         assert member.user_id == invited.id
         assert member.admin_confirmed is False  # waits for accept
+
+    def test_office_cannot_link_a_staff_login(self, office_client, tenant):
+        client, _ = office_client
+        staff = JasminUserFactory(email="staff@example.com", roles=[Role.ADMIN])
+
+        resp = client.post(
+            self.URL, data=self._payload(email="staff@example.com"), format="json"
+        )
+
+        assert resp.status_code == status.HTTP_409_CONFLICT
+        assert resp.data["code"] == "member.linking_staff_login_needs_admin"
+        assert not Member.objects.filter(email="staff@example.com").exists()
+        staff.refresh_from_db()
+        assert staff.roles == [Role.ADMIN]
+
+    def test_an_admin_links_a_staff_login_after_step_up(self, tenant):
+        admin = JasminUserFactory(roles=[Role.ADMIN])
+        staff = JasminUserFactory(email="staff@example.com", roles=[Role.OFFICE])
+        payload = self._payload(email="staff@example.com", notify_user=False)
+
+        without_step_up = APIClient()
+        without_step_up.force_authenticate(user=admin)
+        resp = without_step_up.post(self.URL, data=payload, format="json")
+        assert resp.status_code == status.HTTP_403_FORBIDDEN
+        assert resp.data["code"] == "auth.step_up_required"
+        assert not Member.objects.filter(email="staff@example.com").exists()
+
+        with_step_up = APIClient()
+        with_step_up.force_authenticate(user=admin, token=make_step_up_token(admin))
+        resp = with_step_up.post(self.URL, data=payload, format="json")
+        assert resp.status_code == status.HTTP_201_CREATED, resp.data
+        assert Member.objects.get(email="staff@example.com").user_id == staff.id
 
     def test_user_with_existing_member_rejected(self, office_client, tenant):
         client, _ = office_client

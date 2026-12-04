@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>Dein Probe-Abo endet bald</title></head>
+  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1f1f1f; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 22px; font-weight: 600;">Hallo {{ member.first_name }},</h1>
+    <p>
+      dein Probe-Abo{% if share_type_name %} für <strong>{{ share_type_name }}</strong>{% endif %}
+      {% if tenant_name %}bei <strong>{{ tenant_name }}</strong>{% endif %}
+      endet am <strong>{{ valid_until }}</strong>.
+    </p>
+    <p>
+      Wenn du weiter dabei sein möchtest, melde dich bei uns, dann richten wir
+      dir ein Abo ein. Sonst endet das Probe-Abo von selbst, du musst nichts tun.
+    </p>
+    {% if portal_url %}
+      <p>
+        Im <a href="{{ portal_url }}" style="color: #1f6feb;">Mitgliederportal</a>
+        siehst du deine letzten Lieferungen.
+      </p>
+    {% endif %}
+    <p style="color: #777; font-size: 13px; margin-top: 32px;">— Das Team von {{ tenant_name }}</p>
+  </body>
+</html>

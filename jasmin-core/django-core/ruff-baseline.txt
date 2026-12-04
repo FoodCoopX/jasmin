@@ -155,7 +155,7 @@ apps/gdpr/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/gdpr/tests/test_field_classification_guard.py: C901 `_gather_pii_field_violations` is too complex (11 > 10)
 apps/payments/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/payments/services.py: C901 `export` is too complex (11 > 10)
-apps/payments/services.py: PLR0913 Too many arguments in function definition (8 > 5)
+apps/payments/services.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/payments/tests/test_cancel_subscription.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/payments/tests/test_cancel_subscription.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/payments/tests/test_pii_encryption_at_rest.py: N802 Function name `test_sepa_mandate_reference_is_NOT_encrypted` should be lowercase

@@ -1222,6 +1222,8 @@ class BulkSendInvoiceRemindersViaEmailView(APIViewRolePermissionsMixin, APIView)
         responses={
             202: BackgroundJobEnqueueResponseSerializer,
             400: ErrorResponseSerializer,
+            # ``JobAlreadyRunning``
+            409: ErrorResponseSerializer,
         },
     )
     @transaction.atomic
@@ -1251,6 +1253,7 @@ class BulkSendInvoiceRemindersViaEmailView(APIViewRolePermissionsMixin, APIView)
                 "email_ctx": capture_tenant_email_context(),
             },
             created_by=auth_user(request),
+            exclusive=True,
         )
 
         return Response(
@@ -1284,7 +1287,8 @@ class BulkSendDocumentsViaEmailView(APIViewRolePermissionsMixin, APIView):
         responses={
             202: BackgroundJobEnqueueResponseSerializer,
             400: ErrorResponseSerializer,
-            # ``EmailSendingNotSetUp`` — the tenant has no SMTP host of its own.
+            # ``EmailSendingNotSetUp`` — the tenant has no SMTP host of its own;
+            # ``JobAlreadyRunning``.
             409: ErrorResponseSerializer,
         },
     )
@@ -1304,6 +1308,7 @@ class BulkSendDocumentsViaEmailView(APIViewRolePermissionsMixin, APIView):
                 "model": params["model"],
             },
             created_by=auth_user(request),
+            exclusive=True,
         )
         return Response(
             BackgroundJobEnqueueResponseSerializer(
@@ -1397,7 +1402,11 @@ class BulkSendOffersViaEmailView(APIViewRolePermissionsMixin, APIView):
             "or ``already_sent``."
         ),
         request=BulkSendOffersRequestSerializer,
-        responses={202: BackgroundJobEnqueueResponseSerializer},
+        responses={
+            202: BackgroundJobEnqueueResponseSerializer,
+            # ``JobAlreadyRunning``
+            409: ErrorResponseSerializer,
+        },
     )
     @transaction.atomic
     def post(self, request: Request) -> Response:
@@ -1427,6 +1436,7 @@ class BulkSendOffersViaEmailView(APIViewRolePermissionsMixin, APIView):
                 "email_ctx": capture_tenant_email_context(),
             },
             created_by=auth_user(request),
+            exclusive=True,
         )
 
         return Response(

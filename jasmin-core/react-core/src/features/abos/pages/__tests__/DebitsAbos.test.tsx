@@ -90,4 +90,34 @@ describe("DebitsAbos", () => {
     expect(notifyMock.error).toHaveBeenCalledTimes(1);
     expect(appToast).not.toHaveBeenCalled();
   });
+
+  it("flags a month whose run left charges out, once, and no other", async () => {
+    const run = (id: string, periodStart: string, left: number, status = "DRAFT") => ({
+      id,
+      period_start: periodStart,
+      period_end: periodStart,
+      status,
+      payment_method: "SEPA_DD",
+      unbundled_charge_count: left,
+    });
+    listRuns.mockResolvedValue([
+      run("a", "2026-10-01", 2),
+      run("b", "2026-10-01", 2, "EXPORTED"),
+      run("c", "2026-11-01", 0),
+      { ...run("d", "2026-12-01", 3), payment_method: "BANK_TRANSFER" },
+    ]);
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+
+    const { findAllByRole } = render(
+      <QueryClientProvider client={queryClient}>
+        <DebitsAbos />
+      </QueryClientProvider>,
+    );
+
+    const alerts = await findAllByRole("alert");
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent("abos.debits_charges_left_out");
+  });
 });

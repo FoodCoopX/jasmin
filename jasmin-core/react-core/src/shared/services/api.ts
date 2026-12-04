@@ -59,6 +59,21 @@ interface QueueItem {
 let isRefreshing = false;
 let failedQueue: QueueItem[] = [];
 
+type RefreshedUserListener = (user: LoginUser) => void;
+const refreshedUserListeners = new Set<RefreshedUserListener>();
+
+/** Call `listener` with the user of every refresh answer that carries one
+ *  (the tenant realm's do), as the server has it now. Returns the
+ *  unsubscribe. */
+export function subscribeRefreshedUser(
+  listener: RefreshedUserListener,
+): () => void {
+  refreshedUserListeners.add(listener);
+  return () => {
+    refreshedUserListeners.delete(listener);
+  };
+}
+
 const processQueue = (
   error: unknown,
   session: RefreshedSession | null = null,
@@ -107,16 +122,42 @@ async function postRefreshWithRetry(): Promise<RefreshedSession> {
   }
 }
 
+// How long a turn waits for the lock before it goes without: a turn stuck on a
+// dead connection, or in a tab frozen mid-POST, would otherwise hold every tab
+// of the origin. The refused-cookie retry covers the race that opens. The
+// POST itself gets no timeout, which would lose a cookie the server already
+// rotated.
+const REFRESH_LOCK_WAIT_MS = 10_000;
+
 /**
  * Run `request` holding the cross-tab lock (see `REFRESH_LOCK`): after any
  * refresh in flight in this tab or another, and before the next. A logout
  * takes its turn too, or a refresh answered after it would set a new, valid
  * cookie. Web Locks are missing outside secure contexts and in older browsers;
- * there `request` runs without the lock.
+ * there `request` runs without the lock, as it does once the wait for it
+ * passes `REFRESH_LOCK_WAIT_MS`.
  */
 export async function inRefreshTurn<T>(request: () => Promise<T>): Promise<T> {
   if (!("locks" in navigator)) return request();
-  return await navigator.locks.request(REFRESH_LOCK, request);
+  const wait = new AbortController();
+  const timer = setTimeout(() => wait.abort(), REFRESH_LOCK_WAIT_MS);
+  let granted = false;
+  try {
+    return await navigator.locks.request(
+      REFRESH_LOCK,
+      { signal: wait.signal },
+      () => {
+        granted = true;
+        clearTimeout(timer);
+        return request();
+      },
+    );
+  } catch (error) {
+    if (granted) throw error;
+    return request();
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -138,6 +179,8 @@ export async function performRefresh(): Promise<RefreshedSession> {
   try {
     const session = await inRefreshTurn(postRefreshWithRetry);
     setAccessToken(session.access);
+    const { user } = session;
+    if (user) refreshedUserListeners.forEach((listener) => listener(user));
     processQueue(null, session);
     return session;
   } catch (err) {

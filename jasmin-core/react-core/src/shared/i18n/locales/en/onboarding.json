@@ -119,6 +119,6 @@
   "confirmation_date": {
     "label": "Confirmation date",
     "hint": "Onboarding mode: the date the confirmation actually happened. No email is sent.",
-    "hint_departed": "Onboarding mode: the member left on {{date}}. The confirmation date can't be later. Open cooperative shares are then cancelled on the exit date. No email is sent."
+    "hint_departed": "Onboarding mode: the member left on {{date}}. The confirmation date can't be later. Open cooperative shares are then canceled on the exit date. No email is sent."
   }
 }

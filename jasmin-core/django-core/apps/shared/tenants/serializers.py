@@ -759,6 +759,7 @@ class CurrentTenantSerializer(_HostCapabilitiesMixin, serializers.ModelSerialize
             ``subscriptions_end_after_one_year``, ``season_start_week``,
             ``min_weeks_from_creation_to_start_delivery``
           - pricing: ``allows_solidarity_pricing``
+          - the login page's register buttons: ``allows_self_registration``
 
     Everything else (IBAN/BIC for invoice PDFs, the full ``settings`` /
     ``current_settings`` overlays for ``getSetting(...)``, etc.) lives on
@@ -812,6 +813,7 @@ class CurrentTenantSerializer(_HostCapabilitiesMixin, serializers.ModelSerialize
     min_weeks_from_creation_to_start_delivery = serializers.SerializerMethodField()
     allows_solidarity_pricing = serializers.SerializerMethodField()
     allows_waiting_list_for_subscriptions = serializers.SerializerMethodField()
+    allows_self_registration = serializers.SerializerMethodField()
     capabilities = serializers.SerializerMethodField()
 
     class Meta:
@@ -885,6 +887,8 @@ class CurrentTenantSerializer(_HostCapabilitiesMixin, serializers.ModelSerialize
             # waiting-list-able or simply unavailable (the anon payload has no
             # settings overlay, so the modal can't read it from getSetting).
             "allows_waiting_list_for_subscriptions",
+            # The login page's register buttons.
+            "allows_self_registration",
             # What this deployment offers; the frontend hides the rest.
             "capabilities",
         ]
@@ -979,3 +983,6 @@ class CurrentTenantSerializer(_HostCapabilitiesMixin, serializers.ModelSerialize
         return bool(
             self._overlay(obj).get("allows_waiting_list_for_subscriptions", True)
         )
+
+    def get_allows_self_registration(self, obj: Tenant) -> bool:
+        return bool(self._overlay(obj).get("allows_self_registration", False))

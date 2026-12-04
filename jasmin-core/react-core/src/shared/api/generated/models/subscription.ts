@@ -107,6 +107,8 @@ Pass-through cases:
   /** @nullable */
   readonly waiting_list_reason: SubscriptionWaitingListReason;
   /** @nullable */
+  readonly trial_end_reminder_sent_at: string | null;
+  /** @nullable */
   readonly subscription_number: number | null;
   readonly renewal_generation: number;
   /** @nullable */

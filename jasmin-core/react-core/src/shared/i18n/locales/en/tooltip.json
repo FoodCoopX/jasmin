@@ -67,7 +67,7 @@
   "available_pu_offers": "What can still be ordered. The proposal sets it from the harvest forecast and stock minus the share demand; every order takes its PU off here, and a deleted one gives them back. Editable after finalizing too; red = nothing left. Each offer group has its own amount.",
   "negative_amounts_in_current_stock": "Negative amounts are deliberately not hidden or set to 0, as they can provide important information about data quality. They can indicate, for example, that theoretical harvests or purchases were not recorded correctly.",
   "use_personalized_offers": "Applies to the offer PDF: on = one page per reseller of the group with their address, off = one page without one. The email stays the same. Applies to the whole farm and is saved at once.",
-  "create_invoice_for_selected": "Creates one draft invoice per selected delivery, dated with its delivery note, and finalizes the delivery notes. A delivery that already has an invoice (draft or cancelled too) is skipped.",
+  "create_invoice_for_selected": "Creates one draft invoice per selected delivery, dated with its delivery note, and finalizes the delivery notes. A delivery that already has an invoice (draft or canceled too) is skipped.",
   "is_active_description": "Entries can only be deleted if they have not been used anywhere yet. Otherwise they can be deactivated here.",
   "is_active_delivery_stations": "An inactive delivery station gets no amounts from the share planning or the harvest forecast and is left out of the delivery tours and pickup lists, even while subscriptions still run there. Only set it inactive once no subscriptions run there.",
   "is_active_weekly_plan_categories": "An inactive category disappears from the weekly plan. It can only be deactivated once it holds no entries in this or a later week; past weeks keep their entries and show them again once the category is active again.",
@@ -95,7 +95,7 @@
   "support_button": "Reports a problem or question to the team that runs jasmin, not to the farm office. The office and admins see all of the farm's requests, everyone else only their own; replies appear here.",
   "batch_is_final": "The solver only plans final outdoor batches with a number of beds; drafts stay in the list on the left of the planner.",
   "batch_amount_of_beds": "How many beds of the chosen bed type the batch needs, fractions allowed; the planner rounds up to whole cells. Without a number of beds the batch isn't planned.",
-  "auto_renewal": "Cancellation deadline: the end date minus the configured notice period. If the subscription isn't cancelled by that day, the app creates an unconfirmed follow-up subscription for the next term early that morning, at the reference price then in force; it is approved like any other. Trial subscriptions don't renew.",
+  "auto_renewal": "Cancellation deadline: the end date minus the configured notice period. If the subscription isn't canceled by that day, the app creates an unconfirmed follow-up subscription for the next term early that morning, at the reference price then in force; it is approved like any other. Trial subscriptions don't renew.",
   "allowed_for_trial_subscription": "If enabled, this size can be chosen for trial subscriptions.",
   "bulk_renew_abos": "Creates an unconfirmed follow-up subscription for each selected approved subscription: from the day after the current end to the chosen end date, with the same quantity, delivery station and payment cycle, but at the current reference price — a solidarity price isn't carried over. The follow-ups are then approved one by one; subscriptions that can't be renewed are listed with the reason.",
   "requires_optin": "When on, a delivery of this size only happens if the member or the office confirms it by the deadline; unconfirmed, it is neither packed nor billed. Only for share types without jokers.",
@@ -103,7 +103,7 @@
   "deliveries_count": "The subscription's deliveries without joker, donation-joker and opted-out weeks; \"—\" before approval, since they are created on approval.",
   "recently_paid": "A direct debit only shows as paid here 9 weeks after collection, once it can no longer be returned.",
   "kpi_members_strip": "\"Members\" counts every entry, including members who have left, rejected applicants and trial members.",
-  "kpi_coop_shares_strip": "\"Shares unpaid\" are shares without a payment date; cancelled shares aren't counted anywhere.",
+  "kpi_coop_shares_strip": "\"Shares unpaid\" are shares without a payment date; canceled shares aren't counted anywhere.",
   "ordered_amount_pu": "Clearing the field and saving removes the line from the order.",
   "payment_resellers_note": "Internal note; it appears on no document and in no email.",
   "station_is_also_reseller": "Creates a reseller with the same address. Can only be unticked while that reseller isn't used anywhere.",
@@ -130,5 +130,5 @@
   "packing_step_forecast": "The steps a share's amount of this article comes in: 1 means whole ones only, 0.5 halves too; empty means 0.05 kg, 1 piece, 1 bunch. The app distributes amounts itself when it splits a harvest forecast across the sizes, and for a target total in the long-term planning. What rounding down leaves over goes as one step more to all shares of a size, as far as it reaches. A planned amount that doesn't fit these steps is marked with a warning sign.",
   "percentage_bulk_packing_list": "% the loose packing list adds for this article; a delivery station's own surcharge comes on top.",
   "short_name_share_type": "Short abbreviation, e.g. HONEY for the honey share. It marks the boxes this share goes into on the packing list; without one, the name is shown. Best kept to 6 characters.",
-  "number_of_tours": "Count every delivery run, plus one if members also collect at the farm: the farm's pickup station needs a tour of its own, or its boxes end up on a driver's tour list. Fewer tours work only while no delivery station from today on sits on a dropped tour."
+  "number_of_tours": "Count every delivery run, plus one if members also collect at the farm: the farm's delivery station needs a tour of its own, or its boxes end up on a driver's tour list. Fewer tours work only while no delivery station from today on sits on a dropped tour."
 }

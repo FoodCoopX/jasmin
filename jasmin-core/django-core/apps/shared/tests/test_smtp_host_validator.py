@@ -39,6 +39,8 @@ BLOCKED_LITERALS = [
     "fe80::1",  # IPv6 link-local
     "fc00::1",  # IPv6 unique-local (private)
     "224.0.0.1",  # multicast
+    "100.64.0.1",  # CGNAT
+    "::ffff:100.100.100.100",  # IPv4-mapped CGNAT
 ]
 
 PUBLIC_LITERALS = ["8.8.8.8", "1.1.1.1", "93.184.216.34", "2606:4700:4700::1111"]

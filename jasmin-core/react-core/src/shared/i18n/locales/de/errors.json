@@ -77,6 +77,8 @@
     "already_rejected": "Dieses Mitglied wurde abgelehnt. Eine neue Einladung lässt es wieder zu.",
     "link_conflict": "Verknüpfung nicht möglich — dieser User ist bereits einem anderen Mitglied zugeordnet.",
     "user_already_linked": "Dieser User ist bereits mit einem Mitglied verknüpft.",
+    "linking_staff_login_needs_admin": "Zu dieser E-Mail-Adresse gibt es ein Mitarbeitenden- oder Kundenkonto. Mit einem Mitglied verknüpfen kann es nur ein Admin, beim Anlegen des Mitglieds.",
+    "login_has_other_roles": "Das Login dieses Mitglieds ist auch ein Mitarbeitenden- oder Kundenkonto. Ob es wieder aktiv wird, entscheidet ein Admin unter BenutzerInnen.",
     "user_in_blocked_status": "Dieser User ist gesperrt und kann nicht eingeladen werden.",
     "email_held_by_non_member_login": "Zu dieser E-Mail-Adresse gibt es bereits ein Login ohne Mitgliedsprofil, etwa ein Mitarbeitendenkonto. Eine Einladung würde dieses Konto übernehmen statt ein neues anzulegen — bitte das bestehende Konto bewusst verknüpfen.",
     "user_already_active": "Dieser User ist bereits aktiv — keine Einladung mehr nötig.",
@@ -574,6 +576,9 @@
   },
   "bulk_invoice_reminder": {
     "model_invalid": "Ungültiger Typ — es werden nur Rechnungen unterstützt."
+  },
+  "background_job": {
+    "already_running": "Ein Versand dieser Art läuft noch. Bitte warten, bis er fertig ist; was er verschickt hat, wird beim nächsten Versand übersprungen."
   },
   "bulk_set_paid": {
     "model_invalid": "Ungültiger Typ — es werden nur Rechnungen unterstützt."

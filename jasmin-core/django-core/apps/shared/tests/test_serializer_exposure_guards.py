@@ -300,6 +300,8 @@ _ANONYMOUS_TENANT_FIELDS = frozenset(
     {
         "address",
         "allowed_trial_subscription_duration",
+        # The register endpoints answer whether it is on to anyone anyway.
+        "allows_self_registration",
         "allows_solidarity_pricing",
         "allows_trial_subscriptions",
         "allows_trial_subscriptions_for_trial_members",

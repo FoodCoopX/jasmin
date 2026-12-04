@@ -639,6 +639,8 @@ class SubscriptionSerializer(
             # endpoint; the lockdown here is the belt-and-braces
             # guard against direct API calls.
             *CANCELLATION_READONLY_FIELDS,
+            # Stamped after a real send, so the trial-end reminder goes out once.
+            "trial_end_reminder_sent_at",
         )
 
     def validate_member(self, value: str) -> str:

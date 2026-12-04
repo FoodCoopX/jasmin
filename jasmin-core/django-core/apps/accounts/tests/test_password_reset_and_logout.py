@@ -17,17 +17,24 @@ The gaps locked here:
 
 from __future__ import annotations
 
+import datetime
 from unittest.mock import patch
 
 import pytest
+import time_machine
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import status
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import JasminUser
+from apps.accounts.services.auth_service import (
+    SESSION_GENERATION_CLAIM,
+    revoke_all_sessions,
+)
 from apps.accounts.services.password_reset_service import _send_password_reset_email
 from apps.commissioning.tests.factories import JasminUserFactory
 from apps.shared.auth_cookies import TENANT_REFRESH_COOKIE
@@ -320,6 +327,73 @@ class TestPasswordResetRevokesSessions:
             fresh.post("/api/auth/refresh/", data={}, format="json").status_code
             == status.HTTP_200_OK
         )
+
+    def test_a_token_rotated_in_the_resets_second_is_dead_after_it(self, tenant):
+        """Rotation and reset in one wall-clock second: the ``iat`` compare
+        can't tell them apart, the session generation can."""
+        user = JasminUserFactory(email="same.second@example.com")
+        _set_password(user, "OldPass!42xyzabc")
+        stolen = APIClient()
+
+        with time_machine.travel(datetime.datetime(2026, 6, 22, 12, 0), tick=False):
+            _login(stolen, "same.second@example.com", "OldPass!42xyzabc")
+            rotated = stolen.post("/api/auth/refresh/", data={}, format="json")
+            assert rotated.status_code == status.HTTP_200_OK
+            stolen_cookie = stolen.cookies.get(TENANT_REFRESH_COOKIE).value
+            user.refresh_from_db()
+            revoke_all_sessions(user)
+
+            replay = APIClient()
+            replay.cookies[TENANT_REFRESH_COOKIE] = stolen_cookie
+            resp = replay.post("/api/auth/refresh/", data={}, format="json")
+
+        assert resp.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+def _without_session_generation(refresh_cookie: str) -> str:
+    """The refresh token as a login minted it before tokens carried the
+    session generation."""
+    token = RefreshToken(refresh_cookie)
+    del token[SESSION_GENERATION_CLAIM]
+    return str(token)
+
+
+class TestRefreshTokenWithoutSessionGeneration:
+    """Tokens minted before the claim existed live on until their own expiry,
+    held only by the ``iat`` cut-off."""
+
+    def test_it_still_refreshes(self, tenant):
+        user = JasminUserFactory(email="legacy@example.com")
+        _set_password(user, "Legacy!Pass42xyz")
+        login = APIClient()
+        _login(login, "legacy@example.com", "Legacy!Pass42xyz")
+        client = APIClient()
+        client.cookies[TENANT_REFRESH_COOKIE] = _without_session_generation(
+            login.cookies.get(TENANT_REFRESH_COOKIE).value
+        )
+
+        resp = client.post("/api/auth/refresh/", data={}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK
+
+    def test_it_dies_with_an_earlier_second_revocation(self, tenant):
+        user = JasminUserFactory(email="legacy.revoked@example.com")
+        _set_password(user, "Legacy!Pass42xyz")
+        login = APIClient()
+        with time_machine.travel(datetime.datetime(2026, 6, 22, 12, 0), tick=False):
+            _login(login, "legacy.revoked@example.com", "Legacy!Pass42xyz")
+            legacy_cookie = _without_session_generation(
+                login.cookies.get(TENANT_REFRESH_COOKIE).value
+            )
+
+        with time_machine.travel(datetime.datetime(2026, 6, 22, 12, 5), tick=False):
+            user.refresh_from_db()
+            revoke_all_sessions(user)
+            client = APIClient()
+            client.cookies[TENANT_REFRESH_COOKIE] = legacy_cookie
+            resp = client.post("/api/auth/refresh/", data={}, format="json")
+
+        assert resp.status_code == status.HTTP_401_UNAUTHORIZED
 
 
 class TestLogoutEverywhere:

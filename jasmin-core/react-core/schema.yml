@@ -2289,6 +2289,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -2333,6 +2339,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BackgroundJobEnqueueResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -12784,6 +12796,8 @@ paths:
           * ``pending_invitation``  → link only; accepting an invitation sent through this member's ``send_invitation`` confirms it.
           * ``pending_approval``    → 409 conflict; the user already has a pending member application.
           * ``inactive``            → 409 conflict.
+
+        A user with a staff or customer role is linked only by an admin, after step-up (403 ``auth.step_up_required`` without it); anyone else gets a 409 conflict.
       tags:
       - commissioning
       requestBody:
@@ -12806,6 +12820,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Member'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '409':
           content:
             application/json:
@@ -12819,12 +12839,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
         '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '403':
           content:
             application/json:
               schema:
@@ -32383,6 +32397,12 @@ components:
           type: string
           nullable: true
           readOnly: true
+        unbundled_charge_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Charges due in this run's period that are in no run yet, which
+            a further run for the period would take; null outside the list.
         notes:
           type: string
       required:
@@ -32397,6 +32417,7 @@ components:
       - sepa_xml_export_url
       - status
       - total_amount
+      - unbundled_charge_count
     BillingRunStatusEnum:
       enum:
       - DRAFT
@@ -35091,6 +35112,7 @@ components:
                 ``subscriptions_end_after_one_year``, ``season_start_week``,
                 ``min_weeks_from_creation_to_start_delivery``
               - pricing: ``allows_solidarity_pricing``
+              - the login page's register buttons: ``allows_self_registration``
 
         Everything else (IBAN/BIC for invoice PDFs, the full ``settings`` /
         ``current_settings`` overlays for ``getSetting(...)``, etc.) lives on
@@ -35253,12 +35275,16 @@ components:
         allows_waiting_list_for_subscriptions:
           type: boolean
           readOnly: true
+        allows_self_registration:
+          type: boolean
+          readOnly: true
         capabilities:
           allOf:
           - $ref: '#/components/schemas/HostCapabilities'
           readOnly: true
       required:
       - allowed_trial_subscription_duration
+      - allows_self_registration
       - allows_solidarity_pricing
       - allows_trial_subscriptions
       - allows_trial_subscriptions_for_trial_members
@@ -52136,6 +52162,11 @@ components:
           - $ref: '#/components/schemas/WaitingListReasonEnum'
           readOnly: true
           nullable: true
+        trial_end_reminder_sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         subscription_number:
           type: integer
           readOnly: true
@@ -52229,6 +52260,7 @@ components:
       - share_type_variation_size
       - share_type_variation_string
       - subscription_number
+      - trial_end_reminder_sent_at
       - valid_from
       - waiting_list_position
       - waiting_list_reason

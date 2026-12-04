@@ -1,9 +1,9 @@
 """The retention sweep erases a login with its ex-member only when the login is
 there for the membership alone.
 
-The member create and the CSV import link any login whose email matches, an
-admin's included, and the office dates a member's exit, to any past day while
-the member has no entry date. A login with a staff or customer role outlives
+An admin with step-up may link a staff login on the member create, older data
+holds such links from imports, and the office dates a member's exit, to any
+past day while the member has no entry date. A login with a staff or customer role outlives
 the member: the sweep erases the member, releases the login from it, and the
 login keeps its email, its account status and its other roles. Erasing such a
 login is an admin's decision, made with step-up.
@@ -23,14 +23,12 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import JasminUser
 from apps.authz.roles import Role
-from apps.commissioning.models import Member
-from apps.commissioning.services.data_import import (
-    ImportOptions,
-    import_rows_from_csv,
-)
+from apps.commissioning.models import Member, UserInvitation
+from apps.commissioning.models.choices import InvitationStatus
 from apps.commissioning.services.member_cancellation import (
     cancel_member_with_coop_shares,
 )
+from apps.commissioning.tests.conftest import make_step_up_token
 from apps.commissioning.tests.factories import (
     CoopShareFactory,
     JasminUserFactory,
@@ -121,16 +119,20 @@ def _assert_still_the_only_admin(admin: JasminUser, tenant) -> None:
 
 @pytest.mark.django_db
 class TestOfficeCancelOnTheOnlyAdminsEmail:
-    """The office creates a member with the only active admin's email and no
-    coop shares, so it is linked to the admin's login and stays pending, then
-    cancels it with an exit long past the retention period."""
+    """The only active admin creates a member with their own email and no
+    coop shares, so it is linked to the admin's login and stays pending, and
+    the office cancels it with an exit long past the retention period."""
 
     @pytest.mark.parametrize("onboarding_mode", [False, True])
     def test_the_sweep_erases_the_member_and_keeps_the_admin(
         self, api_client, tenant, only_admin, onboarding_mode
     ):
         _settings(tenant, onboarding_mode=onboarding_mode)
-        created = api_client.post(
+        admin_client = APIClient()
+        admin_client.force_authenticate(
+            user=only_admin, token=make_step_up_token(only_admin)
+        )
+        created = admin_client.post(
             reverse("member-list"),
             {"first_name": "Ada", "last_name": "Lovelace", "email": ADMIN_EMAIL},
             format="json",
@@ -154,27 +156,12 @@ class TestOfficeCancelOnTheOnlyAdminsEmail:
 
 
 @pytest.mark.django_db
-class TestImportedExMemberOnTheOnlyAdminsEmail:
-    def test_the_sweep_erases_the_member_and_keeps_the_admin(
-        self, tenant, user, only_admin
-    ):
-        header = "first_name,last_name,email,entry_date,cancelled_effective_at"
-        csv_bytes = (
-            "First,Last,Email,Entry,Exit\n"
-            f"{header}\n"
-            "text,text,email,date,date\n"
-            f"Ada,Lovelace,{ADMIN_EMAIL},{ENTRY.isoformat()},{EXIT.isoformat()}\n"
-        ).encode()
+class TestOlderExMemberOnTheOnlyAdminsEmail:
+    """A long-gone member linked to the only admin's login, as an import could
+    link any login."""
 
-        result = import_rows_from_csv(
-            "member",
-            csv_bytes,
-            importing_user=user,
-            options=ImportOptions(confirm_active_users=False),
-        )
-
-        assert result.failed == 0, result.errors
-        member = Member.objects.get(last_name="Lovelace", user=only_admin.pk)
+    def test_the_sweep_erases_the_member_and_keeps_the_admin(self, tenant, only_admin):
+        member = _long_gone_member(only_admin)
 
         _sweep()
 
@@ -212,6 +199,26 @@ class TestLoginsWithOtherRolesOutliveTheMember:
             member.pk,
             login.pk,
         ) in [call.args for call in gdpr_log.info.call_args_list]
+
+    def test_the_members_invitations_no_longer_tie_it_to_the_login(self, tenant):
+        login = JasminUserFactory(roles=[Role.OFFICE])
+        member = _long_gone_member(login)
+        accepted, open_invitation = (
+            UserInvitation.objects.create(
+                member=member, user=login, email=login.email, status=status_value
+            )
+            for status_value in (InvitationStatus.ACCEPTED, InvitationStatus.SENT)
+        )
+
+        _sweep()
+
+        _assert_erased_and_released(member)
+        accepted.refresh_from_db()
+        open_invitation.refresh_from_db()
+        assert (accepted.member_id, accepted.user_id) == (None, login.pk)
+        assert accepted.status == InvitationStatus.ACCEPTED
+        assert (open_invitation.member_id, open_invitation.user_id) == (None, login.pk)
+        assert open_invitation.status == InvitationStatus.CANCELLED
 
     def test_a_customer_login_keeps_its_reseller(self, tenant):
         login = JasminUserFactory(roles=[Role.CUSTOMER])

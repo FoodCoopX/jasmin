@@ -15,6 +15,10 @@ member flows from scheduling their emails at all. Office actions whose whole
 purpose is an email to the member are refused up front
 (:func:`assert_member_email_action_allowed`).
 
+The member exit reads the flag itself too (``member_cancellation``): on every
+exit path, a backdated exit then ends the subscriptions it force-ends on the
+exit date, as the office records exits that happened outside Jasmin.
+
 Mirrors ``waiting_list_policy`` (function module, not a ``*Service`` class).
 
 Default (no current TenantSettings overlay row): onboarding mode OFF, matching

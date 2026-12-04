@@ -21,12 +21,22 @@ vi.mock("react-i18next", () => ({
 }));
 
 // The user the tenant realm's refresh answer carries; set per test.
-const refreshed = vi.hoisted(() => ({ user: null as LoginUser | null }));
+const refreshed = vi.hoisted(() => ({
+  user: null as LoginUser | null,
+  // As in api.ts, the answer's user reaches the subscribers.
+  listeners: new Set<(user: LoginUser) => void>(),
+}));
 vi.mock("@shared/services/api", () => ({
   default: { post: vi.fn() },
   performRefresh: async () => {
     setAccessToken("fresh-access");
-    return { access: "fresh-access", user: refreshed.user ?? undefined };
+    const { user } = refreshed;
+    if (user) refreshed.listeners.forEach((listener) => listener(user));
+    return { access: "fresh-access", user: user ?? undefined };
+  },
+  subscribeRefreshedUser: (listener: (user: LoginUser) => void) => {
+    refreshed.listeners.add(listener);
+    return () => refreshed.listeners.delete(listener);
   },
 }));
 

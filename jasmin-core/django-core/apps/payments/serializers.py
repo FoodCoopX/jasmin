@@ -315,6 +315,10 @@ class ChargeScheduleMonthlyIncomeSerializer(serializers.Serializer):
 
 class BillingRunSerializer(serializers.ModelSerializer):
     sepa_xml_export_url = serializers.SerializerMethodField()
+    unbundled_charge_count = serializers.SerializerMethodField(
+        help_text="Charges due in this run's period that are in no run yet, "
+        "which a further run for the period would take; null outside the list."
+    )
 
     class Meta:
         model = BillingRun
@@ -331,6 +335,7 @@ class BillingRunSerializer(serializers.ModelSerializer):
             "charge_count",
             "msg_id",
             "sepa_xml_export_url",
+            "unbundled_charge_count",
             "notes",
         ]
         read_only_fields = [
@@ -346,6 +351,9 @@ class BillingRunSerializer(serializers.ModelSerializer):
 
     def get_sepa_xml_export_url(self, obj: BillingRun) -> str | None:
         return obj.sepa_xml_export.url if obj.sepa_xml_export else None
+
+    def get_unbundled_charge_count(self, obj: BillingRun) -> int | None:
+        return getattr(obj, "unbundled_charge_count", None)
 
 
 class CreateBillingRunSerializer(serializers.Serializer):

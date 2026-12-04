@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -12,7 +12,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from dateutil.relativedelta import relativedelta
 from django.core.files.base import ContentFile
 from django.db import OperationalError, transaction
-from django.db.models import Q, QuerySet
+from django.db.models import OuterRef, Q, QuerySet
 from django.utils import timezone
 from psycopg2.errors import LockNotAvailable
 
@@ -246,8 +246,8 @@ class ChargeScheduleService:
 
         ChargeScheduleService._lock_and_unbundle_stale_planned(subscription, term_end)
 
-        locked, locked_total, failed_periods = (
-            ChargeScheduleService._resolve_locked_periods(subscription)
+        locked, locked_total = ChargeScheduleService._resolve_locked_periods(
+            subscription
         )
 
         # Drop stale PLANNED rows; we'll recreate in the loop below. Never
@@ -295,7 +295,6 @@ class ChargeScheduleService:
             periods,
             delivery_dates,
             locked,
-            failed_periods,
             smoothed_unlocked,
         )
 
@@ -348,13 +347,13 @@ class ChargeScheduleService:
     @staticmethod
     def _resolve_locked_periods(
         subscription: Subscription,
-    ) -> tuple[set[date], Decimal, set[date]]:
+    ) -> tuple[dict[date, tuple[Decimal, str]], Decimal]:
         """Snapshot the immutable/locked periods for this subscription.
 
-        Returns ``(locked, locked_total, failed_periods)``:
-        the set of period-start dates we must NOT recreate, the amount already
-        committed against them (subtracted from the term total before the
-        SMOOTHED re-split), and the subset whose charge FAILED.
+        Returns ``(locked, locked_total)``: the amount and status of each
+        period's charge we must NOT recreate, by period start, and the amount
+        already committed against them (subtracted from the term total before
+        the SMOOTHED re-split).
         """
         # Periods we must NOT recreate, and the amount already committed against
         # them. A period is locked if it has left PLANNED (ISSUED/PAID/...) OR
@@ -370,18 +369,8 @@ class ChargeScheduleService:
             .values_list("period_start", "expected_amount", "status", "billing_run_id")
         )
         locked = {
-            period_start
-            for period_start, _amount, _status, _billing_run_id in locked_rows
-        }
-        # Periods whose charge FAILED (bank-returned) — the money is still
-        # owed. Under SMOOTHED it stays in ``remaining`` and is re-spread; under
-        # EXACT each period is independent, so a FAILED period is neither
-        # recreated nor absorbed and would be silently written off. Surfaced in
-        # the loop below.
-        failed_periods = {
-            period_start
-            for period_start, _amount, status, _billing_run_id in locked_rows
-            if status == ChargeStatus.FAILED
+            period_start: (amount, status)
+            for period_start, amount, status, _billing_run_id in locked_rows
         }
         # ``locked_total`` is subtracted from the term total before the SMOOTHED
         # split re-distributes the REMAINING amount over the still-unlocked
@@ -407,7 +396,41 @@ class ChargeScheduleService:
             ),
             Decimal("0.00"),
         )
-        return locked, locked_total, failed_periods
+        return locked, locked_total
+
+    @staticmethod
+    def _log_exact_locked_period(
+        subscription: Subscription,
+        delivery_dates: list[date],
+        period: _Period,
+        charge: tuple[Decimal, str],
+    ) -> None:
+        """Log what EXACT can't settle in a locked period, for a human (an ERROR
+        reaches Sentry): a FAILED charge is owed but never re-billed, and an
+        issued or paid charge outlives the deliveries a cancellation, an exit,
+        a pause, a joker or an opt-out dropped, with no credit model to pay the
+        difference back (a planned charge a run holds is collected as it stands)."""
+        amount, status = charge
+        worth = ChargeScheduleService._exact_amount_for_period(
+            subscription, delivery_dates, period
+        )
+        if status == ChargeStatus.FAILED:
+            logger.error(
+                "subscription %s EXACT: FAILED charge for period %s is "
+                "still owed but not re-billed; reconcile manually",
+                subscription.pk,
+                period.start,
+            )
+        elif status != ChargeStatus.WAIVED and amount > worth:
+            logger.error(
+                "subscription %s EXACT over-collection: the charge for period %s "
+                "keeps %s for deliveries now worth %s; settle %s by hand",
+                subscription.pk,
+                period.start,
+                amount,
+                worth,
+                amount - worth,
+            )
 
     @staticmethod
     def _billable_delivery_dates(
@@ -455,7 +478,7 @@ class ChargeScheduleService:
         subscription: Subscription,
         delivery_dates: list[date],
         periods: list[_Period],
-        locked: set[date],
+        locked: Collection[date],
         locked_total: Decimal,
     ) -> dict[date, Decimal]:
         """SMOOTHED amounts for the still-unlocked periods, by period start.
@@ -507,8 +530,7 @@ class ChargeScheduleService:
         billing: _BillingConfig,
         periods: list[_Period],
         delivery_dates: list[date],
-        locked: set[date],
-        failed_periods: set[date],
+        locked: dict[date, tuple[Decimal, str]],
         smoothed_unlocked: dict[date, Decimal],
     ) -> int:
         """Create a PLANNED row per still-unlocked period; return total count.
@@ -522,23 +544,9 @@ class ChargeScheduleService:
         for period in periods:
             if period.start in locked:
                 created_count += 1
-                # No production path sets FAILED yet; if a future
-                # reconciliation endpoint does, a FAILED period under EXACT is
-                # skipped here and its owed amount would vanish silently.
-                # Surface it as an operator-actionable error (Sentry) instead —
-                # actually re-billing it needs that endpoint to first supersede
-                # the FAILED row (the (subscription, period_start) unique
-                # constraint blocks a second row for the same period). Mirrors
-                # the SMOOTHED over-collection error above.
-                if (
-                    period.start in failed_periods
-                    and billing.strategy != TenantSettings.BILLING_STRATEGY_SMOOTHED
-                ):
-                    logger.error(
-                        "subscription %s EXACT: FAILED charge for period %s is "
-                        "still owed but not re-billed; reconcile manually",
-                        subscription.pk,
-                        period.start,
+                if billing.strategy != TenantSettings.BILLING_STRATEGY_SMOOTHED:
+                    ChargeScheduleService._log_exact_locked_period(
+                        subscription, delivery_dates, period, locked[period.start]
                     )
                 continue
 
@@ -889,7 +897,7 @@ class BillingRunService:
         # skips is held by a re-plan, never by another run.
         acquire_advisory_xact_lock("billing_run:create")
 
-        due = BillingRunService._due_charges(period_start, period_end, payment_method)
+        due = BillingRunService.due_charges(period_start, period_end, payment_method)
         eligible_charges = BillingRunService._lock_due_charges(
             due, period_start=period_start, period_end=period_end
         )
@@ -977,10 +985,13 @@ class BillingRunService:
         return run
 
     @staticmethod
-    def _due_charges(
-        period_start: date, period_end: date, payment_method: str
+    def due_charges(
+        period_start: date | OuterRef,
+        period_end: date | OuterRef,
+        payment_method: str,
     ) -> QuerySet[ChargeSchedule]:
-        """The PLANNED charges a run for this period and payment method takes."""
+        """The PLANNED charges a run for this period and payment method takes;
+        the period may be a run's own, as ``OuterRef``s in a subquery."""
         due = ChargeSchedule.objects.filter(
             status=ChargeStatus.PLANNED,
             due_date__gte=period_start,

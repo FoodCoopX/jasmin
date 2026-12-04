@@ -28,8 +28,10 @@ from django.utils import timezone
 from django_tenants.utils import get_public_schema_name, schema_context
 from huey.exceptions import CancelExecution
 
+from core.db_locks import acquire_advisory_xact_lock
 from core.tenant_db import connection
 
+from .errors import JobAlreadyRunning
 from .models import BackgroundJob
 
 logger = logging.getLogger(__name__)
@@ -47,12 +49,19 @@ def enqueue_job(
     task: Callable[..., Any],
     task_kwargs: dict[str, Any],
     created_by=None,
+    exclusive: bool = False,
 ) -> BackgroundJob:
     """Create a ``queued`` ``BackgroundJob`` row + schedule ``task``.
 
     ``task`` is a Huey-decorated callable (``@db_task`` etc.) that
     accepts ``schema_name`` and ``job_id`` as its first two named
     arguments plus whatever ``task_kwargs`` the caller provides.
+
+    ``exclusive`` refuses the job with ``JobAlreadyRunning`` while another of
+    its ``kind`` is queued or running: the bulk sends read what was already
+    sent when they start, so two at once send twice. Needs the caller's
+    transaction, which holds the lock until the new row is committed. A job
+    whose worker died is failed by the stale-job sweep and stops blocking.
 
     The Huey call is registered via ``transaction.on_commit`` so a
     rolled-back request never leaves a phantom queued job — the
@@ -64,6 +73,13 @@ def enqueue_job(
     ``schema_context`` around this call.
     """
     schema_name = _current_schema_name()
+    if exclusive:
+        acquire_advisory_xact_lock(f"background_job:{kind}")
+        if BackgroundJob.objects.filter(
+            kind=kind,
+            status__in=[BackgroundJob.STATUS_QUEUED, BackgroundJob.STATUS_RUNNING],
+        ).exists():
+            raise JobAlreadyRunning(f"A {kind} job is still running.")
     job = BackgroundJob.objects.create(
         kind=kind,
         status=BackgroundJob.STATUS_QUEUED,

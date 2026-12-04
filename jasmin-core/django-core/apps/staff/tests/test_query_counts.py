@@ -5,6 +5,7 @@ query landed in a loop — a related object read per row, a write per row."""
 from __future__ import annotations
 
 import datetime
+import json
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -166,10 +167,11 @@ class TestHrSystemSyncStaysFlat:
 
     def _sync(self, api_client, people):
         answer = MagicMock(status_code=200)
-        answer.json.return_value = [
+        employees = [
             {"id": hr_system_id, "firstName": first, "lastName": "Doe", "active": True}
             for hr_system_id, first in people
         ]
+        answer.iter_content.return_value = [json.dumps(employees).encode()]
         with patch("apps.staff.services.hr_system.requests.get", return_value=answer):
             return api_client.post(reverse("employees-sync-from-hr-system"))
 
@@ -335,8 +337,11 @@ class TestHrSystemAbsenceSyncStaysFlat:
             "https://hr.example.com/api/employees": MagicMock(status_code=200),
             "https://hr.example.com/api/absences": MagicMock(status_code=200),
         }
-        answers["https://hr.example.com/api/employees"].json.return_value = self.PEOPLE
-        answers["https://hr.example.com/api/absences"].json.return_value = absences
+        for url, payload in (
+            ("https://hr.example.com/api/employees", self.PEOPLE),
+            ("https://hr.example.com/api/absences", absences),
+        ):
+            answers[url].iter_content.return_value = [json.dumps(payload).encode()]
         with patch(
             "apps.staff.services.hr_system.requests.get",
             side_effect=lambda url, **kwargs: answers[url],

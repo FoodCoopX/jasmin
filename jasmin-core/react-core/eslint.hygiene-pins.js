@@ -18,7 +18,7 @@
 export const complexityPins = {
   "src/features/abos/modals/AdminConfirmationModalAbos.tsx": 27,
   "src/features/abos/modals/NewSubscriptionModal.tsx": 91,
-  "src/features/auth/pages/LoginPage.tsx": 31,
+  "src/features/auth/pages/LoginPage.tsx": 32,
   "src/features/commissioning/components/OrderInfoPanel.tsx": 32,
   "src/features/commissioning/hooks/columns/useOrderColumns.tsx": 31,
   "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 31,
@@ -28,9 +28,9 @@ export const complexityPins = {
   "src/features/members/modals/AdminConfirmationModalMembers.tsx": 28,
   "src/features/members/modals/CoopSharesModal.tsx": 34,
   "src/features/members/modals/DeliveryStationMemberModal.tsx": 42,
-  "src/features/members/pages/Members.tsx": 42,
+  "src/features/members/pages/Members.tsx": 43,
   "src/features/public/pages/PublicLegalNoticePage.tsx": 58,
-  "src/shared/modals/UserInfoModal.tsx": 50,
+  "src/shared/modals/UserInfoModal.tsx": 49,
   "src/shared/services/api.ts": 29,
   "src/shared/tables/BasicEditableTable/EditableCell.tsx": 32,
   "src/shared/tables/BasicEditableTable/EditableTable.tsx": 48,
@@ -60,7 +60,7 @@ export const functionLengthPins = {
   "src/features/commissioning/pages/PurchaseList.tsx": 468,
   "src/features/configuration/pages/ConfigurationGeneral.tsx": 412,
   "src/features/members/modals/CoopSharesModal.tsx": 454,
-  "src/features/members/pages/Members.tsx": 764,
+  "src/features/members/pages/Members.tsx": 765,
   "src/shared/tables/BasicEditableTable/EditableTable.tsx": 696,
   "src/shared/tables/BasicEditableTable/FormInput.tsx": 413,
   "src/shared/tables/BasicEditableTable/useEditableTable.ts": 476,
@@ -71,5 +71,5 @@ export const functionLengthPins = {
 export const fileLengthPins = {
   "src/features/abos/modals/NewSubscriptionModal.tsx": 1271,
   "src/features/commissioning/pages/PlanningShareContentBase.tsx": 1172,
-  "src/features/members/pages/Members.tsx": 1013,
+  "src/features/members/pages/Members.tsx": 1014,
 };

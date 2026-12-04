@@ -16355,6 +16355,8 @@ export function useCommissioningMembersList<TData = Awaited<ReturnType<typeof co
   * ``pending_approval``    → 409 conflict; the user already has a pending member application.
   * ``inactive``            → 409 conflict.
 
+A user with a staff or customer role is linked only by an admin, after step-up (403 ``auth.step_up_required`` without it); anyone else gets a 409 conflict.
+
  */
 export const commissioningMembersCreate = (
     memberCreateRequest: MemberCreateRequest,

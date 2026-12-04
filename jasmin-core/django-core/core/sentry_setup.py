@@ -33,6 +33,10 @@ def init_sentry(dsn: str, *, debug: bool) -> None:
         # 5% perf sampling — cheap baseline; raise once you have a
         # specific endpoint you want to drill into.
         traces_sample_rate=0.05,
+        # No outgoing request carries ``sentry-trace`` or ``baggage`` (the DSN's
+        # public key, environment, release): the backend calls no service that
+        # traces, only third parties such as the HR system.
+        trace_propagation_targets=[],
         # GDPR: never auto-attach user.email / IP. If you ever decide
         # to attach them deliberately, do it per-event with
         # ``sentry_sdk.set_user(...)`` after consent gating.
