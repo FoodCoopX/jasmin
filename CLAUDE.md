@@ -67,6 +67,11 @@ the matching section of Part 1.
   fails, say so instead of giving the message.
   They can run side by side as long as the reviewer reads only: a second test
   run would clobber the suite's schema.
+- **Every commit message comes with its `CHANGELOG.md` entry.** Write it under
+  `## Unreleased` in the same step, for whoever runs a fork: what to do before
+  or after deploying (env vars, commands, services), and the behaviour users
+  notice. Internal refactors, tests and tooling get no entry. Releases are cut
+  by the user with `make release` (a `vYYYY.MM.DD` tag on main); never run it.
 - **Never guess paths.** Always check which ones this repository actually uses —
   no reverse-engineering a plausible path.
 - **One plain command per shell call — subagents included.** Read, search and

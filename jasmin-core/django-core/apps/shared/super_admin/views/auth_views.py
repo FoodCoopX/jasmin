@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from datetime import UTC, datetime
 
 from django.conf import settings
@@ -96,6 +97,33 @@ def _blacklist_super_admin_token(payload: dict, *, reason: str) -> None:
         )
 
 
+def _why_session_ends(token: SuperAdminRefreshToken) -> str | None:
+    """Why the refresh token's session may not go on, or ``None`` when it may.
+    Stamps the sign-in time on a token minted before it was carried."""
+    # Re-mint off the refresh token's identity, NOT just its claims: a
+    # super-admin deactivated or deleted after login must not be able to
+    # renew their session.
+    with schema_context("public"):
+        account = SuperAdmin.objects.filter(id=token.get("user_id")).first()
+    if account is None or not account.is_active:
+        return "account_missing_or_inactive"
+    # In whole seconds, like the tenant realm: a login right after the reset
+    # keeps its session.
+    revoked_at = account.sessions_revoked_at
+    if revoked_at is not None and int(token.get("iat", 0)) < int(
+        revoked_at.timestamp()
+    ):
+        return "session_revoked"
+    # The session ends ``SESSION_MAX_AGE`` after its sign-in, as in the tenant
+    # realm; a token minted before the claim existed counts from now.
+    auth_time = token.get("auth_time")
+    if auth_time is None:
+        token["auth_time"] = int(time.time())
+    elif time.time() - int(auth_time) > settings.SESSION_MAX_AGE.total_seconds():
+        return "session_max_age"
+    return None
+
+
 def _build_super_admin_session_response(user: SuperAdmin) -> Response:
     """Issue a super-admin session: access token in body + refresh cookie."""
     claims = {
@@ -109,6 +137,7 @@ def _build_super_admin_session_response(user: SuperAdmin) -> Response:
     refresh = SuperAdminRefreshToken()
     for key, value in claims.items():
         refresh[key] = value
+    refresh["auth_time"] = int(time.time())
 
     access = AccessToken()
     for key, value in claims.items():
@@ -367,27 +396,10 @@ def super_admin_token_refresh_view(request: Request) -> Response:
         )
         raise NotSuperAdminToken("Invalid token: not a super admin token")
 
-    # Re-mint off the refresh token's identity, NOT just its claims: a
-    # super-admin deactivated or deleted after login must not be able to
-    # renew their session. Trusting only the ``is_super_admin`` claim let a
-    # disabled account keep full platform access for the refresh lifetime.
-    with schema_context("public"):
-        account = SuperAdmin.objects.filter(id=token.get("user_id")).first()
-    if account is None or not account.is_active:
+    end_reason = _why_session_ends(token)
+    if end_reason is not None:
         logger.warning(
-            "superadmin.refresh.failed ip=%s reason=account_missing_or_inactive",
-            client_ip(request),
-        )
-        raise RefreshTokenInvalid("Invalid or expired refresh token")
-    # In whole seconds, like the tenant realm: a login right after the reset
-    # keeps its session.
-    revoked_at = account.sessions_revoked_at
-    if revoked_at is not None and int(token.get("iat", 0)) < int(
-        revoked_at.timestamp()
-    ):
-        logger.warning(
-            "superadmin.refresh.failed ip=%s reason=session_revoked",
-            client_ip(request),
+            "superadmin.refresh.failed ip=%s reason=%s", client_ip(request), end_reason
         )
         raise RefreshTokenInvalid("Invalid or expired refresh token")
 
@@ -455,8 +467,6 @@ def super_admin_token_refresh_view(request: Request) -> Response:
 @permission_classes([IsSuperAdmin])
 def super_admin_step_up_view(request: Request) -> Response:
     """Issue a fresh super-admin access token with the step-up claim."""
-    import time
-
     from apps.accounts.errors import InvalidCredentials
 
     user = super_admin_user(request)

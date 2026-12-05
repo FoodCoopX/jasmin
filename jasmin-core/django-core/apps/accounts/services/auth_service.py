@@ -7,15 +7,20 @@ responses by ``core.exception_handler`` — views do not catch them.
 from __future__ import annotations
 
 import logging
+import time
+import uuid
 from dataclasses import dataclass
-from typing import Any
+from datetime import timedelta
+from typing import Any, cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
+from django.core.cache import cache
+from django.utils import timezone
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
-from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.tokens import RefreshToken, Token
 
 from ..errors import (
     AccountBlocked,
@@ -31,6 +36,17 @@ logger = logging.getLogger("authentication")
 
 # The refresh-token claim holding the user's ``session_generation`` at login.
 SESSION_GENERATION_CLAIM = "session_generation"
+# The refresh-token claim holding when the session signed in (POSIX seconds),
+# which rotation keeps; ``SESSION_MAX_AGE`` counts from it.
+AUTH_TIME_CLAIM = "auth_time"
+# The refresh-token claim naming the sign-in, which rotation keeps: every token
+# rotated from one sign-in carries the same id, so a replay ends that sign-in
+# and leaves the user's other devices signed in.
+SESSION_ID_CLAIM = "sid"
+# A rotated-away refresh token sent again within this window is a tab that
+# raced another (one without Web Locks retries after half a second); later, it
+# is a copy of the session held somewhere else.
+REFRESH_REPLAY_GRACE = timedelta(seconds=60)
 
 
 # --------------------------------------------------------------------------- #
@@ -83,14 +99,13 @@ def authenticate_for_tenant(
     # email), a 2FA challenge, or a 403 carrying a short-lived enrolment token.
     # That is a deliberate account-state / 2FA-state oracle: it is reachable
     # ONLY after the right password, behind the 20/min login throttle and, with
-    # LOGIN_LOCKOUT_ENABLED on, the (email, IP) lockout after 5 failures; the
-    # enrolment token is step-scoped + expires in
-    # TWO_FACTOR_ENROLMENT_LIFETIME (15m), so an attacker who already knows the
-    # password gains only the ability to start a TOTP enrolment (which still
-    # can't mint a session). We keep the descriptive responses because they
-    # drive the legit-user UX (route to approval / registration / the enrolment
-    # wizard). If the oracle ever needs closing, move the status messaging to
-    # email and gate enrolment behind an email-confirm link.
+    # LOGIN_LOCKOUT_ENABLED on, the (email, IP) lockout after 5 failures. The
+    # enrolment token is step-scoped and expires in
+    # TWO_FACTOR_ENROLMENT_LIFETIME (15m); it lets the password holder enrol
+    # their own authenticator and then sign in with it, which the password
+    # alone would have given them anyway while the account has no device. We
+    # keep the descriptive responses because they drive the legit-user UX
+    # (route to approval / registration / the enrolment wizard).
     blocker = _BLOCK_MESSAGES.get(user.account_status)
     if blocker:
         raise AccountBlocked(blocker)
@@ -150,6 +165,8 @@ def _issue_login_tokens(*, user: JasminUser, tenant) -> LoginResult:
     access["tenant_name"] = str(tenant.name)
     refresh["tenant_id"] = str(tenant.schema_name)
     refresh[SESSION_GENERATION_CLAIM] = user.session_generation
+    refresh[AUTH_TIME_CLAIM] = int(time.time())
+    refresh[SESSION_ID_CLAIM] = uuid.uuid4().hex
     user_roles = user.roles or ["member"]
     access["user_role"] = user_roles[0]
 
@@ -191,6 +208,7 @@ def refresh_access_token(
     try:
         refresh = RefreshToken(refresh_token)
     except TokenError as exc:
+        _end_session_if_replayed(refresh_token, tenant_schema=tenant_schema)
         raise InvalidToken(str(exc)) from exc
 
     token_tenant = refresh.get("tenant_id")
@@ -204,20 +222,7 @@ def refresh_access_token(
     if token_tenant != tenant_schema:
         raise TenantMismatch("Token does not belong to this tenant")
 
-    user = JasminUser.objects.filter(pk=refresh.get("user_id")).first()
-    # Session cut-off: reject any refresh from a session the user has since
-    # revoked (password reset / logout-everywhere / leaving ``active``).
-    # Checked on the token's own claims — NOT OutstandingToken membership — so
-    # a rotated token (whose new JTI was never registered as outstanding) is
-    # still killed.
-    if user is not None and not _refresh_session_still_valid(refresh, user):
-        raise InvalidToken("Session has been revoked. Please log in again.")
-
-    # Re-validate the account on every refresh. The cut-off above covers the
-    # revocations; ``is_active`` is what decides whether this login may hold a
-    # session at all. Mirrors the super-admin refresh.
-    if user is None or not user.is_active:
-        raise InvalidToken("User is no longer active. Please log in again.")
+    user = _user_whose_session_continues(refresh)
 
     access = refresh.access_token
     # The access token minted from the refresh carries only claims that
@@ -249,7 +254,109 @@ def refresh_access_token(
     }
 
 
-def _refresh_session_still_valid(refresh: RefreshToken, user: JasminUser) -> bool:
+def _user_whose_session_continues(refresh: RefreshToken) -> JasminUser:
+    """The refresh token's user, or ``InvalidToken`` when the session may not
+    go on. Stamps the sign-in time on a token minted before it was carried."""
+    user = JasminUser.objects.filter(pk=refresh.get("user_id")).first()
+    # Session cut-off: reject any refresh from a session the user has since
+    # revoked (password reset / logout-everywhere / leaving ``active``).
+    # Checked on the token's own claims — NOT OutstandingToken membership — so
+    # a rotated token (whose new JTI was never registered as outstanding) is
+    # still killed.
+    if user is not None and not _refresh_session_still_valid(refresh, user):
+        raise InvalidToken("Session has been revoked. Please log in again.")
+    session_id = refresh.get(SESSION_ID_CLAIM)
+    if session_id is not None and cache.get(_ended_session_key(session_id)):
+        raise InvalidToken("Session has been revoked. Please log in again.")
+
+    # Re-validate the account on every refresh. The cut-off above covers the
+    # revocations; ``is_active`` is what decides whether this login may hold a
+    # session at all. Mirrors the super-admin refresh.
+    if user is None or not user.is_active:
+        raise InvalidToken("User is no longer active. Please log in again.")
+
+    # A token minted before the claims existed counts from its first refresh.
+    if session_id is None:
+        refresh[SESSION_ID_CLAIM] = uuid.uuid4().hex
+    auth_time = refresh.get(AUTH_TIME_CLAIM)
+    if auth_time is None:
+        refresh[AUTH_TIME_CLAIM] = int(time.time())
+    elif time.time() - int(auth_time) > settings.SESSION_MAX_AGE.total_seconds():
+        raise InvalidToken("Session has expired. Please log in again.")
+
+    # A role that came to require 2FA ends the password-only sessions of those
+    # who have no device yet; their next sign-in leads them to enrol.
+    if two_factor_service.role_requires_enrolment(
+        user
+    ) and not two_factor_service.has_two_factor(user):
+        raise InvalidToken("Two-factor authentication is required. Please log in.")
+    return user
+
+
+def _ended_session_key(session_id: str) -> str:
+    return f"accounts:ended-session:{session_id}"
+
+
+def _end_session_if_replayed(raw_token: str, *, tenant_schema: str | None) -> None:
+    """End the token's sign-in when a refresh token blacklisted more than
+    ``REFRESH_REPLAY_GRACE`` ago is sent again.
+
+    Only one party can hold the current token of a session, so the old one
+    coming back means a copy may be in other hands: either the thief rotated
+    first and the owner's tab sends the old token, or the other way round.
+    Ending the sign-in ends the thief's copy either way, and the owner signs in
+    again; the user's other sign-ins go on. A browser that lost the response
+    to a refresh or a logout sends its old token too, which is why only that
+    sign-in ends. A token minted before sign-ins carried an id names none, and
+    is only refused. A token whose session is already revoked changes nothing,
+    so an old stolen token can't sign the owner out again after a password
+    reset.
+
+    The ended sign-in is held in the cache for ``SESSION_MAX_AGE``, past which
+    none of its tokens could refresh anyway; its access tokens run out on their
+    own lifetime.
+    """
+    from rest_framework_simplejwt.exceptions import TokenBackendError
+    from rest_framework_simplejwt.state import token_backend
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+
+    try:
+        # Signature and expiry, without the blacklist check that refused it.
+        # simplejwt annotates the encoded token as its ``Token`` class, though
+        # decode takes the string.
+        token = token_backend.decode(cast(Token, raw_token), verify=True)
+    except TokenBackendError:
+        return
+    if (
+        token.get(jwt_settings.TOKEN_TYPE_CLAIM) != "refresh"
+        or tenant_schema is None
+        or token.get("tenant_id") != tenant_schema
+    ):
+        return
+    blacklisted_at = (
+        BlacklistedToken.objects.filter(token__jti=token.get(jwt_settings.JTI_CLAIM))
+        .values_list("blacklisted_at", flat=True)
+        .first()
+    )
+    if blacklisted_at is None or timezone.now() - blacklisted_at < REFRESH_REPLAY_GRACE:
+        return
+    session_id = token.get(SESSION_ID_CLAIM)
+    if session_id is None:
+        return
+    user = JasminUser.objects.filter(pk=token.get(jwt_settings.USER_ID_CLAIM)).first()
+    if user is None or not _refresh_session_still_valid(token, user):
+        return
+    cache.set(
+        _ended_session_key(session_id),
+        True,
+        timeout=int(settings.SESSION_MAX_AGE.total_seconds()),
+    )
+    logger.warning("refresh.replayed_token user=%s session_ended", user.pk)
+
+
+def _refresh_session_still_valid(
+    refresh: Token | dict[str, Any], user: JasminUser
+) -> bool:
     """False when the token's session was revoked.
 
     A token carrying :data:`SESSION_GENERATION_CLAIM` dies once
@@ -327,6 +434,16 @@ def revoke_all_sessions(user: JasminUser) -> None:
 
     for outstanding in OutstandingToken.objects.filter(user=user):
         BlacklistedToken.objects.get_or_create(token=outstanding)
+
+
+def restart_session(*, user: JasminUser, tenant) -> LoginResult:
+    """End every session of ``user`` and open a new one for this browser.
+
+    For a change after which the sessions signed in without it must not go
+    on, such as enrolling a second factor.
+    """
+    revoke_all_sessions(user)
+    return _issue_login_tokens(user=user, tenant=tenant)
 
 
 # --------------------------------------------------------------------------- #

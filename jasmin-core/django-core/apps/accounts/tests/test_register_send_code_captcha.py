@@ -40,7 +40,7 @@ def _send_code(payload):
     """
     with (
         patch("apps.accounts.views.auth_views.verify_captcha") as verify,
-        patch("apps.accounts.views.auth_views.schedule_deferred_email"),
+        patch("apps.accounts.views.auth_views.send_sign_in_email"),
     ):
         response = APIClient().post(SEND_CODE_URL, data=payload, format="json")
     return response, verify

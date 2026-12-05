@@ -21,7 +21,8 @@ What we cover:
 
 from __future__ import annotations
 
-from datetime import datetime
+import time
+from datetime import UTC, datetime, timedelta
 from io import StringIO
 
 import pytest
@@ -382,6 +383,41 @@ class TestRefresh:
             assert refresh_with(before).status_code == 401
             assert refresh_with(after).status_code == 200
 
+    def test_refreshing_never_carries_a_session_past_its_max_age(
+        self, factory, super_admin
+    ):
+        def refresh_with(token):
+            request = factory.post("/auth/refresh/")
+            request.COOKIES[SUPER_ADMIN_REFRESH_COOKIE] = str(token)
+            return super_admin_token_refresh_view(request)
+
+        signed_in = datetime(2026, 3, 2, 9, 0)
+        with time_machine.travel(signed_in, tick=False):
+            token = self._build_refresh(super_admin)
+            token["auth_time"] = int(time.time())
+        # Every rotation restarts the token's own expiry; the sign-in stays.
+        for day in range(5, 31, 5):
+            with time_machine.travel(signed_in + timedelta(days=day), tick=False):
+                response = refresh_with(token)
+                assert response.status_code == 200
+                token = _refresh_cookie_value(response)
+        with time_machine.travel(signed_in + timedelta(days=31), tick=False):
+            assert refresh_with(token).status_code == 401
+
+    def test_a_token_without_a_sign_in_time_counts_from_its_first_refresh(
+        self, factory, super_admin
+    ):
+        first_refresh = datetime(2026, 3, 2, 9, 0, tzinfo=UTC)
+        with time_machine.travel(first_refresh, tick=False):
+            request = factory.post("/auth/refresh/")
+            request.COOKIES[SUPER_ADMIN_REFRESH_COOKIE] = str(
+                self._build_refresh(super_admin)
+            )
+            response = super_admin_token_refresh_view(request)
+            rotated = SuperAdminRefreshToken(_refresh_cookie_value(response))
+
+        assert rotated["auth_time"] == int(first_refresh.timestamp())
+
     def test_no_cookie_returns_401(self, factory, _tenant_schema):
         request = factory.post("/auth/refresh/")
         response = super_admin_token_refresh_view(request)
@@ -483,8 +519,36 @@ class TestSuperAdminJWTAuthentication:
         token = AccessToken()
         token["user_id"] = super_admin.id
         token["is_super_admin"] = True
+        token["schema"] = "public"
         token["user_role"] = "super_admin"
         return token
+
+    @pytest.mark.parametrize(
+        "claims",
+        [
+            # A tenant login's token: tenant-bound, without the super-admin claims.
+            {"is_super_admin": None, "schema": None, "tenant_id": "some_tenant"},
+            {"schema": None},
+            {"tenant_id": "some_tenant"},
+        ],
+    )
+    def test_get_user_refuses_a_token_the_super_admin_login_did_not_mint(
+        self, super_admin, claims
+    ):
+        from rest_framework.exceptions import AuthenticationFailed
+
+        from apps.shared.super_admin.views.authentication import (
+            SuperAdminJWTAuthentication,
+        )
+
+        token = self._token(super_admin)
+        for claim, value in claims.items():
+            if value is None:
+                del token[claim]
+            else:
+                token[claim] = value
+        with pytest.raises(AuthenticationFailed):
+            SuperAdminJWTAuthentication().get_user(token)
 
     def test_get_user_rejects_inactive_account(self, super_admin):
         from rest_framework.exceptions import AuthenticationFailed

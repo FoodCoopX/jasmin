@@ -92,6 +92,8 @@ x-backend-env: &backend-env
   FRIENDLY_CAPTCHA_TIMEOUT_SECONDS: ${FRIENDLY_CAPTCHA_TIMEOUT_SECONDS:-5.0}
   STEP_UP_TTL_SECONDS: ${STEP_UP_TTL_SECONDS:-300}
   STEP_UP_REQUIRES_TOTP: ${STEP_UP_REQUIRES_TOTP:-False}
+  # Comma-separated roles that must use two-factor sign-in, e.g. "admin".
+  TWO_FACTOR_REQUIRED_ROLES: ${TWO_FACTOR_REQUIRED_ROLES:-}
   # Free space, in percent of a disk, under which huey's hourly disk check
   # mails the admins a warning and a critical alert.
   DISK_FREE_WARNING_PERCENT: ${DISK_FREE_WARNING_PERCENT:-20}

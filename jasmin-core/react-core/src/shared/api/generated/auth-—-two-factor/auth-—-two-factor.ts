@@ -169,6 +169,7 @@ export const useAuthTwoFactorEnrollConfirmCreate = <TError = ErrorResponse,
       return useMutation(mutationOptions, queryClient);
     }
     /**
+ * Called with a session, it needs a fresh step-up (403 ``auth.step_up_required`` otherwise); called with an enrolment token, it doesn't.
  * @summary Begin 2FA enrolment — returns the provisioning URI / QR data
  */
 export const authTwoFactorEnrollStartCreate = (

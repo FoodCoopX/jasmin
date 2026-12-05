@@ -201,7 +201,8 @@ export function usePlanningHarvestSharesColumns(
           <div className="tiny-title">
             {t(
               "commissioning.available_amount_current_stock_at_time_of_planning",
-            )}
+            )}{" "}
+            <ToolTipIcon title={t("tooltip.stock_at_time_of_planning")} />
           </div>
         ),
         dataIndex: "current_stock_begin_of_week",

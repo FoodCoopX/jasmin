@@ -21,6 +21,15 @@ class SuperAdminJWTAuthentication(JWTAuthentication):
     """JWT auth that fetches super-admin users from the public schema."""
 
     def get_user(self, validated_token: Token) -> Any:
+        # Only a token the super-admin login minted: a tenant token carries a
+        # ``tenant_id`` and none of these, and its ``user_id`` names a tenant
+        # login, not a super-admin row.
+        if (
+            validated_token.get("is_super_admin") is not True
+            or validated_token.get("schema") != "public"
+            or "tenant_id" in validated_token
+        ):
+            raise AuthenticationFailed("Invalid token or user not found")
         try:
             user_id = validated_token.get("user_id")
 

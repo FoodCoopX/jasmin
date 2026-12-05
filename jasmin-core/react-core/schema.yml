@@ -965,6 +965,8 @@ paths:
   /api/auth/two-factor/enroll-start/:
     post:
       operationId: auth_two_factor_enroll_start_create
+      description: Called with a session, it needs a fresh step-up (403 ``auth.step_up_required``
+        otherwise); called with an enrolment token, it doesn't.
       summary: Begin 2FA enrolment — returns the provisioning URI / QR data
       tags:
       - Auth — Two-factor
@@ -995,7 +997,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
+          description: ''
   /api/auth/two-factor/recovery-codes/regenerate/:
     post:
       operationId: auth_two_factor_recovery_codes_regenerate_create
@@ -5376,7 +5378,8 @@ paths:
       description: "\n    Finalize multiple INVENTORY entries by setting is_finalized=True.\n
         \   An entry nobody has counted yet is finalized AT the stock it reports\n
         \   (counted == the entity's current balance) with its stored correction left\n
-        \   alone, so finalizing never moves a balance. An entry that is already\n
+        \   alone, so finalizing moves no balance; a balance below zero is counted
+        as\n    0, its correction lifting the balance to it. An entry that is already\n
         \   finalized is left untouched and reported under ``errors`` for that id.\n
         \   An id in a week the stock count page shows read-only is left untouched
         and\n    reported under ``errors`` with the code ``commissioning.past_week``.\n
@@ -5465,11 +5468,11 @@ paths:
     post:
       operationId: commissioning_current_stock_bulk_set_as_expected_create
       description: "\n    Record theoretical_current_stock as the physical count for
-        multiple\n    INVENTORY entries — including a negative one, which is what
-        an\n    over-allocated article really holds. An entry that already carries
-        a count,\n    or is finalized, is left untouched and reported under ``errors``
-        for that\n    id.\n    An id in a week the stock count page shows read-only
-        is left untouched and\n    reported under ``errors`` with the code ``commissioning.past_week``.\n
+        multiple\n    INVENTORY entries; a negative one is recorded as 0, as no storage
+        holds\n    less than nothing. An entry that already carries a count,\n    or
+        is finalized, is left untouched and reported under ``errors`` for that\n    id.\n
+        \   An id in a week the stock count page shows read-only is left untouched
+        and\n    reported under ``errors`` with the code ``commissioning.past_week``.\n
         \   "
       summary: Bulk set inventory to expected values
       tags:
@@ -38314,6 +38317,10 @@ components:
           format: double
         current_stock_note:
           type: string
+        harvested_this_week:
+          type: number
+          format: double
+          description: Entered harvest of the week, already in the stock; 0 when past.
         backup_share_article:
           type: string
           nullable: true

@@ -6,6 +6,7 @@ from .auth_service import (
     blacklist_refresh,
     issue_post_two_factor_tokens,
     refresh_access_token,
+    restart_session,
     revoke_all_sessions,
     update_user_profile,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "refresh_access_token",
     "register_public_applicant",
     "request_password_reset",
+    "restart_session",
     "revoke_all_sessions",
     "serialize_user_row",
     "two_factor_service",

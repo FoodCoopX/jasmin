@@ -36,6 +36,7 @@ from apps.accounts.services.auth_service import (
     revoke_all_sessions,
 )
 from apps.accounts.services.password_reset_service import _send_password_reset_email
+from apps.accounts.tasks import send_sign_in_email
 from apps.commissioning.tests.factories import JasminUserFactory
 from apps.shared.auth_cookies import TENANT_REFRESH_COOKIE
 
@@ -65,11 +66,18 @@ class TestPasswordResetEmail:
         settings.PASSWORD_RESET_TIMEOUT = 30 * 60
         user = JasminUserFactory(email="reset-mail@example.com")
 
-        with patch("apps.shared.deferred_email.send_email_best_effort") as send_mock:
+        with (
+            patch("apps.accounts.tasks.send_sign_in_email") as queued,
+            patch("apps.shared.deferred_email.send_email_best_effort") as send_mock,
+        ):
             _send_password_reset_email(user=user, uid="uid", token="token")
+            # The request only queues it; the worker sends it.
+            assert not send_mock.called
+            send_sign_in_email.call_local(**queued.call_args.kwargs)
 
         context = send_mock.call_args.kwargs["context"]
         assert context["expires_minutes"] == 30
+        assert send_mock.call_args.kwargs["to_emails"] == ["reset-mail@example.com"]
         body = render_to_string("accounts/emails/password_reset.en.txt", context)
         assert "within 30 minutes" in body
 

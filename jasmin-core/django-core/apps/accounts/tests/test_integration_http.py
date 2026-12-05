@@ -313,7 +313,7 @@ class TestRegistrationEmailVerification:
         pass
 
     def test_send_code_emails_a_code_for_a_new_address(self, tenant):
-        with patch("apps.accounts.views.auth_views.schedule_deferred_email") as sched:
+        with patch("apps.accounts.views.auth_views.send_sign_in_email") as sched:
             resp = APIClient().post(
                 "/api/auth/register/send_code/",
                 data={"email": "fresh@example.com", "first_name": "Fresh"},
@@ -321,10 +321,12 @@ class TestRegistrationEmailVerification:
             )
         assert resp.status_code == status.HTTP_200_OK
         assert sched.called  # a code was actually scheduled
+        # The worker's tenant has no language, so the request passes it on.
+        assert sched.call_args.kwargs["language"] == (tenant.tenant_language or None)
 
     def test_send_code_skips_existing_user_but_returns_same_body(self, tenant):
         JasminUserFactory(email="taken@example.com")
-        with patch("apps.accounts.views.auth_views.schedule_deferred_email") as sched:
+        with patch("apps.accounts.views.auth_views.send_sign_in_email") as sched:
             resp = APIClient().post(
                 "/api/auth/register/send_code/",
                 data={"email": "taken@example.com"},

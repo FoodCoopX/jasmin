@@ -134,11 +134,12 @@ def confirm_password_reset(*, uid: str, token: str, password: str) -> JasminUser
 
 
 def _send_password_reset_email(*, user: JasminUser, uid: str, token: str) -> None:
-    """Render and dispatch the reset email. Best-effort — failures are
-    logged but never raised, because surfacing email errors would leak
-    whether the email was on file."""
-    from apps.shared.deferred_email import send_email_best_effort
+    """Hand the reset email to the worker. Its failures are logged there, never
+    raised: surfacing them, or waiting for SMTP, would show whether the email
+    was on file."""
+    from apps.accounts.tasks import send_sign_in_email
     from apps.shared.tenant_urls import frontend_base_url, tenant_name
+    from core.tenant_db import connection
 
     base_url = frontend_base_url()
     reset_url = f"{base_url}/reset-password/{uid}/{token}"
@@ -151,15 +152,14 @@ def _send_password_reset_email(*, user: JasminUser, uid: str, token: str) -> Non
         "reset_url": reset_url,
         "expires_minutes": settings.PASSWORD_RESET_TIMEOUT // 60,
     }
-    send_email_best_effort(
+    send_sign_in_email(
+        schema_name=connection.schema_name,
+        log_event="password_reset.email",
         slug="accounts.password_reset",
         to_emails=[user.email],
         context=context,
         related_object_type="user",
         related_object_id=str(user.id),
         language=user.user_language,
-        logger=logger,
-        log_error_event="password_reset.email_failed",
-        log_not_sent_event="password_reset.email_not_sent",
         log_ref=f"user={user.pk}",
     )

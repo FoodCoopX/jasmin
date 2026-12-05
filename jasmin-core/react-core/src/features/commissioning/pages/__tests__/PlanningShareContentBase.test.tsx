@@ -15,7 +15,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Form } from "antd";
 import dayjs from "dayjs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import type {
@@ -155,6 +155,8 @@ const SETTLED_TOUR_WEEK_DAYS = settled(TOUR_WEEK_DAYS);
 
 // The week the page loads; tests switch to the tour-planned week.
 const week = vi.hoisted(() => ({ tourPlanned: false }));
+// The standard amounts per size; tests set their own.
+const standardAmounts = vi.hoisted(() => ({ list: [] as unknown[] }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
   useCommissioningSharesDeliveryDaysList: () =>
@@ -170,7 +172,8 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
     error: null,
     refetch: api.refetchGranularity,
   }),
-  useCommissioningDefaultShareArticlesInShareList: () => SETTLED_EMPTY,
+  useCommissioningDefaultShareArticlesInShareList: () =>
+    settled(standardAmounts.list),
   useCommissioningHarvestSharePlanningList: (params: unknown, options: unknown) =>
     api.planningList(params, options),
   useCommissioningShareTypeVariationAmountsForPlanningRetrieve: () =>
@@ -586,6 +589,58 @@ describe("PlanningShareContentBase article defaults", () => {
     ).toMatchObject({ packing_station: null });
   });
 
+  describe("on a stock-only row", () => {
+    const edit = (record: TableRecord) =>
+      grid().customEdit!(
+        record,
+        { setFieldsValue: vi.fn() } as unknown as Parameters<
+          NonNullable<EditableTableProps["customEdit"]>
+        >[1],
+      ) as TableRecord;
+
+    beforeEach(() => {
+      standardAmounts.list = [
+        { share_article: "art-carrot", share_type_variation: "vsmall", unit: "KG", quantity: "0.5" },
+      ];
+    });
+    afterEach(() => {
+      standardAmounts.list = [];
+    });
+
+    it("fills in its article's standard amounts and station on edit", () => {
+      renderPage();
+
+      expect(
+        edit({
+          key: "stock-carrot",
+          share_article: "art-carrot",
+          unit: "KG",
+          size: "M",
+          packing_station: 1,
+          is_stock_only: true,
+        }),
+      ).toMatchObject({
+        "day_dtue_variation_vsmall": "0.5",
+        "day_dtue_variation_vlarge": "0",
+        packing_station: 2,
+      });
+    });
+
+    it("leaves a planned row's amounts as they are", () => {
+      renderPage();
+
+      const edited = edit({
+        key: "row-carrot",
+        share_article: "art-carrot",
+        unit: "KG",
+        size: "M",
+      });
+
+      expect(edited).toMatchObject({ "day_dtue_variation_vsmall": 0 });
+      expect(edited).not.toHaveProperty("packing_station");
+    });
+  });
+
   it("clears the price of a newly picked article that has none for the unit", () => {
     renderPage();
 
@@ -634,6 +689,44 @@ describe("PlanningShareContentBase still free", () => {
         "day_dtue_variation_vlarge": 1,
       }),
     ).toHaveTextContent("3,50");
+  });
+
+  it("counts a harvest entered this week as part of the forecast, not on top", () => {
+    renderPage();
+
+    // 12.5 kg at the start + 30 kg harvested of the 40 kg forecast:
+    // 12.5 + 40 − (10 × 0.5 kg + 4 × 1 kg)
+    expect(
+      stillFree({
+        key: "row-carrot",
+        unit: "KG",
+        forecast_available_amount: "40.00",
+        forecast_unit: "KG",
+        current_stock_begin_of_week: 42.5,
+        harvested_this_week: 30,
+        "day_dtue_variation_vsmall": 0.5,
+        "day_dtue_variation_vlarge": 1,
+      }),
+    ).toHaveTextContent("43,50");
+  });
+
+  it("counts a harvest beyond the forecast in full", () => {
+    renderPage();
+
+    // 12.5 kg at the start + 50 kg harvested against a 40 kg forecast:
+    // 12.5 + 50 − (10 × 0.5 kg + 4 × 1 kg)
+    expect(
+      stillFree({
+        key: "row-carrot",
+        unit: "KG",
+        forecast_available_amount: "40.00",
+        forecast_unit: "KG",
+        current_stock_begin_of_week: 62.5,
+        harvested_this_week: 50,
+        "day_dtue_variation_vsmall": 0.5,
+        "day_dtue_variation_vlarge": 1,
+      }),
+    ).toHaveTextContent("53,50");
   });
 
   it("counts the stock alone for a row without a forecast", () => {

@@ -14,7 +14,9 @@ logger = logging.getLogger("super_admin")
 class IsSuperAdmin(BasePermission):
     """
     Permission class to check if user is a super admin.
-    Checks the is_super_admin flag in the JWT token payload.
+    Checks the ``is_super_admin`` flag ``SuperAdminJWTAuthentication`` sets on
+    the user it loaded from the public-schema ``SuperAdmin`` table; the token's
+    own claims are checked there, before the lookup.
 
     NOTE: DRF calls has_permission() multiple times per request (once per
     permission class, plus during schema introspection). We therefore log
@@ -30,7 +32,6 @@ class IsSuperAdmin(BasePermission):
             )
             return False
 
-        # Check if user has super admin flag from JWT token
         if not getattr(request.user, "is_super_admin", False):
             logger.warning(
                 "superadmin.permission.denied user=%s path=%s reason=not_superadmin",

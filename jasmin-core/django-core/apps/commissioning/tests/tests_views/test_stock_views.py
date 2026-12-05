@@ -418,10 +418,9 @@ class TestBulkFinalizeCurrentStock:
         assert inventory.amount == Decimal("0.000")
         assert _balance(article, storage) == Decimal("50")
 
-    def test_finalizing_a_negative_stock_keeps_it_negative(self, api_client, tenant):
-        """An over-allocated article really holds less than nothing. Lifting the
-        count to 0 would write a correction that forces the ledger to zero and
-        erase the over-allocation the office needs to see."""
+    def test_finalizing_a_negative_stock_counts_it_as_zero(self, api_client, tenant):
+        """No storage holds less than nothing, so the count is 0 and its
+        correction lifts the balance to it."""
         article = ShareArticleFactory()
         storage = StorageFactory()
         _seed_theoretical_stock(article, storage, -12.5)
@@ -435,9 +434,27 @@ class TestBulkFinalizeCurrentStock:
         assert resp.data == {"updated": 1, "created": 0, "errors": []}
         inventory = _inventory_for(article, storage)
         assert inventory.is_finalized is True
-        assert inventory.counted_amount == Decimal("-12.500")
-        assert inventory.amount == Decimal("0.000")
-        assert _balance(article, storage) == Decimal("-12.5")
+        assert inventory.washed is True
+        assert inventory.counted_amount == Decimal("0.000")
+        assert inventory.amount == Decimal("12.500")
+        assert _balance(article, storage) == Decimal("0")
+
+    def test_finalizing_a_new_entry_below_zero_counts_it_as_zero(
+        self, api_client, tenant
+    ):
+        article = ShareArticleFactory()
+        storage = StorageFactory()
+        _seed_theoretical_stock(article, storage, -12.5)
+        cid = _make_composite_id(article, "KG", "M", storage)
+
+        resp = api_client.post(URL_BULK_FINALIZE, {"ids": [cid]}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data == {"updated": 0, "created": 1, "errors": []}
+        inventory = _inventory_for(article, storage)
+        assert inventory.is_finalized is True
+        assert inventory.counted_amount == Decimal("0.000")
+        assert _balance(article, storage) == Decimal("0")
 
     def test_finalizing_keeps_the_correction_an_uncounted_row_stores(
         self, api_client, tenant
@@ -519,12 +536,9 @@ class TestBulkSetAsExpectedCurrentStock:
         assert inv.amount == Decimal("0.000")  # counted == theoretical -> no delta
         assert _balance(article, storage) == Decimal("50")
 
-    def test_a_negative_expected_stock_is_recorded_as_it_stands(
-        self, api_client, tenant
-    ):
-        """The expected value is what the grid shows, negative included — an
-        over-allocated article is below zero, and recording 0 instead would be a
-        count nobody took plus a correction lifting the ledger."""
+    def test_a_negative_expected_stock_is_confirmed_as_zero(self, api_client, tenant):
+        """No storage holds less than nothing, so the count is 0 and its
+        correction lifts the balance to it."""
         article = ShareArticleFactory()
         storage = StorageFactory()
         _seed_theoretical_stock(article, storage, -12.5)
@@ -535,9 +549,26 @@ class TestBulkSetAsExpectedCurrentStock:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data == {"updated": 0, "created": 1, "errors": []}
         inv = _inventory_for(article, storage)
-        assert inv.counted_amount == Decimal("-12.500")
-        assert inv.amount == Decimal("0.000")
-        assert _balance(article, storage) == Decimal("-12.5")
+        assert inv.counted_amount == Decimal("0.000")
+        assert inv.amount == Decimal("12.500")
+        assert _balance(article, storage) == Decimal("0")
+
+    def test_an_uncounted_entry_below_zero_is_confirmed_as_zero(
+        self, api_client, tenant
+    ):
+        article = ShareArticleFactory()
+        storage = StorageFactory()
+        _seed_theoretical_stock(article, storage, -12.5)
+        cid = _make_composite_id(article, "KG", "M", storage)
+        detail_url = reverse("current_stock_comparison_detail", args=[cid])
+        api_client.patch(detail_url, {"washed": True}, format="json")
+
+        resp = api_client.post(URL_BULK_EXPECTED, {"ids": [cid]}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data == {"updated": 1, "created": 0, "errors": []}
+        assert _inventory_for(article, storage).counted_amount == Decimal("0.000")
+        assert _balance(article, storage) == Decimal("0")
 
     def test_missing_theoretical_stock_is_per_item_error(self, api_client, tenant):
         # Unlike set-to-zero, set-as-expected needs a theoretical value; an item

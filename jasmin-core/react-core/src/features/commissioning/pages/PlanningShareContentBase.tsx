@@ -564,6 +564,15 @@ export default function PlanningShareContentBase({
         processedRecord[plannedKey] = processedRecord[plannedKey] || 0;
       });
 
+      // A stock-only row has no plan yet: it gets what a newly picked article gets.
+      if (record.is_stock_only === true && record.share_article) {
+        previousArticleIdRef.current = null;
+        applyRowDefaults(String(record.share_article), String(record.unit), {
+          getFieldValue: (field) => processedRecord[field],
+          setFieldsValue: (values) => Object.assign(processedRecord, values),
+        });
+      }
+
       // Now process all fields for the form
       Object.keys(processedRecord).forEach((key) => {
         if (key.startsWith("day_")) {
@@ -587,7 +596,7 @@ export default function PlanningShareContentBase({
 
       return processedRecord;
     },
-    [shareDeliveryDays, shareTypeVariations, planningMode],
+    [shareDeliveryDays, shareTypeVariations, planningMode, applyRowDefaults],
   );
 
   const customSave = useCallback(
@@ -787,8 +796,8 @@ export default function PlanningShareContentBase({
       targetWeightAverages,
     });
 
-  // Live still-free indicator: forecast + current stock − Σ (planned per day),
-  // all in the row's own unit. Per-day planned is derived from the variation
+  // Live still-free indicator: stock + forecast not yet harvested − Σ (planned
+  // per day), all in the row's own unit. Per-day planned is derived from the variation
   // cells the user is editing right now (`computePlannedAmountForDay`), not
   // the saved `day_X_planned_amount` snapshot, which lags a save behind.
   // EditableCell hands `record === liveRecord` to this render while the row
@@ -798,6 +807,7 @@ export default function PlanningShareContentBase({
       const forecastAmount = forecastAmountInRowUnit(record);
       const currentStock =
         parseFloat(String(record.current_stock_begin_of_week)) || 0;
+      const harvested = parseFloat(String(record.harvested_this_week)) || 0;
 
       const totalPlanned = shareDeliveryDays.reduce(
         (sum, deliveryDay) =>
@@ -812,7 +822,7 @@ export default function PlanningShareContentBase({
         0,
       );
 
-      return forecastAmount + currentStock - totalPlanned;
+      return currentStock + Math.max(forecastAmount - harvested, 0) - totalPlanned;
     },
     [
       shareDeliveryDays,
