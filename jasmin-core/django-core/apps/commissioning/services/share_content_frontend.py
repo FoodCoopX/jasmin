@@ -42,20 +42,25 @@ class ShareContentFrontendData(ShareContentStock):
     """Reads for the share-content planning page."""
 
     def get_share_content_as_frontend_data(
-        self, share_content_queryset: QuerySet[ShareContent] | list[ShareContent]
+        self,
+        share_content_queryset: QuerySet[ShareContent] | list[ShareContent],
+        stock_by_week: dict[tuple[int, int], dict[tuple, dict]] | None = None,
     ) -> list[dict[str, Any]]:
         """Convert ShareContent objects to frontend data format.
 
         Orchestrates four phases, each its own method: batch prefetch of every
         per-group lookup, group-row initialisation, per-content accumulation
         into the group, and the flatten into the frontend's flat-key shape.
+        ``stock_by_week`` is the planning stock of the contents' weeks when the
+        caller has read it already.
         """
         all_share_contents = list(share_content_queryset)
 
         forecast_by_key = self._prefetch_forecasts_by_group_key(all_share_contents)
         option_by_variation = self._prefetch_share_options(all_share_contents)
         tour_number_lookup = self._prefetch_tour_numbers(all_share_contents)
-        stock_by_week = self._prefetch_stock_by_week(all_share_contents)
+        if stock_by_week is None:
+            stock_by_week = self._prefetch_stock_by_week(all_share_contents)
         # One aggregated query for the whole set instead of 2-3 per week.
         variation_totals_by_week = self.variation_totals_by_week(all_share_contents)
         pricing_cache = self._prefetch_pricing_cache(all_share_contents)
@@ -483,7 +488,11 @@ class ShareContentFrontendData(ShareContentStock):
         if share_article:
             queryset = queryset.filter(share_article__id=share_article)
 
-        rows = self.get_share_content_as_frontend_data(queryset)
+        # Read once for the real rows and the stock-only ones.
+        stock_data = self._planning_stock(year, delivery_week)
+        rows = self.get_share_content_as_frontend_data(
+            queryset, stock_by_week={(year, delivery_week): stock_data}
+        )
 
         # Stock-only synthesis only when the caller isn't drilling
         # into a single article — when they are, they explicitly want
@@ -493,6 +502,7 @@ class ShareContentFrontendData(ShareContentStock):
                 self._build_stock_only_rows(
                     year=year,
                     delivery_week=delivery_week,
+                    stock_data=stock_data,
                     existing_rows=rows,
                     share_option=share_option,
                 )
@@ -580,6 +590,7 @@ class ShareContentFrontendData(ShareContentStock):
         *,
         year: int,
         delivery_week: int,
+        stock_data: dict[tuple, dict],
         existing_rows: list[dict[str, Any]],
         share_option: str | None = None,
     ) -> list[dict[str, Any]]:
@@ -590,15 +601,13 @@ class ShareContentFrontendData(ShareContentStock):
         the row blue — and saving an amount updates the row's slot of
         ``share_option``, creating its first ``ShareContent``.
 
-        Stock is the same ``_planning_stock`` the real rows read, so a
-        harvest entered this week without a plan gets a row too.
+        ``stock_data`` is the week's ``_planning_stock``, the one the real rows
+        read, so a harvest entered this week without a plan gets a row too.
         """
         seen_keys: set[tuple[str, str, str]] = {
             (str(row["share_article"]), row["unit"], row["size"])
             for row in existing_rows
         }
-
-        stock_data = ShareContentFrontendData._planning_stock(year, delivery_week)
 
         # The storages of each (article, unit, size) without a real row — a
         # real row has its stock fields from ``_get_stock_fields`` already.

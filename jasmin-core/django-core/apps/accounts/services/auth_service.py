@@ -10,17 +10,20 @@ import logging
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import timedelta
-from typing import Any, cast
+from datetime import datetime, timedelta
+from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import update_last_login
 from django.core.cache import cache
 from django.utils import timezone
+from redis.exceptions import RedisError
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.tokens import RefreshToken, Token
+
+from core.jwt_tokens import encoded_token
 
 from ..errors import (
     AccountBlocked,
@@ -206,7 +209,7 @@ def refresh_access_token(
     and the user with the ids of their member and reseller, so the client can
     rebuild the signed-in user without logging in again."""
     try:
-        refresh = RefreshToken(refresh_token)
+        refresh = RefreshToken(encoded_token(refresh_token))
     except TokenError as exc:
         _end_session_if_replayed(refresh_token, tenant_schema=tenant_schema)
         raise InvalidToken(str(exc)) from exc
@@ -297,6 +300,55 @@ def _ended_session_key(session_id: str) -> str:
     return f"accounts:ended-session:{session_id}"
 
 
+def _refresh_claims(raw_token: str) -> dict[str, Any] | None:
+    """The claims of a refresh token signed here and not expired, blacklisted
+    or not; ``None`` for anything else."""
+    from rest_framework_simplejwt.exceptions import TokenBackendError
+    from rest_framework_simplejwt.state import token_backend
+
+    try:
+        claims = token_backend.decode(encoded_token(raw_token), verify=True)
+    except TokenBackendError:
+        return None
+    if claims.get(jwt_settings.TOKEN_TYPE_CLAIM) != "refresh":
+        return None
+    return claims
+
+
+def _blacklisted_at(claims: dict[str, Any]) -> datetime | None:
+    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
+
+    return (
+        BlacklistedToken.objects.filter(token__jti=claims.get(jwt_settings.JTI_CLAIM))
+        .values_list("blacklisted_at", flat=True)
+        .first()
+    )
+
+
+def _end_sign_in(claims: dict[str, Any], *, reason: str) -> None:
+    """Refuse every later refresh of the sign-in the token belongs to.
+
+    Held in the cache for ``SESSION_MAX_AGE``, past which none of its tokens
+    could refresh anyway; its access tokens run out on their own lifetime. A
+    token minted before sign-ins carried an id names none, and ends nothing.
+    """
+    session_id = claims.get(SESSION_ID_CLAIM)
+    if session_id is None:
+        return
+    cache.set(
+        _ended_session_key(session_id),
+        True,
+        timeout=int(settings.SESSION_MAX_AGE.total_seconds()),
+    )
+    # An ordinary logout is routine; a replayed or replaced token is not.
+    logger.log(
+        logging.INFO if reason == "logout" else logging.WARNING,
+        "session.ended user=%s reason=%s",
+        claims.get(jwt_settings.USER_ID_CLAIM),
+        reason,
+    )
+
+
 def _end_session_if_replayed(raw_token: str, *, tenant_schema: str | None) -> None:
     """End the token's sign-in when a refresh token blacklisted more than
     ``REFRESH_REPLAY_GRACE`` ago is sent again.
@@ -306,52 +358,37 @@ def _end_session_if_replayed(raw_token: str, *, tenant_schema: str | None) -> No
     first and the owner's tab sends the old token, or the other way round.
     Ending the sign-in ends the thief's copy either way, and the owner signs in
     again; the user's other sign-ins go on. A browser that lost the response
-    to a refresh or a logout sends its old token too, which is why only that
-    sign-in ends. A token minted before sign-ins carried an id names none, and
-    is only refused. A token whose session is already revoked changes nothing,
-    so an old stolen token can't sign the owner out again after a password
-    reset.
-
-    The ended sign-in is held in the cache for ``SESSION_MAX_AGE``, past which
-    none of its tokens could refresh anyway; its access tokens run out on their
-    own lifetime.
+    to a refresh sends its old token too, which is why only that sign-in ends.
     """
-    from rest_framework_simplejwt.exceptions import TokenBackendError
-    from rest_framework_simplejwt.state import token_backend
-    from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
-
-    try:
-        # Signature and expiry, without the blacklist check that refused it.
-        # simplejwt annotates the encoded token as its ``Token`` class, though
-        # decode takes the string.
-        token = token_backend.decode(cast(Token, raw_token), verify=True)
-    except TokenBackendError:
-        return
+    claims = _refresh_claims(raw_token)
     if (
-        token.get(jwt_settings.TOKEN_TYPE_CLAIM) != "refresh"
+        claims is None
         or tenant_schema is None
-        or token.get("tenant_id") != tenant_schema
+        or claims.get("tenant_id") != tenant_schema
     ):
         return
-    blacklisted_at = (
-        BlacklistedToken.objects.filter(token__jti=token.get(jwt_settings.JTI_CLAIM))
-        .values_list("blacklisted_at", flat=True)
-        .first()
-    )
+    blacklisted_at = _blacklisted_at(claims)
     if blacklisted_at is None or timezone.now() - blacklisted_at < REFRESH_REPLAY_GRACE:
         return
-    session_id = token.get(SESSION_ID_CLAIM)
-    if session_id is None:
+    _end_sign_in(claims, reason="replayed")
+
+
+def end_replaced_sign_in(raw_token: str | None, *, tenant_schema: str) -> None:
+    """End the sign-in of the refresh cookie a new sign-in replaces, when that
+    token was already rotated away or logged out.
+
+    A browser holds one refresh cookie, so a blacklisted one means the rest of
+    its sign-in is not in this browser: its newer token went to whoever rotated
+    first, or got lost. Signing in again here is the owner's answer to being
+    thrown out, whether or not the replay came within ``REFRESH_REPLAY_GRACE``.
+    """
+    if not raw_token:
         return
-    user = JasminUser.objects.filter(pk=token.get(jwt_settings.USER_ID_CLAIM)).first()
-    if user is None or not _refresh_session_still_valid(token, user):
+    claims = _refresh_claims(raw_token)
+    if claims is None or claims.get("tenant_id") != tenant_schema:
         return
-    cache.set(
-        _ended_session_key(session_id),
-        True,
-        timeout=int(settings.SESSION_MAX_AGE.total_seconds()),
-    )
-    logger.warning("refresh.replayed_token user=%s session_ended", user.pk)
+    if _blacklisted_at(claims) is not None:
+        _end_sign_in(claims, reason="replaced")
 
 
 def _refresh_session_still_valid(
@@ -386,17 +423,29 @@ def _refresh_session_still_valid(
 
 
 def blacklist_refresh(refresh_token: str) -> str | None:
-    """Best-effort blacklist for logout. Never raises.
+    """Best-effort logout: blacklist the token and end its sign-in. Never
+    raises.
+
+    The sign-in ends even when the token was rotated away already, as its
+    newer token is then in other hands.
 
     Returns the id of the user the token was issued to, or ``None`` for a token
     that doesn't verify.
     """
-    try:
-        token = RefreshToken(refresh_token)
-    except TokenError:
+    claims = _refresh_claims(refresh_token)
+    if claims is None:
         return None
-    token.blacklist()
-    user_id = token.get(jwt_settings.USER_ID_CLAIM)
+    try:
+        RefreshToken(encoded_token(refresh_token)).blacklist()
+    except TokenError:
+        pass  # Blacklisted already.
+    # After the blacklist, which must land even while Redis is unreachable:
+    # the logout then still ends this token and clears the cookie.
+    try:
+        _end_sign_in(claims, reason="logout")
+    except RedisError:
+        logger.exception("session.end_failed reason=logout")
+    user_id = claims.get(jwt_settings.USER_ID_CLAIM)
     return str(user_id) if user_id is not None else None
 
 

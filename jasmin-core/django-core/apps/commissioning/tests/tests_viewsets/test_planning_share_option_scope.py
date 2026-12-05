@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
-from unittest.mock import patch
 
 import pytest
 import time_machine
@@ -218,14 +217,13 @@ class TestStockOnlyRows:
         article = ShareArticleFactory(share_option=FRUIT)
         stock = {(str(article.id), "KG", "M", "storage"): {"current_stock_amount": 5}}
 
-        with patch(
-            "apps.commissioning.services.share_content_frontend.StockService"
-            ".get_theoretical_current_stock",
-            return_value=stock,
-        ):
-            rows = ShareContentService._build_stock_only_rows(
-                year=YEAR, delivery_week=WEEK, existing_rows=[], share_option=FRUIT
-            )
+        rows = ShareContentService._build_stock_only_rows(
+            year=YEAR,
+            delivery_week=WEEK,
+            stock_data=stock,
+            existing_rows=[],
+            share_option=FRUIT,
+        )
 
         assert [row["id"] for row in rows] == [
             f"{YEAR}_{WEEK}_{article.id}_KG_M_{FRUIT}"

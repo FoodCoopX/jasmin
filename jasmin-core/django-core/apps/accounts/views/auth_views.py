@@ -76,6 +76,7 @@ from ..services import (
     authenticate_for_tenant,
     blacklist_refresh,
     email_verification_service,
+    end_replaced_sign_in,
     login_lockout,
     refresh_access_token,
     register_public_applicant,
@@ -179,6 +180,9 @@ def user_login_view(request):
         user.email,
         tenant.schema_name,
         client_ip(request),
+    )
+    end_replaced_sign_in(
+        get_tenant_refresh_token(request), tenant_schema=tenant.schema_name
     )
     response = Response(
         _login_payload(result=result, tenant=tenant),

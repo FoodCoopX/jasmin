@@ -491,7 +491,8 @@ time.
   site hides the same gap everywhere else it occurs. When a finding is a stub
   gap rather than a real defect, fix it at the source with one narrow, named
   accessor: `core/tenant_db.py` (django-tenants' `connection.schema_name` /
-  `.tenant`), `apps/shared/request_utils.py` (`body`, `auth_user`,
+  `.tenant`), `core/jwt_tokens.py` (`encoded_token`, simplejwt's token
+  annotation), `apps/shared/request_utils.py` (`body`, `auth_user`,
   `request_tenant`), `apps/shared/super_admin/permissions.py`
   (`super_admin_user`), `core/throttling.py` (`set_throttle_scope`). Those
   exist so the untyped read happens once, with the reason written down.

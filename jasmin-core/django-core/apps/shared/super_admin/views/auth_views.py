@@ -28,6 +28,7 @@ from apps.shared.auth_cookies import (
 from apps.shared.request_utils import body, client_ip
 from apps.shared.same_origin import require_same_origin
 from apps.shared.tenants.models import Tenant
+from core.jwt_tokens import encoded_token
 from core.serializers import ErrorResponseSerializer
 from core.throttling import set_throttle_scope
 
@@ -332,7 +333,7 @@ def super_admin_logout_view(request: Request) -> Response:
         return response
 
     try:
-        token = SuperAdminRefreshToken(refresh_token)
+        token = SuperAdminRefreshToken(encoded_token(refresh_token))
     except TokenError:
         logger.warning(
             "superadmin.logout.failed ip=%s reason=invalid_token",
@@ -381,7 +382,7 @@ def super_admin_token_refresh_view(request: Request) -> Response:
         raise RefreshTokenMissing("Refresh token is required")
 
     try:
-        token = SuperAdminRefreshToken(refresh_token)
+        token = SuperAdminRefreshToken(encoded_token(refresh_token))
     except TokenError:
         logger.warning(
             "superadmin.refresh.failed ip=%s reason=invalid_or_expired",

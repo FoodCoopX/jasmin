@@ -7,6 +7,13 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+### Behaviour changes
+
+- Logging out ends that sign-in for good, also when a copy of its session
+  token is in other hands: the copy stops working within 15 minutes. Signing in
+  again in a browser whose session was taken over ends the other party's copy
+  the same way.
+
 ## v2026.12.05
 
 ### Before or after deploying

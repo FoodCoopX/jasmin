@@ -36,7 +36,10 @@ from rest_framework.decorators import (
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.shared.auth_cookies import set_tenant_refresh_cookie
+from apps.shared.auth_cookies import (
+    get_tenant_refresh_token,
+    set_tenant_refresh_cookie,
+)
 from apps.shared.request_utils import body, client_ip, request_tenant
 from apps.shared.same_origin import require_same_origin
 from core.serializers import ErrorResponseSerializer
@@ -54,6 +57,7 @@ from ..serializers import (
     TwoFactorVerifyRequestSerializer,
 )
 from ..services import (
+    end_replaced_sign_in,
     issue_post_two_factor_tokens,
     login_lockout,
     restart_session,
@@ -253,6 +257,9 @@ def two_factor_verify_view(request):
         user.email,
         tenant.schema_name,
         client_ip(request),
+    )
+    end_replaced_sign_in(
+        get_tenant_refresh_token(request), tenant_schema=tenant.schema_name
     )
     response = Response(
         _login_payload(result=result, tenant=tenant),
