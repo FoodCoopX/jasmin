@@ -7,6 +7,8 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+## v2026.12.05
+
 ### Before or after deploying
 
 - `docker-compose.yml` now passes `TWO_FACTOR_REQUIRED_ROLES` to the backend
