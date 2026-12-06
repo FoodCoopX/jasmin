@@ -33,7 +33,7 @@ export function AppIconSettings({
   const { t } = useTranslation();
 
   return (
-    <>
+    <div className="app-icon-settings">
       <Text strong>{t("tenant.files.current_app_icon")}</Text>
       <div className="settings-hint app-icon-settings-hint">
         <Text type="secondary">{t("tenant.files.app_icon_hint")}</Text>
@@ -63,6 +63,6 @@ export function AppIconSettings({
       <Text type="secondary" className="app-short-name-hint">
         {t("tenant.files.app_short_name_hint")}
       </Text>
-    </>
+    </div>
   );
 }

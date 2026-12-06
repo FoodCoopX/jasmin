@@ -13,16 +13,23 @@ import {
   tenantsSettingsUpdateCurrentSettingsUpdate,
   tenantsTenantsPartialUpdate,
 } from "@shared/api/generated/tenants/tenants";
-import { AutoSaveIndicator, LoadingState, PageHeader } from "@shared/ui";
+import {
+  AutoSaveIndicator,
+  LoadingState,
+  PageHeader,
+  usePictureUpload,
+} from "@shared/ui";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
 import { notify } from "@shared/utils";
+import { AppIconSettings } from "@features/configuration/components/AppIconSettings";
 import HrSystemSettingsCard from "@features/configuration/components/HrSystemSettingsCard";
 import {
   SettingsCategory,
   SettingsRenderer,
 } from "@features/configuration/components/SettingsRenderer";
 import {
+  resolveMediaUrl,
   splitSettingsForSave,
   tenantToSaveablePayload,
   TENANT_SETTINGS_OVERLAY_KEYS,
@@ -60,6 +67,24 @@ export default function ConfigurationApp() {
   // nothing to choose there.
   const offersOperatingModeChoice = useCapability("operating_mode_choice");
   const offersModuleChoice = useCapability("module_choice");
+  // A host application isn't installed as jasmin's app, so the icon and short
+  // name have nothing to do there.
+  const offersWebApp = useCapability("web_app");
+
+  // The admin payload carries the signed media URL, which is fine for an
+  // authenticated preview here. The launcher itself uses the unsigned
+  // /api/tenants/app-icon.png route instead — a signed URL would expire.
+  const appIconPreviewUrl = resolveMediaUrl(tenant?.app_icon);
+  // Uploaded on its own multipart PATCH, apart from the page's autosave. The
+  // backend validates square + >= 512px and re-encodes to a 512x512 PNG.
+  const { uploading: appIconUploading, uploadPicture: uploadAppIcon } =
+    usePictureUpload({
+      endpoint: `/api/tenants/tenants/${tenant?.id ?? ""}/`,
+      fieldName: "app_icon",
+      invalidate: refreshTenant,
+      successMessage: t("tenant.files.app_icon_saved"),
+      errorMessage: t("common.error_saving_data"),
+    });
 
   const settingsConfig = useMemo<SettingsCategory[]>(
     () =>
@@ -484,6 +509,26 @@ export default function ConfigurationApp() {
                 ))}
               </Row>
             </Card>
+            {category.category === "general" && offersWebApp && (
+              <Card
+                title={t("settings.web_app.title")}
+                className="settings-card-header page-narrow"
+                styles={{ body: { padding: "16px" } }}
+              >
+                <div className="settings-item">
+                  <AppIconSettings
+                    iconUrl={appIconPreviewUrl}
+                    iconUploading={appIconUploading}
+                    onIconUpload={uploadAppIcon}
+                    shortName={String(getSettingValue("app_short_name", "") ?? "")}
+                    onShortNameChange={(value) =>
+                      handleSettingChange("app_short_name", value, "input")
+                    }
+                    tenantName={tenant?.name ?? ""}
+                  />
+                </div>
+              </Card>
+            )}
             {/* Another interface, saved field by field rather than with the
                 page's autosave; it serves the staff module alone. Where the
                 host fixes the modules, the form's stored choice doesn't

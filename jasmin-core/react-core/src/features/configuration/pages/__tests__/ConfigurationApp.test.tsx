@@ -103,6 +103,8 @@ vi.mock("@shared/ui", async () => ({
     )
   ).default,
   AutoSaveIndicator: () => null,
+  PictureUploadField: () => null,
+  usePictureUpload: () => ({ uploading: false, uploadPicture: () => {} }),
 }));
 
 vi.mock("@shared/utils", () => ({
@@ -499,6 +501,7 @@ describe("ConfigurationApp HR-system card", () => {
       "settings.commissioning.sales.title",
       "settings.operating_mode.title",
       "settings.general.title",
+      "settings.web_app.title",
       "settings.commissioning.planning.title",
       "settings.hr_system.title",
     ]);
@@ -631,6 +634,53 @@ describe("ConfigurationApp tenant language", () => {
 
     const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
     expect(body).toMatchObject({ tenant_language: "de" });
+  });
+});
+
+describe("ConfigurationApp installed-app card", () => {
+  beforeEach(() => {
+    stable.weeklyUpload = undefined;
+    stable.save = null;
+    stable.capabilities = {};
+    stable.modulesInEffect = {};
+    delete stable.tenantRow.current_settings;
+    stable.tenantRow.app_short_name = "Farm";
+    vi.mocked(tenantsTenantsPartialUpdate).mockClear();
+  });
+
+  it("offers the app icon and short name after the general settings", () => {
+    render(<ConfigurationApp />);
+
+    const titles = cardTitles();
+    expect(titles.indexOf("settings.web_app.title")).toBe(
+      titles.indexOf("settings.general.title") + 1,
+    );
+    expect(screen.getByText("tenant.files.current_app_icon")).toBeInTheDocument();
+    expect(screen.getByLabelText("tenant.files.app_short_name")).toHaveValue("Farm");
+  });
+
+  it("leaves the card out where jasmin isn't installed as an app, as in a host application", () => {
+    stable.capabilities = { web_app: false };
+    render(<ConfigurationApp />);
+
+    expect(cardTitles()).not.toContain("settings.web_app.title");
+    expect(
+      screen.queryByText("tenant.files.current_app_icon"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves a changed short name on the tenant row", async () => {
+    render(<ConfigurationApp />);
+
+    fireEvent.change(screen.getByLabelText("tenant.files.app_short_name"), {
+      target: { value: "Hof" },
+    });
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
+    expect(body).toMatchObject({ app_short_name: "Hof" });
   });
 });
 

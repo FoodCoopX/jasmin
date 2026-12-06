@@ -2,7 +2,6 @@ import {
   SettingsCategory,
   SettingsRenderer,
 } from "@features/configuration/components/SettingsRenderer";
-import { AppIconSettings } from "@features/configuration/components/AppIconSettings";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import type { Tenant } from "@shared/api/generated/models";
 import { tenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
@@ -15,7 +14,10 @@ import {
 } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { checkBic, checkIban } from "@shared/utils/iban";
-import { withoutTenantFileFields } from "./utils/tenantSettingsMapping";
+import {
+  resolveMediaUrl,
+  withoutTenantFileFields,
+} from "./utils/tenantSettingsMapping";
 import { Card, Col, Row, Space, Typography } from "antd";
 import type { TFunction } from "i18next";
 import {
@@ -82,13 +84,6 @@ const organicCategory = (t: TFunction): SettingsCategory => ({
   ],
 });
 
-function resolveMediaUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
-  return value.startsWith("http")
-    ? value
-    : `${import.meta.env.VITE_API_URL || ""}${value}`;
-}
-
 export default function ConfigurationGeneral() {
   const [tenantData, setTenantData] = useState<TenantFormState>({});
   const [settings, setSettings] = useState<Record<string, unknown>>({});
@@ -96,9 +91,6 @@ export default function ConfigurationGeneral() {
 
   const { t } = useTranslation();
   const { tenant, refreshTenant, getSetting } = useTenant();
-  // A host application isn't installed as jasmin's app, so the icon and short
-  // name have nothing to do there.
-  const offersWebApp = useCapability("web_app");
   // Orders come from resellers only.
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
   // The farm's address and VAT ID go on the reseller documents, the legal
@@ -118,10 +110,6 @@ export default function ConfigurationGeneral() {
 
   const logoPreviewUrl = resolveMediaUrl(tenant?.logo);
   const bioLogoPreviewUrl = resolveMediaUrl(tenant?.bio_logo);
-  // The admin payload carries the signed media URL, which is fine for an
-  // authenticated preview here. The launcher itself uses the unsigned
-  // /api/tenants/app-icon.png route instead — a signed URL would expire.
-  const appIconPreviewUrl = resolveMediaUrl(tenant?.app_icon);
 
   const { uploading: logoUploading, uploadPicture: uploadLogo } =
     usePictureUpload({
@@ -137,17 +125,6 @@ export default function ConfigurationGeneral() {
       fieldName: "bio_logo",
       invalidate: refreshTenant,
       successMessage: t("tenant.files.bio_logo_saved"),
-      errorMessage: t("common.error_saving_data"),
-    });
-  // Square launcher icon for the installable web app. Separate from `logo`
-  // because that one is wordmark-shaped and feeds the PDF headers; the backend
-  // validates square + >= 512px and re-encodes to a 512x512 PNG.
-  const { uploading: appIconUploading, uploadPicture: uploadAppIcon } =
-    usePictureUpload({
-      endpoint: tenantEndpoint,
-      fieldName: "app_icon",
-      invalidate: refreshTenant,
-      successMessage: t("tenant.files.app_icon_saved"),
       errorMessage: t("common.error_saving_data"),
     });
 
@@ -365,7 +342,6 @@ export default function ConfigurationGeneral() {
       auditing_association: tenant.auditing_association || "",
       professional_association: tenant.professional_association || "",
       legal_notice_extra_html: tenant.legal_notice_extra_html || "",
-      app_short_name: tenant.app_short_name,
     };
 
     setSettings(currentSettings);
@@ -540,7 +516,7 @@ export default function ConfigurationGeneral() {
               </Row>
             </Card>
 
-            {/* Branding: the logo and the app icon — placed below "Sonstiges". */}
+            {/* Branding: the logo, below the organization card. */}
             {category.category === "organization" && (
               <Card
                 title={t("tenant.files.title")}
@@ -562,28 +538,6 @@ export default function ConfigurationGeneral() {
                       </div>
                     </div>
                   </Col>
-                  {offersWebApp && (
-                    <Col xs={24} md={8}>
-                      <div className="settings-item">
-                        <AppIconSettings
-                          iconUrl={appIconPreviewUrl}
-                          iconUploading={appIconUploading}
-                          onIconUpload={uploadAppIcon}
-                          shortName={String(
-                            getTenantFieldValue("app_short_name", ""),
-                          )}
-                          onShortNameChange={(value) =>
-                            handleTenantFieldChange(
-                              "app_short_name",
-                              value,
-                              "input",
-                            )
-                          }
-                          tenantName={tenant?.name ?? ""}
-                        />
-                      </div>
-                    </Col>
-                  )}
                 </Row>
               </Card>
             )}

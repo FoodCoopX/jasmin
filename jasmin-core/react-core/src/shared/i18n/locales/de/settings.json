@@ -26,6 +26,9 @@
   "operating_mode": {
     "title": "Betriebsmodus"
   },
+  "web_app": {
+    "title": "Installierte App"
+  },
   "general": {
     "title": "Allgemeine Einstellungen",
     "currency": "Währung",

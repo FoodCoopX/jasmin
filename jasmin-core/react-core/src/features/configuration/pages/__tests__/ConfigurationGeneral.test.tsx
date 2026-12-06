@@ -22,7 +22,12 @@ const stable = vi.hoisted(() => {
   // caller's default.
   const settings: Record<string, unknown> = {};
   const tenant = {
-    tenant: { id: "tenant-1", name: "Test Farm", tenant_language: "de" },
+    tenant: {
+      id: "tenant-1",
+      name: "Test Farm",
+      tenant_language: "de",
+      app_short_name: "Farm",
+    },
     refreshTenant: () => Promise.resolve(),
     getSetting: (key: string, fallback?: unknown) =>
       key in settings ? settings[key] : fallback,
@@ -192,11 +197,10 @@ describe("ConfigurationGeneral inside a host application", () => {
     }
   });
 
-  it("offers the legal notice and the app icon on its own", () => {
+  it("offers the legal notice on its own", () => {
     render(<ConfigurationGeneral />);
 
     expect(screen.getByText("tenant.legal_notice.title")).toBeInTheDocument();
-    expect(screen.getByText("tenant.files.current_app_icon")).toBeInTheDocument();
   });
 
   it("explains the legal notice's fields below them", () => {
@@ -268,13 +272,17 @@ describe("ConfigurationGeneral inside a host application", () => {
     expect(screen.getByText("tenant.basic_info.name")).toBeInTheDocument();
   });
 
-  it("leaves out the app icon and short name where jasmin isn't installed as an app", () => {
-    stable.capabilities.web_app = false;
+  it("leaves the app icon and short name to the app settings", async () => {
+    vi.mocked(tenantsTenantsPartialUpdate).mockClear();
     render(<ConfigurationGeneral />);
 
     expect(
       screen.queryByText("tenant.files.current_app_icon"),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("tenant.files.current_bio_logo")).toBeInTheDocument();
+    await act(async () => {
+      await stable.saving.save?.();
+    });
+    const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
+    expect(body).not.toHaveProperty("app_short_name");
   });
 });
