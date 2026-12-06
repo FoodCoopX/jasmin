@@ -4,7 +4,7 @@
   "description": "Playwright end-to-end suite against the dev stack's e2e tenants",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "test": "playwright test",
@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "@types/node": "22.20.7",
+    "@types/node": "24.19.4",
     "typescript": "5.9.3"
   }
 }

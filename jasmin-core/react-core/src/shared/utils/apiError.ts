@@ -161,7 +161,7 @@ export function messageForErrorCode(
   details?: Record<string, unknown>,
 ): string | undefined {
   const key = `errors.${code}`;
-  const translated = i18n.t(key, withDisplayDates(details));
+  const translated = i18n.t(key, withDisplayDates(details) ?? {});
   return translated && translated !== key ? translated : undefined;
 }
 

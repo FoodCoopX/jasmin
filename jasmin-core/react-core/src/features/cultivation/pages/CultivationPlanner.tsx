@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Slider, Typography } from "antd";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -74,7 +75,7 @@ function readStoredPlacements(
  */
 function carryoverPlacements(
   carryover: readonly CarryoverBlock[],
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
 ): GridPlacement[] {
   return carryover.map((c) => ({
     batchId: `carryover:${c.plot}:${c.start_cell}`,
