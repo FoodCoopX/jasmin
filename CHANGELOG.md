@@ -7,12 +7,30 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+### Before or after deploying
+
+- `scripts/deploy.sh` now runs the new release's migrations on a copy of the
+  live database before it starts the release, in a throwaway postgres
+  container. A migration that fails there stops the deploy with the running
+  release untouched. Docker's storage needs room for one more copy of the
+  database while it runs.
+- The frontend builds on Node 24; `deploy.sh` picks the new image up by itself.
+  Building the frontend outside Docker needs Node 24 too.
+
 ### Behaviour changes
 
 - Logging out ends that sign-in for good, also when a copy of its session
   token is in other hands: the copy stops working within 15 minutes. Signing in
   again in a browser whose session was taken over ends the other party's copy
   the same way.
+- The share planning's stock column, now "Stock of the week", also adds the
+  purchases entered for the current and future weeks and subtracts the waste
+  entered for them. Planned purchases count once they are entered.
+- A farm that hasn't uploaded its own app icon now gets a white jasmine flower
+  on green instead of the "J" placeholder. An installed app shows it once the
+  phone refreshes the app's icon, which it does on its own schedule.
+- The app icon and the app's home-screen name moved from Configuration › General
+  to Configuration › App, into a card of their own, "Installed app".
 
 ## v2026.12.05
 

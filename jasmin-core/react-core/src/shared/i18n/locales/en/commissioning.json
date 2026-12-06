@@ -388,7 +388,7 @@
   "is_short_term_harvest_storage": "Short-term harvest storage?",
   "planning_long_term_harvest_share_vegs": "Long-term planning and standard boxes vegetables",
   "planning_long_term_harvest_share_fruits": "Long-term planning and standard boxes fruits",
-  "available_amount_current_stock_at_time_of_planning": "Stock + harvest",
+  "available_amount_current_stock_at_time_of_planning": "Stock of the week",
   "forecast_available_amount": "Available from forecast",
   "total_planned_amount": "Allocated",
   "available_amount_harvest": "Available by current stock",

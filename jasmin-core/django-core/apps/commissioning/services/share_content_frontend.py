@@ -30,7 +30,7 @@ from ..utils.iso_week_utils import (
 )
 from .available_stock import (
     add_available_stock,
-    with_entered_harvests_of_the_week,
+    with_entered_movements_of_the_week,
 )
 from .delivery_tours import tour_numbers_by_week
 from .movements import allocatable_amount
@@ -195,9 +195,9 @@ class ShareContentFrontendData(ShareContentStock):
     @staticmethod
     def _planning_stock(year: int, delivery_week: int) -> dict[tuple, dict]:
         """The stock at the close of the Sunday before the week, with the
-        harvests entered for the week unless it is past."""
+        harvests, purchases and waste entered for the week unless it is past."""
         stock_coords = previous_day_stock_coordinates(Week(year, delivery_week).day(0))
-        return with_entered_harvests_of_the_week(
+        return with_entered_movements_of_the_week(
             StockService.get_theoretical_current_stock(
                 year=stock_coords.year,
                 delivery_week=stock_coords.week,
@@ -602,7 +602,8 @@ class ShareContentFrontendData(ShareContentStock):
         ``share_option``, creating its first ``ShareContent``.
 
         ``stock_data`` is the week's ``_planning_stock``, the one the real rows
-        read, so a harvest entered this week without a plan gets a row too.
+        read, so a harvest or purchase entered this week without a plan gets a
+        row too.
         """
         seen_keys: set[tuple[str, str, str]] = {
             (str(row["share_article"]), row["unit"], row["size"])

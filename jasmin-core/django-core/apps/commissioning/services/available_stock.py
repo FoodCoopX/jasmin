@@ -15,8 +15,8 @@ entered. A plan for a storage without an entry stays out, and so do the packing
 day's other movements, its packing above all.
 
 The planning's stock at the start of a week that isn't past takes in the
-harvests entered for the week, so a harvest brought in on the Monday is there
-to plan from on the Monday.
+harvests, purchases and waste entered for the week, so a harvest brought in on
+the Monday is there to plan from on the Monday.
 """
 
 from __future__ import annotations
@@ -110,8 +110,10 @@ def _stock_before_packing(
             )
         readings[str(day.id)] = (packing_date, before_packing)
 
-    harvests_by_date = _entered_harvests(
-        {packing_date for packing_date, _ in readings.values()}, article_ids
+    harvests_by_date = _entered_movements(
+        {packing_date for packing_date, _ in readings.values()},
+        article_ids,
+        MovementTypeOptions.HARVEST,
     )
     return {
         day_id: _stock_by_article(
@@ -121,49 +123,70 @@ def _stock_before_packing(
     }
 
 
-def with_entered_harvests_of_the_week(
+def with_entered_movements_of_the_week(
     stock_data: dict[tuple, dict], year: int, week: int
 ) -> dict[tuple, dict]:
-    """``stock_data``, the stock at the start of the week, with the harvests
-    entered for the week's days added, unless the week is past: a past week
-    keeps the stock it started with. Planned harvests stay out until they are
-    entered, and so does the week's packing: the figure is
-    what the week's shares can be planned from. Each storage given a harvest
-    also carries, as ``entered_harvest``, what the harvest added to what it
-    holds (``allocatable_amount``), for whoever must not count it twice, as
-    the forecast it fulfils: a harvest that only fills up a storage below zero
-    adds nothing."""
+    """``stock_data``, the stock at the start of the week, with the harvests,
+    purchases and waste entered for the week's days added, unless the week is
+    past: a past week keeps the stock it started with. Planned harvests and
+    purchases stay out until they are entered, and so does the week's packing:
+    the figure is what the week's shares can be planned from. Washing and
+    cleaning stay out too.
+
+    Each storage given a harvest also carries, as ``entered_harvest``, what
+    the harvest added to what it holds (``allocatable_amount``), for whoever
+    must not count it twice, as the forecast it fulfils: a harvest that only
+    fills up a storage below zero adds nothing. The harvests go in before the
+    purchases and waste, so waste doesn't lower what a harvest counts against
+    its forecast."""
     monday = Week(year, week).monday()
     if monday + timedelta(days=6) < timezone.localdate():
         return stock_data
     days = {monday + timedelta(days=offset) for offset in range(7)}
-    with_harvests = dict(stock_data)
-    for harvests in _entered_harvests(days, None).values():
+    with_movements = dict(stock_data)
+    for harvests in _entered_movements(
+        days, None, MovementTypeOptions.HARVEST
+    ).values():
         for storage_key, amount in harvests.items():
-            values = with_harvests.get(storage_key, {})
-            harvested = _with_harvest(values, amount)
+            values = with_movements.get(storage_key, {})
+            harvested = _with_movement(values, amount)
             added = Decimal(str(allocatable_amount(harvested) or 0)) - Decimal(
                 str(allocatable_amount(values) or 0)
             )
-            with_harvests[storage_key] = {
+            with_movements[storage_key] = {
                 **harvested,
                 "entered_harvest": values.get("entered_harvest", Decimal("0")) + added,
             }
-    return with_harvests
+    for movement_type in (MovementTypeOptions.PURCHASE, MovementTypeOptions.WASTE):
+        for amounts in _entered_movements(days, None, movement_type).values():
+            for storage_key, amount in amounts.items():
+                with_movements[storage_key] = _with_movement(
+                    with_movements.get(storage_key, {}), amount
+                )
+    return with_movements
 
 
-def _entered_harvests(
-    dates: set[date], article_ids: list[str] | None
+# The field naming the entry an entered movement of each type comes from.
+_ENTRY_FIELD = {
+    MovementTypeOptions.HARVEST: "harvest_id",
+    MovementTypeOptions.PURCHASE: "purchase_id",
+    MovementTypeOptions.WASTE: "waste_id",
+}
+
+
+def _entered_movements(
+    dates: set[date], article_ids: list[str] | None, movement_type: MovementTypeOptions
 ) -> dict[date, AmountByStorage]:
-    """The harvest movements on each of ``dates`` of every storage whose
-    harvest of that date has been entered, by storage; of ``article_ids``
-    only, unless that is None. An entry's correction nets the plan of its own
-    storage, so a storage planned but not entered stays out."""
+    """The ``movement_type`` movements on each of ``dates`` of every storage
+    whose harvest, purchase or waste of that date has been entered, by
+    storage; of ``article_ids`` only, unless that is None. An entry's
+    correction nets the plan of its own storage, so a storage planned but not
+    entered stays out."""
     if not dates:
         return {}
     # A range on ``date`` rather than ``date__date__in``, so the index serves it.
     movements = MovementShareArticle.objects.filter(
-        movement_type=MovementTypeOptions.HARVEST,
+        movement_type=movement_type,
         date__gte=timezone.make_aware(datetime.combine(min(dates), time.min)),
         date__lt=timezone.make_aware(
             datetime.combine(max(dates) + timedelta(days=1), time.min)
@@ -180,9 +203,15 @@ def _entered_harvests(
         size,
         storage_id,
         amount,
-        harvest_id,
+        entry_id,
     ) in movements.values_list(
-        "date", "share_article_id", "unit", "size", "storage_id", "amount", "harvest_id"
+        "date",
+        "share_article_id",
+        "unit",
+        "size",
+        "storage_id",
+        "amount",
+        _ENTRY_FIELD[movement_type],
     ):
         day = timezone.localtime(moment).date()
         if day not in dates:
@@ -195,13 +224,13 @@ def _entered_harvests(
         )
         by_storage = amounts[day]
         by_storage[storage_key] = by_storage.get(storage_key, Decimal("0")) + amount
-        if harvest_id is not None:
+        if entry_id is not None:
             entered.add((day, storage_key))
 
-    harvests_by_date: defaultdict[date, AmountByStorage] = defaultdict(dict)
+    entered_by_date: defaultdict[date, AmountByStorage] = defaultdict(dict)
     for day, storage_key in entered:
-        harvests_by_date[day][storage_key] = amounts[day][storage_key]
-    return dict(harvests_by_date)
+        entered_by_date[day][storage_key] = amounts[day][storage_key]
+    return dict(entered_by_date)
 
 
 def _packing_date(
@@ -238,7 +267,7 @@ def _stock_by_article(
     packing to draw on, a storage with nothing or less counting nothing."""
     storages: dict[tuple, Mapping[str, Any]] = dict(stock_data)
     for storage_key, amount in harvests.items():
-        storages[storage_key] = _with_harvest(storages.get(storage_key, {}), amount)
+        storages[storage_key] = _with_movement(storages.get(storage_key, {}), amount)
 
     totals: defaultdict[tuple[str, str | None, str | None], Decimal] = defaultdict(
         Decimal
@@ -250,9 +279,9 @@ def _stock_by_article(
     return dict(totals)
 
 
-def _with_harvest(values: Mapping[str, Any], amount: Decimal) -> dict[str, Any]:
-    """A storage's reading with ``amount`` harvested into it, its count of the
-    day before included where it has one."""
+def _with_movement(values: Mapping[str, Any], amount: Decimal) -> dict[str, Any]:
+    """A storage's reading with ``amount`` moved into it (out of it, when
+    negative), its count of the day before included where it has one."""
     counted = values.get("current_stock_amount")
     return {
         **values,

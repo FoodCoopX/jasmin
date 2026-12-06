@@ -398,7 +398,7 @@
   "is_short_term_harvest_storage": "Kurzzeitlager?",
   "planning_long_term_harvest_share_vegs": "Langzeitplanung und Standardkisten GEMÜSE",
   "planning_long_term_harvest_share_fruits": "Langzeitplanung und Standardkisten OBST",
-  "available_amount_current_stock_at_time_of_planning": "Bestand + Ernte",
+  "available_amount_current_stock_at_time_of_planning": "Bestand der Woche",
   "forecast_available_amount": "verfügbar aus Prognose",
   "total_planned_amount": "vergeben",
   "available_amount_harvest": "verfügbar nach aktuellem Bestand",
