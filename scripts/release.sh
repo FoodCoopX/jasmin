@@ -8,8 +8,9 @@
 # CHANGELOG sections in between. Deploying stays scripts/update.sh, which takes
 # the pushed commit once its CI run is green.
 #
-# Refuses unless on main, with a clean tree, level with origin/main, and with
-# something under "Unreleased".
+# Refuses unless on main, with a clean tree, level with origin/main, with CI
+# green for that commit (asked through the GitHub CLI, gh), and with something
+# under "Unreleased".
 #
 # Usage: scripts/release.sh     (or: make release)
 # =============================================================================
@@ -31,6 +32,25 @@ fi
 git fetch --quiet origin main --tags
 if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
   echo "release: main and origin/main differ; pull or push first" >&2
+  exit 1
+fi
+
+# The release is this commit's code, so its CI has to be green: as in
+# scripts/update.sh, the newest run a push of it to main started decides.
+head=$(git rev-parse HEAD)
+if ! command -v gh >/dev/null 2>&1; then
+  echo "release: needs the GitHub CLI (gh) to ask whether CI passed" >&2
+  exit 1
+fi
+if ! run=$(gh run list --workflow ci.yml --commit "$head" --event push --limit 1 \
+  --json status,conclusion,url --jq '.[] | "\(.status)/\(.conclusion) \(.url)"'); then
+  echo "release: couldn't ask GitHub whether CI passed for ${head:0:7}" >&2
+  exit 1
+fi
+read -r ci_state run_url <<<"${run:-none -}"
+if [ "$ci_state" != completed/success ]; then
+  echo "release: CI for ${head:0:7} isn't green (${ci_state}) ${run_url}" >&2
+  echo "release: run this again once it is; a red run needs a fix pushed first" >&2
   exit 1
 fi
 

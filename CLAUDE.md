@@ -1318,8 +1318,10 @@ npm run lint:fix                 # Auto-fix issues
 flow — run `./scripts/deploy.sh` from the repo root on the server. It is
 idempotent: validates `.env`, issues the wildcard cert, pulls the newest build
 of every image tag and builds, tags the build as a release (`<UTC time>-<git
-hash>`, the last five kept), snapshots the database, brings the core stack up,
-waits for backend health, migrates.
+hash>`, the last five kept), snapshots the database, runs the new migrations on
+a copy of it (`scripts/migration_trial.sh`, which stops the deploy before
+anything changes when one fails), brings the core stack up, waits for backend
+health, migrates.
 `scripts/update.sh` is the "I pushed — now what?" wrapper around it, and it
 deploys only a commit CI passed: before it fast-forwards it asks the GitHub API
 (no token — the repository is public) for the newest CI run of that commit's
