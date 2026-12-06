@@ -7,6 +7,8 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+## v2026.12.06
+
 ### Before or after deploying
 
 - `scripts/deploy.sh` now runs the new release's migrations on a copy of the
