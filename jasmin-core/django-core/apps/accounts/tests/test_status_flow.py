@@ -50,7 +50,11 @@ from apps.shared.invitations import (
     accept_invitation,
     create_user_with_invitation,
 )
-from apps.shared.tenants.models import TenantSettings
+from apps.shared.tenants.models import (
+    ActionRateLog,
+    RateLimitedAction,
+    TenantSettings,
+)
 
 # --------------------------------------------------------------------------- #
 # Model-level invariants                                                       #
@@ -237,6 +241,26 @@ class TestSelfRegistration:
         assert member.admin_confirmed is False
         # Signal: linked Member ⇒ member role
         assert Role.MEMBER in user.roles
+
+    def test_draws_on_its_own_budget_not_the_offices(self, tenant, payload):
+        """A registration counts against public registration only."""
+
+        def ledger(action):
+            return ActionRateLog.objects.filter(
+                tenant_schema=tenant.schema_name, action=action
+            ).count()
+
+        office_budgets = (
+            RateLimitedAction.MEMBER_CREATION,
+            RateLimitedAction.USER_CREATION,
+        )
+        before = {action: ledger(action) for action in office_budgets}
+        registrations = ledger(RateLimitedAction.PUBLIC_REGISTRATION)
+
+        register_public_applicant(data=payload, tenant=tenant)
+
+        assert ledger(RateLimitedAction.PUBLIC_REGISTRATION) == registrations + 1
+        assert {action: ledger(action) for action in office_budgets} == before
 
     def test_login_blocked_until_password_set(self, tenant, payload, rf):
         register_public_applicant(data=payload, tenant=tenant)

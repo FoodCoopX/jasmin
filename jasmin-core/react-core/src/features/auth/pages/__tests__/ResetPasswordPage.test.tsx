@@ -37,14 +37,20 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+import { AuthProvider } from "@shared/contexts/AuthContext";
+import { LocaleProvider } from "@shared/contexts/LocaleContext";
 import ResetPasswordPage from "../ResetPasswordPage";
 
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={["/reset/abc-uid/abc-token"]}>
-      <Routes>
-        <Route path="/reset/:uid/:token" element={<ResetPasswordPage />} />
-      </Routes>
+      <AuthProvider>
+        <LocaleProvider>
+          <Routes>
+            <Route path="/reset/:uid/:token" element={<ResetPasswordPage />} />
+          </Routes>
+        </LocaleProvider>
+      </AuthProvider>
     </MemoryRouter>,
   );
 }

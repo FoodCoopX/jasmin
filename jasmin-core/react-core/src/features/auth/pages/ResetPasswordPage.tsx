@@ -10,6 +10,7 @@ import {
   type FriendlyCaptchaHandle,
 } from "@shared/auth/FriendlyCaptcha";
 import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
+import { LanguageSwitcher } from "@shared/ui";
 import { passwordConfirmValidator } from "../utils/password";
 
 const { Title } = Typography;
@@ -19,7 +20,7 @@ interface ResetPasswordValues {
   password_confirm: string;
 }
 
-const ResetPasswordPage = () => {
+export default function ResetPasswordPage() {
   const { t } = useTranslation();
   const params = useParams<{ uid: string; token: string }>();
   // Snapshot the credentials once — the URL gets scrubbed below, so
@@ -91,7 +92,10 @@ const ResetPasswordPage = () => {
   };
 
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-page--with-language">
+      <div className="auth-language-switcher">
+        <LanguageSwitcher />
+      </div>
       <Card className="auth-card">
         <Space direction="vertical" size="large" className="w-full">
           <div className="text-center">
@@ -188,6 +192,4 @@ const ResetPasswordPage = () => {
       </Card>
     </div>
   );
-};
-
-export default ResetPasswordPage;
+}

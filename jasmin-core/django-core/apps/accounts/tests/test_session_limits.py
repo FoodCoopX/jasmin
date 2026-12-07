@@ -254,10 +254,18 @@ class TestLogoutAndSignInEndTheSignIn:
         owners, copy = self._rotated_away(user, tenant)
 
         with time_machine.travel(SIGNED_IN + timedelta(minutes=2), tick=False):
-            blacklist_refresh(owners)
+            blacklist_refresh(owners, tenant_schema=tenant.schema_name)
             with pytest.raises(InvalidToken):
                 _refresh(copy, tenant)
             assert _refresh(other_device, tenant)
+
+    def test_logging_out_at_another_tenant_ends_nothing(self, tenant):
+        user = JasminUserFactory()
+        owners, copy = self._rotated_away(user, tenant)
+
+        with time_machine.travel(SIGNED_IN + timedelta(minutes=2), tick=False):
+            assert blacklist_refresh(owners, tenant_schema="another_tenant") is None
+            assert _refresh(copy, tenant)
 
     def test_signing_in_over_it_ends_the_copy(self, tenant):
         user = JasminUserFactory()
@@ -340,7 +348,9 @@ class TestLogoutAndSignInEndTheSignIn:
                 "apps.accounts.services.auth_service.cache.set",
                 side_effect=RedisConnectionError,
             ):
-                assert blacklist_refresh(token) == str(user.pk)
+                assert blacklist_refresh(
+                    token, tenant_schema=tenant.schema_name
+                ) == str(user.pk)
             with pytest.raises(InvalidToken):
                 _refresh(token, tenant)
 

@@ -295,7 +295,13 @@ def user_logout_view(request):
     clear_tenant_refresh_cookie(response)
     # Nobody is authenticated here (the access token may have expired by now):
     # the user is the one the revoked refresh token was issued to.
-    user_id = blacklist_refresh(refresh_token) if refresh_token else None
+    user_id = (
+        blacklist_refresh(
+            refresh_token, tenant_schema=request_tenant(request).schema_name
+        )
+        if refresh_token
+        else None
+    )
     logger.info("logout.success user=%s", user_id or "-")
     return response
 

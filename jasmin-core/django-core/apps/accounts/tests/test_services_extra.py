@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import pytest
 from django.db import connection
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.backends import EmailOrUsernameModelBackend
@@ -92,17 +93,28 @@ class TestBlacklistRefresh:
     def test_blacklists_valid_token_and_names_its_user(self, tenant):
         user = JasminUserFactory()
         token = _refresh_for(user, tenant_id=tenant.schema_name)
-        assert blacklist_refresh(token) == str(user.pk)
+        assert blacklist_refresh(token, tenant_schema=tenant.schema_name) == str(
+            user.pk
+        )
 
     def test_garbage_token_does_not_raise(self, tenant):
-        assert blacklist_refresh("nonsense") is None
+        assert blacklist_refresh("nonsense", tenant_schema=tenant.schema_name) is None
+
+    def test_another_tenants_token_is_left_alone(self, tenant):
+        user = JasminUserFactory()
+        token = _refresh_for(user, tenant_id="other-tenant")
+
+        assert blacklist_refresh(token, tenant_schema=tenant.schema_name) is None
+        assert not BlacklistedToken.objects.filter(
+            token__jti=RefreshToken(token)["jti"]
+        ).exists()
 
     def test_double_blacklist_does_not_raise(self, tenant):
         user = JasminUserFactory()
         token = _refresh_for(user, tenant_id=tenant.schema_name)
-        blacklist_refresh(token)
+        blacklist_refresh(token, tenant_schema=tenant.schema_name)
         # idempotent
-        blacklist_refresh(token)
+        blacklist_refresh(token, tenant_schema=tenant.schema_name)
 
 
 # --------------------------------------------------------------------------- #

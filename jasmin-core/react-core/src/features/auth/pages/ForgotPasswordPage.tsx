@@ -8,6 +8,7 @@ import {
   FriendlyCaptcha,
   type FriendlyCaptchaHandle,
 } from "@shared/auth/FriendlyCaptcha";
+import { LanguageSwitcher } from "@shared/ui";
 
 const { Title, Text } = Typography;
 
@@ -15,7 +16,7 @@ interface ForgotPasswordValues {
   email: string;
 }
 
-const ForgotPasswordPage = () => {
+export default function ForgotPasswordPage() {
   const { t } = useTranslation();
   const [form] = Form.useForm<ForgotPasswordValues>();
   const [submitting, setSubmitting] = useState(false);
@@ -57,7 +58,10 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-page--with-language">
+      <div className="auth-language-switcher">
+        <LanguageSwitcher />
+      </div>
       <Card className="auth-card">
         <Space direction="vertical" size="large" className="w-full">
           <div className="text-center">
@@ -129,6 +133,4 @@ const ForgotPasswordPage = () => {
       </Card>
     </div>
   );
-};
-
-export default ForgotPasswordPage;
+}

@@ -137,6 +137,7 @@ def create_user_with_invitation(
     member=None,
     created_by: JasminUser | None = None,
     email_category: EmailCategory = EmailCategory.GENERAL,
+    quota_action: str | None = None,
 ):
     """Create a `pending_invitation` user + UserInvitation, send email.
 
@@ -146,6 +147,9 @@ def create_user_with_invitation(
     ``email_category`` is ``EmailCategory.MEMBER_LIFECYCLE`` when the office
     invites a member to the portal, so onboarding mode suppresses that
     invitation while login invitations still go out.
+
+    ``quota_action`` is the rate-limited action the user counts against,
+    ``RateLimitedAction.USER_CREATION`` when left out.
     """
     from apps.commissioning.models import UserInvitation
     from apps.commissioning.models.choices import InvitationStatus
@@ -167,7 +171,9 @@ def create_user_with_invitation(
     from apps.shared.tenants.models import RateLimitedAction
     from apps.shared.tenants.rate_limits import enforce_action_quota
 
-    enforce_action_quota(RateLimitedAction.USER_CREATION, actor=created_by)
+    enforce_action_quota(
+        quota_action or RateLimitedAction.USER_CREATION, actor=created_by
+    )
 
     user = existing
     if user is None:

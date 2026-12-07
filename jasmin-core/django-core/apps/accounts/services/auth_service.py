@@ -422,18 +422,19 @@ def _refresh_session_still_valid(
 # --------------------------------------------------------------------------- #
 
 
-def blacklist_refresh(refresh_token: str) -> str | None:
+def blacklist_refresh(refresh_token: str, *, tenant_schema: str) -> str | None:
     """Best-effort logout: blacklist the token and end its sign-in. Never
     raises.
 
     The sign-in ends even when the token was rotated away already, as its
-    newer token is then in other hands.
+    newer token is then in other hands. A token of another tenant is left
+    alone: a logout ends sign-ins of the tenant it is sent to only.
 
     Returns the id of the user the token was issued to, or ``None`` for a token
-    that doesn't verify.
+    that doesn't verify or belongs to another tenant.
     """
     claims = _refresh_claims(refresh_token)
-    if claims is None:
+    if claims is None or claims.get("tenant_id") != tenant_schema:
         return None
     try:
         RefreshToken(encoded_token(refresh_token)).blacklist()

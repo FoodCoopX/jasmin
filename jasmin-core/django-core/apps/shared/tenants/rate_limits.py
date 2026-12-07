@@ -76,6 +76,9 @@ DEFAULT_ACTION_RATE_LIMITS: dict[str, dict[str, int]] = {
     RateLimitedAction.MEMBER_CREATION: {_WEEKLY: 1000, _PER_MINUTE: 30},
     RateLimitedAction.USER_CREATION: {_WEEKLY: 1000, _PER_MINUTE: 30},
     RateLimitedAction.SUBSCRIPTION_CONFIRMATION: {_WEEKLY: 1000, _PER_MINUTE: 30},
+    # Anonymous applicants get a budget of their own, so a registration flood
+    # can't use up the office's member and user creation caps.
+    RateLimitedAction.PUBLIC_REGISTRATION: {_WEEKLY: 300, _PER_MINUTE: 10},
 }
 
 # The largest cap an override may set: far above any real volume, and low

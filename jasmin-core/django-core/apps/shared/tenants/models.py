@@ -337,6 +337,7 @@ class RateLimitedAction(models.TextChoices):
         "subscription_confirmation",
         "Subscription confirmation",
     )
+    PUBLIC_REGISTRATION = "public_registration", "Public registration"
 
 
 class ActionRateLog(JasminModel):
