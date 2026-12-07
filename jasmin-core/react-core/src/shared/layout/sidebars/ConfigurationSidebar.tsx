@@ -39,6 +39,7 @@ export default function ConfigurationSidebar({
     false,
   ) as boolean;
   const offersUserAccounts = useCapability("user_accounts");
+  const offersGeneralConfiguration = useCapability("general_configuration");
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
   // With the share amounts imported, the logins kept by the host (as under
   // Tapir) and no resellers, jasmin sends no email at all.
@@ -64,16 +65,20 @@ export default function ConfigurationSidebar({
           icon: <AppConfigurationIcon />,
           label: <Link to="/configuration/app">{t("configuration.app")}</Link>,
         },
-        {
-          key: "configuration-general",
-          requireRole: "isAdmin",
-          icon: <GeneralConfigurationIcon />,
-          label: (
-            <Link to="/configuration/general">
-              {t("configuration.general")}
-            </Link>
-          ),
-        },
+        ...(offersGeneralConfiguration
+          ? [
+              {
+                key: "configuration-general",
+                requireRole: "isAdmin",
+                icon: <GeneralConfigurationIcon />,
+                label: (
+                  <Link to="/configuration/general">
+                    {t("configuration.general")}
+                  </Link>
+                ),
+              },
+            ]
+          : []),
         ...(sendsEmail
           ? [
               {

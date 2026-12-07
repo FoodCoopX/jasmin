@@ -25,12 +25,17 @@ import {
   permissionsWithDeletable,
   useCrudListPage,
 } from "@shared/tables";
-import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
+import type {
+  EditableColumnConfig,
+  TableRecord,
+} from "@shared/tables/BasicEditableTable/types";
 import { ExplainerText, HideInactiveSwitch, PageHeader } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
-import { useTenant, useUnitOptions } from "@hooks/index";
-import { useIsActiveColumn } from "@features/commissioning/hooks";
-import { isFieldDisabled } from "@shared/utils";
+import { useTenant } from "@hooks/index";
+import {
+  saveAsExtraArticle,
+  useExtraArticleListColumns,
+} from "@features/commissioning/hooks/columns/useExtraArticleListColumns";
 
 type ShareArticleRow = ShareArticle & TableRecord;
 
@@ -58,8 +63,6 @@ export default function ListExtraArticles() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const { getSetting } = useTenant();
-  const { unitOptions } = useUnitOptions();
-  const isActiveColumn = useIsActiveColumn();
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
     [isOffice],
@@ -93,16 +96,7 @@ export default function ListExtraArticles() {
     setSelectedShareArticleName("");
   }, []);
 
-  const customSave = useCallback(
-    (transformedData: Record<string, unknown>) => ({
-      ...transformedData,
-      is_extra: true,
-      default_movement_unit: "PCS",
-    }),
-    [],
-  );
-
-  const priceModalColumn = useMemo(
+  const priceModalColumn = useMemo<EditableColumnConfig<TableRecord>>(
     () => ({
       title: "",
       dataIndex: "actions",
@@ -111,7 +105,7 @@ export default function ListExtraArticles() {
       align: "center",
       readOnly: true,
       disabled: true,
-      render: (_: unknown, record: Record<string, unknown>) => (
+      render: (_: unknown, record: TableRecord) => (
         <Button
           type="primary"
           size="small"
@@ -126,62 +120,7 @@ export default function ListExtraArticles() {
     [handleOpenModal, t],
   );
 
-  const columns = useMemo<any[]>(
-    () => [
-      isActiveColumn,
-      {
-        title: <>{t("commissioning.article_number")}</>,
-        dataIndex: "article_number",
-        key: "article_number",
-        inputType: "text",
-        required: false,
-        width: "6em",
-        align: "left",
-        fixed: true,
-        sortable: true,
-      },
-      {
-        title: <>{t("commissioning.name")}</>,
-        dataIndex: "name",
-        key: "name",
-        inputType: "text",
-        required: true,
-        width: "20em",
-        align: "left",
-        sortable: true,
-        disabled: isFieldDisabled,
-      },
-      priceModalColumn,
-      {
-        title: <>{t("commissioning.default_movement_unit")}</>,
-        dataIndex: "default_movement_unit",
-        key: "default_movement_unit",
-        inputType: "select",
-        required: false,
-        disabled: true,
-        readOnly: true,
-        options: unitOptions,
-        // Extras are constrained server-side to PCS only — keep the column
-        // visible (so the value is shown), but never editable. The import
-        // sets it on every row, so the template leaves it out.
-        render: (value: string) => {
-          const unitOption = unitOptions.find(
-            (option: { value: string; label: string }) =>
-              option.value === value,
-          );
-          return unitOption ? unitOption.label : value;
-        },
-      },
-      {
-        title: <>{t("commissioning.description")}</>,
-        dataIndex: "description",
-        key: "description",
-        inputType: "text",
-        required: false,
-      },
-    ],
-    [isActiveColumn, t, priceModalColumn, unitOptions],
-  );
+  const columns = useExtraArticleListColumns(priceModalColumn);
 
   return (
     <div>
@@ -222,7 +161,7 @@ export default function ListExtraArticles() {
         onSaveSuccess={list.onSaveSuccess}
         onDeleteSuccess={list.onDeleteSuccess}
         customEdit={list.customEdit}
-        customSave={customSave}
+        customSave={saveAsExtraArticle}
         permissions={list.permissions}
         pagination={true}
         showSearchBar={true}
@@ -245,7 +184,9 @@ export default function ListExtraArticles() {
       <ExportCsv
         open={csvModalVisible}
         onClose={() => setCsvModalVisible(false)}
-        columns={columns}
+        columns={
+          columns as unknown as Parameters<typeof ExportCsv>[0]["columns"]
+        }
         data={list.filteredData}
         filename={t("commissioning.extra_articles")}
       />

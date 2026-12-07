@@ -16,6 +16,8 @@ interface FormValues {
 
 interface CreateBillingRunModalProps {
   open: boolean;
+  /** The billing month to start with, if any. */
+  initialMonth?: Dayjs | null;
   onClose: () => void;
   /** Called after a run was created successfully (parent refreshes the list). */
   onCreated: () => void;
@@ -23,6 +25,7 @@ interface CreateBillingRunModalProps {
 
 export function CreateBillingRunModal({
   open,
+  initialMonth = null,
   onClose,
   onCreated,
 }: CreateBillingRunModalProps) {
@@ -32,6 +35,13 @@ export function CreateBillingRunModal({
   const { getSetting } = useTenant();
   const collectionDay = getSetting("sepa_collection_day_of_month", 5) || 5;
   const { dateFormat, monthFormat } = useDateFormat();
+  // The SEPA collection date a billing month starts with: the tenant's
+  // collection day of that month, never in the past. The office can change it.
+  const defaultCollectionDate = (month: Dayjs) => {
+    const today = dayjs().startOf("day");
+    const candidate = month.date(collectionDay);
+    return candidate.isBefore(today) ? today : candidate;
+  };
 
   const handleCreate = async () => {
     let values: FormValues;
@@ -77,16 +87,19 @@ export function CreateBillingRunModal({
         form={form}
         layout="vertical"
         preserve={false}
+        initialValues={
+          initialMonth
+            ? {
+                period_month: initialMonth,
+                collection_date: defaultCollectionDate(initialMonth),
+              }
+            : undefined
+        }
         onValuesChange={(changed: Partial<FormValues>) => {
-          // Default the SEPA collection date from the tenant setting
-          // (sepa_collection_day_of_month) once a billing month is chosen:
-          // that day of the chosen month, never in the past. Office can override.
           if (changed.period_month) {
-            const today = dayjs().startOf("day");
-            const candidate = changed.period_month.date(collectionDay);
             form.setFieldValue(
               "collection_date",
-              candidate.isBefore(today) ? today : candidate,
+              defaultCollectionDate(changed.period_month),
             );
           }
         }}

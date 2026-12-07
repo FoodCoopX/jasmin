@@ -12,6 +12,7 @@ from apps.commissioning.services.theoretical_objects import (
     create_theoretical_objects,
 )
 from apps.commissioning.tests.factories import (
+    CrateFactory,
     ForecastFactory,
     ShareArticleFactory,
     ShareContentFactory,
@@ -187,6 +188,55 @@ class TestCreateTheoreticalObjects:
         from apps.commissioning.models import Harvest
 
         assert Harvest.objects.filter(share_article=article, year=2026).exists()
+
+    def test_placeholder_starts_from_the_article_and_keeps_the_gardeners_crate(
+        self, tenant
+    ):
+        from apps.commissioning.models import Harvest
+
+        article_crate, gardeners_crate = CrateFactory(), CrateFactory()
+        article = ShareArticleFactory(
+            default_crate_harvest=article_crate,
+            default_kg_per_pu_harvest=Decimal("5.000"),
+        )
+        storage = StorageFactory(is_short_term_harvest_storage=True)
+        forecast = ForecastFactory(share_article=article)
+        sc = ShareContentFactory(share_article=article)
+
+        def source() -> TheoreticalSourceData:
+            return TheoreticalSourceData(
+                year=2026,
+                delivery_week=15,
+                delivery_day=2,
+                harvesting_day=1,
+                washing_day=None,
+                cleaning_day=None,
+                share_article=article,
+                amount=Decimal("10.000"),
+                unit="KG",
+                size="M",
+                note=None,
+                washing=False,
+                cleaning=False,
+                forecast=forecast,
+                is_purchased=False,
+                share_content=sc,
+                storage=storage,
+            )
+
+        create_theoretical_objects([source()])
+        harvest = Harvest.objects.get(share_article=article, year=2026)
+        assert harvest.harvesting_crate == article_crate
+        assert harvest.amount_per_pu == Decimal("5.000")
+
+        harvest.harvesting_crate = gardeners_crate
+        harvest.amount_per_pu = Decimal("8.000")
+        harvest.save(update_fields=["harvesting_crate", "amount_per_pu"])
+        create_theoretical_objects([source()])
+
+        harvest.refresh_from_db()
+        assert harvest.harvesting_crate == gardeners_crate
+        assert harvest.amount_per_pu == Decimal("8.000")
 
     def test_creates_theoretical_purchase_and_placeholder(self, tenant):
         article = ShareArticleFactory(is_purchased=True)

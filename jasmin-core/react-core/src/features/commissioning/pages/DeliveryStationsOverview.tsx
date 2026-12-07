@@ -4,6 +4,7 @@ import {
   useShareDeliveryDays,
   useShareTypeVariations,
 } from "@features/commissioning/hooks";
+import OpenDeliveryStationButton from "@features/commissioning/components/OpenDeliveryStationButton";
 import { DeliveryStationsOverviewPDFGenerator } from "@features/commissioning/pdfs";
 import { filterBulkComboColumns } from "@features/commissioning/utils/filterBulkComboColumns";
 import {
@@ -149,7 +150,12 @@ function TourTable({
         width: "12em",
         fixed: "left",
         render: (text: string, record: StationOverview) => (
-          <strong>{text || record.delivery_station_name || "-"}</strong>
+          <>
+            <strong>{text || record.delivery_station_name || "-"}</strong>
+            <OpenDeliveryStationButton
+              deliveryStationId={record.delivery_station_id}
+            />
+          </>
         ),
       },
       // Import tenants have no combinations → show flat per-variation columns.

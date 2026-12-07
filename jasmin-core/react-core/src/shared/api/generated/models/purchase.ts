@@ -5,10 +5,10 @@
  * CSA Management Platform API
  * OpenAPI spec version: 1.0.0
  */
+import type { OrganicStatusEnum } from './organicStatusEnum';
 import type { PurchaseDayNumber } from './purchaseDayNumber';
 import type { UnitEnum } from './unitEnum';
 import type { VegetableSizeEnum } from './vegetableSizeEnum';
-import type { OrganicStatusEnum } from './organicStatusEnum';
 
 /**
  * Mixin to add dynamic storage fields functionality to serializers.
@@ -16,6 +16,7 @@ example: storage_xkdiealkyi
  */
 export interface Purchase {
   readonly id: string;
+  readonly organic_status: OrganicStatusEnum;
   readonly created_at: string;
   /**
    * @minimum 0
@@ -52,7 +53,6 @@ export interface Purchase {
    * @pattern ^-?\d{0,4}(?:\.\d{0,3})?$
    */
   amount_per_pu?: string | null;
-  organic_status?: OrganicStatusEnum;
   /** @nullable */
   readonly created_by: string | null;
   share_article: string;

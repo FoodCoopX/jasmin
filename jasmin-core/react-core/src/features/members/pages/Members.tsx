@@ -872,6 +872,7 @@ export default function Members() {
           onboardingMode ? t("onboarding.mode.invitation_disabled") : null
         }
         onActivateUser={(record) => setUserActive(record, "active")}
+        invitesInactiveLogin={!!selectedUserRecord?.admin_rejected_at}
         onDeactivateUser={(record) => setUserActive(record, "inactive")}
       />
 

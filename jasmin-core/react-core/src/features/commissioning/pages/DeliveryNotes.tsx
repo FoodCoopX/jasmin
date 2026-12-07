@@ -1,4 +1,4 @@
-import { Button, Tooltip } from "antd";
+import { Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -20,6 +20,7 @@ import type {
   DeliveryNoteResellerContent,
 } from "@shared/api/generated/models";
 import BulkSendDocumentsButton from "@features/commissioning/components/BulkSendDocumentsButton";
+import OpenResellerButton from "@features/commissioning/components/OpenResellerButton";
 import { DeliveryNoteModal } from "@features/commissioning/modals";
 import { DeliveryNotePDFButtons } from "@features/commissioning/pdfs";
 // Helper imported directly from its dedicated file — the file has
@@ -45,6 +46,7 @@ import {
   ExplainerText,
   ViewDetailsButton,
   PageHeader,
+  ToolTipIcon,
 } from "@shared/ui";
 import {
   useDateFormat,
@@ -55,6 +57,13 @@ import {
 
 /** A table row: the generated overview shape + the EditableTable key. */
 type DeliveryNoteOverviewRow = CombinedOrderOverview & TableRecord;
+
+const renderResellerName = (value: unknown, record: TableRecord) => (
+  <>
+    {value as string}
+    <OpenResellerButton resellerId={record.reseller_id as string | null} />
+  </>
+);
 
 export default function DeliveryNotes() {
   const { selectedYear, setSelectedYear, selectedWeek, setSelectedWeek } =
@@ -259,6 +268,7 @@ export default function DeliveryNotes() {
         align: "left",
         disabled: true,
         sortable: true,
+        render: renderResellerName,
       },
 
       {
@@ -336,13 +346,14 @@ export default function DeliveryNotes() {
                     // email is an opt-in advance-notice). Backend
                     // rejects with 400 if the reseller has no
                     // invoice_email configured.
-                    <Tooltip
-                      title={t("tooltip.send_delivery_note_to_reseller")}
-                    >
+                    <span>
                       <Button
                         type="primary"
                         size="small"
                         icon={<SendIcon />}
+                        aria-label={t(
+                          "commissioning.send_delivery_note_to_reseller",
+                        )}
                         loading={
                           sendingDeliveryNoteId === record.delivery_note_id
                         }
@@ -355,10 +366,11 @@ export default function DeliveryNotes() {
                             record.delivery_note_id,
                           )
                         }
-                      >
-                        {t("commissioning.send_delivery_note_to_reseller")}
-                      </Button>
-                    </Tooltip>
+                      />
+                      <ToolTipIcon
+                        title={t("tooltip.send_delivery_note_to_reseller")}
+                      />
+                    </span>
                   )}
                 {!record.has_delivery_note && (
                   <BulkActionButton
@@ -431,6 +443,7 @@ export default function DeliveryNotes() {
               align: "left",
               disabled: true,
               sortable: true,
+              render: renderResellerName,
             },
           ] satisfies EditableColumnConfig<DeliveryNoteOverviewRow>[])
         : []),

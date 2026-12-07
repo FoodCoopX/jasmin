@@ -7,6 +7,7 @@
  */
 
 export interface GranularityCheckResponse {
+  weeks_ok: boolean;
   days_ok: boolean;
   tours_ok: boolean;
 }

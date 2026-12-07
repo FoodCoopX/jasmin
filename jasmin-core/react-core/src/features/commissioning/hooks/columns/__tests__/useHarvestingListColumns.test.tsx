@@ -527,3 +527,8 @@ describe("useHarvestingListColumns on a farm that doesn't sell to resellers", ()
     );
   });
 });
+
+// ``useRoles`` is real; a user without roles gets no edit arrows.
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: [] } }),
+}));

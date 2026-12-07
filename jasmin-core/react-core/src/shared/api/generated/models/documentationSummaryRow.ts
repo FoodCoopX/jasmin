@@ -97,6 +97,8 @@ export interface DocumentationSummaryRow {
   price_per_unit: string | null;
   /** @nullable */
   organic_status?: string | null;
+  /** Purchase-only: the status is organic or in conversion, but the seller holds no organic certificate valid in the delivery week. */
+  organic_certificate_missing?: boolean;
   /** @nullable */
   theoretical_harvest_amount_share_content?: number | null;
   /** @nullable */

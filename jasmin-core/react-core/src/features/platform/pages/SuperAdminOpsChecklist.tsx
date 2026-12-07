@@ -23,12 +23,11 @@ import {
   Space,
   Spin,
   Tag,
-  Tooltip,
   Typography,
 } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ApproveIcon, CopyIcon, RunIcon } from "@shared/icons";
-import { LoadingState } from "@shared/ui";
+import { LoadingState, ToolTipIcon } from "@shared/ui";
 import axiosService from "@shared/services/api";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
@@ -234,21 +233,10 @@ export default function SuperAdminOpsChecklist() {
         if (!row.last_run) return <Text type="secondary">never</Text>;
         const who = row.last_run.completed_by_email ?? "?";
         return (
-          <Tooltip
-            title={
-              row.last_run.notes ? (
-                <span className="text-prewrap">
-                  {row.last_run.notes}
-                </span>
-              ) : (
-                "(no notes)"
-              )
-            }
-          >
-            <span>
-              {formatDate(row.last_run.completed_at)} <Text type="secondary">— {who}</Text>
-            </span>
-          </Tooltip>
+          <span>
+            {formatDate(row.last_run.completed_at)} <Text type="secondary">— {who}</Text>
+            {row.last_run.notes && <ToolTipIcon title={row.last_run.notes} />}
+          </span>
         );
       },
     },
@@ -270,12 +258,7 @@ export default function SuperAdminOpsChecklist() {
       render: (_: unknown, row: OpsChecklistItem) => (
         <Space>
           {ROTATION_KINDS.has(row.kind) && (
-            <Tooltip
-              title={
-                "Generate the new secret / runbook for this rotation. " +
-                "Doesn't mark the task done — you'll do that after applying."
-              }
-            >
+            <span>
               <Button
                 size="small"
                 icon={<RunIcon />}
@@ -284,7 +267,13 @@ export default function SuperAdminOpsChecklist() {
               >
                 Run rotation
               </Button>
-            </Tooltip>
+              <ToolTipIcon
+                title={
+                  "Generate the new secret / runbook for this rotation. " +
+                  "Doesn't mark the task done — you'll do that after applying."
+                }
+              />
+            </span>
           )}
           <Button
             type="primary"

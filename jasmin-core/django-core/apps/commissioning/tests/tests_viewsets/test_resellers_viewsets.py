@@ -1264,136 +1264,67 @@ class TestOrganicCertificateViewSet:
 # PurchaseSerializer — organic-status certificate gating
 # ---------------------------------------------------------------------------
 @pytest.mark.django_db
-class TestPurchaseOrganicValidation:
-    """A purchase carrying ``organic`` / ``in_conversion`` is only accepted when
-    the seller holds an OrganicCertificate valid for the purchase's delivery
-    week (the Monday of the ISO year/week); ``conventional`` never needs one."""
+class TestPurchaseOrganicCertificate:
+    """A purchase of an organic or in-conversion article is flagged unless its
+    seller holds an OrganicCertificate valid on the Monday of the purchase's
+    delivery week; a conventional one never is."""
 
     @staticmethod
-    def _attrs(seller, organic_status):
-        # Minimal attrs dict as it looks post-field-validation: ``seller`` is a
-        # resolved Reseller instance, year/week are ints. Calls validate()
-        # directly so the check is exercised without the full create payload.
-        return {
-            "seller": seller,
-            "year": 2026,
-            "delivery_week": 15,
-            "organic_status": organic_status,
-        }
+    def _missing(seller, organic_status="organic"):
+        from apps.commissioning.models import Purchase, ShareArticle
+        from apps.commissioning.services.purchase_organic import (
+            purchases_missing_a_certificate,
+        )
+
+        purchase = Purchase(
+            pk="purchase-1",
+            share_article=ShareArticle(organic_status=organic_status),
+            seller=seller,
+            year=2026,
+            delivery_week=15,
+        )
+        return purchase.pk in purchases_missing_a_certificate([purchase])
 
     def test_conventional_needs_no_certificate(self, tenant):
-        from apps.commissioning.serializers import PurchaseSerializer
+        assert self._missing(ResellerFactory(), "conventional") is False
 
-        seller = ResellerFactory()
-        result = PurchaseSerializer().validate(self._attrs(seller, "conventional"))
-        assert result["organic_status"] == "conventional"
+    @pytest.mark.parametrize("organic_status", ["organic", "in_conversion"])
+    def test_flagged_without_certificate(self, tenant, organic_status):
+        assert self._missing(ResellerFactory(), organic_status) is True
 
-    def test_organic_without_certificate_is_rejected(self, tenant):
-        from apps.commissioning.errors import OrganicPurchaseCertificateRequired
-        from apps.commissioning.serializers import PurchaseSerializer
+    def test_flagged_without_seller(self, tenant):
+        assert self._missing(None) is True
 
-        seller = ResellerFactory()
-        with pytest.raises(OrganicPurchaseCertificateRequired):
-            PurchaseSerializer().validate(self._attrs(seller, "organic"))
-
-    def test_in_conversion_without_certificate_is_rejected(self, tenant):
-        from apps.commissioning.errors import OrganicPurchaseCertificateRequired
-        from apps.commissioning.serializers import PurchaseSerializer
-
-        seller = ResellerFactory()
-        with pytest.raises(OrganicPurchaseCertificateRequired):
-            PurchaseSerializer().validate(self._attrs(seller, "in_conversion"))
-
-    def test_organic_with_certificate_covering_week_is_valid(self, tenant):
+    @pytest.mark.parametrize(
+        ("valid_from", "valid_until", "missing"),
+        [
+            # Open-ended from week 1.
+            ((2026, 1), None, False),
+            # Closed in week 10.
+            ((2026, 1), (2026, 10), True),
+            # Starting on the delivery week's Monday: inclusive.
+            ((2026, 15), None, False),
+            # Starting a week later.
+            ((2026, 16), None, True),
+            # Ending on the delivery week's Sunday: its Monday is inside.
+            ((2026, 1), (2026, 15), False),
+            # Ending the Sunday before: the Monday is one day past.
+            ((2026, 1), (2026, 14), True),
+        ],
+    )
+    def test_the_certificate_must_cover_the_delivery_weeks_monday(
+        self, tenant, valid_from, valid_until, missing
+    ):
         from isoweek import Week
-
-        from apps.commissioning.serializers import PurchaseSerializer
-
-        seller = ResellerFactory()
-        # Open-ended certificate from ISO week 1 Monday → covers week 15.
-        OrganicCertificate.objects.create(
-            reseller=seller, valid_from=Week(2026, 1).monday()
-        )
-        result = PurchaseSerializer().validate(self._attrs(seller, "organic"))
-        assert result["organic_status"] == "organic"
-
-    def test_organic_rejected_when_certificate_expired_before_week(self, tenant):
-        from isoweek import Week
-
-        from apps.commissioning.errors import OrganicPurchaseCertificateRequired
-        from apps.commissioning.serializers import PurchaseSerializer
-
-        seller = ResellerFactory()
-        # Certificate closed before week 15 (valid_until = week 10 Sunday).
-        OrganicCertificate.objects.create(
-            reseller=seller,
-            valid_from=Week(2026, 1).monday(),
-            valid_until=Week(2026, 10).sunday(),
-        )
-        with pytest.raises(OrganicPurchaseCertificateRequired):
-            PurchaseSerializer().validate(self._attrs(seller, "organic"))
-
-    # ── Tight boundary weeks (window pins to the delivery week's Monday) ──
-
-    def test_certificate_starting_exactly_on_delivery_week_is_valid(self, tenant):
-        """``valid_from`` == the delivery week's Monday is inclusive → covered."""
-        from isoweek import Week
-
-        from apps.commissioning.serializers import PurchaseSerializer
-
-        seller = ResellerFactory()
-        OrganicCertificate.objects.create(
-            reseller=seller, valid_from=Week(2026, 15).monday()
-        )
-        result = PurchaseSerializer().validate(self._attrs(seller, "organic"))
-        assert result["organic_status"] == "organic"
-
-    def test_certificate_starting_week_after_is_rejected(self, tenant):
-        """``valid_from`` one week after the purchase → not yet active."""
-        from isoweek import Week
-
-        from apps.commissioning.errors import OrganicPurchaseCertificateRequired
-        from apps.commissioning.serializers import PurchaseSerializer
-
-        seller = ResellerFactory()
-        OrganicCertificate.objects.create(
-            reseller=seller, valid_from=Week(2026, 16).monday()
-        )
-        with pytest.raises(OrganicPurchaseCertificateRequired):
-            PurchaseSerializer().validate(self._attrs(seller, "organic"))
-
-    def test_certificate_ending_on_delivery_week_sunday_is_valid(self, tenant):
-        """``valid_until`` == the delivery week's Sunday is inclusive (the week's
-        Monday still falls inside the window) → covered."""
-        from isoweek import Week
-
-        from apps.commissioning.serializers import PurchaseSerializer
 
         seller = ResellerFactory()
         OrganicCertificate.objects.create(
             reseller=seller,
-            valid_from=Week(2026, 1).monday(),
-            valid_until=Week(2026, 15).sunday(),
+            valid_from=Week(*valid_from).monday(),
+            valid_until=Week(*valid_until).sunday() if valid_until else None,
         )
-        result = PurchaseSerializer().validate(self._attrs(seller, "organic"))
-        assert result["organic_status"] == "organic"
 
-    def test_certificate_ending_prior_week_sunday_is_rejected(self, tenant):
-        """``valid_until`` == the PRIOR week's Sunday → the delivery week's Monday
-        is one day past the window (the tight closing edge)."""
-        from isoweek import Week
-
-        from apps.commissioning.errors import OrganicPurchaseCertificateRequired
-        from apps.commissioning.serializers import PurchaseSerializer
-
-        seller = ResellerFactory()
-        OrganicCertificate.objects.create(
-            reseller=seller,
-            valid_from=Week(2026, 1).monday(),
-            valid_until=Week(2026, 14).sunday(),
-        )
-        with pytest.raises(OrganicPurchaseCertificateRequired):
-            PurchaseSerializer().validate(self._attrs(seller, "organic"))
+        assert self._missing(seller) is missing
 
 
 # ---------------------------------------------------------------------------

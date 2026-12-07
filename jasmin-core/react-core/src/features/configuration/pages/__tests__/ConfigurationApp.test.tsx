@@ -8,7 +8,7 @@
 // modules leaves their card out and keeps the stored choice in the save.
 
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -29,6 +29,8 @@ const stable = vi.hoisted(() => ({
   // The modules in effect, as the merged settings report them; a module left
   // out falls through to the caller's default.
   modulesInEffect: {} as Record<string, boolean>,
+  // Other merged settings in effect, by key, as the backend fills them in.
+  settingsInEffect: {} as Record<string, unknown>,
   // The tenant row the page reads. ``navigation`` carries the tenant's STORED
   // module preference — both modules on. The weekly-upload lock must never
   // overwrite it.
@@ -68,6 +70,7 @@ vi.mock("@hooks/index", async () => {
       if (key === "uploads_weekly_share_amount" && stable.weeklyUpload !== undefined) {
         return stable.weeklyUpload;
       }
+      if (key in stable.settingsInEffect) return stable.settingsInEffect[key];
       const module = key.replace("navigation.", "");
       return key.startsWith("navigation.") && module in stable.modulesInEffect
         ? stable.modulesInEffect[module]
@@ -103,6 +106,8 @@ vi.mock("@shared/ui", async () => ({
     )
   ).default,
   AutoSaveIndicator: () => null,
+  PictureUploadField: () => null,
+  usePictureUpload: () => ({ uploading: false, uploadPicture: () => {} }),
 }));
 
 vi.mock("@shared/utils", () => ({
@@ -193,12 +198,12 @@ describe("ConfigurationApp weekly-upload tenants", () => {
     vi.mocked(tenantsTenantsPartialUpdate).mockClear();
   });
 
-  it("puts the weekly-upload switch in its own card after the modules and the sales channels", () => {
+  it("puts the weekly-upload switch in its own card after the modules, the sales channels and the organic documentation", () => {
     render(<ConfigurationApp />);
 
-    expect(cardTitles()[2]).toBe("settings.operating_mode.title");
+    expect(cardTitles()[3]).toBe("settings.operating_mode.title");
 
-    const card = document.querySelectorAll(".ant-card")[2] as HTMLElement;
+    const card = document.querySelectorAll(".ant-card")[3] as HTMLElement;
     expect(
       within(card).getByRole("checkbox", { name: WEEKLY_UPLOAD }),
     ).toBeInTheDocument();
@@ -399,22 +404,54 @@ describe("ConfigurationApp organic documentation", () => {
     vi.mocked(tenantsTenantsPartialUpdate).mockClear();
   });
 
-  it("sits with the sales channels, on by default", () => {
+  const organicCard = () =>
+    screen.getByText("tenant.organic.title").closest(".ant-card") as HTMLElement;
+
+  it("has a card of its own after the sales channels, on by default, with the control number and the organic logo", () => {
     render(<ConfigurationApp />);
 
-    const salesCard = screen
-      .getByText("settings.commissioning.sales.title")
-      .closest(".ant-card") as HTMLElement;
+    expect(cardTitles().slice(1, 3)).toEqual([
+      "settings.commissioning.sales.title",
+      "tenant.organic.title",
+    ]);
+    const card = organicCard();
+    expect(within(card).getByRole("checkbox", { name: ORGANIC })).toBeChecked();
     expect(
-      within(salesCard).getByRole("checkbox", { name: ORGANIC }),
-    ).toBeChecked();
+      within(card).getByText("tenant.organization.organic_control_number"),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText("tenant.organization.organic_control_number_desc"),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText("tenant.files.current_bio_logo"),
+    ).toBeInTheDocument();
   });
 
-  it("shows a stored off as off", () => {
+  it("shows a stored off as off, without the control number and the organic logo", () => {
     stable.tenantRow.current_settings = { uses_organic_documentation: false };
     render(<ConfigurationApp />);
 
     expect(moduleToggle(ORGANIC)).not.toBeChecked();
+    expect(
+      screen.queryByText("tenant.organization.organic_control_number"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("tenant.files.current_bio_logo"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves the control number on the tenant row", async () => {
+    render(<ConfigurationApp />);
+
+    fireEvent.change(within(organicCard()).getByRole("textbox"), {
+      target: { value: "AT-BIO-301" },
+    });
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    const tenantBody = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
+    expect(tenantBody).toMatchObject({ organic_control_number: "AT-BIO-301" });
   });
 
   it("explains each sales switch in a line below it", () => {
@@ -497,8 +534,11 @@ describe("ConfigurationApp HR-system card", () => {
     expect(cardTitles()).toEqual([
       "settings.navigation.title",
       "settings.commissioning.sales.title",
+      "tenant.organic.title",
       "settings.operating_mode.title",
       "settings.general.title",
+      "settings.web_app.title",
+      "settings.terms.title",
       "settings.commissioning.planning.title",
       "settings.hr_system.title",
     ]);
@@ -631,6 +671,122 @@ describe("ConfigurationApp tenant language", () => {
 
     const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
     expect(body).toMatchObject({ tenant_language: "de" });
+  });
+});
+
+describe("ConfigurationApp installed-app card", () => {
+  beforeEach(() => {
+    stable.weeklyUpload = undefined;
+    stable.save = null;
+    stable.capabilities = {};
+    stable.modulesInEffect = {};
+    delete stable.tenantRow.current_settings;
+    stable.tenantRow.app_short_name = "Farm";
+    vi.mocked(tenantsTenantsPartialUpdate).mockClear();
+  });
+
+  it("offers the app icon and short name after the general settings", () => {
+    render(<ConfigurationApp />);
+
+    const titles = cardTitles();
+    expect(titles.indexOf("settings.web_app.title")).toBe(
+      titles.indexOf("settings.general.title") + 1,
+    );
+    expect(screen.getByText("tenant.files.current_app_icon")).toBeInTheDocument();
+    expect(screen.getByLabelText("tenant.files.app_short_name")).toHaveValue("Farm");
+  });
+
+  it("leaves the card out where jasmin isn't installed as an app, as in a host application", () => {
+    stable.capabilities = { web_app: false };
+    render(<ConfigurationApp />);
+
+    expect(cardTitles()).not.toContain("settings.web_app.title");
+    expect(
+      screen.queryByText("tenant.files.current_app_icon"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves a changed short name on the tenant row", async () => {
+    render(<ConfigurationApp />);
+
+    fireEvent.change(screen.getByLabelText("tenant.files.app_short_name"), {
+      target: { value: "Hof" },
+    });
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
+    expect(body).toMatchObject({ app_short_name: "Hof" });
+  });
+});
+
+describe("ConfigurationApp terms card", () => {
+  const ORGANIC = "settings.commissioning.uses_organic_documentation";
+
+  const termsCard = () =>
+    screen.getByText("settings.terms.title").closest(".ant-card") as HTMLElement;
+
+  function stationSelect(): HTMLElement {
+    const label = within(termsCard()).getByText("settings.terms.station_term");
+    return within(label.closest("div") as HTMLElement).getByRole("combobox");
+  }
+
+  beforeEach(() => {
+    stable.weeklyUpload = undefined;
+    stable.save = null;
+    stable.capabilities = {};
+    stable.modulesInEffect = {};
+    // The farm hasn't picked a word; the host's stands in.
+    stable.settingsInEffect = { station_term: "pickup_location" };
+    stable.tenantRow.current_settings = {
+      station_term: null,
+      uses_organic_documentation: true,
+    };
+    vi.mocked(tenantsSettingsUpdateCurrentSettingsUpdate).mockClear();
+    vi.mocked(tenantsTenantsPartialUpdate).mockClear();
+  });
+
+  afterEach(() => {
+    stable.settingsInEffect = {};
+    delete stable.tenantRow.current_settings;
+  });
+
+  it("shows the word in effect while the farm hasn't picked one, and never saves it", async () => {
+    render(<ConfigurationApp />);
+
+    expect(within(termsCard()).getByText("Abholort")).toBeInTheDocument();
+
+    fireEvent.click(moduleToggle(ORGANIC));
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    const overlay = vi.mocked(tenantsSettingsUpdateCurrentSettingsUpdate).mock
+      .calls[0][0];
+    expect(overlay.settings).not.toHaveProperty("station_term");
+  });
+
+  it("saves a picked word with the versioned settings", async () => {
+    const user = userEvent.setup();
+    render(<ConfigurationApp />);
+
+    await user.click(stationSelect());
+    const dropdown = await screen.findByRole("listbox");
+    const depot = Array.from(
+      (dropdown.closest(".ant-select-dropdown") ?? dropdown).querySelectorAll(
+        ".ant-select-item-option-content",
+      ),
+    ).find((option) => option.textContent === "Depot");
+    await user.click(depot as HTMLElement);
+    expect(within(termsCard()).getAllByText("Depot").length).toBeGreaterThan(0);
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    expect(tenantsSettingsUpdateCurrentSettingsUpdate).toHaveBeenCalledWith({
+      settings: expect.objectContaining({ station_term: "depot" }),
+    });
   });
 });
 

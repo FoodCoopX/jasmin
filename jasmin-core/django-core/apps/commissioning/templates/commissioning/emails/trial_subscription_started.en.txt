@@ -1,0 +1,13 @@
+Hi {{ member.first_name }},
+
+Your trial subscription at {{ tenant_name }} is confirmed.
+
+{% if share_type_name %}You're trying {{ share_type_name }}, from {{ valid_from }} to {{ valid_until }}.{% else %}It runs from {{ valid_from }} to {{ valid_until }}.{% endif %}
+After that it ends by itself.
+
+{% if portal_url %}In the member portal you can see your deliveries and your
+delivery station: {{ portal_url }}{% endif %}
+
+If anything is unclear, feel free to get in touch with us.
+
+— The {{ tenant_name }} team

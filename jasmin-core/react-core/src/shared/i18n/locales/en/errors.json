@@ -1,6 +1,5 @@
 {
   "purchase": {
-    "organic_certificate_required": "For organic or in-conversion goods, the supplier must hold a certificate valid for this delivery week.",
     "already_documented": "This article in this unit and size is already documented as a purchase from this supplier for this week and storage.",
     "already_documented_without_seller": "This article in this unit and size is already documented as a purchase without a supplier for this week and storage."
   },
@@ -29,17 +28,18 @@
     "start_too_soon": "The subscription can't start before {{earliest}} ({{min_weeks}} week(s) lead time).",
     "additional_requires_base": "This is an additional share and can only be added when the member already has a base share active for the same period.",
     "additional_exceeds_base": "An additional share cannot run longer than the base share it is packed into. Set the end date to {{suggested_valid_until}} (the base share's end) to continue.",
+    "additional_base_not_confirmed": "An additional share can only be confirmed once confirmed base shares cover its whole term. Confirm the base share first.",
     "already_confirmed": "This subscription is already confirmed.",
     "already_rejected": "This subscription has been rejected and can no longer be confirmed.",
     "member_not_admitted": "Confirm the member first: a member who has already left isn't admitted through a subscription.",
     "ends_after_member_exit": "The subscription ends after the member's exit date. Please set its end to the exit date or earlier.",
     "confirmed_immutable": "A confirmed subscription can no longer be edited or deleted — end it via cancellation instead.",
-    "variation_locked": "A confirmed subscription's share-type variation can no longer be changed — create a new subscription instead.",
-    "renewal_variation_unavailable": "Auto-renewal found no share-type variation of the same size covering the whole new term. Add or extend a matching variation.",
+    "variation_locked": "A confirmed subscription's size can no longer be changed — create a new subscription instead.",
+    "renewal_variation_unavailable": "Auto-renewal found no matching size covering the whole new term. Add or extend a matching size.",
     "renewal_price_unavailable": "Auto-renewal could not resolve a price for the renewal term. Configure a price for the new term and renew again.",
     "cancel": {
       "invalid": "The cancellation is invalid — please check the date.",
-      "not_confirmed": "Only confirmed subscriptions can be cancelled.",
+      "not_confirmed": "Only confirmed subscriptions can be canceled.",
       "not_sunday": "The cancellation date must fall on a Sunday (end of the delivery week).",
       "in_past": "The cancellation date can't be in the past — the earliest possible is the next Sunday.",
       "before_valid_from": "The cancellation date must be on or after the subscription's start date.",
@@ -49,8 +49,8 @@
       "effective_at_required": "An effective date is required."
     },
     "open_ended_not_allowed": "A subscription must have an end date. Open-ended subscriptions are not allowed.",
-    "no_active_price": "This share-type variation has no valid price for the chosen start date. Please pick a different start date or variation.",
-    "solidarity_price_below_minimum": "The chosen price ({{chosen}}) is below the minimum price ({{minimum}}) for this share-type variation. Please choose a price of at least {{minimum}}.",
+    "no_active_price": "This size has no valid price for the chosen start date. Please pick a different start date or size.",
+    "solidarity_price_below_minimum": "The chosen price ({{chosen}}) is below the minimum price ({{minimum}}) for this size. Please choose a price of at least {{minimum}}.",
     "invalid_price": "The price per delivery must be a number of at least 0.",
     "delivery_station_day_out_of_range": "The selected delivery-station day doesn't cover the whole subscription term — it starts after the subscription begins or ends (with no successor day) before the subscription ends. Please choose a delivery-station day that covers the term.",
     "outside_share_type_variation": "The subscription's term must lie within its size's validity: it can't start before the size or end after the size ends.",
@@ -58,10 +58,10 @@
       "too_many_ids": "At most 500 subscriptions can be renewed per request.",
       "invalid_valid_until": "Invalid end date. Please choose a valid date."
     },
-    "cancel_draft": "Draft subscriptions cannot be cancelled — delete them instead.",
+    "cancel_draft": "Draft subscriptions cannot be canceled — delete them instead.",
     "renewal_chain_number_missing": "The predecessor subscription has no subscription number to inherit — fix the predecessor's numbering first, then renew again.",
     "term_already_renewed": "Subscription {{predecessor}} already continues with {{renewal}} from {{renewal_valid_from}}. Confirm or edit that one — or delete it first — instead of adding another.",
-    "term_predecessor_ambiguous": "{{count}} subscriptions of this member and share type end on {{valid_until}}, so it can't be told which one this one continues. Renew the right one with “Renew selected” in the subscription list and adjust the draft.",
+    "term_predecessor_ambiguous": "{{count}} subscriptions of this member and share type end on {{valid_until}}, so it can't be told which one this one continues. Renew the right one with \"Renew selected\" in the subscription list and adjust the draft.",
     "import": {
       "station_day_incomplete": "Provide both the delivery station and the delivery day, or leave both blank.",
       "already_imported": "Subscription {{subscription_number}} starting {{valid_from}} already exists for member {{member_number}}. The row was skipped (already imported).",
@@ -77,6 +77,8 @@
     "already_rejected": "This member was rejected. Sending them a new invitation re-admits them.",
     "link_conflict": "Cannot link — this user is already attached to a different member.",
     "user_already_linked": "This user is already linked to a member.",
+    "linking_staff_login_needs_admin": "This email address belongs to a staff or customer login. Only an admin can link it to a member, when creating the member.",
+    "login_has_other_roles": "This member's login is also a staff or customer login. Whether it becomes active again is an admin's decision, on the users page.",
     "user_in_blocked_status": "This user is blocked and cannot be invited.",
     "email_held_by_non_member_login": "This email address already has a login with no member profile, such as a staff account. Inviting would take that account over rather than create a new one — link the existing account deliberately instead.",
     "user_already_active": "This user is already active — no invitation needed.",
@@ -94,7 +96,7 @@
     "profile_not_linked": "No member profile is linked to this user account.",
     "locked_after_admin_confirmation": "This field is legally fixed once the member is confirmed and can no longer be changed.",
     "number_not_allowed_for_trial": "Trial members do not get a member number — leave the column blank for trial rows.",
-    "already_cancelled": "This membership is already cancelled.",
+    "already_cancelled": "This membership is already canceled.",
     "confirmation_date_requires_onboarding_mode": "A confirmation date can only be set while onboarding mode is on.",
     "confirmation_date_in_future": "The confirmation date can't be in the future.",
     "confirmation_date_after_exit": "The confirmation date can't be after the member's exit date. Please pick a date up to the exit date.",
@@ -117,14 +119,14 @@
     "invalid_amount": "The number of coop shares must be a whole number greater than 0.",
     "confirmed_immutable": "A confirmed cooperative share can't be deleted — cancel the share (or the member) instead.",
     "confirmed_fields_locked": "The amount, member, due date and increase flag of a confirmed cooperative share can no longer be changed — cancel the share and record a new one instead.",
-    "not_pending": "Only a pending cooperative share (not confirmed, not cancelled) can be confirmed.",
+    "not_pending": "Only a pending cooperative share (not confirmed, not canceled) can be confirmed.",
     "not_from_a_transfer": "This share was not created by a transfer."
   },
   "coop_share_transfer": {
     "same_member": "Cooperative shares can't be transferred to the same member.",
     "giver_not_admitted": "Shares can only be transferred from an admitted member (not a trial member).",
     "receiver_not_admitted": "Shares can only be transferred to an admitted member or trial member.",
-    "receiver_cancelled": "The receiving member is already cancelled.",
+    "receiver_cancelled": "The receiving member is already canceled.",
     "exceeds_held": "The member only holds {{available}} confirmed, paid cooperative shares.",
     "date_in_future": "The transfer date can't be in the future.",
     "date_before_entry": "The transfer date is before the member's entry date ({{entry_date}}).",
@@ -145,17 +147,21 @@
   "share_article": {
     "not_found": "Share article not found.",
     "invalid_share_option": "Invalid share option.",
-    "net_price_in_use": "This currently valid price can't be deleted because the article is already in use. Add a new price with a later start date instead.",
+    "net_price_in_use": "This price has already begun and can't be deleted because the article is already in use. Add a new price with a later start date instead.",
+    "net_price_ended": "This price has ended and can't be changed anymore because the article is already in use.",
+    "field_locked": "The name, unit, bought-in flag and organic status can't be changed because the article is already in use.",
     "in_use": "This article is still in use (in share contents or with prices, say) and can't be deleted."
   },
   "share_type": {
-    "succession_has_active_variations": "Can't start a new share type while the current one still has variations active on or after this date. End those variations first, or choose a later start date.",
-    "shortening_strands_variation": "Can't end this share type on the given date: some variations are open or end after it and would outlive their parent. End or shorten those variations first, or choose a later end date.",
+    "succession_has_active_variations": "Can't start a new share type while the current one still has sizes active on or after this date. End those sizes first, or choose a later start date.",
+    "shortening_strands_variation": "Can't end this share type on the given date: some sizes are open or end after it and would outlive their share type. End or shorten those sizes first, or choose a later end date.",
     "start_move_strands_variation": "The share type can't start on this date: some sizes start earlier. Move their start first, or choose an earlier date.",
     "invalid_share_option": "Invalid share option.",
-    "in_use": "This share type is still in use (by variations or subscriptions, say) and can't be deleted.",
+    "in_use": "This share type is still in use (by sizes or subscriptions, say) and can't be deleted.",
     "name_unknown": "No share type is named \"{{share_type}}\".",
-    "name_ambiguous": "{{matches}} share types are named \"{{share_type}}\" — give them distinct names."
+    "name_ambiguous": "{{matches}} share types are named \"{{share_type}}\" — give them distinct names.",
+    "additional_flag_locked": "Whether a share type is an additional share can't change once subscriptions hold its sizes. Create a new share type instead.",
+    "share_option_locked": "This share type's share option can't change anymore: contents are already planned for its sizes."
   },
   "time_bound": {
     "succession_start_before_predecessor": "Can't start a new record before the existing open record it would succeed. Choose a start date on or after the existing record's, or close the existing record first.",
@@ -167,20 +173,20 @@
     "overlap_open": "The period overlaps an existing record that runs from {{existing_valid_from}} with no end date. Choose dates that don't overlap any other record."
   },
   "share_type_variation": {
-    "not_found": "Share type variation not found.",
-    "outside_share_type_range": "A variation's validity must lie within its share type's validity — it can't start before the share type, nor end after it (or stay open once the share type has ended).",
-    "succession_has_active_subscriptions": "A new variation for this share type and size can only start after the last subscription on the current one has ended. End those subscriptions first, or choose a later start date.",
-    "shortening_strands_subscriptions": "Can't end this variation on the given date: some subscriptions are open or end after it and would outlive their variation. End those subscriptions first, or choose a later end date.",
+    "not_found": "Size not found.",
+    "outside_share_type_range": "A size's validity must lie within its share type's validity — it can't start before the share type, nor end after it (or stay open once the share type has ended).",
+    "succession_has_active_subscriptions": "A new size can only start after the last subscription on the current one has ended. End those subscriptions first, or choose a later start date.",
+    "shortening_strands_subscriptions": "Can't end this size on the given date: some subscriptions are open or end after it and would outlive their size. End those subscriptions first, or choose a later end date.",
     "start_move_strands_subscriptions": "The size can't start on this date: some subscriptions start earlier, and their first weeks would be neither planned nor packed. Move those subscriptions' start first, or choose an earlier date.",
     "gross_price_outside_variation": "A price must lie within its size's validity: it can't start before or after the size, nor end after the size ends. An open price ends with the size.",
     "change_strands_imported_demand": "The size's validity can't change like this: demand is already imported for weeks outside it, which no size would pack then. Choose dates that include those weeks.",
-    "missing_bulk": "One or more of the given share type variations do not exist.",
-    "over_capacity": "This share type is sold out for the selected period.",
+    "missing_bulk": "One or more of the given sizes do not exist.",
+    "over_capacity": "This size is sold out for the selected period.",
     "capacity_below_occupancy": "Capacity can't be lowered below what's already subscribed for a current or upcoming week.",
-    "gross_price_in_use": "This price can't be deleted because the share type variation already has subscriptions.",
-    "in_use": "This share type variation is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
-    "size_unknown": "Share type \"{{share_type}}\" has no variation of size \"{{size}}\" active on {{date}}.",
-    "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} variations of size \"{{size}}\" active on {{date}}."
+    "gross_price_in_use": "This price can't be deleted because the size already has subscriptions.",
+    "in_use": "This size is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
+    "size_unknown": "Share type \"{{share_type}}\" has no size \"{{size}}\" active on {{date}}.",
+    "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} sizes \"{{size}}\" active on {{date}}."
   },
   "tenant": {
     "app_icon_invalid": "The app icon must be a square PNG, JPEG or WEBP image of 512x512 to 4096x4096 pixels and at most 2 MB.",
@@ -212,7 +218,7 @@
     "invalid_pk": "Invalid share content id.",
     "missing_required": "Missing required fields: year, delivery week, or share article.",
     "washing_cleaning_mutually_exclusive": "Washing and cleaning are mutually exclusive — please pick only one.",
-    "variation_outside_share_option": "The input holds amounts for variations of another share option — please reload the page."
+    "variation_outside_share_option": "The input holds amounts for sizes of another share option — please reload the page."
   },
   "delivery_note": {
     "finalize_failed": "Could not finalize the delivery note before creating the invoice.",
@@ -241,7 +247,7 @@
   },
   "delivery_exception": {
     "invalid_range": "The delivery-pause period is invalid — it must start on a Monday, end on a Sunday, and the start must not be after the end.",
-    "overlap": "The period overlaps an existing delivery pause for this share-type variation.",
+    "overlap": "The period overlaps an existing delivery pause for this size.",
     "locked": "This delivery pause has already started or lies in the past and can no longer be changed or deleted.",
     "outside_variation": "The delivery pause must lie within its size's validity, or it pauses nothing."
   },
@@ -261,7 +267,7 @@
     "not_found": "Invoice not found.",
     "cannot_cancel_self": "An invoice cannot cancel itself.",
     "circular_cancellation": "Cancellation reference loop detected — please check the link.",
-    "storno_missing_target": "A cancellation invoice must reference the invoice being cancelled.",
+    "storno_missing_target": "A cancellation invoice must reference the invoice being canceled.",
     "cannot_storno_storno": "Cannot cancel a cancellation.",
     "already_exists": "An invoice already exists for this delivery note.",
     "already_finalized": "This invoice is already finalized and can no longer be changed.",
@@ -269,7 +275,7 @@
     "empty": "Cannot finalize an invoice with no items.",
     "mixed_resellers": "All delivery notes must belong to the same reseller.",
     "no_delivery_notes": "No delivery notes were provided.",
-    "not_cancellable": "This invoice cannot be cancelled."
+    "not_cancellable": "This invoice cannot be canceled."
   },
   "order": {
     "not_found": "Order not found.",
@@ -563,8 +569,8 @@
     "invalid": "The uploaded document is invalid — please check the file type and content."
   },
   "virtual_component": {
-    "not_physical": "This variation is not a physical variation and cannot be used as a component.",
-    "physical_variation_not_found": "The specified physical variation could not be found."
+    "not_physical": "This size is itself composite and can't be part of another.",
+    "physical_variation_not_found": "The given size could not be found."
   },
   "bulk_copy_offers": {
     "invalid": "Invalid input for copying offers — please check the year, delivery week and selection.",
@@ -574,6 +580,9 @@
   },
   "bulk_invoice_reminder": {
     "model_invalid": "model must be 'invoice'."
+  },
+  "background_job": {
+    "already_running": "A send of this kind is still running. Wait until it has finished; whatever it sent is skipped by the next send."
   },
   "bulk_set_paid": {
     "model_invalid": "model must be 'invoice'."
@@ -587,7 +596,7 @@
   },
   "default_share_content": {
     "invalid_composite_id": "Invalid default share content id.",
-    "no_amounts": "No share type variation amounts were provided.",
+    "no_amounts": "No amounts were given for the sizes.",
     "no_running_week": "None of the sizes with an amount runs in the planned weeks. Choose weeks in which one runs."
   },
   "documentation": {
@@ -607,7 +616,7 @@
     "batch_in_terminal_status": "This import has already been applied, or replaced by a newer one, and cannot be validated or applied again. Upload a new file instead.",
     "file_already_used": "This file has already been imported for this week (status: {{status}}) and cannot be applied again. Upload a changed or newly exported file to correct the week.",
     "invalid_status": "The import batch is in a status that cannot be applied (needs preview_ready or validated).",
-    "mapping_target_missing": "The internal id belongs to no object of the chosen kind. Check the id of the station, share type variation or delivery day.",
+    "mapping_target_missing": "The internal id belongs to no object of the chosen kind. Check the id of the delivery station, size or delivery day.",
     "validation_failed": "Some rows in the file are invalid, so the import was not applied. The per-row report shows which rows are affected and what to fix."
   },
   "waiting_list": {
@@ -618,7 +627,7 @@
     "invalid": "This offer link is invalid or has already been used.",
     "not_available": "This subscription is not a pending waiting-list entry.",
     "member_has_no_email": "This member has no email address to send the offer to. Add one to the member, then offer the spot.",
-    "entry_closed": "No spot can be offered to this entry: the subscription was cancelled or rejected, or the member cancelled their membership or was rejected."
+    "entry_closed": "No spot can be offered to this entry: the subscription was canceled or rejected, or the member canceled their membership or was rejected."
   },
   "onboarding_mode": {
     "email_action_blocked": "This action emails the member, and no member emails are sent while onboarding mode is on. Turn off onboarding mode first."

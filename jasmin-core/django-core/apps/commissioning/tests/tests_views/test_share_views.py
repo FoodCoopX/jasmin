@@ -32,8 +32,73 @@ class TestShareContentGranularityView:
     def test_empty_data_returns_ok(self, api_client, tenant):
         resp = api_client.get(URL_GRANULARITY, {"year": 2026, "delivery_week": 15})
         assert resp.status_code == status.HTTP_200_OK
+        assert resp.data["weeks_ok"] is True
         assert resp.data["days_ok"] is True
         assert resp.data["tours_ok"] is True
+
+    @pytest.mark.parametrize(
+        ("second_day_amount", "weeks_ok"),
+        [(4, True), (5, False), (None, False)],
+        ids=["same amount", "other amount", "slot missing on a delivery day"],
+    )
+    def test_weeks_ok_asks_for_one_amount_on_every_delivery_day(
+        self, api_client, tenant, second_day_amount, weeks_ok
+    ):
+        variation = ShareTypeVariationFactory()
+        article = ShareArticleFactory()
+        for day_number, amount in ((1, 4), (3, second_day_amount)):
+            station_day = DeliveryStationDayFactory(
+                delivery_day=SharesDeliveryDayFactory(day_number=day_number)
+            )
+            if amount is None:
+                continue
+            ShareContentFactory(
+                share=ShareFactory(
+                    year=2026,
+                    delivery_week=15,
+                    share_type_variation=variation,
+                    delivery_day=station_day.delivery_day,
+                ),
+                share_article=article,
+                delivery_station=station_day.delivery_station,
+                amount=amount,
+                unit="KG",
+                size="M",
+            )
+
+        resp = api_client.get(URL_GRANULARITY, {"year": 2026, "delivery_week": 15})
+
+        assert resp.data["weeks_ok"] is weeks_ok
+        assert resp.data["days_ok"] is True
+
+    def test_weeks_ok_scoped_to_a_day_reads_that_day_alone(self, api_client, tenant):
+        article = ShareArticleFactory()
+        for day_number in (1, 3):
+            station_day = DeliveryStationDayFactory(
+                delivery_day=SharesDeliveryDayFactory(day_number=day_number)
+            )
+            if day_number == 3:
+                continue
+            ShareContentFactory(
+                share=ShareFactory(
+                    year=2026,
+                    delivery_week=15,
+                    share_type_variation=ShareTypeVariationFactory(),
+                    delivery_day=station_day.delivery_day,
+                ),
+                share_article=article,
+                delivery_station=station_day.delivery_station,
+                amount=4,
+                unit="KG",
+                size="M",
+            )
+
+        base = {"year": 2026, "delivery_week": 15}
+        assert api_client.get(URL_GRANULARITY, base).data["weeks_ok"] is False
+        assert (
+            api_client.get(URL_GRANULARITY, {**base, "day_number": 1}).data["weeks_ok"]
+            is True
+        )
 
     def test_missing_params_returns_400(self, api_client, tenant):
         resp = api_client.get(URL_GRANULARITY, {"year": 2026})

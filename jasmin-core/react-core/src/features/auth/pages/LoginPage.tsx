@@ -50,12 +50,7 @@ const LoginPage = () => {
   const captchaRef = useRef<FriendlyCaptchaHandle>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
 
-  const {
-    tenant,
-    logoUrl,
-    loading: tenantLoading,
-    getSetting,
-  } = useTenant();
+  const { tenant, logoUrl, loading: tenantLoading } = useTenant();
   const { login, verifyTwoFactor, loading, error } = useAuth();
   const { t } = useTranslation();
 
@@ -74,13 +69,11 @@ const LoginPage = () => {
   const showTrialCard =
     tenant?.allows_trial_subscriptions !== false &&
     tenant?.allows_trial_subscriptions_for_trial_members !== false;
-  // Public self-registration gate. Rides on the anonymous /tenants/current/
-  // settings payload; the register buttons enable only when the tenant opted
-  // in. The server-side ``SelfRegistrationEnabled`` permission enforces the
-  // same flag on /api/register/*, so this is convenience, not the boundary.
-  const allowSelfRegistration = Boolean(
-    getSetting("allows_self_registration", false),
-  );
+  // Public self-registration gate, from the anonymous /tenants/current/
+  // payload; the register buttons enable only when the tenant opted in. The
+  // server-side ``SelfRegistrationEnabled`` permission enforces the same flag
+  // on /api/register/*, so this is convenience, not the boundary.
+  const allowSelfRegistration = tenant?.allows_self_registration === true;
   // Trial length (in deliveries/weeks) for the trial card subtitle — read from
   // the anonymous tenant payload via the shared term hook.
   const { trialDurationInDeliveries } = useSubscriptionTerm();

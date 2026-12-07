@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+  <head><meta charset="utf-8" /><title>Your trial subscription</title></head>
+  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1f1f1f; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 22px; font-weight: 600;">Hi {{ member.first_name }},</h1>
+    <p>
+      Your trial subscription{% if tenant_name %} at <strong>{{ tenant_name }}</strong>{% endif %}
+      is confirmed.
+    </p>
+    <p>
+      {% if share_type_name %}You're trying <strong>{{ share_type_name }}</strong>,{% else %}It runs{% endif %}
+      from <strong>{{ valid_from }}</strong> to <strong>{{ valid_until }}</strong>.
+      After that it ends by itself.
+    </p>
+    {% if portal_url %}
+      <p>
+        In the <a href="{{ portal_url }}" style="color: #1f6feb;">member portal</a>
+        you can see your deliveries and your delivery station.
+      </p>
+    {% endif %}
+    <p style="color: #666; font-size: 12px; margin-top: 32px;">
+      If anything is unclear, feel free to get in touch with us.
+    </p>
+    <p style="color: #777; font-size: 13px;">— The {{ tenant_name }} team</p>
+  </body>
+</html>

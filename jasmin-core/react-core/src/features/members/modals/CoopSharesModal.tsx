@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Modal, Tooltip } from "antd";
+import { Alert, Button, Modal } from "antd";
 import { TransferIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import { useCallback, useMemo, useState } from "react";
@@ -41,7 +41,7 @@ import {
   useNumberFormat,
   useTenant,
 } from "@hooks/index";
-import { ExplainerText } from "@shared/ui";
+import { ExplainerText, ToolTipIcon } from "@shared/ui";
 
 /**
  * A coop-share row as it flows through this modal's EditableTable: the full
@@ -583,26 +583,21 @@ export default function CoopSharesModal({
             {transferDisabledReason}
           </span>
         )}
-        <Tooltip
-          title={transferDisabledReason ?? t("members.transfer_button_help")}
-          classNames={{ root: "custom-tooltip" }}
-        >
-          {/* A disabled button fires no mouse events, so the span takes the hover. */}
-          <span>
-            <Button
-              icon={<TransferIcon />}
-              onClick={() => setTransferOpen(true)}
-              disabled={transferDisabledReason != null}
-              aria-describedby={
-                transferDisabledReason
-                  ? "coop-share-transfer-disabled-reason"
-                  : undefined
-              }
-            >
-              {t("members.transfer_coop_shares")}
-            </Button>
-          </span>
-        </Tooltip>
+        <span>
+          <Button
+            icon={<TransferIcon />}
+            onClick={() => setTransferOpen(true)}
+            disabled={transferDisabledReason != null}
+            aria-describedby={
+              transferDisabledReason
+                ? "coop-share-transfer-disabled-reason"
+                : undefined
+            }
+          >
+            {t("members.transfer_coop_shares")}
+          </Button>
+          <ToolTipIcon title={t("members.transfer_button_help")} />
+        </span>
       </div>
 
       <EditableTable

@@ -21,7 +21,9 @@ from .serializers import CurrentTenantSerializer
 # Static platform fallback shipped in the frontend's ``public/``. Used until a
 # tenant uploads its own icon — an empty ``icons`` array would make the app
 # abruptly non-installable, so the manifest always carries exactly one entry.
-FALLBACK_APP_ICON_PATH = "/pwa-icon-512.png"
+# nginx caches it for 30 days, so a new image needs a new ``?v=``, here and in
+# index.html's apple-touch-icon.
+FALLBACK_APP_ICON_PATH = "/pwa-icon-512.png?v=2"
 
 # One day. The icon is immutable branding that changes only on re-upload, and
 # the manifest cache-busts it with a ``?v=`` stamp, so this can be generous.

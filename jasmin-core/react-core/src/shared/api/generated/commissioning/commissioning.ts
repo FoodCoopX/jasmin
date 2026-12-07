@@ -6023,7 +6023,8 @@ export const useCommissioningCreateOffersCreate = <TError = ErrorResponse,
     Finalize multiple INVENTORY entries by setting is_finalized=True.
     An entry nobody has counted yet is finalized AT the stock it reports
     (counted == the entity's current balance) with its stored correction left
-    alone, so finalizing never moves a balance. An entry that is already
+    alone, so finalizing moves no balance; a balance below zero is counted as
+    0, its correction lifting the balance to it. An entry that is already
     finalized is left untouched and reported under ``errors`` for that id.
     An id in a week the stock count page shows read-only is left untouched and
     reported under ``errors`` with the code ``commissioning.past_week``.
@@ -6094,8 +6095,8 @@ export const useCommissioningCurrentStockBulkFinalizeCreate = <TError = ErrorRes
     /**
  * 
     Record theoretical_current_stock as the physical count for multiple
-    INVENTORY entries — including a negative one, which is what an
-    over-allocated article really holds. An entry that already carries a count,
+    INVENTORY entries; a negative one is recorded as 0, as no storage holds
+    less than nothing. An entry that already carries a count,
     or is finalized, is left untouched and reported under ``errors`` for that
     id.
     An id in a week the stock count page shows read-only is left untouched and
@@ -11607,10 +11608,13 @@ const {mutation: mutationOptions} = options ?
     /**
  * 
         Check if ShareContent data for a given year and week supports:
+        - Week-level granularity (same amounts on every delivery day)
         - Day-level granularity (same amounts per day)
         - Tour-level granularity (same amounts per tour)
 
         Returns:
+        - weeks_ok: true if all items have the same amount on every delivery
+          day of the week and at every station
         - days_ok: true if all items have same amount per day
         - tours_ok: true if all items have same amount per tour
         
@@ -16354,6 +16358,8 @@ export function useCommissioningMembersList<TData = Awaited<ReturnType<typeof co
   * ``pending_invitation``  → link only; accepting an invitation sent through this member's ``send_invitation`` confirms it.
   * ``pending_approval``    → 409 conflict; the user already has a pending member application.
   * ``inactive``            → 409 conflict.
+
+A user with a staff or customer role is linked only by an admin, after step-up (403 ``auth.step_up_required`` without it); anyone else gets a 409 conflict.
 
  */
 export const commissioningMembersCreate = (

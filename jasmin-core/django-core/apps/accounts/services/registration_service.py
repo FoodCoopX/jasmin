@@ -148,14 +148,19 @@ def register_public_applicant(
     # that link — never during the wizard. ``create_user_with_invitation``
     # handles the unusable-password user, the one-time token and the email.
     from apps.shared.invitations import create_user_with_invitation
+    from apps.shared.tenants.models import RateLimitedAction
 
     try:
+        # Registrations count against their own budget, not the office's member
+        # and user creation caps, so a flood of applicants can't lock the office
+        # out of adding members. The flow is atomic: a refusal creates nothing.
         user, _invitation = create_user_with_invitation(
             email=email,
             first_name=data["first_name"].strip(),
             last_name=data["last_name"].strip(),
             roles=[Role.MEMBER],
             user_language=data.get("user_language") or "en",
+            quota_action=RateLimitedAction.PUBLIC_REGISTRATION,
         )
     except (IntegrityError, ValidationError) as exc:
         # Check-then-create race, or the address became an active account
@@ -177,15 +182,6 @@ def register_public_applicant(
     intent = _format_subscription_intent(data)
     if intent:
         note_parts.append(intent)
-
-    # The interactive office create path (MemberViewSet.create) is volume-capped;
-    # self-registration mints a Member too, so cap it on the same weekly budget.
-    # This whole flow is atomic, so a refusal rolls back the just-created user as
-    # well. (User creation is separately capped inside create_user_with_invitation.)
-    from apps.shared.tenants.models import RateLimitedAction
-    from apps.shared.tenants.rate_limits import enforce_action_quota
-
-    enforce_action_quota(RateLimitedAction.MEMBER_CREATION, actor=user)
 
     # Trial (Probe-Abo) registration: a trial member subscribes no cooperative
     # shares (they aren't a Genosse yet); the office converts the trial to a

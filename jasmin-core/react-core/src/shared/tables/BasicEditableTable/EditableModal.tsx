@@ -25,6 +25,7 @@ const EditableModal = <T extends TableRecord = TableRecord>({
   loading,
   errorMessage,
   customEdit,
+  extra,
 }: EditableModalProps<T>) => {
   const [form] = Form.useForm();
   const { t } = useTranslation();
@@ -248,6 +249,81 @@ const EditableModal = <T extends TableRecord = TableRecord>({
     return processed;
   };
 
+  const isShown = (column: ProcessedColumn<T>) => {
+    if (column.dataIndex === "actions") return false;
+    if (column.hideInModal === true) return false;
+    if (column.type === "section-header") return true;
+    if (column.readOnly === true) return false;
+    if (!column.inputType) return false;
+    return true;
+  };
+
+  const renderField = (column: ProcessedColumn<T>) => {
+    if (column.type === "section-header") {
+      return (
+        <div key={column.key} className="editable-modal-section-header">
+          {column.title}
+        </div>
+      );
+    }
+
+    // A checkbox renders inline with its label.
+    if (column.inputType === "checkbox") {
+      return (
+        <div key={column.dataIndex} className="editable-modal-boolean-row">
+          <Form.Item
+            name={column.dataIndex}
+            rules={getFormRules(column)}
+            valuePropName={getFormItemProps(column).valuePropName}
+            className="m-0"
+          >
+            {renderFormInput(column)}
+          </Form.Item>
+          <span className="text-nowrap">{column.title}</span>
+        </div>
+      );
+    }
+
+    const formItemProps = getFormItemProps(column);
+    return (
+      <Form.Item
+        key={column.dataIndex}
+        name={column.dataIndex}
+        label={column.title}
+        rules={getFormRules(column)}
+        valuePropName={formItemProps.valuePropName}
+        getValueFromEvent={formItemProps.getValueFromEvent}
+        getValueProps={formItemProps.getValueProps}
+      >
+        {renderFormInput(column)}
+      </Form.Item>
+    );
+  };
+
+  // A group's heading goes above its first field the dialog shows, so it
+  // stays when the field that starts the group is left out.
+  const renderFields = (cols: ProcessedColumn<T>[]) => {
+    const fields: ReactNode[] = [];
+    let heading: ReactNode = null;
+    cols.forEach((column) => {
+      if (column.modalSection) heading = column.modalSection;
+      if (!isShown(column)) return;
+      if (heading) {
+        fields.push(
+          <div
+            key={`heading-${column.key}`}
+            className="editable-modal-section-header"
+          >
+            {heading}
+          </div>,
+        );
+        heading = null;
+      }
+      fields.push(renderField(column));
+    });
+    return fields;
+  };
+
   return (
     <Modal
       title={
@@ -271,57 +347,9 @@ const EditableModal = <T extends TableRecord = TableRecord>({
           className="editable-table-banner"
         />
       )}
+      {extra}
       <Form form={form} layout="vertical" onKeyDown={handleKeyDown}>
-        {processColumns(columns)
-          .filter((column) => {
-            if (column.dataIndex === "actions") return false;
-            if (column.hideInModal === true) return false;
-            if (column.type === "section-header") return true;
-            if (column.readOnly === true) return false;
-            if (!column.inputType) return false;
-            return true;
-          })
-          .map((column) => {
-            if (column.type === "section-header") {
-              return (
-                <div key={column.key} className="editable-modal-section-header">
-                  {column.title}
-                </div>
-              );
-            }
-
-            // A checkbox renders inline with its label.
-            if (column.inputType === "checkbox") {
-              return (
-                <div key={column.dataIndex} className="editable-modal-boolean-row">
-                  <Form.Item
-                    name={column.dataIndex}
-                    rules={getFormRules(column)}
-                    valuePropName={getFormItemProps(column).valuePropName}
-                    className="m-0"
-                  >
-                    {renderFormInput(column)}
-                  </Form.Item>
-                  <span className="text-nowrap">{column.title}</span>
-                </div>
-              );
-            }
-
-            const formItemProps = getFormItemProps(column);
-            return (
-              <Form.Item
-                key={column.dataIndex}
-                name={column.dataIndex}
-                label={column.title}
-                rules={getFormRules(column)}
-                valuePropName={formItemProps.valuePropName}
-                getValueFromEvent={formItemProps.getValueFromEvent}
-                getValueProps={formItemProps.getValueProps}
-              >
-                {renderFormInput(column)}
-              </Form.Item>
-            );
-          })}
+        {renderFields(processColumns(columns))}
       </Form>
     </Modal>
   );

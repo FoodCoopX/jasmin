@@ -26,6 +26,7 @@ vi.mock("@shared/contexts/LocaleContext", () => ({
 vi.mock("@hooks/index", () => ({
   useTheme: () => ({}),
   useErrorDateFormat: () => undefined,
+  useFarmTerms: () => undefined,
 }));
 vi.mock("@shared/i18n", () => ({ activateLanguage: vi.fn() }));
 

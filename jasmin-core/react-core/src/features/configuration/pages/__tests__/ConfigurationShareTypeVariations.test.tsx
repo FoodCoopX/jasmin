@@ -1,5 +1,5 @@
 /**
- * ConfigurationShareTypeVariations: the farm's share types, one section per
+ * ConfigurationShareTypeVariations: the farm's share types, one card per
  * share option. Rendered through the real EditableTable and column hooks; the
  * generated commissioning client is the mocking boundary, its list hooks real
  * TanStack queries around spies. The sizes modal is a stub.
@@ -136,9 +136,18 @@ function renderPage() {
   );
 }
 
-/** Opens the harvest share section and waits for its share type. */
+/** The card of a share option, once it shows. */
+async function card(shareOption: string): Promise<HTMLElement> {
+  const title = await screen.findByText(sectionTitle(shareOption), {
+    selector: ".ant-card-head-title",
+  });
+  const shareOptionCard = title.closest<HTMLElement>(".ant-card");
+  if (!shareOptionCard) throw new Error(`${shareOption} has no card`);
+  return shareOptionCard;
+}
+
+/** Waits for the harvest share card's share type; returns its row. */
 async function openVegetables(): Promise<HTMLElement> {
-  await userEvent.click(await screen.findByText(sectionTitle("HARVEST_SHARE")));
   const name = await screen.findByText("Vegetables");
   const row = name.closest("tr");
   if (!row) throw new Error("The vegetables are not listed");
@@ -159,13 +168,30 @@ beforeEach(() => {
 });
 
 describe("ConfigurationShareTypeVariations where the farm keeps its share types", () => {
-  it("lists a section for every share option without loading every share type", async () => {
+  it("shows a card for each share option with share types and offers the others", async () => {
     renderPage();
 
-    for (const shareOption of SHARE_OPTIONS) {
-      expect(await screen.findByText(sectionTitle(shareOption))).toBeInTheDocument();
+    await card("HARVEST_SHARE");
+    await card("CHICKEN_SHARE");
+    for (const shareOption of SHARE_OPTIONS.filter(
+      (option) => option !== "HARVEST_SHARE" && option !== "CHICKEN_SHARE",
+    )) {
+      expect(screen.queryByText(sectionTitle(shareOption))).not.toBeInTheDocument();
     }
-    expect(api.listShareTypes).not.toHaveBeenCalledWith(undefined);
+
+    await userEvent.click(
+      screen.getByRole("combobox", { name: "configuration.add_share_option" }),
+    );
+    await userEvent.click(
+      await screen.findByText(sectionTitle("HONEY_SHARE"), {
+        selector: ".ant-select-item-option-content",
+      }),
+    );
+
+    const honey = await card("HONEY_SHARE");
+    expect(
+      within(honey).getByRole("button", { name: /table\.add_record/ }),
+    ).toBeInTheDocument();
   });
 
   it("lets the office add and delete share types", async () => {
@@ -173,18 +199,22 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
     const row = await openVegetables();
 
     expect(
-      screen.getByRole("button", { name: /table\.add_record/ }),
+      within(await card("HARVEST_SHARE")).getByRole("button", {
+        name: /table\.add_record/,
+      }),
     ).toBeInTheDocument();
     expect(
       within(row).getByRole("button", { name: "table.delete" }),
     ).toBeInTheDocument();
   });
 
-  /** Adds a share type to the harvest share section; returns its edit row. */
+  /** Adds a share type to the harvest share card; returns its edit row. */
   async function addShareType(): Promise<HTMLElement> {
     await openVegetables();
     await userEvent.click(
-      screen.getByRole("button", { name: /table\.add_record/ }),
+      within(await card("HARVEST_SHARE")).getByRole("button", {
+        name: /table\.add_record/,
+      }),
     );
     const editing = screen
       .getByRole("button", { name: "table.save" })
@@ -241,6 +271,47 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
       "Vegetables",
     );
   });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "lets the additional share flag change while no subscription holds the sizes (subscribed %s)",
+    async (hasSubscriptions, editable) => {
+      // The eggs have sizes, so they can't be deleted.
+      api.listShareTypes.mockResolvedValue([
+        { ...EGGS, can_be_deleted: false, has_subscriptions: hasSubscriptions },
+      ]);
+      renderPage();
+      // Name and short name both read "Eggs".
+      const row = (await screen.findAllByText("Eggs"))[0].closest("tr")!;
+
+      await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+      const editing = screen.getByRole("button", { name: "table.save" }).closest("tr")!;
+      // A locked cell shows its value, not a checkbox.
+      const flag = within(editing).queryByLabelText("commissioning.is_additional_share_type");
+
+      expect(flag !== null).toBe(editable);
+    },
+  );
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    "explains the additional share flag unless the farm imports its share amounts (import %s)",
+    async (importsShares, hints) => {
+      tenantSettings.values = { uploads_weekly_share_amount: importsShares };
+      renderPage();
+      await openVegetables();
+
+      expect(
+        within(await card("HARVEST_SHARE")).queryAllByRole("img", {
+          name: "tooltip.is_additional_share_type",
+        }),
+      ).toHaveLength(hints);
+    },
+  );
 });
 
 describe("ConfigurationShareTypeVariations where a host syncs the share types in", () => {
@@ -248,16 +319,19 @@ describe("ConfigurationShareTypeVariations where a host syncs the share types in
     deployment.capabilities = { share_types: false };
   });
 
-  it("lists only the share options that have share types", async () => {
+  it("shows only the share options that have share types and offers no other", async () => {
     renderPage();
 
-    expect(await screen.findByText(sectionTitle("CHICKEN_SHARE"))).toBeInTheDocument();
-    expect(screen.getByText(sectionTitle("HARVEST_SHARE"))).toBeInTheDocument();
+    await card("CHICKEN_SHARE");
+    await card("HARVEST_SHARE");
     for (const shareOption of SHARE_OPTIONS.filter(
       (option) => option !== "HARVEST_SHARE" && option !== "CHICKEN_SHARE",
     )) {
       expect(screen.queryByText(sectionTitle(shareOption))).not.toBeInTheDocument();
     }
+    expect(
+      screen.queryByRole("combobox", { name: "configuration.add_share_option" }),
+    ).not.toBeInTheDocument();
   });
 
   it("lets the office edit share types but add and delete none", async () => {

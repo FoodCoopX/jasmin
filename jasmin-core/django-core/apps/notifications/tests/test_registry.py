@@ -12,18 +12,16 @@ import pytest
 from django.template import TemplateDoesNotExist
 from django.template.loader import get_template, select_template
 
-from apps.notifications.registry import (
-    DEFAULT_LANGUAGE,
-    REGISTRY,
-    SUPPORTED_LANGUAGES,
-    all_specs,
-    get_spec,
-    normalize_language,
-    template_path,
-)
+from apps.notifications.registry import REGISTRY, all_specs, get_spec
 from apps.notifications.template_renderer import (
     RAW_KEYS,
     extract_placeholders,
+)
+from apps.notifications.template_spec import (
+    DEFAULT_LANGUAGE,
+    SUPPORTED_LANGUAGES,
+    normalize_language,
+    template_path,
 )
 
 

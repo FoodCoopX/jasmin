@@ -70,19 +70,19 @@ def cleanup_expired_capacity_reservations() -> None:
 # server-rendered, so it carries its own copy (de + en).
 _RENEWAL_FAIL_REASON_TEXT = {
     "de": {
-        "no_variation": "Keine passende Anteils-Variante deckt die neue Laufzeit ab.",
+        "no_variation": "Keine passende Größe des Anteils deckt die neue Laufzeit ab.",
         "no_price": (
             "Für die neue Laufzeit ist kein Preis hinterlegt: einen Preis der "
-            "Anteils-Variante ab dem neuen Start eintragen und erneut verlängern."
+            "Größe ab dem neuen Start eintragen und erneut verlängern."
         ),
-        "dsd_coverage": "Der Verteilstationstag reicht nicht in die neue Laufzeit.",
+        "dsd_coverage": "Der Abholtag reicht nicht in die neue Laufzeit.",
         "invalid": "Der Verlängerungs-Entwurf konnte nicht erstellt werden.",
     },
     "en": {
-        "no_variation": "No matching share variation covers the new term.",
+        "no_variation": "No matching size covers the new term.",
         "no_price": (
-            "No price is set for the new term: add a price for the share "
-            "variation from the new start, then renew again."
+            "No price is set for the new term: add a price for the size from "
+            "the new start, then renew again."
         ),
         "dsd_coverage": "The delivery station-day does not reach into the new term.",
         "invalid": "The renewal draft could not be created.",
@@ -225,6 +225,26 @@ def daily_subscription_renewals() -> None:
             _notify_office_of_renewal_failures(tenant, failed, run_date)
 
     for_each_tenant(run, label="subscription.renewals")
+
+
+@db_periodic_task(crontab(hour="7", minute="0"), retries=1, retry_delay=300)
+def daily_trial_end_reminders() -> None:
+    """Remind each member whose trial subscription ends this week, per tenant,
+    once per subscription. Runs daily, so a missed day is caught up while the
+    trial still runs."""
+
+    def run(tenant):
+        from apps.commissioning.services.trial_emails import send_trial_end_reminders
+
+        scheduled = send_trial_end_reminders(timezone.localdate(), tenant)
+        if scheduled:
+            ops_log.info(
+                "trial.end_reminders tenant=%s scheduled=%s",
+                tenant.schema_name,
+                scheduled,
+            )
+
+    for_each_tenant(run, label="subscription.trial_end_reminders")
 
 
 # ---------------------------------------------------------------------------

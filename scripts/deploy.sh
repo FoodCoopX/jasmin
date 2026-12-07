@@ -9,7 +9,9 @@
 #   2. issues the wildcard TLS cert if it isn't in the volume yet
 #   3. pulls the newest build of every image tag, builds the images and tags
 #      them as a release (scripts/rollback.sh)
-#   4. takes an encrypted snapshot of the database before it is migrated
+#   4. takes an encrypted snapshot of the database before it is migrated, and
+#      runs the new migrations on a copy of it (scripts/migration_trial.sh);
+#      a migration that fails there stops the deploy before anything changes
 #   5. brings up the CORE stack (skips glitchtip/uptime — Phase 5)
 #   6. waits for the backend to migrate + report healthy
 #   7. prunes untagged images and build cache unused for 30 days; the release
@@ -207,7 +209,7 @@ for image in $(docker compose config --images | grep '^jasmin/' | sort -u); do
 done
 log "release ${RELEASE} tagged (the last ${KEEP_RELEASES} are kept)"
 
-# ── 4. snapshot the database before the backend migrates it ─────────────────
+# ── 4. snapshot the database, and try the migrations on a copy ──────────────
 # The backend applies migrations when it starts in step 5, so this is the last
 # moment the database matches the running release. The freshly built backup
 # image takes it like its nightly dumps — encrypted, verified, copied off-host
@@ -220,6 +222,11 @@ if [ -n "$PG_CID" ] && \
     log "snapshotting the database before migrations run"
     docker compose run --rm --no-deps -T backup predeploy \
         || die "pre-deploy snapshot FAILED — not deploying. The backup output above says why."
+    # CI migrates empty schemas only; this runs the new release's migrations on
+    # a copy of the live data first.
+    log "trying the new migrations on a copy of the database"
+    ./scripts/migration_trial.sh "jasmin/backend:${RELEASE}" "$PG_CID" \
+        || die "migration trial FAILED — not deploying. The running containers are untouched, but the image tag compose starts now points at this build: before you start a container by hand, switch back with ./scripts/rollback.sh. Then fix the migration forward and push."
 else
     log "postgres not running — no pre-deploy snapshot (first deploy?)"
 fi

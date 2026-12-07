@@ -30,29 +30,37 @@ from ..utils.iso_week_utils import saturday_of_iso_week
 from ..utils.query_params import validate_query_params
 
 
-def _holds_one_amount(rows: list[dict], stations: set[str]) -> bool:
-    """Whether ``rows`` hold one amount, each of ``stations`` without a row
-    counted at 0. A NULL amount, a forecast row whose plan was cleared, is 0
-    too."""
+def _amounts(rows: list[dict], stations: set[str]) -> set[Decimal]:
+    """The amounts ``rows`` hold, each of ``stations`` without a row counted at
+    0. A NULL amount, a forecast row whose plan was cleared, is 0 too."""
     amounts = {row["amount"] or Decimal(0) for row in rows}
     if stations - {row["delivery_station_id"] for row in rows}:
         amounts.add(Decimal(0))
-    return len(amounts) <= 1
+    return amounts
+
+
+def _holds_one_amount(rows: list[dict], stations: set[str]) -> bool:
+    """Whether ``rows`` hold one amount at every one of ``stations``."""
+    return len(_amounts(rows, stations)) <= 1
 
 
 class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
     read_permission = IsStaff
     write_permission = IsOffice
-    """Check if ShareContent data supports day-level and tour-level granularity."""
+    """Check if ShareContent data supports week-, day- and tour-level
+    granularity."""
 
     @extend_schema(
         summary="Check ShareContent Granularity",
         description="""
         Check if ShareContent data for a given year and week supports:
+        - Week-level granularity (same amounts on every delivery day)
         - Day-level granularity (same amounts per day)
         - Tour-level granularity (same amounts per tour)
 
         Returns:
+        - weeks_ok: true if all items have the same amount on every delivery
+          day of the week and at every station
         - days_ok: true if all items have same amount per day
         - tours_ok: true if all items have same amount per tour
         """,
@@ -66,6 +74,7 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
             200: inline_serializer(
                 name="GranularityCheckResponse",
                 fields={
+                    "weeks_ok": drf_serializers.BooleanField(),
                     "days_ok": drf_serializers.BooleanField(),
                     "tours_ok": drf_serializers.BooleanField(),
                 },
@@ -99,13 +108,18 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
         )
 
         if not content_rows:
-            return Response({"days_ok": True, "tours_ok": True})
+            return Response({"weeks_ok": True, "days_ok": True, "tours_ok": True})
 
-        days_ok, tours_ok = self._check_granularity(
-            content_rows, params["year"], params["delivery_week"]
+        weeks_ok, days_ok, tours_ok = self._check_granularity(
+            content_rows,
+            params["year"],
+            params["delivery_week"],
+            delivery_day=params["day_number"],
         )
 
-        return Response({"days_ok": days_ok, "tours_ok": tours_ok})
+        return Response(
+            {"weeks_ok": weeks_ok, "days_ok": days_ok, "tours_ok": tours_ok}
+        )
 
     @staticmethod
     def _share_content_rows(
@@ -140,13 +154,19 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
 
     @staticmethod
     def _check_granularity(
-        content_rows: list[dict], year: int, delivery_week: int
-    ) -> tuple[bool, bool]:
-        """Whether each planned slot holds one amount per delivery day, and one
-        per tour, at every station a whole-day or a tour amount goes to when
-        saved: the stations of the day's station days active on the week's
-        Saturday. A station of the day without the slot's row counts at 0, so
-        a slot planned at some stations only holds more than one amount."""
+        content_rows: list[dict],
+        year: int,
+        delivery_week: int,
+        delivery_day: int | None = None,
+    ) -> tuple[bool, bool, bool]:
+        """Whether each planned slot holds one amount for the week, one per
+        delivery day, and one per tour, at every station a week, whole-day or
+        tour amount goes to when saved: the stations of the day's station days
+        active on the week's Saturday. A station of the day without the slot's
+        row counts at 0, so a slot planned at some stations only holds more
+        than one amount. A week amount goes to every delivery day with active
+        station days, so a day among them without the slot counts at 0 too;
+        scoped to ``delivery_day``, the week is that day."""
         tour_by_station_day: dict[tuple[str, str], int] = {}
         stations_by_day: dict[str, set[str]] = defaultdict(set)
         stations_by_tour: dict[tuple[str, int], set[str]] = defaultdict(set)
@@ -191,7 +211,22 @@ class ShareContentGranularityView(APIViewRolePermissionsMixin, APIView):
             _holds_one_amount(rows, stations_by_tour[(slot[4], slot[5])])
             for slot, rows in by_tour.items()
         )
-        return days_ok, tours_ok
+
+        week_days = (
+            {row["share__delivery_day_id"] for row in content_rows}
+            if delivery_day is not None
+            else set(stations_by_day)
+        )
+        days_by_week_slot: dict[tuple, set[str]] = defaultdict(set)
+        amounts_by_week_slot: dict[tuple, set[Decimal]] = defaultdict(set)
+        for slot, rows in by_day.items():
+            days_by_week_slot[slot[:4]].add(slot[4])
+            amounts_by_week_slot[slot[:4]] |= _amounts(rows, stations_by_day[slot[4]])
+        for week_slot, days in days_by_week_slot.items():
+            if week_days - days:
+                amounts_by_week_slot[week_slot].add(Decimal(0))
+        weeks_ok = all(len(amounts) <= 1 for amounts in amounts_by_week_slot.values())
+        return weeks_ok, days_ok, tours_ok
 
 
 class ShareTypeVariationsTotalsView(APIViewRolePermissionsMixin, APIView):

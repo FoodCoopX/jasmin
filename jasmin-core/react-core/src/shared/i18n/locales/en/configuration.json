@@ -41,10 +41,7 @@
   "time": "Time",
   "app": "App",
   "delivery_day": "Delivery day",
-  "show_all_days": "all days",
-  "show_only_active_days": "Only active days",
   "in_use": "In use",
-  "active": "Active",
   "payment_cycles": "Payment cycles",
   "payment_cycles_description": "Which payment cycles may members pick for a new subscription? Unticked ones aren't offered any more; subscriptions that already have one keep it.",
   "payment_cycle_weekly": "Weekly",
@@ -60,7 +57,15 @@
   "data_protection": "Data protection",
   "payments": "Payments",
   "subscriptions": "Subscriptions",
-  "share_type_variations": "Share type variations",
+  "share_type_variations": "Sizes",
+  "add_share_option": "Add a share option",
+  "unassigned_share_types": {
+    "title": "Please pick share options",
+    "intro": "It isn't settled yet how these share types are planned: as harvest shares (vegetables), bread shares, honey shares and so on. Pick the right share option for each and save. Then it shows on that option's planning page, and the choice can't be changed here anymore. If none fits, please contact support.",
+    "placeholder": "Pick a share option",
+    "option_for": "Share option for {{name}}",
+    "save_error": "The share option couldn't be saved."
+  },
   "delivery_days": "Delivery days",
   "group": {
     "general": "App / General",

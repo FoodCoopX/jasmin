@@ -11,6 +11,10 @@ past, from the planning list and from a saved row alike; before that day it
 would rest on plans alone. Once an article's harvest of the packing day itself
 is entered, that day's harvest movements are added to its storages.
 
+The planning's stock at the start of a week that isn't past takes in the
+harvests, purchases and waste entered for the week, and an article harvested
+without a plan gets a row of its own.
+
 The stock itself comes from the stock service, which answers per day here and
 is asked for the rows' articles only.
 The clock is frozen on Saturday 14 November 2026, the end of ISO week 46,
@@ -37,6 +41,7 @@ from apps.commissioning.tests.factories import (
     DeliveryStationDayFactory,
     HarvestFactory,
     MovementShareArticleFactory,
+    PurchaseFactory,
     ShareArticleFactory,
     ShareContentFactory,
     ShareFactory,
@@ -44,6 +49,9 @@ from apps.commissioning.tests.factories import (
     ShareTypeVariationFactory,
     StorageFactory,
     TheoreticalHarvestFactory,
+    TheoreticalPurchaseFactory,
+    WashAmountFactory,
+    WasteFactory,
 )
 
 WEEK = 46
@@ -440,6 +448,22 @@ class TestTheHarvestOfThePackingDay:
 
         assert row[available_stock_key(friday.id)] == 2.0
 
+    def test_a_plan_in_a_storage_the_harvest_was_not_entered_in_stays_out(self, tenant):
+        article = ShareArticleFactory()
+        friday = SharesDeliveryDayFactory(day_number=FRIDAY, default_packing_day=FRIDAY)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        cellar = StorageFactory()
+        _harvest_movement(article, 13, "5", field, entered=False)
+        _harvest_movement(article, 13, "3", cellar, entered=True)
+
+        available = _available(
+            friday,
+            article,
+            {(2026, WEEK, THURSDAY): _in_stock(article, "2", storage=field.id)},
+        )
+
+        assert available == 5.0
+
     def test_a_harvest_of_another_day_is_left_to_the_reading(self, tenant):
         # Thursday's harvest is in Thursday's stock already.
         article = ShareArticleFactory()
@@ -495,3 +519,256 @@ class TestThePlanningRows:
 
         assert row is not None
         assert row[available_stock_key(friday.id)] == 30.0
+
+
+SUNDAY_BEFORE_THE_WEEK = (2026, WEEK - 1, 6)
+
+
+def _documented(article, storage):
+    return {
+        "year": 2026,
+        "delivery_week": WEEK,
+        "share_article": article,
+        "storage": storage,
+    }
+
+
+def _purchase_movement(article, day_of_november, amount, storage, planned_for=None):
+    """A purchase movement at noon of that day of November 2026: an entered
+    purchase's correction, or the purchase planned for the content line
+    ``planned_for``."""
+    source = (
+        {"purchase": PurchaseFactory(**_documented(article, storage))}
+        if planned_for is None
+        else {
+            "theoretical_purchase": TheoreticalPurchaseFactory(
+                **_documented(article, storage), share_content=planned_for
+            )
+        }
+    )
+    return MovementShareArticleFactory(
+        date=timezone.make_aware(datetime.datetime(2026, 11, day_of_november, 12, 0)),
+        movement_type="PURCHASE",
+        share_article=article,
+        amount=Decimal(amount),
+        storage=storage,
+        is_theoretical=planned_for is not None,
+        **source,
+    )
+
+
+def _waste_movement(article, day_of_november, amount, storage):
+    """An entered waste's movement at noon of that day of November 2026."""
+    return MovementShareArticleFactory(
+        date=timezone.make_aware(datetime.datetime(2026, 11, day_of_november, 12, 0)),
+        movement_type="WASTE",
+        share_article=article,
+        amount=Decimal(amount),
+        storage=storage,
+        waste=WasteFactory(**_documented(article, storage)),
+    )
+
+
+def _planning_row(article, week=WEEK):
+    """The article's row of the week's harvest-share planning, or None."""
+    rows = ShareContentService().get_share_content_for_week(
+        year=2026, delivery_week=week, share_option="HARVEST_SHARE"
+    )
+    return next((row for row in rows if row["share_article"] == article.id), None)
+
+
+@pytest.mark.django_db
+class TestTheStockAtTheStartOfTheWeek:
+    """The harvests, purchases and waste entered for the week are added to the
+    stock it started with, whether the week runs or is still to come; a planned
+    harvest or purchase waits for its entry, washing stays out, and a past week
+    keeps the stock it started with."""
+
+    def _planned(self, article):
+        friday = SharesDeliveryDayFactory(day_number=FRIDAY, default_packing_day=FRIDAY)
+        return ShareContentFactory(
+            share=ShareFactory(
+                year=2026,
+                delivery_week=WEEK,
+                delivery_day=friday,
+                share_type_variation=ShareTypeVariationFactory(),
+            ),
+            share_article=article,
+            delivery_station=DeliveryStationDayFactory(
+                delivery_day=friday
+            ).delivery_station,
+            amount=Decimal("5"),
+            unit="KG",
+            size="M",
+        )
+
+    def test_takes_in_the_harvests_entered_this_week(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "8", field, entered=True)
+        # Tuesday's harvest is planned only.
+        _harvest_movement(carrots, 10, "7", field, entered=False)
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 10.0
+        assert row["harvested_this_week"] == 8.0
+
+    def test_a_saved_row_carries_it(self, tenant):
+        carrots = ShareArticleFactory()
+        line = self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "8", field, entered=True)
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = ShareContentService().get_group_data([line])
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 10.0
+        assert row["harvested_this_week"] == 8.0
+
+    def test_a_week_still_to_come_takes_in_its_entered_harvests(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "8", field, entered=True)
+        _harvest_movement(carrots, 10, "5", field, entered=True)
+
+        # The Friday before the week.
+        with _on(6), _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 15.0
+        assert row["harvested_this_week"] == 13.0
+
+    def test_a_plan_in_a_storage_the_harvest_was_not_entered_in_stays_out(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        cellar = StorageFactory()
+        _harvest_movement(carrots, 9, "10", field, entered=False)
+        _harvest_movement(carrots, 9, "10", cellar, entered=True)
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 12.0
+        assert row["harvested_this_week"] == 10.0
+
+    def test_a_harvest_filling_up_a_storage_below_zero_adds_nothing(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "30", field, entered=True)
+        sunday = {
+            **_in_stock(carrots, "-50", storage=field.id),
+            **_in_stock(carrots, "15", storage="st-cellar"),
+        }
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: sunday}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 15.0
+        assert row["harvested_this_week"] == 0.0
+
+    def test_a_harvest_counts_beside_a_count_in_another_storage(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "6", field, entered=True)
+        counted_cellar = _in_stock(
+            carrots, "9", storage="st-cellar", current_stock_amount=Decimal("4")
+        )
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: counted_cellar}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 10.0
+        assert row["current_stock_note"] == "gezählt"
+
+    def test_an_unplanned_harvest_gets_a_row_of_its_own(self, tenant):
+        beans = ShareArticleFactory()
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(beans, 9, "6", field, entered=True)
+
+        with _stock_on({}):
+            row = _planning_row(beans)
+
+        assert row is not None
+        assert row["is_stock_only"] is True
+        assert row["current_stock_begin_of_week"] == 6.0
+        assert row["harvested_this_week"] == 6.0
+
+    def test_takes_in_the_purchases_entered_this_week(self, tenant):
+        carrots = ShareArticleFactory()
+        line = self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        long_term = StorageFactory(is_long_term_harvest_storage=True)
+        # Planned 7 kg on Tuesday, entered as 10: the correction is 3.
+        _purchase_movement(carrots, 10, "7", field, planned_for=line)
+        _purchase_movement(carrots, 10, "3", field)
+        # Planned only.
+        _purchase_movement(carrots, 10, "5", long_term, planned_for=line)
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 12.0
+        assert row["harvested_this_week"] == 0.0
+
+    def test_the_waste_entered_this_week_comes_off(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "8", field, entered=True)
+        _waste_movement(carrots, 11, "-3", field)
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 7.0
+        # The harvest still counts in full against its forecast.
+        assert row["harvested_this_week"] == 8.0
+
+    def test_washing_stays_out(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        MovementShareArticleFactory(
+            date=timezone.make_aware(datetime.datetime(2026, 11, 10, 12, 0)),
+            movement_type="WASH",
+            share_article=carrots,
+            amount=Decimal("-4"),
+            storage=field,
+            wash_amount=WashAmountFactory(
+                year=2026, delivery_week=WEEK, share_article=carrots, storage=field
+            ),
+        )
+
+        with _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 2.0
+
+    def test_a_past_week_keeps_the_stock_it_started_with(self, tenant):
+        carrots = ShareArticleFactory()
+        self._planned(carrots)
+        field = StorageFactory(is_short_term_harvest_storage=True)
+        _harvest_movement(carrots, 9, "6", field, entered=True)
+
+        with _on(17), _stock_on({SUNDAY_BEFORE_THE_WEEK: _in_stock(carrots, "2")}):
+            row = _planning_row(carrots)
+
+        assert row is not None
+        assert row["current_stock_begin_of_week"] == 2.0
+        assert row["harvested_this_week"] == 0.0

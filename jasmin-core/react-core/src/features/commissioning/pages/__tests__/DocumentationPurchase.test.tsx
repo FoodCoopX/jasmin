@@ -24,7 +24,6 @@ import type {
   ShareArticle,
   Storage,
 } from "@shared/api/generated/models";
-import germanErrors from "@shared/i18n/locales/de/errors.json";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
 
 const NOW = vi.hoisted(() => {
@@ -76,6 +75,7 @@ vi.mock("@shared/contexts/ModalContext", () => ({
 const api = vi.hoisted(() => ({
   summary: vi.fn(), storages: vi.fn(), shareArticles: vi.fn(), sellers: vi.fn(),
   create: vi.fn(), update: vi.fn(), destroy: vi.fn(), setAsExpected: vi.fn(), exportCsv: vi.fn(),
+  seller: vi.fn(), updateSeller: vi.fn(),
 }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
@@ -95,6 +95,8 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
     useCommissioningStoragesList: queryHook("storages", api.storages),
     useCommissioningShareArticlesList: queryHook("share_articles", api.shareArticles),
     useCommissioningResellersList: queryHook("resellers", api.sellers),
+    useCommissioningResellersRetrieve: queryHook("resellers/detail", api.seller),
+    commissioningResellersPartialUpdate: (id: string, seller: unknown) => api.updateSeller(id, seller),
     commissioningPurchaseCreate: (purchase: unknown) => api.create(purchase),
     commissioningPurchasePartialUpdate: (id: string, purchase: unknown) => api.update(id, purchase),
     commissioningPurchaseDestroy: (id: string) => api.destroy(id),
@@ -156,18 +158,6 @@ const httpError = (status: number, data: Record<string, unknown>) =>
     response: { status, data },
   });
 
-/** The backend's rule: an organic label needs a seller with a certificate. */
-function refuseUncertifiedOrganic(purchase: Payload) {
-  const labelled = ["organic", "in_conversion"].includes(purchase.organic_status as string);
-  const supplier = farm.sellers.find((each) => each.id === purchase.seller);
-  if (labelled && !supplier?.organic_control_number) {
-    throw httpError(400, {
-      code: "purchase.organic_certificate_required", field: "organic_status",
-      message: "The seller has no organic certificate valid for this purchase's delivery week.",
-    });
-  }
-}
-
 /** The fields of a saved purchase as its echoed summary row carries them. */
 function echoedFields(purchase: Payload): Partial<Row> {
   const supplier = farm.sellers.find((each) => each.id === purchase.seller);
@@ -176,7 +166,6 @@ function echoedFields(purchase: Payload): Partial<Row> {
     price_per_unit: decimal(purchase.price_per_unit),
     ...(supplier ? soldBy(supplier) : { seller: null, seller_name: null }),
     note: (purchase.note as string | undefined) ?? "",
-    ...(purchase.organic_status ? { organic_status: purchase.organic_status as string } : {}),
   };
 }
 
@@ -343,9 +332,15 @@ beforeEach(() => {
   api.storages.mockReset().mockImplementation(async () => [...farm.storages]);
   api.shareArticles.mockReset().mockImplementation(async () => [...farm.articles]);
   api.sellers.mockReset().mockImplementation(async () => [...farm.sellers]);
+  api.seller.mockReset().mockImplementation(async (id: string) =>
+    farm.sellers.find((each) => each.id === id),
+  );
+  api.updateSeller.mockReset().mockImplementation(async (id: string, changes: Payload) => {
+    farm.sellers = farm.sellers.map((each) => (each.id === id ? { ...each, ...changes } : each));
+    return farm.sellers.find((each) => each.id === id);
+  });
   let createdCount = 0;
   api.create.mockReset().mockImplementation(async (purchase: Payload) => {
-    refuseUncertifiedOrganic(purchase);
     const product = farm.articles.find((each) => each.id === purchase.share_article);
     const storage = farm.storages.find((each) => each.id === purchase.storage);
     if (!product || !storage) throw httpError(400, { message: "Unknown article or storage" });
@@ -359,7 +354,6 @@ beforeEach(() => {
     return row;
   });
   api.update.mockReset().mockImplementation(async (id: string, purchase: Payload) => {
-    refuseUncertifiedOrganic(purchase);
     const week = purchase.delivery_week as number;
     changeRows(week, (row) => (row.id === id ? { ...row, ...echoedFields(purchase) } : undefined));
     return farm.purchases[week].find((row) => row.id === id);
@@ -807,42 +801,49 @@ describe("DocumentationPurchase organic status", () => {
     expect(created()).not.toHaveProperty("organic_status");
   });
 
-  it("shows each purchase's organic status and starts a new purchase as organic on a certified farm", async () => {
+  it("shows each purchase's organic status without letting it be edited or sent", async () => {
     certifyFarm();
     renderPage();
     await listed();
     expect(cellOf(rowOf("Carrots"), ORGANIC)).toHaveTextContent("commissioning.organic.organic");
-    expect(cellOf(rowOf("Apples"), ORGANIC)).toHaveTextContent("commissioning.organic.conventional");
-    await startNewPurchase();
-    expect(selectedIn(field(ORGANIC))).toBe("commissioning.organic.organic");
-    await choose(field(ARTICLE), "Leeks");
-    await choose(field(SELLER), "Sunny Hill Farm");
+    await startNewPurchase("Leeks", "Sunny Hill Farm");
+    expect(within(editingRow()).queryByRole("combobox", { name: ORGANIC })).not.toBeInTheDocument();
     await save();
     await createdOnce();
-    expect(created()).toMatchObject({ organic_status: "organic", seller: SUNNY_HILL.id });
+    expect(created()).toMatchObject({ seller: SUNNY_HILL.id });
+    expect(created()).not.toHaveProperty("organic_status");
   });
 
-  it("shows why an organic purchase from a seller without a certificate is refused, and saves it as conventional", async () => {
-    silenceConsoleErrors();
+  it("shows the status in red when the seller holds no certificate for the week", async () => {
     certifyFarm();
     renderPage();
     await listed();
-    await startNewPurchase("Leeks", "Riverside Growers");
-    await typeInto(ACTUAL, "12");
+    const apples = cellOf(rowOf("Apples"), ORGANIC);
+    expect(within(apples).getByText("commissioning.organic.in_conversion")).toHaveClass("text-error");
+    expect(cellOf(rowOf("Carrots"), ORGANIC).querySelector(".text-error")).toBeNull();
+  });
+});
 
-    await save();
+describe("DocumentationPurchase editing a supplier", () => {
+  it("opens the supplier's form from its purchase, saves it there and reloads the week", async () => {
+    renderPage();
+    await listed();
+    const weekLoads = api.summary.mock.calls.length;
 
-    const refusal = germanErrors.purchase.organic_certificate_required;
-    expect(await screen.findByText(`${refusal} — table.save_failed_hint`)).toBeInTheDocument();
-    expect(selectedIn(field(ORGANIC))).toBe("commissioning.organic.organic");
+    await userEvent.click(within(rowOf("Carrots")).getByRole("button", { name: "commissioning.edit_seller" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(screen.queryByRole("combobox", { name: SELLER })).not.toBeInTheDocument();
+    const city = within(dialog).getByDisplayValue("Greenville");
+    await userEvent.clear(city);
+    await userEvent.type(city, "Hilltown");
+    await userEvent.click(within(dialog).getByRole("button", { name: "table.save" }));
 
-    await choose(field(ORGANIC), "commissioning.organic.conventional");
-    await save();
-
-    await waitFor(() => expect(api.create).toHaveBeenCalledTimes(2));
-    expect(created()).toMatchObject({ organic_status: "conventional", seller: RIVERSIDE.id });
-    await editingDone();
-    expect(cellOf(rowOf("Leeks"), ORGANIC)).toHaveTextContent("commissioning.organic.conventional");
+    await waitFor(() => expect(api.updateSeller).toHaveBeenCalledTimes(1));
+    expect(api.updateSeller.mock.lastCall).toEqual([
+      SUNNY_HILL.id, expect.objectContaining({ city: "Hilltown" }),
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(api.summary.mock.calls.length).toBeGreaterThan(weekLoads));
   });
 });
 

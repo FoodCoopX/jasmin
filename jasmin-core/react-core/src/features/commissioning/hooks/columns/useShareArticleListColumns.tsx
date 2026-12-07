@@ -30,6 +30,13 @@ const isHarvestDisabled = (record: TableRecord) => record.is_purchased === true;
 const isPurchaseDisabled = (record: TableRecord) =>
   record.is_purchased === false;
 
+// A column this list hides is one the farm doesn't use, so the edit dialog
+// leaves its field out as well.
+const hideUnusedInModal = (
+  column: EditableColumnConfig<TableRecord>,
+): EditableColumnConfig<TableRecord> =>
+  column.hidden ? { ...column, hideInModal: true } : column;
+
 /**
  * The weight per piece and the pieces per kg, each for the small, medium and
  * large size. A farm that shows no sizes keeps only the medium ones, named
@@ -69,6 +76,9 @@ function sizeColumns(
         align: "center",
         width: "6em",
         ...(startsGroup ? { className: "column-group-start" } : {}),
+        ...(startsGroup && field === "kg_per_piece"
+          ? { modalSection: t("commissioning.article_sections.weights") }
+          : {}),
         ...(isMedium ? {} : { hidden: !show_size_column }),
         render: renderNumber(format, decimals),
       } satisfies EditableColumnConfig<TableRecord>;
@@ -127,6 +137,50 @@ function packingStepColumns(
   });
 }
 
+type NumberRender = (
+  decimals: number,
+) => (value: unknown, record: TableRecord) => ReactNode;
+
+interface PuAmountOptions {
+  use: "harvest" | "reseller" | "purchase";
+  render: NumberRender;
+  /** Merged into each of the three columns. */
+  shared: Partial<EditableColumnConfig<TableRecord>>;
+  /** Merged into the kg column, which starts the group. */
+  first?: Partial<EditableColumnConfig<TableRecord>>;
+  /** The kg column's tooltip. */
+  tooltip?: string;
+}
+
+/** The default kg, pieces and bunches per packaging unit for one use. */
+function puAmountColumns(
+  t: TFunction,
+  { use, render, shared, first = {}, tooltip }: PuAmountOptions,
+): EditableColumnConfig<TableRecord>[] {
+  const amounts = [
+    { field: "kg", inputType: "positive_decimal3", decimals: 3, width: "6em" },
+    { field: "pieces", inputType: "positive_integer", decimals: 0, width: "6.5em" },
+    { field: "bunches", inputType: "positive_integer", decimals: 0, width: "7em" },
+  ] as const;
+  return amounts.map(({ field, inputType, decimals, width }, index) => ({
+    title: (
+      <span className="text-sm">
+        {t(`commissioning.default_${field}_per_pu_${use}`)}
+        {index === 0 && tooltip && <ToolTipIcon title={t(tooltip)} />}
+      </span>
+    ),
+    dataIndex: `default_${field}_per_pu_${use}`,
+    key: `default_${field}_per_pu_${use}`,
+    inputType,
+    required: false,
+    align: "center",
+    width,
+    ...shared,
+    ...(index === 0 ? first : {}),
+    render: render(decimals),
+  }));
+}
+
 interface ShareOptionLite {
   value: string;
   label: string;
@@ -157,12 +211,8 @@ interface UseShareArticleListColumnsArgs {
   /** Whether a forecast is split across the sizes by weight, in the packing
    *  step: the step's tooltip names it then. */
   distributes_forecast_by_weight: boolean;
-  renderHarvestNumber: (
-    decimals: number,
-  ) => (value: unknown, record: TableRecord) => ReactNode;
-  renderPurchaseNumber: (
-    decimals: number,
-  ) => (value: unknown, record: TableRecord) => ReactNode;
+  renderHarvestNumber: NumberRender;
+  renderPurchaseNumber: NumberRender;
 }
 
 export function useShareArticleListColumns({
@@ -187,6 +237,7 @@ export function useShareArticleListColumns({
 
   return useMemo(
     () =>
+      (
       [
         isActiveColumn,
         {
@@ -212,7 +263,6 @@ export function useShareArticleListColumns({
           sortable: true,
           disabled: isFieldDisabled,
         },
-        ...(priceModalColumn ? [priceModalColumn] : []),
         {
           title: (
             <>
@@ -250,7 +300,11 @@ export function useShareArticleListColumns({
           sortable: true,
         },
 
-        ...organicStatusColumn,
+        ...organicStatusColumn.map((column) => ({
+          ...column,
+          disabled: isFieldDisabled,
+        })),
+        ...(priceModalColumn ? [priceModalColumn] : []),
         {
           title: <>{t("commissioning.description")}</>,
           dataIndex: "description",
@@ -264,23 +318,30 @@ export function useShareArticleListColumns({
           : visibleShareOptions.filter(
               (opt) => opt.value.toLowerCase() === activeFilter,
             )
-        ).map((opt, idx): EditableColumnConfig<TableRecord> => ({
-          // A fragment, not the span itself: EditableTable sets a checkbox
-          // column's title vertical only when it carries no className.
-          title: (
-            <>
-              <span className="text-label-sm">
-                {getShareOptionLabel(opt.value, t)}
-              </span>
-            </>
-          ),
-          dataIndex: opt.value.toLowerCase(),
-          key: opt.value.toLowerCase(),
-          inputType: "checkbox",
-          required: false,
-          sortable: true,
-          ...(idx === 0 ? { className: "column-group-start" } : {}),
-        })),
+        ).map(
+          (opt, idx): EditableColumnConfig<TableRecord> => ({
+            // A fragment, not the span itself: EditableTable sets a checkbox
+            // column's title vertical only when it carries no className.
+            title: (
+              <>
+                <span className="text-label-sm">
+                  {getShareOptionLabel(opt.value, t)}
+                </span>
+              </>
+            ),
+            dataIndex: opt.value.toLowerCase(),
+            key: opt.value.toLowerCase(),
+            inputType: "checkbox",
+            required: false,
+            sortable: true,
+            ...(idx === 0
+              ? {
+                  className: "column-group-start",
+                  modalSection: t("commissioning.article_sections.use"),
+                }
+              : {}),
+          }),
+        ),
         {
           title: <>{t("commissioning.for_resellers")}</>,
           dataIndex: "is_sold_to_resellers",
@@ -289,6 +350,9 @@ export function useShareArticleListColumns({
           required: false,
           hidden: !sells_to_resellers,
           className: "column-group-start",
+          ...(visibleShareOptions.length === 0
+            ? { modalSection: t("commissioning.article_sections.use") }
+            : {}),
           sortable: true,
         },
         ...sizeColumns(t, format, show_size_column),
@@ -305,6 +369,7 @@ export function useShareArticleListColumns({
           width: "4.5em",
           required: true,
           className: "column-group-start",
+          modalSection: t("commissioning.packing"),
           align: "center",
           sortable: true,
           hidden: number_packing_stations <= 1,
@@ -360,53 +425,16 @@ export function useShareArticleListColumns({
             value ? `${format(Number(value), 0)} %` : null,
         },
         ...packingStepColumns(t, format, distributes_forecast_by_weight),
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_kg_per_pu_harvest")}
-              <ToolTipIcon title={t("tooltip.amount_per_pu_harvest")} />
-            </span>
-          ),
-          dataIndex: "default_kg_per_pu_harvest",
-          key: "default_kg_per_pu_harvest",
-          inputType: "positive_decimal3",
-          required: false,
-          align: "center",
-          width: "6em",
-          className: "column-group-start",
-          disabled: isHarvestDisabled,
-          render: renderHarvestNumber(3),
-        },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_pieces_per_pu_harvest")}
-            </span>
-          ),
-          dataIndex: "default_pieces_per_pu_harvest",
-          key: "default_pieces_per_pu_harvest",
-          inputType: "positive_integer",
-          required: false,
-          align: "center",
-          width: "6.5em",
-          disabled: isHarvestDisabled,
-          render: renderHarvestNumber(0),
-        },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_bunches_per_pu_harvest")}
-            </span>
-          ),
-          dataIndex: "default_bunches_per_pu_harvest",
-          key: "default_bunches_per_pu_harvest",
-          inputType: "positive_integer",
-          required: false,
-          align: "center",
-          width: "7em",
-          disabled: isHarvestDisabled,
-          render: renderHarvestNumber(0),
-        },
+        ...puAmountColumns(t, {
+          use: "harvest",
+          render: renderHarvestNumber,
+          shared: { disabled: isHarvestDisabled },
+          first: {
+            className: "column-group-start",
+            modalSection: t("commissioning.harvest"),
+          },
+          tooltip: "tooltip.amount_per_pu_harvest",
+        }),
         {
           title: (
             <span className="text-sm">
@@ -445,6 +473,7 @@ export function useShareArticleListColumns({
           fixed: true,
           options: unitOptions,
           className: "column-group-start",
+          modalSection: t("commissioning.resellers"),
           hidden: !sells_to_resellers,
           render: (value: unknown) => {
             const unitOption = unitOptions.find(
@@ -454,55 +483,11 @@ export function useShareArticleListColumns({
             return unitOption ? unitOption.label : String(value ?? "");
           },
         },
-
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_kg_per_pu_reseller")}
-            </span>
-          ),
-          dataIndex: "default_kg_per_pu_reseller",
-          key: "default_kg_per_pu_reseller",
-          inputType: "positive_decimal3",
-          required: false,
-          align: "center",
-          width: "6em",
-          hidden: !sells_to_resellers,
-
-          render: renderNumber(format, 3),
-        },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_pieces_per_pu_reseller")}
-            </span>
-          ),
-          dataIndex: "default_pieces_per_pu_reseller",
-          key: "default_pieces_per_pu_reseller",
-          inputType: "positive_integer",
-          required: false,
-          align: "center",
-          width: "6.5em",
-          hidden: !sells_to_resellers,
-
-          render: renderNumber(format, 0),
-        },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_bunches_per_pu_reseller")}
-            </span>
-          ),
-          dataIndex: "default_bunches_per_pu_reseller",
-          key: "default_bunches_per_pu_reseller",
-          inputType: "positive_integer",
-          required: false,
-          align: "center",
-          width: "7em",
-          hidden: !sells_to_resellers,
-
-          render: renderNumber(format, 0),
-        },
+        ...puAmountColumns(t, {
+          use: "reseller",
+          render: (decimals) => renderNumber(format, decimals),
+          shared: { hidden: !sells_to_resellers },
+        }),
         {
           title: (
             <span className="text-sm">
@@ -523,56 +508,17 @@ export function useShareArticleListColumns({
           sortable: true,
           hidden: !sells_to_resellers,
         },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_kg_per_pu_purchase")}
-            </span>
-          ),
-          dataIndex: "default_kg_per_pu_purchase",
-          key: "default_kg_per_pu_purchase",
-          inputType: "positive_decimal3",
-          required: false,
-          align: "center",
-          width: "6em",
-          className: "column-group-start",
-          hidden: !has_purchases,
-          disabled: isPurchaseDisabled,
-          render: renderPurchaseNumber(3),
-        },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_pieces_per_pu_purchase")}
-            </span>
-          ),
-          dataIndex: "default_pieces_per_pu_purchase",
-          key: "default_pieces_per_pu_purchase",
-          inputType: "positive_integer",
-          required: false,
-          align: "center",
-          width: "6.5em",
-          hidden: !has_purchases,
-          disabled: isPurchaseDisabled,
-          render: renderPurchaseNumber(0),
-        },
-        {
-          title: (
-            <span className="text-sm">
-              {t("commissioning.default_bunches_per_pu_purchase")}
-            </span>
-          ),
-          dataIndex: "default_bunches_per_pu_purchase",
-          key: "default_bunches_per_pu_purchase",
-          inputType: "positive_integer",
-          required: false,
-          align: "center",
-          width: "7em",
-          hidden: !has_purchases,
-          disabled: isPurchaseDisabled,
-          render: renderPurchaseNumber(0),
-        },
-      ] satisfies EditableColumnConfig<TableRecord>[],
+        ...puAmountColumns(t, {
+          use: "purchase",
+          render: renderPurchaseNumber,
+          shared: { hidden: !has_purchases, disabled: isPurchaseDisabled },
+          first: {
+            className: "column-group-start",
+            modalSection: t("commissioning.purchase"),
+          },
+        }),
+      ] satisfies EditableColumnConfig<TableRecord>[]
+      ).map(hideUnusedInModal),
     [
       activeFilter,
       crates,

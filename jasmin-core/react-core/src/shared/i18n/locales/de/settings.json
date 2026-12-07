@@ -26,6 +26,16 @@
   "operating_mode": {
     "title": "Betriebsmodus"
   },
+  "web_app": {
+    "title": "Installierte App"
+  },
+  "terms": {
+    "title": "Begriffe",
+    "station_term": "Orte der Abholung",
+    "station_term_desc": "Wie nennt der Hof die Orte, an denen die Mitglieder ihre Anteile abholen? Die deutschen Texte verwenden dieses Wort, auch auf den gedruckten Listen.",
+    "share_term": "Anteile und ihre Größen",
+    "share_term_desc": "Wie nennt der Hof die Arten seiner Anteile und ihre Größen? Die deutschen Texte verwenden diese Wörter, auch auf den gedruckten Listen."
+  },
   "general": {
     "title": "Allgemeine Einstellungen",
     "currency": "Währung",
@@ -143,17 +153,17 @@
     "member_pages": {
       "title": "Mitgliederseiten"
     },
-    "percentage_added_to_bulk_packing_list_description": "Werden Anteile lose geliefert, und soll an die Verteilstationen etwas mehr gehen, als die Anteile zusammen brauchen, damit es für alle reicht? Dann hier einen Aufschlag eintragen, z. B. 5: Jedes neu angelegte Gemüse bekommt 5 % vorausgefüllt, und die lose Packliste rechnet bei ihm 5 % mehr (100 Salate → 105). In der Artikelliste lässt sich der Aufschlag je Gemüse ändern; schon angelegtes Gemüse behält seinen. Mit „% pro Verteilstation“ kommt für einzelne Stationen noch etwas dazu.",
+    "percentage_added_to_bulk_packing_list_description": "Werden Anteile lose geliefert, und soll an die $t(terms.stations) etwas mehr gehen, als die Anteile zusammen brauchen, damit es für alle reicht? Dann hier einen Aufschlag eintragen, z. B. 5: Jedes neu angelegte Gemüse bekommt 5 % vorausgefüllt, und die lose Packliste rechnet bei ihm 5 % mehr (100 Salate → 105). In der Artikelliste lässt sich der Aufschlag je Gemüse ändern; schon angelegtes Gemüse behält seinen. Mit „% pro $t(terms.station)“ kommt für einzelne $t(terms.stations) noch etwas dazu.",
     "percentage_added_to_bulk_packing_list": "% Aufschlag auf lose Packlisten – Vorgabe für neue Artikel",
     "station_bulk_percentages": {
-      "button": "% pro Verteilstation",
-      "title": "Aufschlag pro Verteilstation",
-      "description": "Kommt auf der losen Packliste der Station zum Aufschlag jedes Gemüses dazu, z. B. Salat 5 % + Station 10 % = 15 %. Leer: kein zusätzlicher Aufschlag.",
+      "button": "% pro $t(terms.station)",
+      "title": "Aufschlag pro $t(terms.station)",
+      "description": "Kommt auf der losen Packliste $t(terms.the_station_genitive) zum Aufschlag jedes Gemüses dazu, z. B. Salat 5 % + $t(terms.station) 10 % = 15 %. Leer: kein zusätzlicher Aufschlag.",
       "column": "% zusätzlich"
     },
     "allow_upload_for_data_lists": "Daten über csv hinaufladbar",
-    "allow_upload_for_data_lists_desc": "Gibt es schon Listen aus einem anderen Programm oder einer Tabelle, etwa Gemüse, Mitglieder, Abos, Genossenschaftsanteile, Wiederverkäufer oder Verteilstationen? Dann einschalten: Diese Listen bekommen einen CSV-Import – Vorlage herunterladen, ausfüllen, hochladen –, und jede Zeile wird ein neuer Eintrag. Wird alles von Hand eingetragen, ausgeschaltet lassen; es lässt sich jederzeit umstellen.",
-    "uploads_weekly_amount_desc": "Werden Mitglieder und Abos in einem anderen Programm verwaltet, das jede Woche ausgibt, wie viele Anteile welcher Größe an welche Verteilstation gehen? Dann einschalten: Diese Mengen werden jede Woche als CSV-Datei unter „Anteile importieren“ hochgeladen. Mitglieder und Abos sind dann gesperrt, und der Konfigurationsbereich „Anteile / Mitglieder“, die Lieferpausen sowie Joker, Kapazitäten und Preise der Anteilsgrößen entfallen. Werden Mitglieder und Abos in Jasmin geführt, ausgeschaltet lassen. Gelöscht wird beim Umstellen nichts.",
+    "allow_upload_for_data_lists_desc": "Gibt es schon Listen aus einem anderen Programm oder einer Tabelle, etwa Gemüse, Mitglieder, Abos, Genossenschaftsanteile, Wiederverkäufer oder $t(terms.stations)? Dann einschalten: Diese Listen bekommen einen CSV-Import – Vorlage herunterladen, ausfüllen, hochladen –, und jede Zeile wird ein neuer Eintrag. Wird alles von Hand eingetragen, ausgeschaltet lassen; es lässt sich jederzeit umstellen.",
+    "uploads_weekly_amount_desc": "Werden Mitglieder und Abos in einem anderen Programm verwaltet, das jede Woche ausgibt, wie viele Anteile welcher $t(terms.share_size) an welche $t(terms.stations) gehen? Dann einschalten: Diese Mengen werden jede Woche als CSV-Datei unter „Anteile importieren“ hochgeladen. Mitglieder und Abos sind dann gesperrt, und der Konfigurationsbereich „Anteile / Mitglieder“, die Lieferpausen sowie Joker, Kapazitäten und Preise der $t(terms.share_sizes) entfallen. Werden Mitglieder und Abos in Jasmin geführt, ausgeschaltet lassen. Gelöscht wird beim Umstellen nichts.",
     "show_seller_name_in_share": "Name des Lieferanten für Zukaufartikel in Kisten für die Mitglieder anzeigen.",
     "show_seller_name_in_share_desc": "Sollen Mitglieder sehen, von wem zugekaufte Ware in ihrem Anteil stammt? Dann einschalten: Der Kisteninhalt auf den Mitgliederseiten nennt den Lieferanten.",
     "number_packing_stations": "Anzahl Packstationen",
@@ -164,18 +174,19 @@
     "show_washing_description": "Wird Gemüse vor dem Packen gewaschen, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Waschtage, eine Waschliste mit den Mengen pro Tag und Waschspalten in den Listen. Gewaschen wird aus dem Langzeitlager: Was gewaschen wird, liegt bis zum Waschtag dort, kommt dann ins Kurzzeitlager und steht nicht auf der Ernteliste oder der Bestellliste Zukauf. Was gleich bei der Ernte gewaschen wird, bekommt keinen Haken bei Waschen. Wird nicht oder nur nebenbei gewaschen, ausschalten. Es lässt sich jederzeit wieder einschalten.",
     "show_cleaning": "Putzen anzeigen",
     "show_cleaning_description": "Wird Gemüse vor dem Packen geputzt, etwa Lauch, Salat oder Wurzelgemüse, und soll das jemand nach einer eigenen Liste erledigen? Dann eingeschaltet lassen: Es gibt Putztage, eine Putzliste mit den Mengen pro Tag und Putzspalten in den Listen. Geputzt wird aus dem Langzeitlager: Was geputzt wird, liegt bis zum Putztag dort, kommt dann ins Kurzzeitlager und steht nicht auf der Ernteliste oder der Bestellliste Zukauf. Was gleich bei der Ernte geputzt wird, bekommt keinen Haken bei Putzen. Gibt es keinen eigenen Putzschritt, ausschalten. Es lässt sich jederzeit wieder einschalten.",
-    "distribute_forecast_by_weight": "Ernteprognose sofort auf die Größen verteilen",
-    "distribute_forecast_by_weight_description": "Soll die Menge einer Ernteprognose gleich auf die Anteilsgrößen aufgeteilt werden? Dann einschalten: Jede Größe bekommt ihren Teil nach ihrem Zielgewicht in dieser Woche und nach der Zahl ihrer Anteile in der Woche, abgerundet auf den Packschritt des Artikels (ohne eigenen: 0,05 kg, ganze Stück und Bund), damit nie mehr verteilt wird als prognostiziert; was übrig bleibt, geht als ein Schritt mehr an alle Anteile einer Größe, solange es reicht. Zum Beispiel 150 kg Kartoffeln, 100 kleine Anteile zu 2,5 kg und 100 große zu 5 kg: Jeder kleine Anteil bekommt 0,5 kg, jeder große 1 kg. Ausgeschaltet, und für eine Größe ohne Zielgewicht in der Woche, gilt die Standardmenge. Schon geplante Mengen bleiben, wie sie sind, und alles lässt sich danach ändern.",
+    "distribute_forecast_by_weight": "Ernteprognose sofort auf die $t(terms.share_sizes) verteilen",
+    "distribute_forecast_by_weight_description": "Soll die Menge einer Ernteprognose gleich auf die $t(terms.share_sizes) aufgeteilt werden? Dann einschalten: Jede $t(terms.share_size) bekommt ihren Teil nach ihrem Zielgewicht in dieser Woche und nach der Zahl ihrer Anteile in der Woche, abgerundet auf den Packschritt des Artikels (ohne eigenen: 0,05 kg, ganze Stück und Bund), damit nie mehr verteilt wird als prognostiziert; was übrig bleibt, geht als ein Schritt mehr an alle Anteile einer $t(terms.share_size), solange es reicht. Zum Beispiel 150 kg Kartoffeln, 100 kleine Anteile zu 2,5 kg und 100 große zu 5 kg: Jeder kleine Anteil bekommt 0,5 kg, jeder große 1 kg. Ausgeschaltet, und für eine $t(terms.share_size) ohne Zielgewicht in der Woche, gilt die Standardmenge. Schon geplante Mengen bleiben, wie sie sind, und alles lässt sich danach ändern.",
     "show_summary_in_harvest_share_planning_on_top": "Summenzeilen in der Planung der Anteile oben anzeigen",
     "show_summary_in_harvest_share_planning_on_top_desc": "Sollen die Summenzeilen der Planung der Anteile, etwa „Summe € pro Anteil“, über den Artikeln stehen? Dann eingeschaltet lassen; ausgeschaltet stehen sie darunter.",
     "sales": {
       "title": "Vertrieb und Zukauf"
     },
-    "default_planning_mode_basic": "nach Tagen",
+    "default_planning_mode_weeks": "pro Woche",
+    "default_planning_mode_basic": "pro Tag",
     "default_planning_mode_tours": "nach Touren",
-    "default_planning_mode_stations": "nach Verteilstationen",
+    "default_planning_mode_stations": "nach $t(terms.stations_dative)",
     "default_planning_mode": "geplant wird: ",
-    "default_planning_mode_description": "Bekommen alle Verteilstationen eines Liefertags dieselben Mengen? Dann „nach Tagen“. Bekommen Touren oder einzelne Verteilstationen verschiedene Mengen, dann „nach Touren“ oder „nach Verteilstationen“: Die Planung der Anteile hat dann für jede Tour oder Station eigene Spalten. Jede Woche öffnet in diesem Modus, eine schon feiner geplante so, wie sie geplant ist; in der Planung der Anteile lässt sich jede Woche umstellen.",
+    "default_planning_mode_description": "Wie verschieden sehen die Kisten einer $t(terms.share_size) aus? Ein Beispiel mit Gurken in der S-Kiste: „pro Woche“ – jede S-Kiste bekommt 1 Gurke, an jedem Liefertag und an $t(terms.each_station_dative). „pro Tag“ – am Dienstag bekommt jede S-Kiste 1 Gurke, am Freitag 2; an allen $t(terms.stations_dative) eines Tages gleich. „nach Touren“ – am Dienstag bekommen die S-Kisten an den $t(terms.stations_dative) der Tour 1 je 1 Gurke, die der Tour 2 je 2. „nach $t(terms.stations_dative)“ – am Dienstag bekommt die S-Kiste an $t(terms.station) A 1 Gurke, an $t(terms.station) B 2. Die Planung der Anteile hat entsprechend eine Spalte je $t(terms.share_size) für die ganze Woche, für jeden Liefertag, für jede Tour oder für $t(terms.each_station_accusative). Jede Woche öffnet in diesem Modus, eine schon feiner geplante so, wie sie geplant ist; in der Planung der Anteile lässt sich jede Woche umstellen.",
     "has_markets": "Verkauf auf Märkten",
     "has_markets_desc": "Verkauft der Hof auch auf Märkten? Dann einschalten: Es gibt Marktpreise, PLUs, Warengruppen und Wochenangebote, dazu den Waagenexport, und in der Ernteprognose lassen sich Artikel für Märkte vormerken. Ohne Marktverkauf ausgeschaltet lassen. Gelöscht wird beim Umschalten nichts.",
     "sells_to_resellers": "Verkauf an Wiederverkäufer",
@@ -183,7 +194,7 @@
     "has_purchases": "Zukauf",
     "has_purchases_desc": "Kauft der Hof Gemüse oder andere Ware von Lieferanten zu? Dann eingeschaltet lassen: Es gibt eine Lieferantenliste, eine Bestellliste für den Zukauf, seine Aufzeichnung und Statistik, und Artikel lassen sich als zugekauft markieren und in der Planung einem Lieferanten zuordnen. Wird nichts zugekauft, ausschalten. Gelöscht wird dabei nichts, und es lässt sich jederzeit wieder einschalten.",
     "uses_organic_documentation": "Biodokumentation",
-    "uses_organic_documentation_desc": "Wird der Hof von einer Ökokontrollstelle kontrolliert, als Biobetrieb oder in Umstellung? Dann eingeschaltet lassen: Unter Allgemein gibt es die Biokontrollnummer und das Biologo, und sobald die Nummer eingetragen ist, tragen Artikel, Lieferanten, Angebote, Lieferscheine, Rechnungen, Etiketten und das Impressum ihre Bio-Angaben. Sonst ausschalten: Eine schon eingetragene Nummer bleibt gespeichert, gilt aber nicht mehr, bis wieder eingeschaltet wird.",
+    "uses_organic_documentation_desc": "Wird der Hof von einer Ökokontrollstelle kontrolliert, als Biobetrieb oder in Umstellung? Dann eingeschaltet lassen: Darunter gibt es die Biokontrollnummer und das Biologo, und sobald die Nummer eingetragen ist, tragen Artikel, Lieferanten, Angebote, Lieferscheine, Rechnungen, Etiketten und das Impressum ihre Bio-Angaben. Sonst ausschalten: Eine schon eingetragene Nummer bleibt gespeichert, gilt aber nicht mehr, bis wieder eingeschaltet wird.",
     "crates_should_be_on_documents": "Leergut wird verrechnet",
     "crates_should_be_on_documents_desc": "Geht die Ware an Wiederverkäufer in Leergut, das verrechnet und bei Rückgabe gutgeschrieben wird? Dann eingeschaltet lassen: Jede Bestellzeile aus einem Angebot bringt das Leergut des Angebots mit – für jede angefangene VPE eins –, zum Preis aus der Liste Leergut, und es steht auf Bestellung, Lieferschein und Rechnung; zurückgegebenes Leergut wird mit minus Menge eingetragen. Wird Leergut nicht verrechnet, ausschalten: Dann kommt kein Leergut auf diese Dokumente. Lässt sich jederzeit umstellen und gilt für alles, was danach angelegt wird.",
     "different_offer_groups": "Verschiedene Angebotsgruppen",
@@ -208,7 +219,7 @@
     "min_weeks_from_creation_to_start_delivery": "Vorlaufzeit bis Lieferstart (Wochen)",
     "min_weeks_from_creation_to_start_delivery_desc": "Wie viel Vorlauf braucht der Hof, bevor ein neues Abo beliefert wird? Ein Abo beginnt frühestens am ersten Montag, der so viele Wochen nach dem Anlegen liegt, z. B. bei 2: Ein an einem Montag angelegtes Abo beginnt frühestens zwei Wochen später, eines vom Mittwoch erst am Montag darauf. Bei 0 ist es der erste Montag ab heute. Im Onboarding-Modus darf das Büro auch frühere Starts eintragen.",
     "shares": {
-      "title": "Anteilstypen"
+      "title": "$t(terms.share_types)"
     },
     "has_veg_shares": "Gemüse-Anteile",
     "has_fruit_shares": "Obstanteile",
@@ -221,13 +232,13 @@
       "title": "Jokersystem"
     },
     "uses_jokers": "Joker aktivieren",
-    "uses_jokers_desc": "Dürfen Mitglieder einzelne Lieferungen aussetzen? Dann einschalten: Eine mit Joker ausgesetzte Lieferung wird nicht gepackt und nur abgerechnet, wenn unter Zahlungen „Jokerlieferungen abrechnen“ an ist; wie viele Joker ein Abo hat, steht beim Anteilstyp.",
+    "uses_jokers_desc": "Dürfen Mitglieder einzelne Lieferungen aussetzen? Dann einschalten: Eine mit Joker ausgesetzte Lieferung wird nicht gepackt und nur abgerechnet, wenn unter Zahlungen „Jokerlieferungen abrechnen“ an ist; wie viele Joker ein Abo hat, steht beim $t(terms.share_type).",
     "default_amount_jokers": "Anzahl Joker",
-    "default_amount_jokers_description": "Wie viele Lieferungen darf ein Mitglied pro Abo mit einem Joker aussetzen? Ein neuer Anteilstyp bekommt diese Zahl vorausgefüllt; jeder Anteilstyp hat seine eigene, die sich dort ändern lässt.",
+    "default_amount_jokers_description": "Wie viele Lieferungen darf ein Mitglied pro Abo mit einem Joker aussetzen? Ein neuer $t(terms.share_type) bekommt diese Zahl vorausgefüllt; jeder $t(terms.share_type) hat seine eigene, die sich dort ändern lässt.",
     "donation_jokers": "Spendenjoker aktivieren",
     "donation_jokers_desc": "Dürfen Mitglieder eine Lieferung spenden? Dann einschalten: Bei einem Spendenjoker zahlt das Mitglied die Lieferung weiter, sein Anteil wird aber nicht gepackt.",
     "default_amount_of_donation_jokers": "Anzahl Spendenjoker",
-    "default_amount_of_donation_jokers_description": "Wie viele Spendenjoker bekommt ein Abo? Ein neuer Anteilstyp bekommt diese Zahl vorausgefüllt; jeder Anteilstyp hat seine eigene, die sich dort ändern lässt.",
+    "default_amount_of_donation_jokers_description": "Wie viele Spendenjoker bekommt ein Abo? Ein neuer $t(terms.share_type) bekommt diese Zahl vorausgefüllt; jeder $t(terms.share_type) hat seine eigene, die sich dort ändern lässt.",
     "subscriptions": {
       "title": "Abonnementverwaltung"
     },
@@ -239,19 +250,19 @@
     "auto_renewed_desc": "Sollen Abos ohne Kündigung weiterlaufen? Dann einschalten: Ist ein Abo bis zur Frist darunter nicht gekündigt, legt die App über Nacht ein Folge-Abo als Entwurf an, zum dann gültigen Preis, und das Büro gibt es frei. Probeabos verlängern sich nicht.",
     "min_weeks_cancel": "Mindestwochen zur Kündigung vor Ende",
     "min_weeks_cancel_description": "Bis wie viele Wochen vor dem Ende eines Abos kann gekündigt werden, bevor es sich verlängert? Ist ein Abo dann nicht gekündigt, legt die App über Nacht eine Verlängerung um eine weitere Laufzeit als Entwurf an, die das Büro bestätigt, z. B. bei 6 sechs Wochen vor dem Abo-Ende. Die Aboliste zeigt das Datum in der Spalte „Kündigung bis“; Probe-Abos verlängern sich nicht.",
-    "share_type_changes": "Änderung der Anteilsgrössen im laufenden Abo erlauben",
+    "share_type_changes": "Änderung der $t(terms.share_sizes) im laufenden Abo erlauben",
     "allows_share_type_variation_optin": "On-off Anteile zulassen (Opt-in pro Lieferung)",
-    "allows_share_type_variation_optin_desc": "Gibt es Anteile, bei denen Mitglieder für jede Lieferung selbst entscheiden, ob sie sie wollen? Dann einschalten: Bei den Größen eines Anteilstyps lässt sich eine Größe als „On-off“ markieren, mit einem Stichtag in Tagen vor der Lieferung, und Mitglieder bestätigen jede Lieferung bis dahin einzeln. Bei Anteilstypen mit Jokern geht das nicht. Ausgeschaltet lässt sich keine Größe als On-off markieren.",
+    "allows_share_type_variation_optin_desc": "Gibt es Anteile, bei denen Mitglieder für jede Lieferung selbst entscheiden, ob sie sie wollen? Dann einschalten: Bei den $t(terms.share_sizes) eines $t(terms.share_type_genitive) lässt sich eine $t(terms.share_size) als „On-off“ markieren, mit einem Stichtag in Tagen vor der Lieferung, und Mitglieder bestätigen jede Lieferung bis dahin einzeln. Bei $t(terms.share_types_dative) mit Jokern geht das nicht. Ausgeschaltet lässt sich keine $t(terms.share_size) als On-off markieren.",
     "allows_waiting_list_for_subscriptions": "Warteliste für Abos zulassen",
-    "allows_waiting_list_for_subscriptions_desc": "Sollen Interessierte auf eine Warteliste kommen, wenn eine Größe ausgebucht oder eine Verteilstation voll ist? Dann eingeschaltet lassen: Solche Abos kommen auf die Warteliste, und wird ein Platz frei, bietet das Büro ihn per E-Mail an. Das Mitglied nimmt ihn innerhalb von 7 Tagen über einen Link an, und das Büro bestätigt das Abo wie gewohnt. Ausgeschaltet lässt sich Ausgebuchtes einfach nicht wählen.",
+    "allows_waiting_list_for_subscriptions_desc": "Sollen Interessierte auf eine Warteliste kommen, wenn eine $t(terms.share_size) ausgebucht oder $t(terms.a_station) voll ist? Dann eingeschaltet lassen: Solche Abos kommen auf die Warteliste, und wird ein Platz frei, bietet das Büro ihn per E-Mail an. Das Mitglied nimmt ihn innerhalb von 7 Tagen über einen Link an, und das Büro bestätigt das Abo wie gewohnt. Ausgeschaltet lässt sich Ausgebuchtes einfach nicht wählen.",
     "reservation_ttl_days": "Reservierungsdauer (Tage)",
-    "reservation_ttl_days_desc": "Wie lange hält ein noch nicht bestätigtes Abo seinen Platz an der Verteilstation frei? Z. B. 14: Bestätigt das Büro das Abo innerhalb von 14 Tagen, ist der Platz sicher. Danach kann ihn ein anderes Abo bekommen, und ist die Station dann voll, lässt sich das Abo nicht mehr bestätigen.",
-    "allows_delivery_station_change": "Mitglieder dürfen die Verteilstation einzelner Lieferungen ändern",
-    "allows_delivery_station_change_desc": "Dürfen Mitglieder einzelne Lieferungen selbst an eine andere Verteilstation legen? Dann einschalten: Auf ihrer Seite wählen sie für eine kommende Lieferung eine andere Verteilstation mit freiem Platz, auf Wunsch auch für alle folgenden Wochen, bis zur Frist darunter. Ausgeschaltet ändert nur das Büro die Verteilstation einer Lieferung.",
+    "reservation_ttl_days_desc": "Wie lange hält ein noch nicht bestätigtes Abo seinen Platz an $t(terms.the_station_dative) frei? Z. B. 14: Bestätigt das Büro das Abo innerhalb von 14 Tagen, ist der Platz sicher. Danach kann ihn ein anderes Abo bekommen, und ist $t(terms.the_station) dann voll, lässt sich das Abo nicht mehr bestätigen.",
+    "allows_delivery_station_change": "Mitglieder dürfen $t(terms.the_station_accusative) einzelner Lieferungen ändern",
+    "allows_delivery_station_change_desc": "Dürfen Mitglieder einzelne Lieferungen selbst an $t(terms.another_station_accusative) legen? Dann einschalten: Auf ihrer Seite wählen sie für eine kommende Lieferung $t(terms.a_station_accusative) mit freiem Platz, auf Wunsch auch für alle folgenden Wochen, bis zur Frist darunter. Ausgeschaltet ändert nur das Büro $t(terms.the_station_accusative) einer Lieferung.",
     "member_changes_deadline_days_before_delivery": "Frist für Änderungen durch Mitglieder (Tage vor der Lieferung)",
-    "member_changes_deadline_days_before_delivery_desc": "Bis wie viele Tage vor einer Lieferung können Mitglieder Joker nehmen oder die Verteilstation ändern? Z. B. 3: Für eine Lieferung am Freitag geht das bis einschließlich Dienstag, danach nur noch über das Büro. Bei 0 geht es bis zum Liefertag selbst."
+    "member_changes_deadline_days_before_delivery_desc": "Bis wie viele Tage vor einer Lieferung können Mitglieder Joker nehmen oder $t(terms.the_station_accusative) ändern? Z. B. 3: Für eine Lieferung am Freitag geht das bis einschließlich Dienstag, danach nur noch über das Büro. Bei 0 geht es bis zum Liefertag selbst."
   },
-  "configure_prices": "Preise & Größen konfigurieren",
+  "configure_prices": "Preise & $t(terms.share_sizes) konfigurieren",
   "reseller": {
     "footer_left_placeholder": "Linke Fußzeile eingeben (z.B. Firmenkontaktdaten)...",
     "footer_middle_placeholder": "Mittlere Fußzeile eingeben (z.B. Bankverbindung)...",

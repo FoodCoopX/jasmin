@@ -24,7 +24,9 @@ import {
   dayCellTier,
   dayPlannedAmountKey,
   dayVariationKey,
+  spreadWeekAmounts,
   variationColumnKey,
+  WEEK_PLANNING_MODE,
 } from "./columnKeys";
 
 export type DeliveryDay = ShareDeliveryDayOption;
@@ -62,6 +64,7 @@ export function useDeliveryDayColumns({
   const { format } = useNumberFormat();
 
   const deliveryDayColumns = useMemo(() => {
+    const weekMode = planningMode === WEEK_PLANNING_MODE;
     const articleById = new Map(
       (shareArticles ?? []).map((article) => [article.value, article]),
     );
@@ -217,7 +220,9 @@ export function useDeliveryDayColumns({
     ) =>
       shareTypeVariationAmountsSummary
         ? computePlannedAmountForDay(
-            record as Record<string, unknown>,
+            weekMode
+              ? spreadWeekAmounts(record, shareDeliveryDays, shareTypeVariations)
+              : (record as Record<string, unknown>),
             deliveryDay,
             shareTypeVariations,
             shareTypeVariationAmountsSummary,
@@ -339,6 +344,45 @@ export function useDeliveryDayColumns({
         className: [col.className, "column-variation-start"].filter(Boolean).join(" "),
       };
     };
+
+    // One cell per size for the whole week, in the first day's whole-day
+    // cell (``weekCellKey``); each day keeps its total and stock columns.
+    if (weekMode && shareDeliveryDays.length > 0) {
+      const weekColumn: EditableColumnConfig<TableRecord> = {
+        title: t("commissioning.planning_week_column"),
+        dataIndex: "week",
+        key: "week",
+        className: "column-group-start",
+        align: "center",
+        children: withGroupStart(
+          shareTypeVariations.map((variation, varIndex) => {
+            const col = createBasicVariationColumn(
+              shareDeliveryDays[0],
+              variation,
+              getShareTypeVariationSizeLabelPure(variation.size, t),
+            );
+            return varIndex === 0 ? col : withVariationStart(col);
+          }),
+        ),
+      };
+      if (!showDetailedColumns) return [weekColumn];
+      return [
+        weekColumn,
+        ...shareDeliveryDays.map(
+          (deliveryDay): EditableColumnConfig<TableRecord> => ({
+            title: deliveryDay.label,
+            dataIndex: `day_${deliveryDay.id}`,
+            key: `day_${deliveryDay.id}`,
+            className: "column-group-start",
+            align: "center",
+            children: withGroupStart([
+              createPlannedAmountColumn(deliveryDay),
+              createAvailableStockColumn(deliveryDay),
+            ]),
+          }),
+        ),
+      ];
+    }
 
     if (showDaysTogether) {
       return shareTypeVariations.map(

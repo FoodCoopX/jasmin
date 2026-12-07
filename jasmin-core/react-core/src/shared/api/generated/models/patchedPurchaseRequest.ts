@@ -8,7 +8,6 @@
 import type { PatchedPurchaseRequestDayNumber } from './patchedPurchaseRequestDayNumber';
 import type { UnitEnum } from './unitEnum';
 import type { VegetableSizeEnum } from './vegetableSizeEnum';
-import type { OrganicStatusEnum } from './organicStatusEnum';
 
 /**
  * Mixin to add dynamic storage fields functionality to serializers.
@@ -50,7 +49,6 @@ export interface PatchedPurchaseRequest {
    * @pattern ^-?\d{0,4}(?:\.\d{0,3})?$
    */
   amount_per_pu?: string | null;
-  organic_status?: OrganicStatusEnum;
   /** @minLength 1 */
   share_article?: string;
   /** @minLength 1 */

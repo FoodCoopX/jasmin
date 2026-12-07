@@ -72,6 +72,32 @@ beforeEach(() => {
   });
 });
 
+describe("last run", () => {
+  it.each([
+    ["shows its notes in an info icon", "Rotated on prod", 1],
+    ["shows no info icon without notes", "", 0],
+  ])("%s", async (_, notes, icons) => {
+    api.get.mockImplementation(async () => ({
+      data: [
+        {
+          ...ROTATION_TASK,
+          last_run: {
+            completed_at: "2026-07-05T08:00:00Z",
+            completed_by_email: "ops@example.com",
+            notes,
+          },
+        },
+      ],
+    }));
+    await renderLoaded();
+
+    expect(screen.getByText(/ops@example.com/)).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole("img", { name: "Rotated on prod" }),
+    ).toHaveLength(icons);
+  });
+});
+
 describe("mark done", () => {
   async function recordCompletion() {
     const { user } = await renderLoaded();

@@ -14,7 +14,8 @@ from __future__ import annotations
 import pytest
 from django.template.loader import render_to_string
 
-from apps.notifications.registry import get_spec, template_path
+from apps.notifications.registry import get_spec
+from apps.notifications.template_spec import template_path
 
 SLUG = "accounts.invitation"
 

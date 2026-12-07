@@ -507,6 +507,9 @@ class OrderContent(FinalizableMixin, FinalizedProtectedMixin, OrderableItem):
     order = models.ForeignKey("Order", on_delete=models.PROTECT)
 
     amount = models.DecimalField(max_digits=7, decimal_places=3, blank=True, null=True)
+    amount_per_pu = models.DecimalField(
+        max_digits=7, decimal_places=3, blank=True, null=True
+    )
 
     cleaning = models.BooleanField(default=False, blank=True, null=True)
     washing = models.BooleanField(default=False, blank=True, null=True)
@@ -536,6 +539,11 @@ class OrderContent(FinalizableMixin, FinalizedProtectedMixin, OrderableItem):
         return f"{self.share_article} x{self.amount} (Order {self.order_id})"
 
     def save(self, *args, **kwargs) -> None:
+        if not self.offer_id and not self.is_finalized:
+            article = self.resolve_share_article()
+            self.amount_per_pu = (
+                article.get_amount_per_pu_for_reseller(self.unit) if article else None
+            )
         self.full_clean()
         super().save(*args, **kwargs)
 
@@ -552,22 +560,11 @@ class OrderContent(FinalizableMixin, FinalizedProtectedMixin, OrderableItem):
         delete_parent_if_childless(order, ["ordercontent_set", "crateordercontent_set"])
         return result
 
-    # ------------------------------------------------------------------ #
-    # Effective-field resolution
-    #
-    # ``unit`` and ``size`` live directly on the OrderContent row (they
-    # are inherited NOT-NULL fields from ``OrderableItem`` with a model
-    # default for ``size``). Read them as ``self.unit`` / ``self.size``;
-    # there is no fallback chain for these.
-    #
-    # ``share_article`` MAY live on the row or be inherited from the
-    # offer; ``amount_per_pu`` does NOT exist on OrderContent at all
-    # (it's only on ``Offer``). Both of these get resolved here so every
-    # reader (line pricing, the commissioning list, serializers,
-    # snapshot/movement creation) agrees on precedence. See
-    # ``tests_model_methods_and_mixins/test_order_content_resolvers.py``
-    # for the lock-down test.
-    # ------------------------------------------------------------------ #
+    # Effective-field resolution. ``unit`` and ``size`` are plain columns.
+    # ``share_article`` and ``amount_per_pu`` may come from the offer, so
+    # every reader (pricing, the commissioning list, serializers, movements)
+    # goes through these resolvers and agrees on precedence; see
+    # ``tests_model_methods_and_mixins/test_order_content_resolvers.py``.
 
     def resolve_share_article(self):
         """The ``ShareArticle`` this content effectively represents.
@@ -590,16 +587,15 @@ class OrderContent(FinalizableMixin, FinalizedProtectedMixin, OrderableItem):
         return None
 
     def resolve_amount_per_pu(self) -> Decimal:
-        """Fallback chain: offer → share_article default (for ``self.unit``) → 1.
+        """Offer → the row's own → article default for ``self.unit`` → 1.
 
-        ``amount_per_pu`` is not a column on OrderContent; the offer is
-        the primary source. When there is no offer (ad-hoc line), the
-        share article's ``default_{kg,pieces,bunches}_per_pu_reseller``
-        for the line's ``unit`` is the next-best source. Last resort is
-        ``Decimal("1")`` so line_netto never silently zeroes out.
-        """
+        An ad-hoc line copies the article's ``default_<unit>_per_pu_reseller``
+        on every save until it is finalized, so it keeps the PU it was packed
+        in. ``Decimal("1")`` last, so a PU count never divides by zero."""
         if self.offer and self.offer.amount_per_pu:
             return Decimal(self.offer.amount_per_pu)
+        if self.amount_per_pu:
+            return Decimal(self.amount_per_pu)
         article = self.resolve_share_article()
         if article is not None:
             article_value = article.get_amount_per_pu_for_reseller(self.unit)

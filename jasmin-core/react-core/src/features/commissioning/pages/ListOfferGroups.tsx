@@ -1,4 +1,3 @@
-import { Tooltip } from "antd";
 import dayjs from "dayjs";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +10,7 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type { OfferGroup } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
-import { LockedIcon } from "@shared/icons";
+import { ToolTipIcon } from "@shared/ui";
 import {
   CrudListPage,
   type CrudResource,
@@ -79,16 +78,8 @@ export default function ListOfferGroups() {
         render: (value: unknown, record: TableRecord) =>
           record.is_default ? (
             <span>
-              {(value as string) ?? ""}{" "}
-              <Tooltip title={t("commissioning.offer_group_default_hint")}>
-                <span
-                  className="color-text-tertiary"
-                  role="img"
-                  aria-label={t("commissioning.offer_group_default_hint")}
-                >
-                  <LockedIcon />
-                </span>
-              </Tooltip>
+              {(value as string) ?? ""}
+              <ToolTipIcon title={t("commissioning.offer_group_default_hint")} />
             </span>
           ) : (
             ((value as string) ?? "")

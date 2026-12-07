@@ -2,12 +2,12 @@
 # Managed by scripts/ruff_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/ruff_baseline.py freeze
-# 174 finding(s).
+# 173 finding(s).
 
 apps/accounts/backends.py: N806 Variable `UserModel` in function should be lowercase
 apps/accounts/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/accounts/services/registration_service.py: C901 `register_public_applicant` is too complex (13 > 10)
-apps/accounts/services/registration_service.py: PLR0915 Too many statements (57 > 50)
+apps/accounts/services/registration_service.py: PLR0915 Too many statements (55 > 50)
 apps/accounts/services/user_admin_service.py: C901 `update_user_admin` is too complex (13 > 10)
 apps/accounts/tests/test_onboarding_member_invitations.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/authz/scoping.py: PLR0913 Too many arguments in function definition (6 > 5)
@@ -86,7 +86,6 @@ apps/commissioning/services/packing_list_service.py: PLR0913 Too many arguments 
 apps/commissioning/services/packing_list_service.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/commissioning/services/packing_list_service.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/commissioning/services/packing_list_service.py: PLR0913 Too many arguments in function definition (9 > 5)
-apps/commissioning/services/share_content_frontend.py: C901 `_build_stock_only_rows` is too complex (12 > 10)
 apps/commissioning/services/share_content_planning.py: C901 `_extract_day_variations` is too complex (12 > 10)
 apps/commissioning/services/share_content_planning.py: C901 `process_share_planning_data` is too complex (12 > 10)
 apps/commissioning/services/share_content_planning.py: C901 `replace_share_planning` is too complex (13 > 10)
@@ -155,7 +154,7 @@ apps/gdpr/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/gdpr/tests/test_field_classification_guard.py: C901 `_gather_pii_field_violations` is too complex (11 > 10)
 apps/payments/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
 apps/payments/services.py: C901 `export` is too complex (11 > 10)
-apps/payments/services.py: PLR0913 Too many arguments in function definition (8 > 5)
+apps/payments/services.py: PLR0913 Too many arguments in function definition (7 > 5)
 apps/payments/tests/test_cancel_subscription.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/payments/tests/test_cancel_subscription.py: PLR0913 Too many arguments in function definition (6 > 5)
 apps/payments/tests/test_pii_encryption_at_rest.py: N802 Function name `test_sepa_mandate_reference_is_NOT_encrypted` should be lowercase
@@ -165,7 +164,7 @@ apps/payments/tests/test_viewsets.py: PLR0913 Too many arguments in function def
 apps/shared/deferred_email.py: PLR0913 Too many arguments in function definition (12 > 5)
 apps/shared/deferred_email.py: PLR0913 Too many arguments in function definition (14 > 5)
 apps/shared/image_upload.py: C901 `normalize_uploaded_picture` is too complex (13 > 10)
-apps/shared/invitations.py: PLR0913 Too many arguments in function definition (8 > 5)
+apps/shared/invitations.py: PLR0913 Too many arguments in function definition (9 > 5)
 apps/shared/query_params.py: C901 `coerce_param` is too complex (11 > 10)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (16 > 5)
 apps/shared/tenants/email_service.py: PLR0913 Too many arguments in function definition (16 > 5)

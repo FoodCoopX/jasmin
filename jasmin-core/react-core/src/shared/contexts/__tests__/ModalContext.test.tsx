@@ -31,6 +31,7 @@ vi.mock("@shared/api/generated/auth/auth", () => ({
 vi.mock("@shared/services/api", () => ({
   default: { post: apiPost },
   performRefresh: () => Promise.resolve({ access: "token" }),
+  subscribeRefreshedUser: () => () => {},
 }));
 vi.mock("@shared/utils/notify", () => ({ default: notify }));
 

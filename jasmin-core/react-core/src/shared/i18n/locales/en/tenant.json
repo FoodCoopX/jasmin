@@ -88,6 +88,6 @@
   "email": "Email",
   "email_desc": "Which address reaches the farm? It appears in the legal notice, the privacy policy and on offers, delivery notes and invoices, and the office notices go to it, e.g. when a member cancels, withdraws a consent, asks for data deletion or subscriptions couldn't be renewed. Left empty, those notices are lost.",
   "email_for_orders": "Email for orders",
-  "email_for_orders_desc": "Should offers, delivery notes and invoices to resellers show a separate address for orders? Enter it here; it replaces the email above on them.",
+  "email_for_orders_desc": "Should offers, delivery notes and invoices to resellers show a separate address for orders? Enter it here; it replaces the farm's email on them.",
   "phone_number": "Phone"
 }

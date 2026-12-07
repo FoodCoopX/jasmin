@@ -13,6 +13,7 @@ import pytest
 
 from apps.commissioning.errors import (
     MemberEmailHeldByNonMemberLogin,
+    MemberLoginHasOtherRoles,
     MemberUserAlreadyActive,
 )
 from apps.commissioning.models import UserInvitation
@@ -38,6 +39,23 @@ class TestSendInvitationReinvite:
         # resend_invitation re-provisioned the inactive user back to pending.
         assert user.account_status == "pending_invitation"
         assert UserInvitation.objects.filter(user=user, status="sent").exists()
+
+    def test_a_deactivated_staff_login_of_a_member_stays_deactivated(self, tenant):
+        """Bringing a login with staff roles back is an admin's decision."""
+        user = JasminUserFactory(
+            email="staff.member@example.com",
+            roles=["office", "member"],
+            account_status="inactive",
+        )
+        member = MemberFactory(user=user, email="staff.member@example.com")
+        office = JasminUserFactory(roles=["office"])
+
+        with pytest.raises(MemberLoginHasOtherRoles):
+            MemberService().send_invitation(member, admin_user=office)
+
+        user.refresh_from_db()
+        assert user.account_status == "inactive"
+        assert not UserInvitation.objects.filter(user=user).exists()
 
     def test_active_linked_user_still_conflicts(self, tenant):
         """The guard still fires for a genuinely active account — only

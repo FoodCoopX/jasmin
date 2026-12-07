@@ -63,6 +63,11 @@ const MEMBER_WITH_EXPIRED_INVITATION = {
   },
 };
 
+const MEMBER_WITH_INACTIVE_LOGIN = {
+  ...MEMBER_WITHOUT_USER,
+  linked_user_info: { account_status: "inactive" as const },
+};
+
 const REASON = "onboarding.mode.invitation_disabled";
 
 beforeEach(() => {
@@ -127,6 +132,41 @@ describe("UserInfoModal invitation actions", () => {
     });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(REASON);
+  });
+
+  it("activates a deactivated login", () => {
+    render(
+      <UserInfoModal
+        isOpen
+        onClose={vi.fn()}
+        record={MEMBER_WITH_INACTIVE_LOGIN}
+        onSendInvitation={vi.fn()}
+        onActivateUser={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "users.activate" })).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "users.send_invitation" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("invites a rejected member's deactivated login instead of activating it", async () => {
+    const onSendInvitation = vi.fn();
+    render(
+      <UserInfoModal
+        isOpen
+        onClose={vi.fn()}
+        record={MEMBER_WITH_INACTIVE_LOGIN}
+        onSendInvitation={onSendInvitation}
+        onActivateUser={vi.fn()}
+        invitesInactiveLogin
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "users.activate" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "users.send_invitation" }));
+    expect(onSendInvitation).toHaveBeenCalledWith(MEMBER_WITH_INACTIVE_LOGIN);
   });
 
   it("disables a new invitation for an expired one with the reason", () => {

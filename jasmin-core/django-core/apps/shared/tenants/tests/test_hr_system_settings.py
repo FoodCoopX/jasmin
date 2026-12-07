@@ -21,7 +21,7 @@ from apps.shared.tenants.models import Tenant
 
 STORED_TOKEN = "hr-stored"
 EMPLOYEES_URL = "https://hr.example.com/api/employees"
-_INTERNAL = "apps.shared.tenants.serializers.resolves_to_internal_address"
+_INTERNAL = "apps.shared.tenants.serializers.tenant.resolves_to_internal_address"
 
 
 def _subclasses(cls):

@@ -965,6 +965,8 @@ paths:
   /api/auth/two-factor/enroll-start/:
     post:
       operationId: auth_two_factor_enroll_start_create
+      description: Called with a session, it needs a fresh step-up (403 ``auth.step_up_required``
+        otherwise); called with an enrolment token, it doesn't.
       summary: Begin 2FA enrolment — returns the provisioning URI / QR data
       tags:
       - Auth — Two-factor
@@ -995,7 +997,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
+          description: ''
   /api/auth/two-factor/recovery-codes/regenerate/:
     post:
       operationId: auth_two_factor_recovery_codes_regenerate_create
@@ -2289,6 +2291,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -2333,6 +2341,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BackgroundJobEnqueueResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -5364,7 +5378,8 @@ paths:
       description: "\n    Finalize multiple INVENTORY entries by setting is_finalized=True.\n
         \   An entry nobody has counted yet is finalized AT the stock it reports\n
         \   (counted == the entity's current balance) with its stored correction left\n
-        \   alone, so finalizing never moves a balance. An entry that is already\n
+        \   alone, so finalizing moves no balance; a balance below zero is counted
+        as\n    0, its correction lifting the balance to it. An entry that is already\n
         \   finalized is left untouched and reported under ``errors`` for that id.\n
         \   An id in a week the stock count page shows read-only is left untouched
         and\n    reported under ``errors`` with the code ``commissioning.past_week``.\n
@@ -5453,11 +5468,11 @@ paths:
     post:
       operationId: commissioning_current_stock_bulk_set_as_expected_create
       description: "\n    Record theoretical_current_stock as the physical count for
-        multiple\n    INVENTORY entries — including a negative one, which is what
-        an\n    over-allocated article really holds. An entry that already carries
-        a count,\n    or is finalized, is left untouched and reported under ``errors``
-        for that\n    id.\n    An id in a week the stock count page shows read-only
-        is left untouched and\n    reported under ``errors`` with the code ``commissioning.past_week``.\n
+        multiple\n    INVENTORY entries; a negative one is recorded as 0, as no storage
+        holds\n    less than nothing. An entry that already carries a count,\n    or
+        is finalized, is left untouched and reported under ``errors`` for that\n    id.\n
+        \   An id in a week the stock count page shows read-only is left untouched
+        and\n    reported under ``errors`` with the code ``commissioning.past_week``.\n
         \   "
       summary: Bulk set inventory to expected values
       tags:
@@ -9522,10 +9537,13 @@ paths:
     get:
       operationId: commissioning_granularity_retrieve
       description: "\n        Check if ShareContent data for a given year and week
-        supports:\n        - Day-level granularity (same amounts per day)\n        -
-        Tour-level granularity (same amounts per tour)\n\n        Returns:\n        -
-        days_ok: true if all items have same amount per day\n        - tours_ok: true
-        if all items have same amount per tour\n        "
+        supports:\n        - Week-level granularity (same amounts on every delivery
+        day)\n        - Day-level granularity (same amounts per day)\n        - Tour-level
+        granularity (same amounts per tour)\n\n        Returns:\n        - weeks_ok:
+        true if all items have the same amount on every delivery\n          day of
+        the week and at every station\n        - days_ok: true if all items have same
+        amount per day\n        - tours_ok: true if all items have same amount per
+        tour\n        "
       summary: Check ShareContent Granularity
       parameters:
       - in: query
@@ -12784,6 +12802,8 @@ paths:
           * ``pending_invitation``  → link only; accepting an invitation sent through this member's ``send_invitation`` confirms it.
           * ``pending_approval``    → 409 conflict; the user already has a pending member application.
           * ``inactive``            → 409 conflict.
+
+        A user with a staff or customer role is linked only by an admin, after step-up (403 ``auth.step_up_required`` without it); anyone else gets a 409 conflict.
       tags:
       - commissioning
       requestBody:
@@ -12806,6 +12826,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Member'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '409':
           content:
             application/json:
@@ -12819,12 +12845,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
         '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '403':
           content:
             application/json:
               schema:
@@ -32383,6 +32403,12 @@ components:
           type: string
           nullable: true
           readOnly: true
+        unbundled_charge_count:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Charges due in this run's period that are in no run yet, which
+            a further run for the period would take; null outside the list.
         notes:
           type: string
       required:
@@ -32397,6 +32423,7 @@ components:
       - sepa_xml_export_url
       - status
       - total_amount
+      - unbundled_charge_count
     BillingRunStatusEnum:
       enum:
       - DRAFT
@@ -35091,6 +35118,9 @@ components:
                 ``subscriptions_end_after_one_year``, ``season_start_week``,
                 ``min_weeks_from_creation_to_start_delivery``
               - pricing: ``allows_solidarity_pricing``
+              - the login page's register buttons: ``allows_self_registration``
+              - the farm's words in the wizard's texts: ``station_term``,
+                ``share_term``
 
         Everything else (IBAN/BIC for invoice PDFs, the full ``settings`` /
         ``current_settings`` overlays for ``getSetting(...)``, etc.) lives on
@@ -35253,12 +35283,24 @@ components:
         allows_waiting_list_for_subscriptions:
           type: boolean
           readOnly: true
+        allows_self_registration:
+          type: boolean
+          readOnly: true
+        station_term:
+          allOf:
+          - $ref: '#/components/schemas/StationTermEnum'
+          readOnly: true
+        share_term:
+          allOf:
+          - $ref: '#/components/schemas/ShareTermEnum'
+          readOnly: true
         capabilities:
           allOf:
           - $ref: '#/components/schemas/HostCapabilities'
           readOnly: true
       required:
       - allowed_trial_subscription_duration
+      - allows_self_registration
       - allows_solidarity_pricing
       - allows_trial_subscriptions
       - allows_trial_subscriptions_for_trial_members
@@ -35277,6 +35319,8 @@ components:
       - organic_control_number
       - requires_paper_signature_for_membership
       - season_start_week
+      - share_term
+      - station_term
       - subscriptions_end_after_one_year
       - subscriptions_end_at_end_of_season
       - value_one_coop_share
@@ -35383,12 +35427,14 @@ components:
       - days
     DefaultPlanningGranularityEnum:
       enum:
+      - weeks
       - basic
       - tours
       - stations
       type: string
       description: |-
-        * `basic` - Basic
+        * `weeks` - Per week
+        * `basic` - Per day
         * `tours` - Tours
         * `stations` - Stations
     DefaultPlantingModeEnum:
@@ -37165,6 +37211,10 @@ components:
         organic_status:
           type: string
           nullable: true
+        organic_certificate_missing:
+          type: boolean
+          description: 'Purchase-only: the status is organic or in conversion, but
+            the seller holds no organic certificate valid in the delivery week.'
         theoretical_harvest_amount_share_content:
           type: number
           format: double
@@ -37898,6 +37948,8 @@ components:
     GranularityCheckResponse:
       type: object
       properties:
+        weeks_ok:
+          type: boolean
         days_ok:
           type: boolean
         tours_ok:
@@ -37905,6 +37957,7 @@ components:
       required:
       - days_ok
       - tours_ok
+      - weeks_ok
     Harvest:
       type: object
       description: |-
@@ -38288,6 +38341,10 @@ components:
           format: double
         current_stock_note:
           type: string
+        harvested_this_week:
+          type: number
+          format: double
+          description: Entered harvest of the week, already in the stock; 0 when past.
         backup_share_article:
           type: string
           nullable: true
@@ -38479,11 +38536,15 @@ components:
         commissioning_data_group:
           type: boolean
           readOnly: true
+        general_configuration:
+          type: boolean
+          readOnly: true
       required:
       - about
       - commissioning_data_group
       - delivery_stations
       - gdpr
+      - general_configuration
       - legal_notice
       - manual_share_import
       - module_choice
@@ -41336,6 +41397,12 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,3})?$
           nullable: true
+        amount_per_pu:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,3})?$
+          readOnly: true
+          nullable: true
         cleaning:
           type: boolean
           nullable: true
@@ -41371,6 +41438,7 @@ components:
           type: string
           readOnly: true
       required:
+      - amount_per_pu
       - id
       - line_brutto
       - line_netto
@@ -44479,8 +44547,6 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,3})?$
           nullable: true
-        organic_status:
-          $ref: '#/components/schemas/OrganicStatusEnum'
         share_article:
           type: string
           minLength: 1
@@ -46424,6 +46490,10 @@ components:
         id:
           type: string
           readOnly: true
+        organic_status:
+          allOf:
+          - $ref: '#/components/schemas/OrganicStatusEnum'
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -46464,8 +46534,6 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,3})?$
           nullable: true
-        organic_status:
-          $ref: '#/components/schemas/OrganicStatusEnum'
         created_by:
           type: string
           readOnly: true
@@ -46482,6 +46550,7 @@ components:
       - created_by
       - delivery_week
       - id
+      - organic_status
       - share_article
       - storage
       - unit
@@ -46598,8 +46667,6 @@ components:
           format: decimal
           pattern: ^-?\d{0,4}(?:\.\d{0,3})?$
           nullable: true
-        organic_status:
-          $ref: '#/components/schemas/OrganicStatusEnum'
         share_article:
           type: string
           minLength: 1
@@ -49208,6 +49275,9 @@ components:
         id:
           type: string
           readOnly: true
+        can_be_edited:
+          type: boolean
+          readOnly: true
         valid_from:
           type: string
           format: date
@@ -49289,6 +49359,7 @@ components:
           readOnly: true
       required:
       - can_be_deleted
+      - can_be_edited
       - id
       - share_article
       - share_article_name
@@ -50419,6 +50490,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
+    ShareTermEnum:
+      enum:
+      - share_type
+      - product_share
+      type: string
+      description: |-
+        * `share_type` - Share type and size (Anteilstyp, Größe)
+        * `product_share` - Product share and share size (Produktanteil, Anteilsgröße)
     ShareType:
       type: object
       description: |-
@@ -50448,6 +50527,10 @@ components:
         has_open_ended_variation:
           type: boolean
           readOnly: true
+        has_subscriptions:
+          type: boolean
+          readOnly: true
+          default: false
         valid_from:
           type: string
           format: date
@@ -50485,6 +50568,7 @@ components:
       required:
       - can_be_deleted
       - has_open_ended_variation
+      - has_subscriptions
       - id
       - share_type_variation_sizes_in_use
       - valid_from
@@ -51613,6 +51697,16 @@ components:
       - columns
       - rows
       - weeks
+    StationTermEnum:
+      enum:
+      - delivery_station
+      - pickup_location
+      - depot
+      type: string
+      description: |-
+        * `delivery_station` - Delivery station (Verteilstation)
+        * `pickup_location` - Pickup location (Abholort)
+        * `depot` - Depot
     StepUpRequest:
       type: object
       description: |-
@@ -51986,6 +52080,9 @@ components:
         share_type_name:
           type: string
           readOnly: true
+        share_type_id:
+          type: string
+          readOnly: true
         share_type_variation_size:
           type: string
           readOnly: true
@@ -52004,6 +52101,10 @@ components:
           readOnly: true
           nullable: true
         delivery_station_name:
+          type: string
+          readOnly: true
+          nullable: true
+        delivery_station_id:
           type: string
           readOnly: true
           nullable: true
@@ -52136,6 +52237,11 @@ components:
           - $ref: '#/components/schemas/WaitingListReasonEnum'
           readOnly: true
           nullable: true
+        trial_end_reminder_sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         subscription_number:
           type: integer
           readOnly: true
@@ -52198,6 +52304,7 @@ components:
       - deliveries_count
       - delivery_cycle
       - delivery_day_number
+      - delivery_station_id
       - delivery_station_name
       - display_id
       - donation_jokers_taken
@@ -52224,11 +52331,13 @@ components:
       - renewal_generation
       - requires_optin
       - response_received_at
+      - share_type_id
       - share_type_name
       - share_type_variation
       - share_type_variation_size
       - share_type_variation_string
       - subscription_number
+      - trial_end_reminder_sent_at
       - valid_from
       - waiting_list_position
       - waiting_list_reason
@@ -53457,9 +53566,19 @@ components:
           type: boolean
         show_summary_in_harvest_share_planning_on_top:
           type: boolean
+        station_term:
+          allOf:
+          - $ref: '#/components/schemas/StationTermEnum'
+          nullable: true
+        share_term:
+          allOf:
+          - $ref: '#/components/schemas/ShareTermEnum'
+          nullable: true
         show_seller_name_of_share_article_in_share_for_member_on_page:
           type: boolean
         round_up_to_full_pu_harvesting:
+          type: boolean
+        pickup_lists_include_delivery_note:
           type: boolean
         allows_self_registration:
           type: boolean
@@ -53761,9 +53880,19 @@ components:
           type: boolean
         show_summary_in_harvest_share_planning_on_top:
           type: boolean
+        station_term:
+          allOf:
+          - $ref: '#/components/schemas/StationTermEnum'
+          nullable: true
+        share_term:
+          allOf:
+          - $ref: '#/components/schemas/ShareTermEnum'
+          nullable: true
         show_seller_name_of_share_article_in_share_for_member_on_page:
           type: boolean
         round_up_to_full_pu_harvesting:
+          type: boolean
+        pickup_lists_include_delivery_note:
           type: boolean
         allows_self_registration:
           type: boolean

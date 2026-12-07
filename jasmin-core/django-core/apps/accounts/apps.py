@@ -27,7 +27,12 @@ class AccountConfig(AppConfig):
         # ``GDPRService._scrub_auditlog_entries`` takes the user directly.
         auditlog.register(
             JasminUser,
-            exclude_fields=["password", "last_login", "updated_at"],
+            exclude_fields=[
+                "password",
+                "last_login",
+                "updated_at",
+                "session_generation",
+            ],
             mask_fields=[
                 "email",
                 "username",

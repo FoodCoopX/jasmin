@@ -64,21 +64,21 @@ export default function CommissioningSidebar({
       ),
       children: [
         {
-          key: "commissioning-forecast",
-          requireRole: "isStaff",
-          label: (
-            <Link to="/commissioning/forecast">
-              {t("commissioning.forecast")}
-            </Link>
-          ),
-        },
-        {
           key: "commissioning-documentation-current-stock",
 
           requireRole: "isStaff",
           label: (
             <Link to="/commissioning/documentation-current-stock">
               {t("commissioning.documentation_amounts")}
+            </Link>
+          ),
+        },
+        {
+          key: "commissioning-forecast",
+          requireRole: "isStaff",
+          label: (
+            <Link to="/commissioning/forecast">
+              {t("commissioning.forecast")}
             </Link>
           ),
         },
@@ -110,16 +110,6 @@ export default function CommissioningSidebar({
           label: (
             <Link to="/commissioning/documentation-overview">
               {t("commissioning.documentation_overview")}
-            </Link>
-          ),
-        },
-        {
-          key: "commissioning-logging-storage",
-
-          requireRole: "isStaff",
-          label: (
-            <Link to="/commissioning/logging-storage">
-              {t("commissioning.storage_logging")}
             </Link>
           ),
         },

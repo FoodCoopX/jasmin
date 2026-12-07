@@ -1,7 +1,7 @@
 // EmailStatusTag shows a short status label; an email held back on purpose —
 // suppressed in onboarding mode, or past the tenant's hourly limit — also
-// explains, on hover and as the tag's accessible description, why it wasn't
-// sent.
+// explains, in an info icon beside the tag and as the tag's accessible
+// description, why it wasn't sent.
 
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -24,14 +24,12 @@ const tagOf = (label: string) =>
   screen.getByText(label).closest(".email-status-tag") as HTMLElement;
 
 describe("EmailStatusTag", () => {
-  it("shows a sent email's label without a hint", async () => {
+  it("shows a sent email's label without a hint", () => {
     render(<EmailStatusTag status="sent" />);
 
     const tag = tagOf("email_matrix.status.sent");
     expect(tag).not.toHaveAttribute("aria-describedby");
-
-    await userEvent.hover(tag);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -46,7 +44,7 @@ describe("EmailStatusTag", () => {
     expect(tagOf(`email_matrix.status.${status}`)).toHaveClass(look);
   });
 
-  it("explains a suppressed email on hover and to assistive technology", async () => {
+  it("explains a suppressed email in an info icon and to assistive technology", async () => {
     render(<EmailStatusTag status="suppressed" />);
 
     const tag = tagOf("email_matrix.status.suppressed");
@@ -54,7 +52,9 @@ describe("EmailStatusTag", () => {
       "email_matrix.status_hint.suppressed",
     );
 
-    await userEvent.hover(tag);
+    await userEvent.hover(
+      screen.getByRole("img", { name: "email_matrix.status_hint.suppressed" }),
+    );
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("email_matrix.status_hint.suppressed");
     expect(tooltip.closest(".custom-tooltip")).not.toBeNull();

@@ -71,7 +71,7 @@
     "confirm_instructions": "Your app should now show a 6-digit code that changes every 30 seconds. Enter it here:",
     "code_label": "6-digit code",
     "activate": "Activate 2FA",
-    "activated": "Two-factor authentication is now active.",
+    "activated": "Two-factor authentication is now active. Other devices are signed out and sign in again with a code.",
     "recovery_codes_title": "Recovery codes",
     "recovery_codes_intro": "Save these somewhere safe. You'll need one if you lose your phone. Each code works only once.",
     "copy_codes": "Copy codes",

@@ -24,8 +24,8 @@
   "columns": {
     "row": "Zeile",
     "errors": "Fehler",
-    "variation": "Variation",
-    "station_day": "Stationstag",
+    "variation": "$t(terms.share_size)",
+    "station_day": "$t(terms.station) & Tag",
     "qty": "Menge",
     "old": "Alt",
     "new": "Neu",
@@ -55,9 +55,9 @@
     "week_mismatch": "Die Zeile gilt für KW {{row_week}}/{{row_year}}, hochgeladen wurde für KW {{week}}/{{year}}. Bitte Jahr und Woche in der Datei oder die oben gewählte Woche korrigieren.",
     "unknown_code": "Für den Code „{{code}}“ in der Spalte {{column}} gibt es keine Zuordnung. Bitte unter „Externe Codezuordnungen“ anlegen.",
     "mapping_target_missing": "Die Zuordnung für den Code „{{code}}“ (Spalte {{column}}) zeigt auf einen Eintrag, den es nicht mehr gibt. Bitte unter „Externe Codezuordnungen“ den richtigen Eintrag wählen.",
-    "mapping_target_not_running": "Die Zuordnung für den Code „{{code}}“ (Spalte {{column}}) zeigt auf einen Eintrag, der in KW {{week}}/{{year}} nicht gilt, etwa weil ihn eine neue Größe oder ein neuer Liefertag abgelöst hat. Bitte unter „Externe Codezuordnungen“ den Eintrag wählen, der in dieser Woche gilt.",
-    "no_station_day": "Die Verteilstation „{{station_code}}“ wird in KW {{week}}/{{year}} am Liefertag „{{day_code}}“ nicht beliefert. Bitte Station und Liefertag in der Datei prüfen oder den Stationstag anlegen.",
-    "duplicate_row": "Dieselbe Größe für denselben Stationstag steht schon in Zeile {{row}}. Bitte die Zeilen zusammenfassen oder eine davon löschen."
+    "mapping_target_not_running": "Die Zuordnung für den Code „{{code}}“ (Spalte {{column}}) zeigt auf einen Eintrag, der in KW {{week}}/{{year}} nicht gilt, etwa weil ihn eine neue $t(terms.share_size) oder ein neuer Liefertag abgelöst hat. Bitte unter „Externe Codezuordnungen“ den Eintrag wählen, der in dieser Woche gilt.",
+    "no_station_day": "In KW {{week}}/{{year}} wird $t(terms.the_station) „{{station_code}}“ am Liefertag „{{day_code}}“ nicht beliefert. Bitte $t(terms.station) und Liefertag in der Datei prüfen oder den Abholtag anlegen.",
+    "duplicate_row": "Dieselbe $t(terms.share_size) für denselben Abholtag steht schon in Zeile {{row}}. Bitte die Zeilen zusammenfassen oder eine davon löschen."
   },
   "explainer": {
     "title": "Über diese Seite",
@@ -66,11 +66,11 @@
     "reimport_heading": "Erneuter Import derselben Woche",
     "reimport_body": "Jederzeit kann eine neue Datei für dieselbe Woche hochgeladen werden. Beim Klick auf „In Datenbank übernehmen“ wird der vorherige Stapel automatisch als ersetzt markiert und die neuen Mengen ersetzen die alten. Vor dem Klick auf Übernehmen wird nichts überschrieben.",
     "csv_heading": "CSV-Format",
-    "csv_intro": "CSV mit Kopfzeile, die Spalten durch Komma oder Semikolon getrennt — der Import erkennt das an der Kopfzeile. Eine Zeile pro (Stationstag, Variation).",
+    "csv_intro": "CSV mit Kopfzeile, die Spalten durch Komma oder Semikolon getrennt — der Import erkennt das an der Kopfzeile. Eine Zeile pro $t(terms.station), Liefertag und $t(terms.share_size).",
     "csv_required": "Erforderliche Spalten",
     "csv_optional": "Optionale Spalten",
     "csv_example": "Beispiel",
-    "csv_codes_hint": "Die Stations-, Tages- und Variationscodes werden über ",
+    "csv_codes_hint": "Die Codes für $t(terms.stations), Liefertage und $t(terms.share_sizes) werden über ",
     "csv_codes_link": "Externe Codezuordnungen",
     "csv_codes_hint_end": " in interne IDs übersetzt. Für jeden Code in der Datei muss eine Zuordnung hinterlegt sein."
   },
@@ -80,13 +80,13 @@
     "no_label": "Kein Label",
     "add": "Zuordnung hinzufügen",
     "kind": "Typ",
-    "kind_variation": "Größe",
-    "kind_station": "Verteilstation",
+    "kind_variation": "$t(terms.share_size)",
+    "kind_station": "$t(terms.station)",
     "kind_day": "Anteilsliefertag",
     "external_code": "Externer Code",
     "internal_id": "Interne ID",
     "note": "Notiz",
     "explainer_title": "Über externe Codezuordnungen",
-    "explainer_body": "Die wöchentliche CSV nennt Verteilstationen, Liefertage und Größen mit eigenen Codes (z. B. „STN-001“). Für jeden Code wird eine Zeile angelegt: Typ wählen, den Code wie in der CSV eintragen und unter „Interne ID“ den passenden Eintrag wählen. Löst ab einer Woche eine neue Größe oder ein neuer Liefertag den bisherigen ab, muss die Zuordnung ab dann auf den neuen zeigen, sonst schlägt die Prüfung fehl."
+    "explainer_body": "Die wöchentliche CSV nennt $t(terms.stations), Liefertage und $t(terms.share_sizes) mit eigenen Codes (z. B. „STN-001“). Für jeden Code wird eine Zeile angelegt: Typ wählen, den Code wie in der CSV eintragen und unter „Interne ID“ den passenden Eintrag wählen. Löst ab einer Woche eine neue $t(terms.share_size) oder ein neuer Liefertag den bisherigen ab, muss die Zuordnung ab dann auf den neuen zeigen, sonst schlägt die Prüfung fehl."
   }
 }

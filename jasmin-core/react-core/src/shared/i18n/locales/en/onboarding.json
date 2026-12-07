@@ -7,10 +7,10 @@
   "members_upload_disabled": "CSV upload is disabled for this tenant (the \"allow upload for data lists\" setting).",
   "members_manual_hint": "Manual entry: turn on onboarding mode at the bottom of the members page. Member number and entry date then become editable in the grid.",
   "members_link": "Import existing members (onboarding)",
-  "intro": "A tenant's existing members and subscriptions are imported in a fixed order: reference data first, then members, then subscriptions. Subscriptions reference the earlier data by human-readable natural keys (member number, variation name, …).",
+  "intro": "A tenant's existing members and subscriptions are imported in a fixed order: reference data first, then members, then subscriptions. Subscriptions reference the earlier data by human-readable natural keys (member number, share type, size, …).",
   "stage1": {
     "title": "1. Set up reference data",
-    "body": "First create the data subscriptions reference: share types and their variations (incl. prices), delivery stations and days, and the payment cycles."
+    "body": "First create the data subscriptions reference: share types and their sizes (incl. prices), delivery stations and days, and the payment cycles."
   },
   "stage2": {
     "title": "2. Import members",
@@ -19,7 +19,7 @@
   },
   "stage3": {
     "title": "3. Import subscriptions",
-    "body": "Upload the subscriptions. Each row references — by natural key — a member, a share-type variation, a payment cycle, and (optionally) a delivery station + day. Validate with a dry run first, then import.",
+    "body": "Upload the subscriptions. Each row references — by natural key — a member, a size, a payment cycle, and (optionally) a delivery station + day. Validate with a dry run first, then import.",
     "drafts_notice": "Imported subscriptions land as unconfirmed drafts (no deliveries, no billing). The office confirms them afterwards through the normal flow — that's where deliveries and charges are created under the usual capacity checks."
   },
   "columns_title": "Subscription CSV columns",
@@ -40,7 +40,7 @@
   "sub_help": {
     "member_number": "Member number (unique) — resolves the member.",
     "share_type": "Share type name.",
-    "size": "Variation size (e.g. M) — with share type, active on the valid-from date.",
+    "size": "The size's short name (e.g. M), the one of the given share type in force on the valid-from date.",
     "payment_cycle": "Payment-cycle code (e.g. MONTHLY).",
     "delivery_station": "Delivery station short name (optional, with delivery day).",
     "delivery_day": "Delivery day number (0 = Monday …), optional.",
@@ -119,6 +119,6 @@
   "confirmation_date": {
     "label": "Confirmation date",
     "hint": "Onboarding mode: the date the confirmation actually happened. No email is sent.",
-    "hint_departed": "Onboarding mode: the member left on {{date}}. The confirmation date can't be later. Open cooperative shares are then cancelled on the exit date. No email is sent."
+    "hint_departed": "Onboarding mode: the member left on {{date}}. The confirmation date can't be later. Open cooperative shares are then canceled on the exit date. No email is sent."
   }
 }

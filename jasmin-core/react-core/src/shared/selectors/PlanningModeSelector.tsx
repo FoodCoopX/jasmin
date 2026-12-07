@@ -9,13 +9,20 @@ interface PlanningModeSelectorProps {
   style?: CSSProperties;
   size?: "small" | "middle" | "large";
   disabled?: boolean;
+  /** Whether a delivery day of the week has more than one tour; without one,
+   *  planning per tour is planning per day, so the tour option is left out. */
   toursExist?: boolean;
+  /** Whether the week has more than one delivery day; with one, planning per
+   *  week is planning per day, so the week option is left out. */
+  severalDays?: boolean;
+  weeksOk?: boolean;
   daysOk?: boolean;
   toursOk?: boolean;
 }
 
 /**
- * Planning granularity picker — "plan by days / tours / distribution stations".
+ * Planning granularity picker — "plan per week / per day / tours / distribution
+ * stations".
  * A connected button group (primary = selected, default = not) matching the
  * "separate days / combined view" toggle it sits above, so the two read as one
  * consistent control block. The tooltip flags that too-granular data can rule
@@ -28,22 +35,37 @@ const PlanningModeSelector = ({
   size = "middle",
   disabled = false,
   toursExist = false,
+  severalDays = false,
+  weeksOk = true,
   daysOk = true,
   toursOk = true,
 }: PlanningModeSelectorProps) => {
   const { t } = useTranslation();
 
   const options = [
+    ...(severalDays
+      ? [
+          {
+            value: "weeks",
+            label: t("commissioning.planning_mode_weeks"),
+            disabled: !weeksOk,
+          },
+        ]
+      : []),
     {
       value: "basic",
       label: t("commissioning.planning_mode_basic"),
       disabled: !daysOk,
     },
-    {
-      value: "tours",
-      label: t("commissioning.planning_mode_tours"),
-      disabled: !toursOk || !toursExist,
-    },
+    ...(toursExist
+      ? [
+          {
+            value: "tours",
+            label: t("commissioning.planning_mode_tours"),
+            disabled: !toursOk,
+          },
+        ]
+      : []),
     {
       value: "stations",
       label: t("commissioning.planning_mode_stations"),

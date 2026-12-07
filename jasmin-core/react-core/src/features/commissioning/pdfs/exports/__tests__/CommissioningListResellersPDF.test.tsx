@@ -19,17 +19,13 @@ vi.mock("@react-pdf/renderer", async (importOriginal) => {
   };
 });
 
-vi.mock("@hooks/index", () => ({
-  useUnitOptions: () => ({ getUnitLabel: (unit: string) => unit }),
-  useVegetableSizeOptions: () => ({
-    getVegetableSizeLabel: (size: string) =>
-      ({ L: "large", S: "small" })[size] ?? size,
-  }),
-}));
-
 import CommissioningListResellersPDF from "../CommissioningListResellersPDF";
 
-const t = ((key: string) => key) as unknown as TFunction;
+const sizeNames: Record<string, string> = {
+  "commissioning.large": "large",
+  "commissioning.small": "small",
+};
+const t = ((key: string) => sizeNames[key] ?? key) as unknown as TFunction;
 
 const content = (
   overrides: Partial<

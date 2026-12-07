@@ -1,0 +1,10 @@
+Hallo {{ member.first_name }},
+
+dein Probe-Abo{% if share_type_name %} für {{ share_type_name }}{% endif %} bei {{ tenant_name }} endet am {{ valid_until }}.
+
+Wenn du weiter dabei sein möchtest, melde dich bei uns, dann richten wir
+dir ein Abo ein. Sonst endet das Probe-Abo von selbst, du musst nichts tun.
+
+{% if portal_url %}Im Mitgliederportal siehst du deine letzten Lieferungen: {{ portal_url }}{% endif %}
+
+— Das Team von {{ tenant_name }}

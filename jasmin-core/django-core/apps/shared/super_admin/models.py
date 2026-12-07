@@ -31,6 +31,10 @@ class SuperAdmin(AbstractBaseUser):
     first_name = models.CharField(max_length=30, blank=True)
     last_name = models.CharField(max_length=30, blank=True)
     is_active = models.BooleanField(default=True, db_index=True)
+    # Refresh tokens minted before this instant are refused. Stamped when the
+    # password is reset from the shell, so a session from before, or one a
+    # deactivation cut, doesn't come back with the account. NULL = never.
+    sessions_revoked_at = models.DateTimeField(blank=True, null=True, editable=False)
     is_staff = models.BooleanField(default=True)
     is_superuser = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -8,7 +8,7 @@ import { useSharePriceCsvColumns } from "./useSharePriceCsvColumns";
 interface ExportCsvPricesShareArticleProps {
   open: boolean;
   onClose: () => void;
-  /** Export only the extra articles' prices instead of every article's. */
+  /** Export the extra articles' prices instead of the other articles'. */
   extrasOnly?: boolean;
 }
 
@@ -32,7 +32,7 @@ function usePriceRowsAtDate(
 }
 
 function useShareArticlePriceRowsAtDate(loadedDate: string | null) {
-  return usePriceRowsAtDate(loadedDate, {});
+  return usePriceRowsAtDate(loadedDate, { is_extra: false });
 }
 
 function useExtraArticlePriceRowsAtDate(loadedDate: string | null) {

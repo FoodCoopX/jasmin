@@ -34,6 +34,9 @@ from .mixin import (
 
 class ShareType(JasminModel, TimeBoundMixin):
     # this is the type of the share, e.g. harvest share, chicken share, ...
+    # A share type without a share option (synced in by a host application,
+    # waiting for the office to pick one) is in no group: any number of them
+    # may run at once, and none succeeds another.
     overlap_unique_fields = ("share_option",)
 
     name = models.CharField(max_length=200, blank=True, null=True)
@@ -123,11 +126,19 @@ class ShareType(JasminModel, TimeBoundMixin):
                     new_valid_until=self.valid_until,
                     stranded_count=stranded_count,
                 )
+        from apps.commissioning.services.additional_share_policy import (
+            refuse_additional_flag_flip,
+        )
+        from apps.commissioning.services.share_option_lock import (
+            refuse_share_option_change,
+        )
         from apps.commissioning.services.variation_windows import (
             refuse_share_type_start_past_its_variations,
         )
 
         refuse_share_type_start_past_its_variations(self)
+        refuse_additional_flag_flip(self)
+        refuse_share_option_change(self)
 
         # Reverse of the ShareTypeVariation.clean guard: jokers (per-period
         # opt-OUT) and on-off opt-in (per-period opt-IN) are mutually
@@ -155,6 +166,11 @@ class ShareType(JasminModel, TimeBoundMixin):
     # succession could close the predecessor. ``full_clean()`` (and thus the
     # circular-packing ``clean()`` above) still runs via the inherited save.
 
+    def _validate_no_overlap(self) -> None:
+        if self.share_option is None:
+            return
+        super()._validate_no_overlap()
+
     @classmethod
     def handle_succession(cls, new_data: dict):
         """Refuse to succeed a share type while the predecessor still has
@@ -171,6 +187,8 @@ class ShareType(JasminModel, TimeBoundMixin):
             ShareTypeSuccessionHasActiveVariations,
         )
 
+        if new_data.get("share_option") is None:
+            return None
         new_valid_from = new_data.get("valid_from")
         filter_kwargs = {field: new_data[field] for field in cls.overlap_unique_fields}
         predecessor = cls.objects.filter(
@@ -333,6 +351,11 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
                     share_type_from=share_type.valid_from,
                     share_type_until=share_type.valid_until,
                 )
+        from apps.commissioning.services.additional_share_policy import (
+            refuse_move_across_additional_flag,
+        )
+
+        refuse_move_across_additional_flag(self)
 
         # The components M2M check requires a saved row. Skip only that part
         # on first insert; date checks above always run.

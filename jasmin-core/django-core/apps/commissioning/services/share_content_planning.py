@@ -726,10 +726,15 @@ class ShareContentPlanning(ShareContentStock):
         """Update backup_* fields on the slot's ShareContent rows.
 
         `data` may contain `backup_share_article`, `backup_unit`, `backup_size`,
-        and `day_{day_id}_variation_{var_id}` per-row backup amounts.
+        and backup amounts under the planning's cell keys,
+        `day_{day_id}_variation_{var_id}[_tour_{n}|_station_{station_id}]`. A
+        station's amount comes from the most specific key sent for its day and
+        size: its own station key, else its tour's, else the whole day's.
         Raises `ShareContentNotFound` if no rows match, or `ShareArticleNotFound`
         if the backup share article is invalid.
         """
+        from .delivery_tours import tour_numbers_by_week
+
         share_contents = slot.share_contents().select_related("share")
 
         if not share_contents.exists():
@@ -753,28 +758,65 @@ class ShareContentPlanning(ShareContentStock):
         # The column can't be empty, so a cleared size takes its default.
         backup_size = data.get("backup_size") or VegetableSizeOptions.M
 
-        backup_amounts: dict[tuple[str, str], Decimal] = {}
+        # Per (day, variation): the amounts sent for each tier, keyed by the
+        # tour number or station id ("" for the whole day).
+        backup_amounts: dict[tuple[str, str], dict[str, dict[str, Decimal]]] = {}
         for key, value in data.items():
-            match = DAY_VARIATION_RE.match(key)
+            match = DAY_VARIATION_RE.fullmatch(key)
             if not match:
                 continue
-            day_id = match.group(1)
-            var_id = match.group(2)
-            if not value:
-                # Falsy (0 / "" / None) means "no backup planned" — store 0.
-                backup_amounts[(day_id, var_id)] = Decimal(0)
-                continue
-            backup_amounts[(day_id, var_id)] = parse_amount_cell(value, field=key)
+            day_id, var_id, tier, sub_id = match.groups()
+            # Falsy (0 / "" / None) means "no backup planned" — store 0.
+            amount = parse_amount_cell(value, field=key) if value else Decimal(0)
+            tiers = backup_amounts.setdefault((day_id, var_id), {})
+            tiers.setdefault(tier or "day", {})[sub_id or ""] = amount
+
+        tour_numbers = tour_numbers_by_week(
+            (
+                share_content.delivery_station_id,
+                share_content.share.delivery_day_id,
+                share_content.share.year,
+                share_content.share.delivery_week,
+            )
+            for share_content in share_contents
+            if "tour"
+            in backup_amounts.get(
+                (
+                    str(share_content.share.delivery_day_id),
+                    str(share_content.share.share_type_variation_id),
+                ),
+                {},
+            )
+        )
 
         for share_content in share_contents:
             share_content.backup_share_article = backup_share_article
             share_content.backup_unit = backup_unit
             share_content.backup_size = backup_size
 
-            day_id = str(share_content.share.delivery_day_id)
-            var_id = str(share_content.share.share_type_variation_id)
-            share_content.backup_amount = backup_amounts.get(
-                (day_id, var_id), Decimal(0)
+            share = share_content.share
+            tiers = backup_amounts.get(
+                (str(share.delivery_day_id), str(share.share_type_variation_id)), {}
+            )
+            tour_number = tour_numbers.get(
+                (
+                    share_content.delivery_station_id,
+                    share.delivery_day_id,
+                    share.year,
+                    share.delivery_week,
+                )
+            )
+            sent_amounts = (
+                tiers.get("station", {}).get(str(share_content.delivery_station_id)),
+                (
+                    tiers.get("tour", {}).get(str(tour_number))
+                    if tour_number is not None
+                    else None
+                ),
+                tiers.get("day", {}).get(""),
+            )
+            share_content.backup_amount = next(
+                (amount for amount in sent_amounts if amount is not None), Decimal(0)
             )
             share_content.save(
                 update_fields=[

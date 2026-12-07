@@ -227,6 +227,13 @@ class JasminUser(JasminModel, AbstractBaseUser, PermissionsMixin):
     # deactivation. NULL = never revoked. Robust against rotation, which mints
     # new JTIs outside ``OutstandingToken``.
     sessions_revoked_at = models.DateTimeField(blank=True, null=True, editable=False)
+    # Counts the revocations of ``revoke_all_sessions``. Every refresh token
+    # carries the count it was minted under and dies when it changes, whatever
+    # the second: the ``iat`` compare above can't tell apart two tokens of the
+    # revoking second.
+    session_generation = models.PositiveIntegerField(
+        default=0, db_default=0, editable=False
+    )
 
     # Status-transition timestamps. Maintained by ``save()`` whenever
     # ``account_status`` flips. Both can be None for legacy rows that
@@ -314,11 +321,11 @@ class JasminUser(JasminModel, AbstractBaseUser, PermissionsMixin):
             self.sessions_revoked_at = now
             stamped.append("sessions_revoked_at")
 
-        if update_fields is not None:
-            extra = {"is_active"}
-            if "account_status" in update_fields:
-                extra.update(stamped)
-            kwargs["update_fields"] = list({*update_fields, *extra})
+        # ``is_active`` follows ``account_status`` into a partial save, never
+        # alone: an instance loaded before a deactivation would otherwise write
+        # ``is_active=True`` back over it.
+        if update_fields is not None and "account_status" in update_fields:
+            kwargs["update_fields"] = list({*update_fields, "is_active", *stamped})
         super().save(*args, **kwargs)
 
     # ------------------------------------------------------------------ #

@@ -79,7 +79,7 @@ class _DemandBackend(Protocol):
         donation_joker: bool | None = False,
     ) -> list[dict]: ...
 
-    def share_option_capacity_count(
+    def capacity_count(
         self,
         *,
         delivery_station_day_id: str,
@@ -257,7 +257,7 @@ class SubscriptionDemandBackend:
             for r in rows
         ]
 
-    def share_option_capacity_count(
+    def capacity_count(
         self,
         *,
         delivery_station_day_id: str,
@@ -304,7 +304,7 @@ class SubscriptionDemandBackend:
         station_day_ids: Iterable[str],
         year_weeks: Iterable[tuple[int, int]],
     ) -> dict[tuple[str, int, int], int]:
-        # Batched form of ``share_option_capacity_count`` over many
+        # Batched form of ``capacity_count`` over many
         # station-days and weeks at once — ONE grouped query instead of a
         # ``.count()`` per (station_day, week). Used by the serializer to
         # kill the capacity-by-week N+1.
@@ -532,15 +532,15 @@ class ExternalDemandBackend:
             for r in rows
         ]
 
-    def share_option_capacity_count(
+    def capacity_count(
         self,
         *,
         delivery_station_day_id: str,
         year: int,
         delivery_week: int,
     ) -> int:
-        # CSV demand carries quantities, so "capacity used" is the sum of
-        # quantities of variations belonging to the requested share options.
+        # CSV demand carries quantities, so "capacity used" is the sum of the
+        # quantities of the main (non-additional) share types' variations.
         return (
             ExternalShareDemand.objects.filter(
                 delivery_station_day_id=delivery_station_day_id,
@@ -700,14 +700,14 @@ class ShareDemandService:
         )
 
     @classmethod
-    def share_option_capacity_count(
+    def capacity_count(
         cls,
         *,
         delivery_station_day_id: str,
         year: int,
         delivery_week: int,
     ) -> int:
-        return _resolve_backend().share_option_capacity_count(
+        return _resolve_backend().capacity_count(
             delivery_station_day_id=delivery_station_day_id,
             year=year,
             delivery_week=delivery_week,

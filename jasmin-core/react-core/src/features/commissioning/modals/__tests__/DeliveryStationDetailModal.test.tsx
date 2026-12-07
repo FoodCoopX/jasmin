@@ -398,8 +398,8 @@ describe("DeliveryStationDetailModal station days", () => {
     expect(bodyRows()).toHaveLength(3);
   });
 
-  it("names the station after its contact when it has no short name", async () => {
-    renderModal({ station: { id: "station-mill", contact: { name: "Old Mill" } } });
+  it("names the station after its company when it has no short name", async () => {
+    renderModal({ station: { ...STATION, short_name: null } });
 
     const title = "delivery.station_delivery_days_details Old Mill";
     expect(await screen.findByRole("dialog", { name: title })).toBeInTheDocument();

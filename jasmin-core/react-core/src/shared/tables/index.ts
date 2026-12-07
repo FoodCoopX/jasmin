@@ -28,4 +28,6 @@ export type {
   UseCrudListPageOptions,
 } from './useCrudListPage';
 export { CrudListPage } from './CrudListPage';
+export { default as RecordEditModal } from './RecordEditModal';
+export type { RecordEditModalProps } from './RecordEditModal';
 export type { CrudListPageProps } from './CrudListPage';

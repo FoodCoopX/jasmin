@@ -1,3 +1,11 @@
+/* Launcher-sized. Ant Design's ``.ant-image .ant-image-img`` sets the width to
+   100%, which would otherwise show the 512 px icon at full size. */
+.app-icon-settings .ant-image .ant-image-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+}
+
 .app-icon-settings-hint {
   margin-top: 4px;
   margin-bottom: 8px;

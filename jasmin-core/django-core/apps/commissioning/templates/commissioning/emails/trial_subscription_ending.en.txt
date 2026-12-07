@@ -1,0 +1,10 @@
+Hi {{ member.first_name }},
+
+Your trial subscription{% if share_type_name %} for {{ share_type_name }}{% endif %} at {{ tenant_name }} ends on {{ valid_until }}.
+
+If you'd like to stay, get in touch and we'll set up a subscription for
+you. Otherwise the trial ends by itself; there's nothing you need to do.
+
+{% if portal_url %}In the member portal you can see your last deliveries: {{ portal_url }}{% endif %}
+
+— The {{ tenant_name }} team

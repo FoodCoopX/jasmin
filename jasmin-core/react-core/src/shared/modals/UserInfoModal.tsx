@@ -35,6 +35,10 @@ interface UserInfoModalProps {
   invitationDisabledReason?: string | null;
   /** Activate a deactivated user. */
   onActivateUser?: (record: UserRecord) => void;
+  /** Offer an invitation for a deactivated login instead of activating it:
+   *  a rejected member comes back only by accepting a new invitation, while
+   *  activating the login would leave them rejected. */
+  invitesInactiveLogin?: boolean;
   /** Deactivate an active user. */
   onDeactivateUser?: (record: UserRecord) => void;
   /** More content below the account details, e.g. a feature's own actions
@@ -50,6 +54,24 @@ const ACCOUNT_TAG_STATE: Record<AccountStatus | "no_user", StatusTagState> = {
   no_user: "failed",
 };
 
+/** The label of the button that sends a new invitation, or null where none is
+ *  offered: for no login, an expired invitation, or a deactivated login that
+ *  comes back through an invitation. */
+function newInvitationLabelKey(
+  accountStatus: AccountStatus | "no_user",
+  isInvitationExpired: boolean,
+  invitesInactiveLogin: boolean,
+): string | null {
+  if (accountStatus === "no_user") return "users.send_invitation";
+  if (accountStatus === "pending_invitation" && isInvitationExpired) {
+    return "users.send_new_invitation";
+  }
+  if (accountStatus === "inactive" && invitesInactiveLogin) {
+    return "users.send_invitation";
+  }
+  return null;
+}
+
 const UserInfoModal: FC<UserInfoModalProps> = ({
   isOpen,
   onClose,
@@ -58,6 +80,7 @@ const UserInfoModal: FC<UserInfoModalProps> = ({
   onResendInvitation,
   invitationDisabledReason = null,
   onActivateUser,
+  invitesInactiveLogin = false,
   onDeactivateUser,
   extra,
 }) => {
@@ -73,6 +96,11 @@ const UserInfoModal: FC<UserInfoModalProps> = ({
     linkedUser?.account_status ?? "no_user";
 
   const isInvitationExpired = !!linkedUser?.is_invitation_expired;
+  const newInvitationKey = newInvitationLabelKey(
+    accountStatus,
+    isInvitationExpired,
+    invitesInactiveLogin,
+  );
   const statusKey =
     accountStatus === "no_user" ? "status_no_user" : `status_${accountStatus}`;
   const descriptionKey = `${statusKey}_description`;
@@ -157,20 +185,6 @@ const UserInfoModal: FC<UserInfoModalProps> = ({
 
       <div className="mt-16 text-right">
         <Space>
-          {accountStatus === "no_user" && onSendInvitation && (
-            <DisabledReasonTooltip reason={disabledReason}>
-              {(reasonId) => (
-                <Button
-                  type="primary"
-                  onClick={handleSendInvitation}
-                  disabled={!!disabledReason}
-                  aria-describedby={reasonId}
-                >
-                  {t("users.send_invitation")}
-                </Button>
-              )}
-            </DisabledReasonTooltip>
-          )}
           {accountStatus === "pending_invitation" && onResendInvitation && (
             <DisabledReasonTooltip reason={disabledReason}>
               {(reasonId) => (
@@ -185,28 +199,26 @@ const UserInfoModal: FC<UserInfoModalProps> = ({
               )}
             </DisabledReasonTooltip>
           )}
-          {accountStatus === "pending_invitation" &&
-            isInvitationExpired &&
-            onSendInvitation && (
-              <DisabledReasonTooltip reason={disabledReason}>
-                {(reasonId) => (
-                  <Button
-                    type="primary"
-                    onClick={handleSendInvitation}
-                    disabled={!!disabledReason}
-                    aria-describedby={reasonId}
-                  >
-                    {t("users.send_new_invitation")}
-                  </Button>
-                )}
-              </DisabledReasonTooltip>
-            )}
+          {newInvitationKey && onSendInvitation && (
+            <DisabledReasonTooltip reason={disabledReason}>
+              {(reasonId) => (
+                <Button
+                  type="primary"
+                  onClick={handleSendInvitation}
+                  disabled={!!disabledReason}
+                  aria-describedby={reasonId}
+                >
+                  {t(newInvitationKey)}
+                </Button>
+              )}
+            </DisabledReasonTooltip>
+          )}
           {accountStatus === "active" && onDeactivateUser && (
             <Button danger onClick={handleDeactivate}>
               {t("users.deactivate")}
             </Button>
           )}
-          {accountStatus === "inactive" && onActivateUser && (
+          {accountStatus === "inactive" && !invitesInactiveLogin && onActivateUser && (
             <Button type="primary" onClick={handleActivate}>
               {t("users.activate")}
             </Button>

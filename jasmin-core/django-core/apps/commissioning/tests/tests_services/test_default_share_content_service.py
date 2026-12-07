@@ -395,6 +395,29 @@ class TestCreateDefaultShareContent:
         assert contents.exists()
         assert {content.packing_station for content in contents} == {3}
 
+    @time_machine.travel(datetime.datetime(2026, 11, 4, 12, 0), tick=False)
+    def test_the_shares_contents_keep_the_articles_bunch_weight(self, tenant):
+        article = ShareArticleFactory(kg_per_bunch_S=Decimal("0.200"))
+        variation = ShareTypeVariationFactory()
+        delivery_day = SharesDeliveryDayFactory(day_number=2)
+        DeliveryStationDayFactory(delivery_day=delivery_day)
+        data = {
+            "year": 2030,
+            "share_article": str(article.pk),
+            "share_option": "HARVEST_SHARE",
+            "range_1": 10,
+            "range_2": 10,
+            "unit": "BUNCH",
+            "size": "S",
+            f"amount_{variation.pk}": "2",
+        }
+
+        DefaultShareContentService.create_default_share_content(data)
+
+        contents = ShareContent.objects.filter(share__year=2030, share_article=article)
+        assert contents.exists()
+        assert {content.kg_per_piece for content in contents} == {Decimal("0.200")}
+
 
 # ---------------------------------------------------------------------------
 # get_default_share_content_list  (needed-amount query-count lock)
@@ -799,6 +822,23 @@ class TestMaterializeForNewStationDay:
             delivery_station=station_day.delivery_station,
         )
         assert content.packing_station == 2
+
+    def test_keeps_the_articles_piece_weight(self, tenant):
+        import time_machine
+
+        station_day, _variation, article = self._plan(self.FUTURE_WEEK)
+        article.kg_per_piece_M = Decimal("0.300")
+        article.save(update_fields=["kg_per_piece_M"])
+        DefaultShareContent.objects.filter(share_article=article).update(unit="PCS")
+
+        with time_machine.travel(self.NOW, tick=False):
+            DefaultShareContentService.materialize_for_new_station_day(station_day)
+
+        content = ShareContent.objects.get(
+            share__delivery_week=self.FUTURE_WEEK,
+            delivery_station=station_day.delivery_station,
+        )
+        assert content.kg_per_piece == Decimal("0.300")
 
     def test_skips_past_weeks(self, tenant):
         import time_machine

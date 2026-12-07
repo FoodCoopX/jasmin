@@ -752,6 +752,19 @@ class TestSharedEmailImport:
         first.refresh_from_db()
         assert first.user_id == user.pk, "existing link must be untouched"
 
+    def test_a_staff_login_is_not_linked_by_an_import(self, tenant):
+        staff = JasminUserFactory(email="staff@example.org", roles=["admin"])
+
+        result = import_rows_from_csv(
+            "member", self._csv("Anna,Mueller,staff@example.org")
+        )
+
+        assert result.failed == 1
+        assert "LinkingStaffLoginNeedsAdmin" in result.errors[0]["error"]
+        assert not Member.objects.filter(email="staff@example.org").exists()
+        staff.refresh_from_db()
+        assert staff.roles == ["admin"]
+
 
 @pytest.mark.django_db
 class TestInviteOnASharedEmail:

@@ -460,6 +460,7 @@ class TestSubscriptionLocks:
                 "created_by": JasminUserFactory().pk,
                 "created_at": FORGED_TIMESTAMP,
                 "waiting_list_status": "confirmed",
+                "trial_end_reminder_sent_at": FORGED_TIMESTAMP,
                 "quantity": 2,
             },
             format="json",
@@ -468,6 +469,7 @@ class TestSubscriptionLocks:
         assert resp.status_code == status.HTTP_200_OK, resp.data
         draft.refresh_from_db()
         assert draft.quantity == 2
+        assert draft.trial_end_reminder_sent_at is None
         assert draft.subscription_number == original_number
         assert draft.renewal_generation == 0
         assert draft.previous_subscription_id is None

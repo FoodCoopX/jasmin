@@ -669,6 +669,10 @@ class PurchaseViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
     movement_source_fk = "purchase"
     serializer_class = PurchaseSerializer
 
+    def scope_queryset(self, queryset: QuerySet) -> QuerySet:
+        # The serializer reads the organic status from the share article.
+        return queryset.select_related("share_article")
+
     @extend_schema(
         description="Create a purchase with related objects and return its summary.",
         responses={201: _SUMMARY_ROW_RESPONSE},

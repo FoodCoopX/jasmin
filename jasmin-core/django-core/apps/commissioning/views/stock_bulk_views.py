@@ -235,21 +235,27 @@ def _stamp_finalized_count(inventory: MovementShareArticle, parsed: dict) -> Non
     is left exactly as it stands, so locking the day moves no balance and needs
     no snapshot rebuild. Deriving a fresh delta here instead would discard
     whatever correction a NULL-counted row stores (the cascade refuses to touch
-    those for that reason) and, when the balance is negative, would stamp a
-    count nobody took.
+    those for that reason).
+
+    A balance below zero is counted as 0 instead, as no storage holds less
+    than nothing: that count needs a correction lifting the balance to it.
     """
     inventory_date = inventory_datetime(
         parsed["year"], parsed["delivery_week"], parsed["day_number"]
     )
     day_end = inventory_date.replace(hour=23, minute=59, second=59)
 
-    inventory.counted_amount = SnapshotService.compute_balance(
+    balance = SnapshotService.compute_balance(
         str(parsed["share_article_id"]),
         parsed["unit"],
         parsed["size"],
         str(parsed["storage_id"]) if parsed["storage_id"] else None,
         up_to=day_end,
     )
+    if balance < 0:
+        _record_counted_amount(inventory, parsed, Decimal("0"))
+    else:
+        inventory.counted_amount = balance
     inventory.is_finalized = True
     inventory.save()
 
@@ -341,7 +347,8 @@ def _pre_acquire_entity_locks(composite_ids: list[str]) -> None:
     Finalize multiple INVENTORY entries by setting is_finalized=True.
     An entry nobody has counted yet is finalized AT the stock it reports
     (counted == the entity's current balance) with its stored correction left
-    alone, so finalizing never moves a balance. An entry that is already
+    alone, so finalizing moves no balance; a balance below zero is counted as
+    0, its correction lifting the balance to it. An entry that is already
     finalized is left untouched and reported under ``errors`` for that id.
     An id in a week the stock count page shows read-only is left untouched and
     reported under ``errors`` with the code ``commissioning.past_week``.
@@ -361,7 +368,8 @@ def bulk_finalize_current_stock(request: Request) -> Response:
 
     def _process(parsed: dict, theoretical_amount) -> tuple[int, int]:
         inventory, created = get_or_create_inventory(
-            parsed, defaults={"amount": theoretical_amount, "is_finalized": True}
+            parsed,
+            defaults={"amount": max(theoretical_amount, 0), "is_finalized": True},
         )
         if created:
             return 0, 1
@@ -392,8 +400,8 @@ def bulk_finalize_current_stock(request: Request) -> Response:
     summary="Bulk set inventory to expected values",
     description="""
     Record theoretical_current_stock as the physical count for multiple
-    INVENTORY entries — including a negative one, which is what an
-    over-allocated article really holds. An entry that already carries a count,
+    INVENTORY entries; a negative one is recorded as 0, as no storage holds
+    less than nothing. An entry that already carries a count,
     or is finalized, is left untouched and reported under ``errors`` for that
     id.
     An id in a week the stock count page shows read-only is left untouched and
@@ -413,20 +421,21 @@ def bulk_set_as_expected_current_stock(request: Request) -> Response:
     grouped, errors = _group_composite_ids(composite_ids)
 
     def _process(parsed: dict, theoretical_amount) -> tuple[int, int]:
-        # The theoretical value is recorded as it stands, negative included: an
-        # over-allocated article genuinely holds less than nothing, and lifting
-        # it to 0 would write a count nobody took and force the ledger to zero.
+        # Confirming records what lies in the storage, and nothing lies there
+        # below zero: a negative expected stock is confirmed as 0, as a count
+        # typed in can't be negative either.
+        counted = max(theoretical_amount, 0)
         inventory, created = get_or_create_inventory(
-            parsed, defaults={"amount": theoretical_amount}
+            parsed, defaults={"amount": counted}
         )
         if created:
             return 0, 1
 
         # "Not counted yet" is ``counted_amount IS NULL`` — ``amount`` is the
         # correction delta and is never NULL, so keying on it skipped every
-        # existing row. Confirm the theoretical amount as this row's count.
+        # existing row. Confirm the expected amount as this row's count.
         _refuse_recount(inventory)
-        _record_counted_amount(inventory, parsed, theoretical_amount)
+        _record_counted_amount(inventory, parsed, counted)
         return 1, 0
 
     updated, created = _process_grouped_stock_with_theoretical(

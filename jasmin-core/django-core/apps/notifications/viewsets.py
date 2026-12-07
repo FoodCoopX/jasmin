@@ -46,15 +46,7 @@ from .errors import (
 )
 from .models import BackgroundJob, EmailLog, EmailTemplate
 from .query_params import validate_query_params
-from .registry import (
-    DEFAULT_LANGUAGE,
-    SUPPORTED_LANGUAGES,
-    EmailTemplateSpec,
-    all_specs,
-    get_spec,
-    normalize_language,
-    template_path,
-)
+from .registry import all_specs, get_spec
 from .schemas import catalogue_param
 from .serializers import (
     BackgroundJobSerializer,
@@ -65,6 +57,13 @@ from .serializers import (
     EmailTemplateTestSendResponseSerializer,
     EmailTemplateUpdateSerializer,
     TestSendSerializer,
+)
+from .template_spec import (
+    DEFAULT_LANGUAGE,
+    SUPPORTED_LANGUAGES,
+    EmailTemplateSpec,
+    normalize_language,
+    template_path,
 )
 
 logger = logging.getLogger(__name__)

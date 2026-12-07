@@ -47,6 +47,8 @@ vi.mock("react-i18next", async () => {
   };
 });
 
+import { AuthProvider } from "@shared/contexts/AuthContext";
+import { LocaleProvider } from "@shared/contexts/LocaleContext";
 import SetPasswordPage from "../SetPasswordPage";
 
 const TOKEN = "invite-token-123";
@@ -60,9 +62,13 @@ const validInvitation = {
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={[`/invite/${TOKEN}`]}>
-      <Routes>
-        <Route path="/invite/:token" element={<SetPasswordPage />} />
-      </Routes>
+      <AuthProvider>
+        <LocaleProvider>
+          <Routes>
+            <Route path="/invite/:token" element={<SetPasswordPage />} />
+          </Routes>
+        </LocaleProvider>
+      </AuthProvider>
     </MemoryRouter>,
   );
 }
@@ -92,6 +98,8 @@ describe("SetPasswordPage (integration)", () => {
     expect(
       screen.getByText("Du wurdest zu Marillen Acres eingeladen"),
     ).toBeInTheDocument();
+    // Signed out from an invitation email, the invitee can change the language.
+    expect(screen.getAllByLabelText("common.language").length).toBeGreaterThan(0);
     // Email is prefilled and disabled. The Form.Item has no `name`, so we
     // identify the input by its display value rather than label association.
     const emailInput = screen.getByDisplayValue(

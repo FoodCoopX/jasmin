@@ -66,6 +66,8 @@ class ShareTypeSerializer(DeletableMixin, serializers.ModelSerializer):
     # open-ended) so the office can't submit an end date the backend rejects.
     variations_valid_until_max = serializers.SerializerMethodField()
     has_open_ended_variation = serializers.SerializerMethodField()
+    # Annotated by ``ShareTypeViewSet.get_queryset``; a row just created has none.
+    has_subscriptions = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = ShareType
@@ -949,6 +951,10 @@ class HarvestSharePlanningRowSerializer(serializers.Serializer):
     # Computed in Python (float at the boundary).
     current_stock_begin_of_week = serializers.FloatField(required=False)
     current_stock_note = serializers.CharField(allow_blank=True, required=False)
+    harvested_this_week = serializers.FloatField(
+        required=False,
+        help_text="Entered harvest of the week, already in the stock; 0 when past.",
+    )
     backup_share_article = serializers.CharField(allow_null=True, required=False)
     # Only present on real rows (not on stock-only rows / placeholder).
     backup_share_article_name = serializers.CharField(allow_null=True, required=False)

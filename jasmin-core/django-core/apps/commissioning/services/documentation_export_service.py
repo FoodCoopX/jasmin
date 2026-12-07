@@ -371,7 +371,9 @@ class DocumentationExportService:
                 # Reseller has no ``name`` of its own — the display name lives on
                 # the linked ContactEntity (mirrors the summary service).
                 instance.seller.contact.name if instance.seller else "",
-                cls._organic_status_label(instance.organic_status, language),
+                cls._organic_status_label(
+                    instance.share_article.organic_status, language
+                ),
                 (
                     dialect.format(Decimal(str(instance.price_per_unit)))
                     if instance.price_per_unit is not None

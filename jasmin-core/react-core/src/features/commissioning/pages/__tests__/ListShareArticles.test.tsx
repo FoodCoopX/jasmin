@@ -337,7 +337,7 @@ describe("ListShareArticles loading and layout", () => {
     expect(screen.getByRole("heading", { level: 1, name: "commissioning.share_articles" })).toBeVisible();
     expect(screen.getByText("commissioning.share_articles_description")).toBeInTheDocument();
     // The price buttons' column has no title; the titles after it, all under "commissioning.":
-    const titlesAfterPrices = `${UNIT} ${PURCHASED} ${DESCRIPTION} ${VEG_SHARE} ${HONEY_SHARE} for_resellers
+    const titlesAfterPrices = `${DESCRIPTION} ${VEG_SHARE} ${HONEY_SHARE} for_resellers
       kg_per_piece_S kg_per_piece_M kg_per_piece_L pieces_per_kg_S pieces_per_kg_M pieces_per_kg_L
       packing_station percentage_added_to_commissioning_list_packing
       packing_step.kg packing_step.pieces packing_step.bunches default_kg_per_pu_harvest
@@ -347,7 +347,8 @@ describe("ListShareArticles loading and layout", () => {
       .split(/\s+/)
       .map((title) => (title.startsWith("commissioning.") ? title : `commissioning.${title}`));
     expect(columnTitles()).toEqual([
-      "table.actions", "commissioning.is_active", "commissioning.article_number", NAME, "", ...titlesAfterPrices,
+      "table.actions", "commissioning.is_active", "commissioning.article_number", NAME, UNIT, PURCHASED, "",
+      ...titlesAfterPrices,
     ]);
     expect(
       screen.getByText(

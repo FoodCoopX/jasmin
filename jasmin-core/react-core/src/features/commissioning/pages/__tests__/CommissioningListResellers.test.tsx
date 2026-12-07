@@ -894,3 +894,7 @@ describe("CommissioningListResellers render loop", () => {
     expect(profiler.onRender.mock.calls.length).toBeLessThan(100);
   });
 });
+
+// The office's edit arrows open dialogs this page's tests don't cover.
+vi.mock("@features/commissioning/components/OpenShareArticleButton", () => ({ default: () => null }));
+vi.mock("@features/commissioning/components/OpenResellerButton", () => ({ default: () => null }));

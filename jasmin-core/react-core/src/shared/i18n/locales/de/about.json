@@ -13,7 +13,7 @@
   "feature_a11y_title": "Barrierefrei gedacht",
   "feature_a11y_desc": "Tastaturbedienung, Screenreader-Beschriftungen, klare Kontraste, Hell-/Dunkelmodus.",
   "feature_delivery_title": "Lieferung end-to-end",
-  "feature_delivery_desc": "Anteilstypen & -größen, Verteilstationen & Touren, Wochenlieferungen, Joker zum Aussetzen und Opt-in für einzelne Lieferungen.",
+  "feature_delivery_desc": "$t(terms.share_types) & $t(terms.share_sizes), $t(terms.stations) & Touren, Wochenlieferungen, Joker zum Aussetzen und Opt-in für einzelne Lieferungen.",
   "feature_cultivation_title": "Anbauplanung",
   "feature_cultivation_desc": "Aussaat-, Pflanz- und Ernteplanung. (in Vorbereitung)",
   "feature_economics_title": "Wirtschaftsplanung",

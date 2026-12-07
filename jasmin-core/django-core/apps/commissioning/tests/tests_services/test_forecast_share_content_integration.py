@@ -143,6 +143,22 @@ class TestCreateForecastLinkage:
         assert scs.exists()
         assert {sc.packing_station for sc in scs} == {2}
 
+    def test_share_contents_keep_the_articles_piece_weight(self, tenant):
+        storage, article, stv, sdd, station = _setup_base(tenant)
+        article.kg_per_piece_M = Decimal("0.400")
+        article.save(update_fields=["kg_per_piece_M"])
+        data = _forecast_data(article, stv, unit="PCS")
+        totals = _make_totals_for_all([sdd.pk], [stv.pk], [station.pk])
+
+        with _patch_totals(totals):
+            forecast = ForecastService().create_forecast_with_related_objects(data)
+        article.kg_per_piece_M = Decimal("0.500")
+        article.save(update_fields=["kg_per_piece_M"])
+
+        scs = ShareContent.objects.filter(forecast=forecast)
+        assert scs.exists()
+        assert {sc.kg_per_piece for sc in scs} == {Decimal("0.400")}
+
     def test_share_contents_have_correct_share_article_and_size(self, tenant):
         storage, article, stv, sdd, station = _setup_base(tenant)
         data = _forecast_data(article, stv, size="L")

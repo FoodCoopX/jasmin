@@ -829,6 +829,9 @@ REST_FRAMEWORK = {
         # 20/minute per IP throttles the iteration loop itself without
         # blocking a human typing their own password.
         "login": "20/minute",
+        # Refresh and logout, keyed by IP: anti-flood only, as every page load
+        # refreshes and many users may share one office or market IP.
+        "session": "120/minute",
         # GDPR Art. 17 request lodging — each request sends mail to
         # ``user.email``. A stolen JWT (or a malicious office account)
         # can spam the linked inbox by re-lodging on a loop.
@@ -851,11 +854,11 @@ REST_FRAMEWORK = {
         # A compromised office account could use it as a spam relay.
         # 5/minute matches "I'm iterating on the wording" cadence.
         "email_test_send": "5/minute",
-        # Invitation verify/accept are ``AllowAny`` and hit the DB with
-        # a caller-supplied token. Tokens are uuid4 (122 bits, not
-        # guessable), so this is anti-flood / anti-grind rather than
-        # anti-enumeration — keyed by IP. Generous for a real invitee
-        # (one verify on page load, one accept).
+        # Invitation verify/accept and the waiting-list offer links are
+        # ``AllowAny`` and hit the DB with a caller-supplied token. Tokens are
+        # uuid4 (122 bits, not guessable), so this is anti-flood / anti-grind
+        # rather than anti-enumeration — keyed by IP. Generous for a real
+        # invitee (one verify on page load, one accept).
         "invitation": "20/minute",
         # Support tickets: an authenticated/stolen staff token could loop
         # create → flood the public table AND email-bomb the platform admin
@@ -1019,6 +1022,8 @@ SIMPLE_JWT = {
     "SLIDING_TOKEN_LIFETIME": timedelta(minutes=15),
     "SLIDING_TOKEN_REFRESH_LIFETIME": timedelta(days=7),
 }
+# How long a session lives from its sign-in however often it rotates (both realms).
+SESSION_MAX_AGE = timedelta(days=30)
 
 WSGI_APPLICATION = "config.wsgi.application"
 

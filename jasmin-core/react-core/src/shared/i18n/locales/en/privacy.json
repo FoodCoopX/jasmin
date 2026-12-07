@@ -8,7 +8,7 @@
   "account_data": "Account data",
   "account_data_detail": "Email address, first name, last name, language preference, login timestamps",
   "member_data": "Member data",
-  "member_data_detail": "Member number, address, postal code, city, country, contact person, pseudonym",
+  "member_data_detail": "Member number, address, ZIP code, city, country, contact person, pseudonym",
   "payment_data": "Payment data",
   "payment_data_detail": "IBAN, account holder name, SEPA consent date",
   "usage_data": "Usage data",

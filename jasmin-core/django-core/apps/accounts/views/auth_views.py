@@ -35,7 +35,6 @@ from apps.shared.auth_cookies import (
     get_tenant_refresh_token,
     set_tenant_refresh_cookie,
 )
-from apps.shared.deferred_email import schedule_deferred_email
 from apps.shared.request_utils import auth_user, client_ip, request_tenant
 from apps.shared.same_origin import require_same_origin
 from core.serializers import ErrorResponseSerializer
@@ -77,6 +76,7 @@ from ..services import (
     authenticate_for_tenant,
     blacklist_refresh,
     email_verification_service,
+    end_replaced_sign_in,
     login_lockout,
     refresh_access_token,
     register_public_applicant,
@@ -85,6 +85,7 @@ from ..services import (
     verify_and_issue_step_up_token,
     verify_captcha,
 )
+from ..tasks import send_sign_in_email
 
 if TYPE_CHECKING:
     from apps.shared.tenants.models import Tenant
@@ -180,6 +181,9 @@ def user_login_view(request):
         user.email,
         tenant.schema_name,
         client_ip(request),
+    )
+    end_replaced_sign_in(
+        get_tenant_refresh_token(request), tenant_schema=tenant.schema_name
     )
     response = Response(
         _login_payload(result=result, tenant=tenant),
@@ -292,7 +296,13 @@ def user_logout_view(request):
     clear_tenant_refresh_cookie(response)
     # Nobody is authenticated here (the access token may have expired by now):
     # the user is the one the revoked refresh token was issued to.
-    user_id = blacklist_refresh(refresh_token) if refresh_token else None
+    user_id = (
+        blacklist_refresh(
+            refresh_token, tenant_schema=request_tenant(request).schema_name
+        )
+        if refresh_token
+        else None
+    )
     logger.info("logout.success user=%s", user_id or "-")
     return response
 
@@ -321,6 +331,10 @@ def user_logout_all_view(request):
     clear_tenant_refresh_cookie(response)
     logger.info("logout_all.success user=%s", request.user.pk)
     return response
+
+
+set_throttle_scope(user_token_refresh_view, "session")
+set_throttle_scope(user_logout_view, "session")
 
 
 # --------------------------------------------------------------------------- #
@@ -625,12 +639,15 @@ def register_send_code_view(request):
     )
     email = serializer.validated_data["email"]
     first_name = serializer.validated_data.get("first_name") or ""
-    # Anti-enumeration: identical response whether or not we send. Skip the
-    # send when the address already has an account (an existing user shouldn't
-    # get a "verify your new registration" code they never asked for).
+    # Anti-enumeration: identical response whether or not we send, sent by the
+    # worker so the timing is identical too. Skip the send when the address
+    # already has an account (an existing user shouldn't get a "verify your new
+    # registration" code they never asked for).
     if not JasminUser.objects.filter(email__iexact=email).exists():
         code = email_verification_service.generate_and_store_code(email)
-        schedule_deferred_email(
+        send_sign_in_email(
+            schema_name=tenant.schema_name,
+            log_event="registration.code_email",
             slug="accounts.email_verification_code",
             to_emails=[email],
             context={
@@ -640,9 +657,8 @@ def register_send_code_view(request):
             },
             related_object_type="registration",
             related_object_id=email,
-            logger=logger,
-            log_error_event="registration.code_email_failed",
-            log_not_sent_event="registration.code_email_not_sent",
+            # The worker's tenant carries no language of its own.
+            language=tenant.tenant_language or None,
             log_ref=f"email={email}",
         )
     return Response(

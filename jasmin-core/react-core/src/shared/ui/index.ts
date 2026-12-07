@@ -8,6 +8,8 @@ export type { StatusTagState } from './StatusTag';
 export { default as BulkActionButton } from './BulkActionButton';
 export { default as IconActionButton } from './IconActionButton';
 export type { IconActionButtonProps } from './IconActionButton';
+export { default as OpenRecordButton } from './OpenRecordButton';
+export type { OpenRecordButtonProps } from './OpenRecordButton';
 export { default as PastWarningMessage } from './PastWarningMessage';
 export { default as DateRangeStatusLegend } from './DateRangeStatusLegend';
 export { default as AutoSaveIndicator } from './AutoSaveIndicator';

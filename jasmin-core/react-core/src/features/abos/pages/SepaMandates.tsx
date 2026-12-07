@@ -22,6 +22,7 @@ import { getErrorMessage } from "@shared/utils/apiError";
 import { MemberSelector } from "@shared/selectors";
 import { toApiDate } from "@shared/utils/apiDate";
 import SepaMandateImportModal from "@features/abos/modals/SepaMandateImportModal";
+import OpenMemberButton from "@features/members/components/OpenMemberButton";
 import SepaSetupModal from "@features/members/modals/SepaSetupModal";
 
 const { Paragraph } = Typography;
@@ -134,6 +135,12 @@ export default function SepaMandates() {
         title: t("sepa.member"),
         dataIndex: "member_string",
         key: "member_string",
+        render: (value, record) => (
+          <>
+            {value as string}
+            <OpenMemberButton memberId={record.member} />
+          </>
+        ),
       },
       {
         title: t("sepa.mandate_reference"),

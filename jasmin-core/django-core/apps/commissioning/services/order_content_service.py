@@ -741,9 +741,13 @@ class OrderContentService:
             )
 
         # Batch the Forecast lookup into one query for all order contents. Index
-        # by the (year, week, share_article, size) tuple — ``unit`` is not part of
-        # the match — keeping the lowest-pk row per tuple. ``size`` is only a
-        # dict key here, so NULL sizes match cleanly (no ``size__in`` NULL drop).
+        # by the (year, week, share_article, size) tuple, keeping the lowest-pk
+        # row per tuple. ``unit`` is deliberately not part of the match, unlike
+        # in the share-content planning: any forecast of the article that week
+        # means it is harvested, so an order in bunches hangs off a forecast in
+        # kg too (and goes with it, as the theoretical harvest cascades).
+        # ``size`` is only a dict key here, so NULL sizes match cleanly (no
+        # ``size__in`` NULL drop).
         forecast_article_ids: set = set()
         forecast_years: set = set()
         forecast_weeks: set = set()

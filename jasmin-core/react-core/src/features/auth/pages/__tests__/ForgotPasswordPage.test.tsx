@@ -25,12 +25,18 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+import { AuthProvider } from "@shared/contexts/AuthContext";
+import { LocaleProvider } from "@shared/contexts/LocaleContext";
 import ForgotPasswordPage from "../ForgotPasswordPage";
 
 function renderPage() {
   return render(
     <MemoryRouter>
-      <ForgotPasswordPage />
+      <AuthProvider>
+        <LocaleProvider>
+          <ForgotPasswordPage />
+        </LocaleProvider>
+      </AuthProvider>
     </MemoryRouter>,
   );
 }

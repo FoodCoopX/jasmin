@@ -1,11 +1,10 @@
-"""One-shot: recompute the shares a virtual size's demand lands on.
+"""Recompute the shares a virtual size's demand lands on.
 
 A virtual size packs as the member of each component's succession chain running
 in the week (``VirtualComponents``). Theoreticals and SHARECONTENT movements
 stored for the physical sizes of those chains can still book a component on the
 size it names instead, leaving the virtual demand off a successor's shares;
-this rebuilds them. Run ONCE after deploying the chain resolution; weeks
-already read-only keep their figures.
+this rebuilds them. Weeks already read-only keep their figures.
 
 Idempotent (``recompute_shares`` is). Recomputes per (year, week) so each
 transaction stays bounded.

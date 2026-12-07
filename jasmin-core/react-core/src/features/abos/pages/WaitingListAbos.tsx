@@ -50,7 +50,7 @@ import {
   useTenant,
 } from "@hooks/index";
 import { useAdminConfirmationModalAbos } from "@features/abos/hooks/modals/useAdminConfirmationModalAbos";
-import { useSharedAboColumns } from "@features/abos/hooks/columns/useSharedAboColumns";
+import { useSharedSubscriptionColumns } from "@features/abos/hooks/columns/useSharedSubscriptionColumns";
 import { notify, toApiDate } from "@shared/utils";
 import { parseDateLoose } from "@shared/utils/endOfTerm";
 import type { SubscriptionRecord } from "./types";
@@ -386,7 +386,7 @@ export default function WaitingListAbos() {
     shareTypeVariationColumn,
     quantityColumn,
     deliveryStationDayColumn,
-  } = useSharedAboColumns({
+  } = useSharedSubscriptionColumns({
     disabled: subscriptionHasStarted,
     memberOptions: members,
     memberWidth: "18em",

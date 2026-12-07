@@ -111,6 +111,7 @@ const storedPick = () => localStorage.getItem("language");
 describe("LocaleProvider language", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     auth.user = null;
     probed = null;
     authPartialUpdate.mockClear();
@@ -252,6 +253,45 @@ describe("LocaleProvider language", () => {
       });
 
       expect(dayjs.locale()).toBe("en");
+    });
+
+    it("carries a language picked on the login page into the profile at sign-in", async () => {
+      browserPrefers("en-US");
+      const { userLoads } = renderProvider("de");
+      await act(() => probed!.saveLanguage("de"));
+
+      await act(async () => {
+        userLoads({ id: "u1", user_language: "en" });
+        await flushMicrotasks();
+      });
+
+      expect(probed?.language).toBe("de");
+      expect(authPartialUpdate).toHaveBeenCalledWith("u1", {
+        user_language: "de",
+      });
+      expect(updateUser).toHaveBeenCalledWith({ user_language: "de" });
+    });
+
+    it("leaves the profile alone when the login page's pick is its language", async () => {
+      browserPrefers("en-US");
+      const { userLoads } = renderProvider("de");
+      await act(() => probed!.saveLanguage("de"));
+
+      userLoads({ id: "u1", user_language: "de" });
+
+      expect(probed?.language).toBe("de");
+      expect(authPartialUpdate).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem("languagePickedSignedOut")).toBeNull();
+    });
+
+    it("keeps the profile's language when nothing was picked in this tab", () => {
+      localStorage.setItem("language", "de");
+      const { userLoads } = renderProvider("de");
+
+      userLoads({ id: "u1", user_language: "en" });
+
+      expect(probed?.language).toBe("en");
+      expect(authPartialUpdate).not.toHaveBeenCalled();
     });
 
     it("saves a pick to the profile, the signed-in user and this browser", async () => {

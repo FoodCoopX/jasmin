@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Checkbox, Tooltip } from "antd";
+import { Checkbox } from "antd";
 import dayjs from "dayjs";
 import { mondayOfIsoWeek } from "@shared/utils";
 import { useCallback, useMemo, useState } from "react";
@@ -195,7 +195,7 @@ export default function ShareDeliveries() {
   );
 
   // Display-mode checkbox for the joker columns: mirrors EditableTable's default
-  // green checkbox, but turns ORANGE (with an explanatory tooltip) when the
+  // green checkbox, but turns ORANGE (with an explanatory info icon) when the
   // subscription is over its allowance and THIS row is one of the taken ones.
   const renderJokerCheckbox = useCallback(
     (checked: boolean, limit: { over: boolean; taken: number; allowed: number }) => {
@@ -209,14 +209,15 @@ export default function ShareDeliveries() {
       );
       if (!warn) return box;
       return (
-        <Tooltip
-          title={t("abos.joker_over_limit_tooltip", {
-            taken: limit.taken,
-            allowed: limit.allowed,
-          })}
-        >
-          <span>{box}</span>
-        </Tooltip>
+        <span>
+          {box}
+          <ToolTipIcon
+            title={t("abos.joker_over_limit_tooltip", {
+              taken: limit.taken,
+              allowed: limit.allowed,
+            })}
+          />
+        </span>
       );
     },
     [t],

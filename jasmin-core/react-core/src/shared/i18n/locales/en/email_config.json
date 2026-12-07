@@ -40,7 +40,7 @@
   "test_title": "Send test email",
   "test_recipient": "Recipient",
   "test_recipient_placeholder": "Select recipient",
-  "test_description_restricted": "The test email checks that sending works with these settings. It goes only to your own address or to the farm's email under Configuration → General. If it gets through, the configuration counts as verified.",
+  "test_description_restricted": "The test email checks that sending works with these settings. It goes only to your own address or to the farm's email. If it gets through, the configuration counts as verified.",
   "email_required": "Email is required",
   "email_invalid": "Enter a valid email",
   "test_description": "A test email will be sent to verify your configuration works correctly.",

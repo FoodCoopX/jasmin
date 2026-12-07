@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Space, Tag, Tooltip, Typography } from "antd";
+import { Button, Space, Tag, Typography } from "antd";
 import { ApproveIcon, RejectIcon } from "@shared/icons";
 import { ReadOnlyReportTable } from "@shared/tables";
-import { StatusTag } from "@shared/ui";
+import { StatusTag, ToolTipIcon } from "@shared/ui";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -142,16 +142,27 @@ export default function PendingDeletionsTable({
           const blocked = row.blocker_codes.length > 0;
           return (
             <Space>
-              <Tooltip title={blocked ? t("gdpr.approve_blocked_tooltip") : ""}>
+              <span>
                 <Button
                   type="primary"
                   icon={<ApproveIcon />}
                   disabled={blocked}
                   onClick={() => setApproveTarget(row)}
+                  aria-describedby={
+                    blocked ? `approve-blocked-${row.id}` : undefined
+                  }
                 >
                   {t("gdpr.approve")}
                 </Button>
-              </Tooltip>
+                {blocked && (
+                  <>
+                    <span id={`approve-blocked-${row.id}`} className="sr-only">
+                      {t("gdpr.approve_blocked_tooltip")}
+                    </span>
+                    <ToolTipIcon title={t("gdpr.approve_blocked_tooltip")} />
+                  </>
+                )}
+              </span>
               <Button
                 danger
                 icon={<RejectIcon />}
