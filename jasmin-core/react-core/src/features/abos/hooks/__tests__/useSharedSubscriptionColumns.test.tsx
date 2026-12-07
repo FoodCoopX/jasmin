@@ -40,7 +40,7 @@ vi.mock("@features/commissioning/components/OpenShareTypeVariationsButton", () =
 vi.mock("@features/members/components/OpenMemberButton", () => ({ default: () => null }));
 
 import type { SubscriptionRecord } from "@features/abos/pages/types";
-import { useSharedAboColumns } from "../columns/useSharedAboColumns";
+import { useSharedSubscriptionColumns } from "../columns/useSharedSubscriptionColumns";
 
 // What the backend annotates onto the row; the render falls back to it whenever
 // it cannot build a translated label.
@@ -57,7 +57,7 @@ function aboRecord(overrides: Partial<SubscriptionRecord>): SubscriptionRecord {
 
 function renderStationDayCell(record: SubscriptionRecord) {
   const { result } = renderHook(() =>
-    useSharedAboColumns({
+    useSharedSubscriptionColumns({
       disabled: false,
       memberOptions: [],
       memberWidth: "12em",
@@ -76,7 +76,7 @@ function renderStationDayCell(record: SubscriptionRecord) {
   return container.textContent;
 }
 
-describe("useSharedAboColumns delivery-station-day render", () => {
+describe("useSharedSubscriptionColumns delivery-station-day render", () => {
   it.each([
     [0, "delivery.mo"],
     [1, "delivery.di"],

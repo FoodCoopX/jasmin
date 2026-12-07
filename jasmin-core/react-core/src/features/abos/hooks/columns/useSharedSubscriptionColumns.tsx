@@ -44,7 +44,7 @@ function stationDayLabel(
     : (value as string);
 }
 
-interface SharedAboColumnOptions {
+interface SharedSubscriptionColumnOptions {
   /** Per-row lock rule — Abos: admin-confirmed; waiting list: term started. */
   disabled: SubscriptionColumn["disabled"];
   memberOptions: SubscriptionColumn["options"];
@@ -58,7 +58,7 @@ interface SharedAboColumnOptions {
   deliveryStationDayAlign: SubscriptionColumn["align"];
 }
 
-export function useSharedAboColumns({
+export function useSharedSubscriptionColumns({
   disabled,
   memberOptions,
   memberWidth,
@@ -68,7 +68,7 @@ export function useSharedAboColumns({
   shareTypeVariationRender,
   deliveryStationDayOptions,
   deliveryStationDayAlign,
-}: SharedAboColumnOptions) {
+}: SharedSubscriptionColumnOptions) {
   const { t } = useTranslation();
   const { getSetting } = useTenant();
   // Waiting list off → a full/sold-out option must NOT be re-enabled or
