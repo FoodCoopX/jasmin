@@ -11,7 +11,13 @@ probe internal reachability or reach a cloud metadata endpoint
 resolved IP falls in a private / loopback / link-local / reserved / multicast /
 unspecified range. A host that fails to resolve is not reported — it can't be
 an SSRF target if it doesn't resolve, and the real connection surfaces the DNS
-error.
+error. It suits a check when an address is saved.
+
+A connection resolves the host again, and a name whose DNS answer changes in
+between (DNS rebinding) would pass the check and then lead inside. So a
+connection goes to ``connectable_address(host)``, the IP the check looked at,
+and only TLS still uses the name: for SNI and to verify the certificate
+(``pinned_https_session`` for ``requests``).
 
 Accepted residual: name resolution itself (``socket.getaddrinfo``) is not
 time-bounded. An admin could save a host whose nameserver stalls and tie up a
@@ -24,11 +30,19 @@ from __future__ import annotations
 
 import ipaddress
 import socket
-from urllib.parse import urlsplit
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+
+import requests
+from requests.adapters import HTTPAdapter
 
 _IpAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
 
 _DEFAULT_PORTS = {"https": 443, "http": 80}
+
+
+class InternalAddress(ValueError):
+    """The host resolves to an address the backend must not call."""
 
 
 def address_origin(address: str | None) -> tuple[str, str, int] | None:
@@ -44,12 +58,7 @@ def address_origin(address: str | None) -> tuple[str, str, int] | None:
 
 
 def resolves_to_internal_address(host: str | None) -> bool:
-    if not host:
-        return False
-    candidate = str(host).strip()
-    # A bracketed IPv6 literal ("[::1]") — strip the brackets before parsing.
-    if candidate.startswith("[") and candidate.endswith("]"):
-        candidate = candidate[1:-1]
+    candidate = _bare_host(host)
     if not candidate:
         return False
 
@@ -58,6 +67,65 @@ def resolves_to_internal_address(host: str | None) -> bool:
     except (socket.gaierror, UnicodeError, ValueError):
         return False
     return any(_is_internal_ip(ip) for ip in resolved)
+
+
+def connectable_address(host: str | None) -> str:
+    """The IP to connect to for *host*: the first it resolves to. Raises
+    ``InternalAddress`` when any of them is internal, and ``socket.gaierror``
+    (an ``OSError``) when it doesn't resolve."""
+    candidate = _bare_host(host)
+    if not candidate:
+        raise socket.gaierror(f"No host to connect to: {host!r}")
+    resolved = _resolve_ips(candidate)
+    if not resolved:
+        raise socket.gaierror(f"{candidate!r} resolves to no address")
+    if any(_is_internal_ip(ip) for ip in resolved):
+        raise InternalAddress(f"{candidate!r} resolves to an internal address")
+    return str(resolved[0])
+
+
+def pinned_https_session(host: str, address: str) -> requests.Session:
+    """A session whose requests to *host* connect to *address*, the IP
+    ``connectable_address`` checked. TLS still sends and verifies *host*."""
+    session = requests.Session()
+    adapter = _PinnedAdapter(host, address)
+    session.mount("https://", adapter)
+    session.mount("http://", adapter)
+    return session
+
+
+class _PinnedAdapter(HTTPAdapter):
+    def __init__(self, host: str, address: str) -> None:
+        self._host = host.lower()
+        self._address = address
+        super().__init__()
+
+    def init_poolmanager(self, *args: Any, **kwargs: Any) -> None:
+        # Every pool of this adapter connects to the one pinned address, so
+        # the name the certificate must carry is the same for all of them.
+        kwargs["server_hostname"] = self._host
+        super().init_poolmanager(*args, **kwargs)
+
+    def send(self, request: Any, *args: Any, **kwargs: Any) -> requests.Response:
+        parts = urlsplit(request.url)
+        if (parts.hostname or "").lower() != self._host:
+            raise requests.ConnectionError(
+                f"This session connects only to {self._host!r}.", request=request
+            )
+        address = f"[{self._address}]" if ":" in self._address else self._address
+        if parts.port:
+            address = f"{address}:{parts.port}"
+        request.headers["Host"] = parts.netloc.rpartition("@")[2]
+        request.url = urlunsplit(parts._replace(netloc=address))
+        return super().send(request, *args, **kwargs)
+
+
+def _bare_host(host: str | None) -> str:
+    candidate = str(host or "").strip()
+    # A bracketed IPv6 literal ("[::1]") — strip the brackets before parsing.
+    if candidate.startswith("[") and candidate.endswith("]"):
+        candidate = candidate[1:-1]
+    return candidate
 
 
 def _is_internal_ip(ip: _IpAddress) -> bool:

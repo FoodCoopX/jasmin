@@ -18,12 +18,19 @@ explicit ``False`` override is load-bearing for the blocking assertions.
 from __future__ import annotations
 
 import socket
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.test import override_settings
 
-from apps.shared.smtp_host_validator import smtp_host_is_blocked
+from apps.shared.outbound_hosts import InternalAddress
+from apps.shared.smtp_host_validator import (
+    PinnedSmtpBackend,
+    _PinnedSMTP,
+    _PinnedSMTPSSL,
+    smtp_connect_address,
+    smtp_host_is_blocked,
+)
 
 BLOCKED_LITERALS = [
     "127.0.0.1",  # IPv4 loopback
@@ -119,3 +126,64 @@ class TestEscapeHatch:
     def test_private_allowed_when_flag_set(self, host):
         # Dev / MailHog / localhost: every internal literal passes.
         assert smtp_host_is_blocked(host) is False
+
+    @override_settings(SMTP_ALLOW_PRIVATE_HOSTS=True)
+    def test_no_pinning_when_flag_set(self):
+        assert smtp_connect_address("mailhog") is None
+
+
+class TestPinnedConnection:
+    """The SMTP socket goes to the address the send-time check resolved, while
+    TLS still verifies the certificate against the host's name."""
+
+    @override_settings(SMTP_ALLOW_PRIVATE_HOSTS=False)
+    def test_the_connect_address_is_the_checked_one(self):
+        with patch(
+            "apps.shared.outbound_hosts.socket.getaddrinfo",
+            return_value=[(socket.AF_INET, 1, 6, "", ("93.184.216.34", 0))],
+        ):
+            assert smtp_connect_address("smtp.example.test") == "93.184.216.34"
+
+    @override_settings(SMTP_ALLOW_PRIVATE_HOSTS=False)
+    def test_an_internal_host_is_refused(self):
+        with pytest.raises(InternalAddress):
+            smtp_connect_address("10.0.0.1")
+
+    def test_the_plain_socket_goes_to_the_pinned_address(self):
+        connection = _PinnedSMTP(connect_address="93.184.216.34")
+        connection._host = "smtp.example.test"
+
+        with patch("smtplib.socket.create_connection") as create_connection:
+            connection._get_socket("smtp.example.test", 587, 5)
+
+        assert create_connection.call_args.args[0] == ("93.184.216.34", 587)
+        assert connection._host == "smtp.example.test"
+
+    def test_implicit_ssl_verifies_the_name(self):
+        context = MagicMock()
+        connection = _PinnedSMTPSSL(connect_address="93.184.216.34", context=context)
+        connection._host = "smtp.example.test"
+
+        with patch("smtplib.socket.create_connection") as create_connection:
+            connection._get_socket("smtp.example.test", 465, 5)
+
+        assert create_connection.call_args.args[0] == ("93.184.216.34", 465)
+        assert context.wrap_socket.call_args.kwargs["server_hostname"] == (
+            "smtp.example.test"
+        )
+
+    @pytest.mark.parametrize(
+        ("use_ssl", "connection_class"),
+        [(False, _PinnedSMTP), (True, _PinnedSMTPSSL)],
+    )
+    def test_the_backend_opens_a_pinned_connection(self, use_ssl, connection_class):
+        backend = PinnedSmtpBackend(
+            host="smtp.example.test",
+            port=465,
+            use_tls=not use_ssl,
+            use_ssl=use_ssl,
+            connect_address="93.184.216.34",
+        )
+
+        assert backend.connection_class.func is connection_class
+        assert backend.connection_class.keywords == {"connect_address": "93.184.216.34"}

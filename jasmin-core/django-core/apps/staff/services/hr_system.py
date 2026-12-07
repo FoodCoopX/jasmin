@@ -33,8 +33,8 @@ the next: older absences, and those of employees who left, stay as they were,
 so the history survives the HR system forgetting them.
 
 The addresses are tenant input the backend calls, so one whose host resolves
-to an internal address is refused (``apps.shared.outbound_hosts``), and
-redirects are not followed.
+to an internal address is refused, and the request goes to the address that
+check resolved (``apps.shared.outbound_hosts``). Redirects are not followed.
 """
 
 from __future__ import annotations
@@ -55,7 +55,12 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from apps.shared.iso_week_filters import iso_week_bound
-from apps.shared.outbound_hosts import address_origin, resolves_to_internal_address
+from apps.shared.outbound_hosts import (
+    InternalAddress,
+    address_origin,
+    connectable_address,
+    pinned_https_session,
+)
 from apps.shared.tenants.models import Tenant
 from core.db_locks import acquire_advisory_xact_lock
 
@@ -245,27 +250,36 @@ def _get(url: str, token: str) -> Any:
     # along, and an address may reach the database by other ways.
     if address.scheme != "https":
         raise HrSystemAddressNotAllowed("The HR system's address must use https.")
-    if resolves_to_internal_address(host):
-        raise HrSystemAddressNotAllowed(
-            "The HR system's address leads into an internal network."
-        )
     deadline = monotonic() + HR_SYSTEM_DEADLINE_SECONDS
     try:
-        response = requests.get(
-            url,
-            headers={
-                "Authorization": f"Bearer {token}",
-                "Accept": "application/json",
-            },
-            timeout=HR_SYSTEM_TIMEOUT_SECONDS,
-            allow_redirects=False,
-            stream=True,
+        # The request goes to the very address checked here.
+        session = pinned_https_session(host or "", connectable_address(host))
+    except InternalAddress:
+        raise HrSystemAddressNotAllowed(
+            "The HR system's address leads into an internal network."
+        ) from None
+    except (OSError, UnicodeError, ValueError) as exc:
+        logger.warning(
+            "hr_system.unreachable host=%s error=%s", host, exc.__class__.__name__
         )
-        try:
-            status_code = response.status_code
-            body = _read_capped(response, deadline) if status_code == 200 else b""
-        finally:
-            response.close()
+        raise HrSystemUnavailable("The HR system could not be reached.") from exc
+    try:
+        with session:
+            response = session.get(
+                url,
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Accept": "application/json",
+                },
+                timeout=HR_SYSTEM_TIMEOUT_SECONDS,
+                allow_redirects=False,
+                stream=True,
+            )
+            try:
+                status_code = response.status_code
+                body = _read_capped(response, deadline) if status_code == 200 else b""
+            finally:
+                response.close()
     except requests.RequestException as exc:
         logger.warning(
             "hr_system.unreachable host=%s error=%s", host, exc.__class__.__name__

@@ -15,6 +15,8 @@ from unittest.mock import patch
 import pytest
 from django.test import override_settings
 
+from apps.shared.smtp_host_validator import PinnedSmtpBackend
+from apps.shared.tenants.email_service import EmailService
 from apps.shared.tenants.errors import (
     SmtpHostNotAllowed,
     SmtpPortInvalid,
@@ -154,3 +156,38 @@ class TestSmtpFieldErrorCodes:
             return_value=[(socket.AF_INET, 1, 6, "", ("93.184.216.34", 0))],
         ):
             assert ser.is_valid(), ser.errors
+
+
+@pytest.mark.django_db
+class TestSendTimeHostCheck:
+    """A send connects to the address its own check resolved, so a DNS answer
+    that changes after the check can't lead it inside."""
+
+    def _connection(self, tenant, records):
+        TenantEmailConfig.objects.create(
+            tenant=tenant,
+            smtp_host="smtp.example.test",
+            smtp_port=587,
+            smtp_use_tls=True,
+            from_email="noreply@example.org",
+            from_name="Test Tenant",
+            is_active=True,
+        )
+        with patch(
+            "apps.shared.outbound_hosts.socket.getaddrinfo",
+            return_value=[(socket.AF_INET, 1, 6, "", (ip, 0)) for ip in records],
+        ):
+            return EmailService(tenant.schema_name)._get_connection()
+
+    @override_settings(SMTP_ALLOW_PRIVATE_HOSTS=False)
+    def test_a_public_host_is_connected_by_its_checked_address(self, tenant):
+        connection = self._connection(tenant, ["93.184.216.34"])
+
+        assert isinstance(connection, PinnedSmtpBackend)
+        assert connection.connect_address == "93.184.216.34"
+        assert connection.host == "smtp.example.test"
+
+    @override_settings(SMTP_ALLOW_PRIVATE_HOSTS=False)
+    def test_an_internal_host_is_refused(self, tenant):
+        with pytest.raises(ValueError):
+            self._connection(tenant, ["93.184.216.34", "10.1.2.3"])

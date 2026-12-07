@@ -6,6 +6,7 @@ a test says otherwise."""
 from __future__ import annotations
 
 import json
+import socket
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -16,6 +17,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.commissioning.tests.factories import JasminUserFactory
+from apps.shared.outbound_hosts import InternalAddress, pinned_https_session
 from apps.staff.models import Employee
 from apps.staff.services.hr_system import (
     HR_SYSTEM_ANSWER_MAX_BYTES,
@@ -28,8 +30,9 @@ from apps.staff.viewsets import AbsenceViewSet, EmployeeViewSet
 
 pytestmark = pytest.mark.django_db
 
-_GET = "apps.staff.services.hr_system.requests.get"
-_INTERNAL = "apps.staff.services.hr_system.resolves_to_internal_address"
+_GET = "requests.Session.get"
+_RESOLVE = "apps.staff.services.hr_system.connectable_address"
+PUBLIC_IP = "93.184.215.14"
 SYNC_URL = "employees-sync-from-hr-system"
 EMPLOYEES_URL = "https://hr.example.com/api/employees"
 
@@ -58,8 +61,8 @@ def _sync(client, employees, **body):
 
 @pytest.fixture(autouse=True)
 def _public_hosts():
-    with patch(_INTERNAL, return_value=False) as internal:
-        yield internal
+    with patch(_RESOLVE, return_value=PUBLIC_IP) as resolve:
+        yield resolve
 
 
 @pytest.fixture()
@@ -479,13 +482,23 @@ class TestWhatReachesTheHrSystem:
     """The sync only ever reads: it sends GET requests, nothing else."""
 
     def test_nothing_but_get_requests(self, api_client, hr_system_tenant):
-        with patch("apps.staff.services.hr_system.requests") as http:
-            http.RequestException = requests.RequestException
-            http.get.return_value = _answer([_entry("hr-1", "Anna", "Müller")])
+        answer = _answer([_entry("hr-1", "Anna", "Müller")])
+        with patch("requests.Session.request", return_value=answer) as request:
             response = api_client.post(reverse(SYNC_URL))
 
         assert response.status_code == status.HTTP_200_OK, response.content
-        assert {name for name, _args, _kwargs in http.method_calls} == {"get"}
+        assert {call.args[0] for call in request.call_args_list} == {"GET"}
+
+    def test_connects_to_the_address_it_checked(self, api_client, hr_system_tenant):
+        """A second DNS answer can't lead the request elsewhere: the session
+        is pinned to the address the internal-network check resolved."""
+        with patch(
+            "apps.staff.services.hr_system.pinned_https_session",
+            wraps=pinned_https_session,
+        ) as session, patch(_GET, return_value=_answer([_entry("hr-1", "A", "B")])):
+            api_client.post(reverse(SYNC_URL))
+
+        session.assert_called_once_with("hr.example.com", PUBLIC_IP)
 
     @pytest.mark.parametrize("viewset", [EmployeeViewSet, AbsenceViewSet])
     def test_the_sync_runs_under_its_own_rate_limit(self, viewset):
@@ -538,7 +551,7 @@ class TestSyncRefusals:
     def test_refuses_an_address_that_leads_into_an_internal_network(
         self, api_client, hr_system_tenant, _public_hosts
     ):
-        _public_hosts.return_value = True
+        _public_hosts.side_effect = InternalAddress("internal")
 
         with patch(_GET) as get:
             response = api_client.post(reverse(SYNC_URL))
@@ -573,6 +586,18 @@ class TestSyncRefusals:
             _sync(api_client, [_entry("hr-1", "Anna", "Müller")])
 
         lock.assert_called_once_with("hr_system_sync")
+
+    def test_reports_a_host_that_does_not_resolve(
+        self, api_client, hr_system_tenant, _public_hosts
+    ):
+        _public_hosts.side_effect = socket.gaierror("no such host")
+
+        with patch(_GET) as get:
+            response = api_client.post(reverse(SYNC_URL))
+
+        assert response.status_code == status.HTTP_502_BAD_GATEWAY
+        assert response.data["code"] == "staff.hr_system_unavailable"
+        get.assert_not_called()
 
     def test_reports_the_hr_system_out_of_reach(self, api_client, hr_system_tenant):
         with patch(_GET, side_effect=requests.ConnectionError("down")):

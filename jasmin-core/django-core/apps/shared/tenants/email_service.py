@@ -715,7 +715,7 @@ class EmailService:
         from django.conf import settings
         from django.core.mail import get_connection
 
-        from apps.shared.smtp_host_validator import smtp_host_is_blocked
+        from apps.shared.smtp_host_validator import smtp_connect_address
 
         backend_settings = self.config.get_backend_settings()
 
@@ -732,16 +732,18 @@ class EmailService:
             )
 
         # Authoritative SSRF guard: re-check the tenant-supplied host at
-        # send time. Write-time validation trusts a DNS resolution the
-        # tenant controls, and a stored config may predate that
-        # validation. A ``ValueError`` here is caught by ``send_email``'s
-        # except block, so a blocked host fails gracefully (logged, send
-        # returns False) exactly like an unreachable host, on every send path.
-        if smtp_host_is_blocked(backend_settings["EMAIL_HOST"]):
-            raise ValueError(
-                f"SMTP host {backend_settings['EMAIL_HOST']!r} resolves to a private or "
-                f"otherwise disallowed address; refusing to connect."
-            )
+        # send time, and connect to the address checked. Write-time validation
+        # trusts a DNS resolution the tenant controls, and a stored config may
+        # predate that validation. The ``ValueError`` of an internal host and
+        # the ``OSError`` of one that doesn't resolve are caught by the send
+        # paths' except blocks, so a blocked host fails gracefully (logged,
+        # send returns False) exactly like an unreachable host.
+        connect_address = smtp_connect_address(backend_settings["EMAIL_HOST"])
+        backend = backend_settings["EMAIL_BACKEND"]
+        pinning: dict[str, str] = {}
+        if connect_address is not None:
+            backend = "apps.shared.smtp_host_validator.PinnedSmtpBackend"
+            pinning["connect_address"] = connect_address
 
         # Django's backend replaces a ``None`` username or password with the
         # platform's ``EMAIL_HOST_USER`` / ``EMAIL_HOST_PASSWORD``, and the
@@ -778,7 +780,8 @@ class EmailService:
                 raise ValueError("The platform's login is sent only over TLS or SSL.")
 
         return get_connection(
-            backend=backend_settings["EMAIL_BACKEND"],
+            backend=backend,
+            **pinning,
             host=backend_settings["EMAIL_HOST"],
             port=backend_settings["EMAIL_PORT"],
             username=username or "",

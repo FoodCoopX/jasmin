@@ -39,8 +39,8 @@ def _monday_of_week_15():
 @pytest.fixture(autouse=True)
 def _public_hosts():
     with patch(
-        "apps.staff.services.hr_system.resolves_to_internal_address",
-        return_value=False,
+        "apps.staff.services.hr_system.connectable_address",
+        return_value="93.184.215.14",
     ):
         yield
 
@@ -87,7 +87,7 @@ def _answer(payload, status_code=200):
 def _sync(client, absences, people=PEOPLE, **body):
     answers = {EMPLOYEES_URL: _answer(people), ABSENCES_URL: _answer(absences)}
     with patch(
-        "apps.staff.services.hr_system.requests.get",
+        "requests.Session.get",
         side_effect=lambda url, **kwargs: answers[url],
     ):
         return client.post(reverse(SYNC_URL), body, format="json")
@@ -328,7 +328,7 @@ class TestRefusals:
         hr_system_tenant.hr_system_absences_url = ""
         hr_system_tenant.save()
 
-        with patch("apps.staff.services.hr_system.requests.get") as get:
+        with patch("requests.Session.get") as get:
             response = api_client.post(reverse(SYNC_URL))
 
         assert response.status_code == status.HTTP_409_CONFLICT
@@ -342,7 +342,7 @@ class TestRefusals:
         )
         hr_system_tenant.save()
 
-        with patch("apps.staff.services.hr_system.requests.get") as get:
+        with patch("requests.Session.get") as get:
             response = api_client.post(reverse(SYNC_URL))
 
         assert response.status_code == status.HTTP_409_CONFLICT

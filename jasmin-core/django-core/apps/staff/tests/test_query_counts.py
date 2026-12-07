@@ -160,8 +160,8 @@ class TestHrSystemSyncStaysFlat:
         tenant.hr_system_api_token = "hr-secret"
         tenant.save()
         with patch(
-            "apps.staff.services.hr_system.resolves_to_internal_address",
-            return_value=False,
+            "apps.staff.services.hr_system.connectable_address",
+            return_value="93.184.215.14",
         ):
             yield
 
@@ -172,7 +172,7 @@ class TestHrSystemSyncStaysFlat:
             for hr_system_id, first in people
         ]
         answer.iter_content.return_value = [json.dumps(employees).encode()]
-        with patch("apps.staff.services.hr_system.requests.get", return_value=answer):
+        with patch("requests.Session.get", return_value=answer):
             return api_client.post(reverse("employees-sync-from-hr-system"))
 
     def test_adding(self, api_client):
@@ -325,8 +325,8 @@ class TestHrSystemAbsenceSyncStaysFlat:
         tenant.save()
         with (
             patch(
-                "apps.staff.services.hr_system.resolves_to_internal_address",
-                return_value=False,
+                "apps.staff.services.hr_system.connectable_address",
+                return_value="93.184.215.14",
             ),
             time_machine.travel(datetime.datetime(2026, 4, 6, 12, 0), tick=False),
         ):
@@ -343,7 +343,7 @@ class TestHrSystemAbsenceSyncStaysFlat:
         ):
             answers[url].iter_content.return_value = [json.dumps(payload).encode()]
         with patch(
-            "apps.staff.services.hr_system.requests.get",
+            "requests.Session.get",
             side_effect=lambda url, **kwargs: answers[url],
         ):
             return api_client.post(reverse("absences-sync-from-hr-system"))
