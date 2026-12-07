@@ -12,7 +12,6 @@ import type {
   Purchase,
   PurchaseBulkSetAsExpectedItemRequest,
 } from "@shared/api/generated/models";
-import { OrganicStatusEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
 import { ExportCsvPurchase } from "@features/commissioning/modals";
 import { DownloadIcon } from "@shared/icons";
@@ -34,6 +33,7 @@ import {
   MobileStack,
   PastWarningMessage,
   PageHeader,
+  ToolTipIcon,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
@@ -199,12 +199,6 @@ export default function DocumentationPurchase() {
     (record: TableRecord, form: FormInstance) => {
       if (record.key === -1) {
         const defaultValues: Record<string, unknown> = { size: "M" };
-        // When the tenant is organic-certified (the column is shown), default a
-        // new purchase row to ``organic`` so the common case needs no toggle.
-        if (organicStatusColumn.length > 0) {
-          defaultValues.organic_status = OrganicStatusEnum.organic;
-        }
-
         form.setFieldsValue(defaultValues);
         return { ...record, ...defaultValues } as TableRecord;
       }
@@ -224,7 +218,7 @@ export default function DocumentationPurchase() {
 
       return { ...record, ...recordUpdates } as TableRecord;
     },
-    [organicStatusColumn],
+    [],
   );
 
   const {
@@ -290,10 +284,28 @@ export default function DocumentationPurchase() {
         },
       },
       sellerColumn,
-      // Organic status of the purchase — only when the tenant is itself
-      // certified. ``organic`` / ``in_conversion`` are rejected on save unless
-      // the seller holds a certificate valid for the purchase's week (backend).
-      ...organicStatusColumn,
+      // The share article's organic status, shown only. Red when the article is
+      // organic or in conversion but the seller holds no certificate valid in
+      // the purchase's week.
+      ...organicStatusColumn.map((column) => ({
+        ...column,
+        title: (
+          <>
+            {t("commissioning.organic_status")}
+            <ToolTipIcon title={t("tooltip.purchase_organic_status")} />
+          </>
+        ),
+        disabled: true,
+        readOnly: true,
+        render: (value: unknown, record: TableRecord, index: number) => {
+          const label = column.render?.(value, record, index);
+          return record.organic_certificate_missing ? (
+            <span className="text-error">{label}</span>
+          ) : (
+            label
+          );
+        },
+      })),
       {
         title: <>{t("commissioning.price_per_unit")}</>,
         dataIndex: "price_per_unit",

@@ -58,6 +58,10 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   };
 });
 
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: ["office"] } }),
+}));
+
 vi.mock("@features/commissioning/hooks/useSellers", async () => {
   const fixtures = await import("./usePlanningHarvestSharesColumns.fixtures");
   return { useSellers: () => ({ sellers: fixtures.sellers }) };

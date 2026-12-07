@@ -29,30 +29,11 @@ import {
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { ExplainerText, HideInactiveSwitch, PageHeader } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
-import {
-  useActiveShareOptions,
-  useNumberFormat,
-  useOrganicGate,
-  useTenant,
-  useUnitOptions,
-  useTenantLanguageT,
-} from "@hooks/index";
-import {
-  useCrates,
-  useIsActiveColumn,
-  usePackingStationCount,
-  useShareArticleListColumns,
-  useShareArticlePriceColumn,
-  useShareOptions,
-} from "@features/commissioning/hooks";
-import { getShareOptionLabel, syncPurchasedName } from "@shared/utils";
+import { useOrganicGate, useTenant } from "@hooks/index";
+import { useShareArticlePriceColumn } from "@features/commissioning/hooks";
+import { useShareArticleEditing } from "@features/commissioning/hooks/columns/useShareArticleEditing";
+import { getShareOptionLabel } from "@shared/utils";
 import { newShareArticleShareFlag } from "@features/commissioning/utils/newShareArticleShare";
-
-// Pure row predicates — a row is harvest-only or purchase-only based on
-// ``is_purchased``. Module-level so they're stable references.
-const isHarvestDisabled = (record: TableRecord) => record.is_purchased === true;
-const isPurchaseDisabled = (record: TableRecord) =>
-  record.is_purchased === false;
 
 const SHARE_ARTICLE_LIST_PARAMS: CommissioningShareArticlesListParams = {
   is_data_list: true,
@@ -70,15 +51,9 @@ const shareArticlesResource: CrudResource<ShareArticleRow> = {
 
 export default function ListShareArticles() {
   const { t } = useTranslation();
-  const tenantT = useTenantLanguageT();
   const { getSetting } = useTenant();
   const { canEdit, isOffice: canManagePrices } = useRoles();
   const { enabled: organicGateEnabled } = useOrganicGate();
-  const { format } = useNumberFormat();
-  const { unitOptions } = useUnitOptions();
-  const { crates } = useCrates();
-  const { shareOptions } = useShareOptions();
-  const { activeShareOptions } = useActiveShareOptions();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedShareArticleId, setSelectedShareArticleId] = useState<
@@ -104,15 +79,8 @@ export default function ListShareArticles() {
 
   const sells_to_resellers = getSetting("sells_to_resellers", true) as boolean;
   const has_purchases = getSetting("has_purchases", true) as boolean;
-  const show_size_column = getSetting("show_size_column", true) as boolean;
-  const number_packing_stations = usePackingStationCount();
   const uploadAllowed =
     (getSetting("allow_upload_for_data_lists", false) as boolean) === true;
-  const packing_mode = getSetting("packing_mode", "BOXES") as
-    | "BOXES"
-    | "BULK"
-    | "MIXED";
-  const packingBulk = packing_mode === "BULK" || packing_mode === "MIXED";
   const defaultPercentageBulk = getSetting(
     "percentage_added_to_bulk_packing_list",
   ) as number;
@@ -136,61 +104,10 @@ export default function ListShareArticles() {
   // The prices are the office's to manage, so only the office gets the button.
   const priceModalColumn = canManagePrices ? priceColumn : null;
 
-  // The irrelevant side of the harvest/purchase split renders an empty cell
-  // (disabled → grey background is the only cue; no "—" placeholder leaks into
-  // the save payload).
-  const renderHarvestNumber = useCallback(
-    (decimals: number) => (value: unknown, record: TableRecord) =>
-      isHarvestDisabled(record)
-        ? null
-        : value
-          ? format(Number(value), decimals)
-          : null,
-    [format],
-  );
-  const renderPurchaseNumber = useCallback(
-    (decimals: number) => (value: unknown, record: TableRecord) =>
-      isPurchaseDisabled(record)
-        ? null
-        : value
-          ? format(Number(value), decimals)
-          : null,
-    [format],
-  );
-
-  const visibleShareOptions = useMemo(
-    () =>
-      shareOptions.filter(
-        (opt) =>
-          (activeShareOptions as unknown as Record<string, boolean>)[
-            opt.value
-          ] === true,
-      ),
-    [shareOptions, activeShareOptions],
-  );
-
-  const customSave = useCallback(
-    (transformedData: Record<string, unknown>) => {
-      const share_option_list = shareOptions
-        .map((opt: { value: string }) => opt.value.toLowerCase())
-        .filter((key: string) => transformedData[key])
-        .map((key: string) => key.toUpperCase());
-
-      const synced = syncPurchasedName(
-        (transformedData.name as string) || "",
-        !!transformedData.is_purchased,
-        tenantT,
-      );
-
-      return {
-        ...transformedData,
-        name: synced.name,
-        is_purchased: synced.is_purchased,
-        share_option_list,
-      };
-    },
-    [shareOptions, tenantT],
-  );
+  const { columns, customSave, visibleShareOptions } = useShareArticleEditing({
+    activeFilter,
+    priceModalColumn,
+  });
 
   const customEdit = useCallback(
     (
@@ -233,28 +150,6 @@ export default function ListShareArticles() {
         : list.filteredData,
     [list.filteredData, activeFilter],
   );
-
-  // Stable options object so `useIsActiveColumn`'s internal memo holds.
-  const isActiveColumnOptions = useMemo(() => ({ fixed: true }), []);
-  const isActiveColumn = useIsActiveColumn(isActiveColumnOptions);
-
-  const columns = useShareArticleListColumns({
-    isActiveColumn,
-    priceModalColumn,
-    unitOptions,
-    crates,
-    visibleShareOptions,
-    activeFilter,
-    sells_to_resellers,
-    has_purchases,
-    show_size_column,
-    number_packing_stations,
-    packingBulk,
-    distributes_forecast_by_weight:
-      getSetting("distribute_forecast_by_weight", false) === true,
-    renderHarvestNumber,
-    renderPurchaseNumber,
-  });
 
   return (
     <div>

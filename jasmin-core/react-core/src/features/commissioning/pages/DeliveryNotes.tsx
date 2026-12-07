@@ -20,6 +20,7 @@ import type {
   DeliveryNoteResellerContent,
 } from "@shared/api/generated/models";
 import BulkSendDocumentsButton from "@features/commissioning/components/BulkSendDocumentsButton";
+import OpenResellerButton from "@features/commissioning/components/OpenResellerButton";
 import { DeliveryNoteModal } from "@features/commissioning/modals";
 import { DeliveryNotePDFButtons } from "@features/commissioning/pdfs";
 // Helper imported directly from its dedicated file — the file has
@@ -55,6 +56,13 @@ import {
 
 /** A table row: the generated overview shape + the EditableTable key. */
 type DeliveryNoteOverviewRow = CombinedOrderOverview & TableRecord;
+
+const renderResellerName = (value: unknown, record: TableRecord) => (
+  <>
+    {value as string}
+    <OpenResellerButton resellerId={record.reseller_id as string | null} />
+  </>
+);
 
 export default function DeliveryNotes() {
   const { selectedYear, setSelectedYear, selectedWeek, setSelectedWeek } =
@@ -259,6 +267,7 @@ export default function DeliveryNotes() {
         align: "left",
         disabled: true,
         sortable: true,
+        render: renderResellerName,
       },
 
       {
@@ -431,6 +440,7 @@ export default function DeliveryNotes() {
               align: "left",
               disabled: true,
               sortable: true,
+              render: renderResellerName,
             },
           ] satisfies EditableColumnConfig<DeliveryNoteOverviewRow>[])
         : []),

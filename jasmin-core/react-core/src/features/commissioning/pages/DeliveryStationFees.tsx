@@ -8,6 +8,7 @@ import {
   useCommissioningDeliveryStationFeesList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type { DeliveryStationFees } from "@shared/api/generated/models";
+import OpenDeliveryStationButton from "@features/commissioning/components/OpenDeliveryStationButton";
 import ExportCsvDateRangeModal from "@features/commissioning/modals/csv/ExportCsvDateRangeModal";
 import { DownloadIcon } from "@shared/icons";
 import { WeekSelector } from "@shared/selectors";
@@ -132,8 +133,14 @@ export default function DeliveryStationFees() {
         title: t("commissioning.delivery_station"),
         dataIndex: "delivery_station_name",
         key: "delivery_station_name",
-        render: (value, record) =>
-          (value as string | null) ?? record.delivery_station,
+        render: (value, record) => (
+          <>
+            {(value as string | null) ?? record.delivery_station}
+            <OpenDeliveryStationButton
+              deliveryStationId={record.delivery_station}
+            />
+          </>
+        ),
       },
 
       {

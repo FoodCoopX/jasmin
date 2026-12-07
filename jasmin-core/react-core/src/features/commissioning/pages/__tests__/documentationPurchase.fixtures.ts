@@ -66,9 +66,10 @@ export const CARROTS_BOUGHT = purchaseRow(CARROTS, COLD_STORE, {
   theoretical_purchase_amount: 10, additional_theoretical_purchase_amount: 5,
   organic_status: "organic", note: "Washed before delivery",
 });
-// Bought without any expectation.
+// Bought without any expectation, in conversion from a seller without a certificate.
 export const APPLES_BOUGHT = purchaseRow(APPLES, COLD_STORE, {
   purchase_amount: "30.00", price_per_unit: "2.40", ...soldBy(RIVERSIDE),
+  organic_status: "in_conversion", organic_certificate_missing: true,
 });
 // Expected by the planning, not bought yet: no seller, amount or price.
 export const ONIONS_EXPECTED = purchaseRow(ONIONS, COLD_STORE, { theoretical_purchase_amount: 20 });

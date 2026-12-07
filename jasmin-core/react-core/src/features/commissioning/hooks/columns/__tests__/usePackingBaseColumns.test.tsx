@@ -227,3 +227,8 @@ describe("usePackingBaseColumns labels", () => {
     expect(rows[0]).not.toHaveProperty("unit_label");
   });
 });
+
+// ``useRoles`` is real; a user without roles gets no edit arrows.
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: [] } }),
+}));

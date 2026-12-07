@@ -1,7 +1,8 @@
 /**
  * ExportCsvPricesShareArticle: the prices every article has on a date the
- * office picks, as CSV. The share article list exports every article's prices;
- * the extra articles list only the extras'. The date dialog it renders is a
+ * office picks, as CSV. The share article list exports the prices of the
+ * articles it lists, leaving out the extras; the extra articles list only the
+ * extras'. The date dialog it renders is a
  * stub that loads the rows for one date, and the generated price list hook is
  * the mocking boundary: it records what it was asked for.
  */
@@ -45,10 +46,13 @@ beforeEach(() => {
 });
 
 describe("ExportCsvPricesShareArticle", () => {
-  it("asks for every article's prices on the date", () => {
+  it("asks for the prices of the articles that aren't extras on the date", () => {
     render(<ExportCsvPricesShareArticle open onClose={() => {}} />);
 
-    expect(api.priceListParams.at(-1)).toEqual({ active_at_date: "2026-10-05" });
+    expect(api.priceListParams.at(-1)).toEqual({
+      active_at_date: "2026-10-05",
+      is_extra: false,
+    });
   });
 
   it("asks for the extras' prices only when exporting the extras", () => {

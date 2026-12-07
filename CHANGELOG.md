@@ -7,6 +7,58 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+### Before or after deploying
+
+- The one-shot command `recompute_donation_joker_shares` is gone. If it hasn't
+  run on your installation yet, run it before deploying this release.
+- Public self-registration now has a rate limit of its own (see below). Where
+  you raised a tenant's member or user creation limit for a sign-up campaign,
+  raise its "Public registration" limit the same way in the super-admin
+  platform after deploying.
+
+### Behaviour changes
+
+- Cancelling a base share now cancels the member's additional shares from the
+  same date, unless another base share still covers them; an additional share
+  that would only start later is ended before it starts.
+- An additional share can only be confirmed once confirmed base shares cover
+  its whole term, so confirm the base share first.
+- An additional share may now run across a base share's renewal, when the
+  base share and its renewal cover it together.
+- Whether a share type is an additional share can't be changed anymore once
+  subscriptions hold its sizes.
+- The forgot-password, reset-password and set-password pages have the
+  language switcher, and a language picked before signing in is saved to the
+  profile at sign-in.
+- The share articles' price export leaves out extras.
+- Public self-registration has its own rate limit (300 a week, 10 a minute),
+  shown and adjustable on the tenant in the super-admin platform. It no longer
+  counts against the office's member and user creation limits.
+- The offer PDF and the PDF of the resellers' commissioning list can be created
+  again; since v2026.12.06 they failed with an error.
+- For the office, a small arrow after a supplier, reseller, delivery station or
+  article in a table opens its edit form right there; after a member it opens
+  the member's page, and after a subscription's share type variation the
+  variations of that share type. The reseller form has the invoice settings a
+  click away, the delivery station form its delivery days, member info and fee.
+- The share article form groups its fields under headings (use, weight and
+  count, packing, harvest, resellers, purchase) and leaves out the fields of
+  columns the farm has hidden.
+- A purchase's organic status now comes from its article and can't be set per
+  purchase. Where the supplier holds no certificate for the week, the status
+  shows in red instead of the save being refused.
+- Share contents planned from now on keep the piece weight they were created
+  with, so changing an article's piece weights later doesn't change their
+  statistics; older share contents still follow the article.
+- A reseller order line added by hand and finalized from now on keeps its
+  packaging-unit size when the article's default changes later.
+- When the harvest planning is recomputed, a harvest's crate and amount per
+  packaging unit stay as the gardeners set them instead of going back to the
+  article's defaults.
+- An article's name, unit, bought-in flag and organic status can't be changed
+  once it is in use, share contents included; an article price that has ended
+  can't be changed, and one that has begun can't be deleted.
+
 ## v2026.12.06
 
 ### Before or after deploying

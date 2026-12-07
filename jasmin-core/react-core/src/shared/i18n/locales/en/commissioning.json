@@ -176,6 +176,15 @@
   "actual_purchase": "Actual purchase",
   "expected_harvest_true": "Expected harvest correct",
   "seller": "Supplier",
+  "edit_delivery_station": "Edit delivery station",
+  "edit_reseller": "Edit reseller",
+  "edit_seller": "Edit supplier",
+  "edit_share_article": "Edit article",
+  "edit_share_type_variations": "Edit share type variations",
+  "article_sections": {
+    "use": "Use",
+    "weights": "Weight and count"
+  },
   "backup_modal_info": "The numbers here are shown on the packing list, but are not processed into the harvest list/washing list etc.\nThat must be done manually, since it is unclear what % falls on the backup.",
   "csv_export_average_weight": "Average weights (CSV)",
   "export_harvest_csv": "Harvest record (CSV)",

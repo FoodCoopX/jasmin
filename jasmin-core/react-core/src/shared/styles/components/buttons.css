@@ -190,3 +190,19 @@
   color: var(--color-error);
   border-color: var(--color-error);
 }
+/* The main action at the top of a record's edit dialog, such as a supplier's
+   organic certificates. */
+.record-modal-action.ant-btn,
+.record-modal-action.ant-btn:not(:disabled):hover {
+  margin-bottom: 1em;
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+.record-modal-action.ant-btn:not(:disabled):hover {
+  border-color: var(--color-success-text);
+}
+/* The arrow after a cell's value that opens the record it points at. */
+.open-record {
+  margin-left: 0.25em;
+}

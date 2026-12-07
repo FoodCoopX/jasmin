@@ -982,3 +982,8 @@ describe("CommissioningListPacking render loop", () => {
     expect(profiler.onRender.mock.calls.length).toBeLessThan(100);
   });
 });
+
+// ``useRoles`` is real; a user without roles gets no edit arrows.
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: [] } }),
+}));

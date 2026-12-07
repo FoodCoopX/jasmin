@@ -1,3 +1,4 @@
+import OpenDeliveryStationButton from "@features/commissioning/components/OpenDeliveryStationButton";
 import {
   useBoxCombinationColumns,
   usePlanningAxes,
@@ -46,7 +47,14 @@ function makeBoxColumns(
       width: "14em",
       fixed: "left" as const,
       render: (_: unknown, row: BoxMatrixRow) => (
-        <strong>{boxRowLabel(row, t)}</strong>
+        <>
+          <strong>{boxRowLabel(row, t)}</strong>
+          {row.tour == null && (
+            <OpenDeliveryStationButton
+              deliveryStationId={row.delivery_station_id}
+            />
+          )}
+        </>
       ),
     },
     ...(comboColumns as unknown as ColumnsType<BoxMatrixRow>),

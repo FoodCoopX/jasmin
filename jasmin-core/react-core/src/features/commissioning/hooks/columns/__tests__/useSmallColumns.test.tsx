@@ -39,6 +39,17 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   };
 });
 
+// ``useRoles`` is real; it reads the roles of the signed-in user from here.
+const auth = vi.hoisted(() => ({ roles: ["office"] as string[] }));
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: auth.roles } }),
+}));
+
+// The supplier's dialog the arrow opens, as a stub naming the supplier.
+vi.mock("../../../modals/SellerEditModal", () => ({
+  default: ({ sellerId }: { sellerId: string }) => <div role="dialog">{sellerId}</div>,
+}));
+
 // The resellers the generated client answers with; one array, as TanStack
 // keeps the same data between renders.
 const resellersApi = vi.hoisted(() => ({
@@ -63,6 +74,7 @@ const renderCell = (column: EditableColumnConfig<TableRecord>, value: unknown, r
   render(<>{column.render?.(value, record, 0) as ReactNode}</>);
 
 beforeEach(() => {
+  auth.roles = ["office"];
   tenantState.organicControlNumber = null;
   resellersApi.params = [];
   resellersApi.data = [
@@ -175,6 +187,33 @@ describe("useSellerColumn", () => {
     rerender();
 
     expect(result.current).toBe(first);
+  });
+
+  const cell = (fields: Record<string, unknown>) => {
+    const { result } = renderHook(() => useSellerColumn());
+    render(<>{result.current.render?.(fields.seller_name, row(fields), 0)}</>);
+  };
+
+  it("shows the office an arrow after the name that opens the supplier's dialog", async () => {
+    cell({ seller: "rs-hof", seller_name: "Hof Sonnenschein" });
+
+    expect(screen.getByText("Hof Sonnenschein")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "commissioning.edit_seller" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("rs-hof");
+  });
+
+  it("shows no arrow where no supplier is chosen", () => {
+    cell({ seller: null, seller_name: null });
+
+    expect(screen.queryByRole("button", { name: "commissioning.edit_seller" })).not.toBeInTheDocument();
+  });
+
+  it("shows no arrow to anyone but the office", () => {
+    auth.roles = ["gardener"];
+    cell({ seller: "rs-hof", seller_name: "Hof Sonnenschein" });
+
+    expect(screen.getByText("Hof Sonnenschein")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "commissioning.edit_seller" })).not.toBeInTheDocument();
   });
 });
 
