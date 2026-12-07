@@ -79,6 +79,7 @@ vi.mock("@shared/ui", () => ({
   ExplainerText: ({ children }: { children?: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  ToolTipIcon: () => null,
 }));
 
 vi.mock("@hooks/index", () => {

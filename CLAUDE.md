@@ -146,7 +146,7 @@ the matching section of Part 1.
 - **Frontend identifiers say `Subscription`, not `Abo`.** The
   `src/features/abos/` folder keeps its name, but the names inside it don't
   carry the German word on: name new ones `Subscription…`, and rename an `Abo…`
-  identifier (`useSharedAboColumns`, `useAbosColumns`, …) in a file you change
+  identifier (`useAbosColumns`, `useRejectAboModal`, …) in a file you change
   anyway — frontend-internal names aren't frozen. The generated client's names
   (`commissioningAbos…`, `CommissioningAbosListParams`) follow the `abos` API
   path and stay.
@@ -708,9 +708,12 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   `error` over every hand-written `.tsx` with zero debt, so a missing
   `alt`, a label-less control or a stray `autoFocus` fails `npm run lint`. Add
   `aria-label`s as you go rather than discovering them in CI.
-- **No black hover tooltips.** AntD's default `Tooltip` is black; every hover
-  tooltip wears the house look — `ToolTipIcon` (`@shared/ui`) for an info
-  icon, otherwise `classNames={{ root: "custom-tooltip" }}` on the `Tooltip`.
+- **No black hover tooltips.** Never wrap an element in AntD's `Tooltip`: its
+  default is black. A hint goes into a `ToolTipIcon` (`@shared/ui`) placed
+  beside the heading, button or mark it explains. Only the shared components
+  that build on `Tooltip` (`ToolTipIcon`, `ButtonLibrary`,
+  `DisabledReasonTooltip`) import it, and they give it the house look with
+  `classNames={{ root: "custom-tooltip" }}`.
 - **Don't use AntD `<Empty/>`** — use the shared `EmptyHint` (`@shared/ui`) for
   every "nothing here" state, including inside an AntD table via
   `locale={{ emptyText: <EmptyHint>…</EmptyHint> }}`.

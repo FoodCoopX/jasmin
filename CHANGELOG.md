@@ -7,6 +7,14 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+### Behaviour changes
+
+- Hints that used to appear when hovering over a column heading, a button, a
+  joker checkbox, a planned amount, an email's status, an email template's
+  variable or the default offer group's lock now sit behind an info icon next
+  to it. The email log's purpose column no longer shows the internal purpose
+  code on hover.
+
 ## v2026.12.07
 
 ### Before or after deploying

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Flex, Modal, Tooltip } from "antd";
+import { Button, Flex, Modal } from "antd";
 import type { FC } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,7 +26,7 @@ import type {
   SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
-import { ExplainerText, LoadingState } from "@shared/ui";
+import { ExplainerText, LoadingState, ToolTipIcon } from "@shared/ui";
 import BedTypeModal from "./BedTypeModal";
 
 type PlotContentRow = PlotContent & TableRecord;
@@ -153,9 +153,10 @@ const PlotContentModal: FC<PlotContentModalProps> = ({
       },
       {
         title: (
-          <Tooltip title={t("cultivation.plot_content_position_hint")}>
+          <>
             {t("cultivation.plot_content_position")}
-          </Tooltip>
+            <ToolTipIcon title={t("cultivation.plot_content_position_hint")} />
+          </>
         ),
         dataIndex: "position",
         key: "position",

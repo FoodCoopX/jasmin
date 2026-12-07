@@ -134,6 +134,42 @@ describe("PendingDeletionsTable", () => {
     expect(screen.getByText("gdpr.approve").closest("button")).toBeDisabled();
   });
 
+  it("says why a blocked request can't be approved, and nothing for one that can", () => {
+    rows.pending = [
+      row({
+        blockers: ["1 open CoopShare(s)"],
+        blocker_codes: [{ code: "open_coop_shares", count: 1 }],
+      }),
+    ];
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PendingDeletionsTable onRejectRequested={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.getByRole("img", { name: "gdpr.approve_blocked_tooltip" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("gdpr.approve").closest("button"),
+    ).toHaveAccessibleDescription("gdpr.approve_blocked_tooltip");
+    unmount();
+
+    rows.pending = [row({})];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PendingDeletionsTable onRejectRequested={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryByRole("img", { name: "gdpr.approve_blocked_tooltip" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("gdpr.approve").closest("button"),
+    ).not.toHaveAttribute("aria-describedby");
+  });
+
   it("shows what the erasure deletes before approving it", () => {
     rows.pending = [row({})];
     approval.mutate.mockReset();

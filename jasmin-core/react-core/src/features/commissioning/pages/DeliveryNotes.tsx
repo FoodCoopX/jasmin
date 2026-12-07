@@ -1,4 +1,4 @@
-import { Button, Tooltip } from "antd";
+import { Button } from "antd";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -46,6 +46,7 @@ import {
   ExplainerText,
   ViewDetailsButton,
   PageHeader,
+  ToolTipIcon,
 } from "@shared/ui";
 import {
   useDateFormat,
@@ -345,9 +346,7 @@ export default function DeliveryNotes() {
                     // email is an opt-in advance-notice). Backend
                     // rejects with 400 if the reseller has no
                     // invoice_email configured.
-                    <Tooltip
-                      title={t("tooltip.send_delivery_note_to_reseller")}
-                    >
+                    <span>
                       <Button
                         type="primary"
                         size="small"
@@ -367,7 +366,10 @@ export default function DeliveryNotes() {
                       >
                         {t("commissioning.send_delivery_note_to_reseller")}
                       </Button>
-                    </Tooltip>
+                      <ToolTipIcon
+                        title={t("tooltip.send_delivery_note_to_reseller")}
+                      />
+                    </span>
                   )}
                 {!record.has_delivery_note && (
                   <BulkActionButton

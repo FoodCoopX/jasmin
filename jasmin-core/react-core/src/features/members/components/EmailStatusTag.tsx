@@ -1,7 +1,6 @@
-import { Tooltip } from "antd";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { StatusTag } from "@shared/ui";
+import { StatusTag, ToolTipIcon } from "@shared/ui";
 import type { StatusTagState } from "@shared/ui";
 
 interface EmailStatusTagProps {
@@ -26,14 +25,14 @@ const HINTED_STATUSES = new Set(["suppressed", "rate_limited"]);
  * An email log status as a tag with a short label, the same in the office's
  * email log and in a member's emails. An email held back on purpose —
  * suppressed in onboarding mode, or past the tenant's hourly limit — also says
- * why it was not sent: in a light tooltip on hover, and as the tag's accessible
- * description.
+ * why it was not sent: in an info icon beside the tag, and as the tag's
+ * accessible description.
  */
 export default function EmailStatusTag({ status }: EmailStatusTagProps) {
   const { t } = useTranslation();
-  const hintId = useId();
   const label = t(`email_matrix.status.${status}`);
   const state = EMAIL_TAG_STATE[status] ?? "neutral";
+  const hintId = useId();
 
   if (!HINTED_STATUSES.has(status)) {
     return (
@@ -45,25 +44,18 @@ export default function EmailStatusTag({ status }: EmailStatusTagProps) {
 
   const hint = t(`email_matrix.status_hint.${status}`);
   return (
-    <Tooltip
-      title={hint}
-      trigger="hover"
-      classNames={{ root: "custom-tooltip" }}
-    >
-      {/* The tooltip sets its own aria-describedby on its direct child, so the
-          tag inside keeps the hint as its description. */}
-      <span>
-        <StatusTag
-          state={state}
-          className="email-status-tag"
-          aria-describedby={hintId}
-        >
-          {label}
-        </StatusTag>
-        <span id={hintId} className="sr-only">
-          {hint}
-        </span>
+    <span>
+      <StatusTag
+        state={state}
+        className="email-status-tag"
+        aria-describedby={hintId}
+      >
+        {label}
+      </StatusTag>
+      <span id={hintId} className="sr-only">
+        {hint}
       </span>
-    </Tooltip>
+      <ToolTipIcon title={hint} />
+    </span>
   );
 }
