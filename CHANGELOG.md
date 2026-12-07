@@ -7,6 +7,8 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+## v2026.12.07
+
 ### Before or after deploying
 
 - The one-shot command `recompute_donation_joker_shares` is gone. If it hasn't
