@@ -1,6 +1,6 @@
 {
     "list_resellers": "Liste Wiederverkäufer",
-    "is_also_delivery_station": "ist auch Verteilstation",
+    "is_also_delivery_station": "ist auch $t(terms.station)",
     "is_seller": "ist auch Lieferant", 
     "is_active": "aktiv",
     "first_name": "Vorname",

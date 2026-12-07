@@ -7,6 +7,8 @@
  */
 import type { CurrentTenantEmail } from './currentTenantEmail';
 import type { CurrentTenantWebsite } from './currentTenantWebsite';
+import type { StationTermEnum } from './stationTermEnum';
+import type { ShareTermEnum } from './shareTermEnum';
 import type { HostCapabilities } from './hostCapabilities';
 
 /**
@@ -59,6 +61,8 @@ must render without authentication.)
         ``min_weeks_from_creation_to_start_delivery``
       - pricing: ``allows_solidarity_pricing``
       - the login page's register buttons: ``allows_self_registration``
+      - the farm's words in the wizard's texts: ``station_term``,
+        ``share_term``
 
 Everything else (IBAN/BIC for invoice PDFs, the full ``settings`` /
 ``current_settings`` overlays for ``getSetting(...)``, etc.) lives on
@@ -158,5 +162,7 @@ export interface CurrentTenant {
   readonly allows_solidarity_pricing: boolean;
   readonly allows_waiting_list_for_subscriptions: boolean;
   readonly allows_self_registration: boolean;
+  readonly station_term: StationTermEnum;
+  readonly share_term: ShareTermEnum;
   readonly capabilities: HostCapabilities;
 }

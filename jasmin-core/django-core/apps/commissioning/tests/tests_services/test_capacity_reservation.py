@@ -148,7 +148,7 @@ class TestOccupancyCountsReservations:
             expires_at=_future(),
         )
         assert (
-            ShareDemandService.share_option_capacity_count(
+            ShareDemandService.capacity_count(
                 delivery_station_day_id=dsd.id,
                 year=2026,
                 delivery_week=2,
@@ -167,7 +167,7 @@ class TestOccupancyCountsReservations:
             expires_at=_past(),  # lapsed
         )
         assert (
-            ShareDemandService.share_option_capacity_count(
+            ShareDemandService.capacity_count(
                 delivery_station_day_id=dsd.id,
                 year=2026,
                 delivery_week=2,
@@ -187,7 +187,7 @@ class TestOccupancyCountsReservations:
             expires_at=_future(),
         )
         assert (
-            ShareDemandService.share_option_capacity_count(
+            ShareDemandService.capacity_count(
                 delivery_station_day_id=dsd.id,
                 year=2026,
                 delivery_week=2,
@@ -541,7 +541,7 @@ class TestEndToEnd:
 
         # While reserved: occupancy is 1 (the hold).
         assert (
-            ShareDemandService.share_option_capacity_count(
+            ShareDemandService.capacity_count(
                 delivery_station_day_id=dsd.id,
                 year=year,
                 delivery_week=week,
@@ -556,7 +556,7 @@ class TestEndToEnd:
         assert not CapacityReservation.objects.filter(subscription=sub).exists()
         assert ShareDelivery.objects.filter(subscription=sub).exists()
         assert (
-            ShareDemandService.share_option_capacity_count(
+            ShareDemandService.capacity_count(
                 delivery_station_day_id=dsd.id,
                 year=year,
                 delivery_week=week,
@@ -671,7 +671,7 @@ class TestCapacityExcludesNonShippingDeliveries:
         )
 
     def _count(self, dsd):
-        return ShareDemandService.share_option_capacity_count(
+        return ShareDemandService.capacity_count(
             delivery_station_day_id=dsd.id,
             year=2026,
             delivery_week=2,

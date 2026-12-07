@@ -12,7 +12,7 @@
   "payment_data": "Zahlungsdaten",
   "payment_data_detail": "IBAN, Kontoinhaber, SEPA-Einwilligungsdatum",
   "usage_data": "Nutzungsdaten",
-  "usage_data_detail": "Ernteanteile, Lieferhistorie, Bestellungen",
+  "usage_data_detail": "Anteile, Lieferhistorie, Bestellungen",
   "purpose_title": "3. Zweck und Rechtsgrundlage",
   "purpose_text": "Wir verarbeiten deine Daten zu folgenden Zwecken:",
   "purpose_contract": "Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO)",

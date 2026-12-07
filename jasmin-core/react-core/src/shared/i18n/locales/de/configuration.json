@@ -1,5 +1,5 @@
 {
-    "harvest_shares": "Ernte-Anteile",
+    "harvest_shares": "Ernteanteile",
     "additional_shares": "Zusätzliche Anteile",
     "sidebar-header": "Konfiguration",
     "members": "Mitglieder",
@@ -58,7 +58,7 @@
     "data_protection": "Datenschutz",
     "payments": "Zahlungen",
     "subscriptions": "Anteile",
-    "share_type_variations": "Anteilsvarianten",
+    "share_type_variations": "$t(terms.share_variations)",
     "delivery_days": "Liefertage",
     "group": {
         "general": "App / Allgemein",

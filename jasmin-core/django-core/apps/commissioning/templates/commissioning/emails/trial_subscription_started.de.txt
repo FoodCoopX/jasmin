@@ -5,8 +5,8 @@ dein Probe-Abo bei {{ tenant_name }} ist bestätigt.
 {% if share_type_name %}Du probierst {{ share_type_name }}, vom {{ valid_from }} bis zum {{ valid_until }}.{% else %}Es läuft vom {{ valid_from }} bis zum {{ valid_until }}.{% endif %}
 Danach endet es von selbst.
 
-{% if portal_url %}Im Mitgliederportal siehst du deine Lieferungen und deine
-Verteilstation: {{ portal_url }}{% endif %}
+{% if portal_url %}Im Mitgliederportal siehst du deine Lieferungen und wo du
+sie abholst: {{ portal_url }}{% endif %}
 
 Falls dir etwas unklar ist, melde dich gerne bei uns.
 

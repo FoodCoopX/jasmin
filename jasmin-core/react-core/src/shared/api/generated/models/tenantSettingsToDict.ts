@@ -6,6 +6,8 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { PackingModeEnum } from './packingModeEnum';
+import type { TenantSettingsToDictStationTerm } from './tenantSettingsToDictStationTerm';
+import type { TenantSettingsToDictShareTerm } from './tenantSettingsToDictShareTerm';
 import type { TenantSettingsToDictUsedTiersForOffers } from './tenantSettingsToDictUsedTiersForOffers';
 import type { DefaultPlanningGranularityEnum } from './defaultPlanningGranularityEnum';
 import type { BillingStrategyEnum } from './billingStrategyEnum';
@@ -119,6 +121,10 @@ export interface TenantSettingsToDict {
   show_cleaning?: boolean;
   distribute_forecast_by_weight?: boolean;
   show_summary_in_harvest_share_planning_on_top?: boolean;
+  /** @nullable */
+  station_term?: TenantSettingsToDictStationTerm;
+  /** @nullable */
+  share_term?: TenantSettingsToDictShareTerm;
   show_seller_name_of_share_article_in_share_for_member_on_page?: boolean;
   round_up_to_full_pu_harvesting?: boolean;
   pickup_lists_include_delivery_note?: boolean;

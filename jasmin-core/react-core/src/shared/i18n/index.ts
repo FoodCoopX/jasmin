@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
 import de from './locales/de';
+import type { ShareTerms, StationTerms } from './terms';
 
 // German alone is bundled. It is the ``fallbackLng``, so keeping it resident
 // is what guarantees a key always resolves to real text instead of to the raw
@@ -50,8 +51,21 @@ i18n
     
     react: {
       useSuspense: false,
+      // Repaint when a bundle changes, so the farm's own words
+      // (``applyFarmTerms``) replace the default ones on screen.
+      bindI18nStore: 'added',
     }
   });
+
+/** Put the farm's words for its stations, share types and sizes into the
+ * German bundle, where every text takes them from. */
+export function applyFarmTerms(terms: StationTerms & ShareTerms): void {
+  const current = i18n.getResourceBundle('de', 'translation')?.terms;
+  if (JSON.stringify(current) === JSON.stringify(terms)) return;
+  // Shallow, so ``terms`` is replaced as a whole and the shipped defaults
+  // stay untouched.
+  i18n.addResourceBundle('de', 'translation', { terms }, false, true);
+}
 
 /** Each ``import`` is a distinct string literal so Vite can split one chunk
  * per language, the same shape ``loadDayjsLocale`` uses for dayjs. */
@@ -94,9 +108,9 @@ let activationCount = 0;
  * Load a language's bundle if it isn't resident, then switch to it.
  *
  * The bundle is registered BEFORE the switch, so no render can observe a
- * language without its keys: react-i18next re-renders on ``languageChanged``
- * and not on a store addition, which makes the swap a single repaint rather
- * than a frame of German followed by a frame of the target language.
+ * language without its keys: the addition repaints the language already on
+ * screen with the same text (``bindI18nStore``), and the switch then repaints
+ * in the target language, never a frame of German in between.
  *
  * A call that brings a bundle in switches even when i18next already names
  * that language, as it does from the start of a visit that boots on English

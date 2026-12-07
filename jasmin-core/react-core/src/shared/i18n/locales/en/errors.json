@@ -34,8 +34,8 @@
     "member_not_admitted": "Confirm the member first: a member who has already left isn't admitted through a subscription.",
     "ends_after_member_exit": "The subscription ends after the member's exit date. Please set its end to the exit date or earlier.",
     "confirmed_immutable": "A confirmed subscription can no longer be edited or deleted — end it via cancellation instead.",
-    "variation_locked": "A confirmed subscription's share-type variation can no longer be changed — create a new subscription instead.",
-    "renewal_variation_unavailable": "Auto-renewal found no share-type variation of the same size covering the whole new term. Add or extend a matching variation.",
+    "variation_locked": "A confirmed subscription's size can no longer be changed — create a new subscription instead.",
+    "renewal_variation_unavailable": "Auto-renewal found no matching size covering the whole new term. Add or extend a matching size.",
     "renewal_price_unavailable": "Auto-renewal could not resolve a price for the renewal term. Configure a price for the new term and renew again.",
     "cancel": {
       "invalid": "The cancellation is invalid — please check the date.",
@@ -49,8 +49,8 @@
       "effective_at_required": "An effective date is required."
     },
     "open_ended_not_allowed": "A subscription must have an end date. Open-ended subscriptions are not allowed.",
-    "no_active_price": "This share-type variation has no valid price for the chosen start date. Please pick a different start date or variation.",
-    "solidarity_price_below_minimum": "The chosen price ({{chosen}}) is below the minimum price ({{minimum}}) for this share-type variation. Please choose a price of at least {{minimum}}.",
+    "no_active_price": "This size has no valid price for the chosen start date. Please pick a different start date or size.",
+    "solidarity_price_below_minimum": "The chosen price ({{chosen}}) is below the minimum price ({{minimum}}) for this size. Please choose a price of at least {{minimum}}.",
     "invalid_price": "The price per delivery must be a number of at least 0.",
     "delivery_station_day_out_of_range": "The selected delivery-station day doesn't cover the whole subscription term — it starts after the subscription begins or ends (with no successor day) before the subscription ends. Please choose a delivery-station day that covers the term.",
     "outside_share_type_variation": "The subscription's term must lie within its size's validity: it can't start before the size or end after the size ends.",
@@ -153,11 +153,11 @@
     "in_use": "This article is still in use (in share contents or with prices, say) and can't be deleted."
   },
   "share_type": {
-    "succession_has_active_variations": "Can't start a new share type while the current one still has variations active on or after this date. End those variations first, or choose a later start date.",
-    "shortening_strands_variation": "Can't end this share type on the given date: some variations are open or end after it and would outlive their parent. End or shorten those variations first, or choose a later end date.",
+    "succession_has_active_variations": "Can't start a new share type while the current one still has sizes active on or after this date. End those sizes first, or choose a later start date.",
+    "shortening_strands_variation": "Can't end this share type on the given date: some sizes are open or end after it and would outlive their share type. End or shorten those sizes first, or choose a later end date.",
     "start_move_strands_variation": "The share type can't start on this date: some sizes start earlier. Move their start first, or choose an earlier date.",
     "invalid_share_option": "Invalid share option.",
-    "in_use": "This share type is still in use (by variations or subscriptions, say) and can't be deleted.",
+    "in_use": "This share type is still in use (by sizes or subscriptions, say) and can't be deleted.",
     "name_unknown": "No share type is named \"{{share_type}}\".",
     "name_ambiguous": "{{matches}} share types are named \"{{share_type}}\" — give them distinct names.",
     "additional_flag_locked": "Whether a share type is an additional share can't change once subscriptions hold its sizes. Create a new share type instead."
@@ -172,20 +172,20 @@
     "overlap_open": "The period overlaps an existing record that runs from {{existing_valid_from}} with no end date. Choose dates that don't overlap any other record."
   },
   "share_type_variation": {
-    "not_found": "Share type variation not found.",
-    "outside_share_type_range": "A variation's validity must lie within its share type's validity — it can't start before the share type, nor end after it (or stay open once the share type has ended).",
-    "succession_has_active_subscriptions": "A new variation for this share type and size can only start after the last subscription on the current one has ended. End those subscriptions first, or choose a later start date.",
-    "shortening_strands_subscriptions": "Can't end this variation on the given date: some subscriptions are open or end after it and would outlive their variation. End those subscriptions first, or choose a later end date.",
+    "not_found": "Size not found.",
+    "outside_share_type_range": "A size's validity must lie within its share type's validity — it can't start before the share type, nor end after it (or stay open once the share type has ended).",
+    "succession_has_active_subscriptions": "A new size can only start after the last subscription on the current one has ended. End those subscriptions first, or choose a later start date.",
+    "shortening_strands_subscriptions": "Can't end this size on the given date: some subscriptions are open or end after it and would outlive their size. End those subscriptions first, or choose a later end date.",
     "start_move_strands_subscriptions": "The size can't start on this date: some subscriptions start earlier, and their first weeks would be neither planned nor packed. Move those subscriptions' start first, or choose an earlier date.",
     "gross_price_outside_variation": "A price must lie within its size's validity: it can't start before or after the size, nor end after the size ends. An open price ends with the size.",
     "change_strands_imported_demand": "The size's validity can't change like this: demand is already imported for weeks outside it, which no size would pack then. Choose dates that include those weeks.",
-    "missing_bulk": "One or more of the given share type variations do not exist.",
-    "over_capacity": "This share type is sold out for the selected period.",
+    "missing_bulk": "One or more of the given sizes do not exist.",
+    "over_capacity": "This size is sold out for the selected period.",
     "capacity_below_occupancy": "Capacity can't be lowered below what's already subscribed for a current or upcoming week.",
-    "gross_price_in_use": "This price can't be deleted because the share type variation already has subscriptions.",
-    "in_use": "This share type variation is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
-    "size_unknown": "Share type \"{{share_type}}\" has no variation of size \"{{size}}\" active on {{date}}.",
-    "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} variations of size \"{{size}}\" active on {{date}}."
+    "gross_price_in_use": "This price can't be deleted because the size already has subscriptions.",
+    "in_use": "This size is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
+    "size_unknown": "Share type \"{{share_type}}\" has no size \"{{size}}\" active on {{date}}.",
+    "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} sizes \"{{size}}\" active on {{date}}."
   },
   "tenant": {
     "app_icon_invalid": "The app icon must be a square PNG, JPEG or WEBP image of 512x512 to 4096x4096 pixels and at most 2 MB.",
@@ -217,7 +217,7 @@
     "invalid_pk": "Invalid share content id.",
     "missing_required": "Missing required fields: year, delivery week, or share article.",
     "washing_cleaning_mutually_exclusive": "Washing and cleaning are mutually exclusive — please pick only one.",
-    "variation_outside_share_option": "The input holds amounts for variations of another share option — please reload the page."
+    "variation_outside_share_option": "The input holds amounts for sizes of another share option — please reload the page."
   },
   "delivery_note": {
     "finalize_failed": "Could not finalize the delivery note before creating the invoice.",
@@ -246,7 +246,7 @@
   },
   "delivery_exception": {
     "invalid_range": "The delivery-pause period is invalid — it must start on a Monday, end on a Sunday, and the start must not be after the end.",
-    "overlap": "The period overlaps an existing delivery pause for this share-type variation.",
+    "overlap": "The period overlaps an existing delivery pause for this size.",
     "locked": "This delivery pause has already started or lies in the past and can no longer be changed or deleted.",
     "outside_variation": "The delivery pause must lie within its size's validity, or it pauses nothing."
   },
@@ -568,8 +568,8 @@
     "invalid": "The uploaded document is invalid — please check the file type and content."
   },
   "virtual_component": {
-    "not_physical": "This variation is not a physical variation and cannot be used as a component.",
-    "physical_variation_not_found": "The specified physical variation could not be found."
+    "not_physical": "This size is itself composite and can't be part of another.",
+    "physical_variation_not_found": "The given size could not be found."
   },
   "bulk_copy_offers": {
     "invalid": "Invalid input for copying offers — please check the year, delivery week and selection.",
@@ -595,7 +595,7 @@
   },
   "default_share_content": {
     "invalid_composite_id": "Invalid default share content id.",
-    "no_amounts": "No share type variation amounts were provided.",
+    "no_amounts": "No amounts were given for the sizes.",
     "no_running_week": "None of the sizes with an amount runs in the planned weeks. Choose weeks in which one runs."
   },
   "documentation": {
@@ -615,7 +615,7 @@
     "batch_in_terminal_status": "This import has already been applied, or replaced by a newer one, and cannot be validated or applied again. Upload a new file instead.",
     "file_already_used": "This file has already been imported for this week (status: {{status}}) and cannot be applied again. Upload a changed or newly exported file to correct the week.",
     "invalid_status": "The import batch is in a status that cannot be applied (needs preview_ready or validated).",
-    "mapping_target_missing": "The internal id belongs to no object of the chosen kind. Check the id of the station, share type variation or delivery day.",
+    "mapping_target_missing": "The internal id belongs to no object of the chosen kind. Check the id of the delivery station, size or delivery day.",
     "validation_failed": "Some rows in the file are invalid, so the import was not applied. The per-row report shows which rows are affected and what to fix."
   },
   "waiting_list": {

@@ -8,7 +8,7 @@
       "documentation_purchase": "Eintrag in der Einkaufsdokumentation muss einzigartig sein.",
       "invoice_modal_crate": "Dieser Kistentyp steht schon in der Rechnung — bitte seine Zeile bearbeiten.",
       "list_share_articles": "Diesen Artikel gibt es mit dieser Einheit schon.",
-      "member_share_type_variation_valid_from": "Pro Mitglied darf nur ein gleicher Anteilstyp ab demselben Datum laufen.",
+      "member_share_type_variation_valid_from": "Pro Mitglied darf nur ein gleicher $t(terms.share_type) ab demselben Datum laufen.",
       "members_member_number_must_be_unique": "Mitgliedsnummer muss einzigartig sein.",
       "name": "Name muss einzigartig sein.",
       "number": "Nummer muss einzigartig sein.",
@@ -16,7 +16,7 @@
       "tax_rate": "Für diesen Steuersatz gibt es schon einen Code.",
       "market_price": "Diese PLU hat in dieser Woche schon einen Preis — bitte ihre Zeile bearbeiten.",
       "time_management_order_days": "Bestelltage müssen einzigartig sein.",
-      "sort_order": "Diese Reihenfolge ist im selben Zeitraum bereits einer anderen Variante zugewiesen."
+      "sort_order": "Diese Reihenfolge ist im selben Zeitraum bereits einer anderen $t(terms.share_variation) zugewiesen."
     },
     "at_least_one_storage_required": "Bitte ein Lager auswählen/anhaken.",
     "iban_invalid": "Bitte eine gültige IBAN eingeben. Ländercode, Länge (DE = 22 Zeichen, AT = 20, CH = 21) und Prüfziffern kontrollieren.",
@@ -31,6 +31,6 @@
   "invalid_date_format": "Ungültiges Datumsformat",
   "invalid_email": "Ungültige E-Mail-Adresse",
   "required": "Pflichtfeld",
-  "amount_cannot_be_reduced_while_in_use": "Die Anzahl kann nur erhöht, nicht verringert werden, solange der Anteilstyp verwendet wird.",
+  "amount_cannot_be_reduced_while_in_use": "Die Anzahl kann nur erhöht, nicht verringert werden, solange der $t(terms.share_type) verwendet wird.",
   "valid_dates_required_for_cancellation": "Für die Stornierung werden gültige Datumsangaben benötigt."
 }

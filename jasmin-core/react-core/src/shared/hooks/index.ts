@@ -52,6 +52,7 @@ export { useTableRowSelection } from './useTableRowSelection';
 export { useSepaMandateStatus } from './useSepaMandateStatus';
 export { useTenant } from './configuration/useTenant';
 export { useCapability } from './configuration/useCapability';
+export { useFarmTerms } from './configuration/useFarmTerms';
 export {
   useWashingCleaningVisibility,
   type WashingCleaningVisibility,

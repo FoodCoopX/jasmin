@@ -34,8 +34,8 @@
     "member_not_admitted": "Bitte zuerst das Mitglied bestätigen: Ein bereits ausgetretenes Mitglied wird nicht über ein Abo aufgenommen.",
     "ends_after_member_exit": "Das Abo endet nach dem Austrittsdatum des Mitglieds. Bitte das Abo-Ende auf spätestens das Austrittsdatum setzen.",
     "confirmed_immutable": "Ein bestätigtes Abo kann nicht mehr geändert oder gelöscht werden — stattdessen über die Kündigung beenden.",
-    "variation_locked": "Die Anteilsvariante eines bestätigten Abos kann nicht mehr geändert werden — bitte ein neues Abo anlegen.",
-    "renewal_variation_unavailable": "Für die automatische Verlängerung gibt es keine Anteilsvariante derselben Größe, die den gesamten neuen Zeitraum abdeckt. Bitte eine passende Variante anlegen oder verlängern.",
+    "variation_locked": "Die $t(terms.share_variation) eines bestätigten Abos kann nicht mehr geändert werden — bitte ein neues Abo anlegen.",
+    "renewal_variation_unavailable": "Für die automatische Verlängerung gibt es keine $t(terms.share_variation) im bisherigen Umfang, die den gesamten neuen Zeitraum abdeckt. Bitte eine passende $t(terms.share_variation) anlegen oder verlängern.",
     "renewal_price_unavailable": "Für den Verlängerungszeitraum konnte kein Preis ermittelt werden. Bitte für den neuen Zeitraum einen Preis hinterlegen und erneut verlängern.",
     "cancel": {
       "invalid": "Die Kündigung ist ungültig — bitte das Datum prüfen.",
@@ -49,11 +49,11 @@
       "effective_at_required": "Bitte ein Kündigungsdatum angeben."
     },
     "open_ended_not_allowed": "Ein Abo muss ein Enddatum haben. Unbefristete Abos sind nicht zulässig.",
-    "no_active_price": "Für diese Anteilsvariante gibt es zum gewählten Startdatum keinen gültigen Preis. Bitte wähle ein anderes Startdatum oder eine andere Variante.",
-    "solidarity_price_below_minimum": "Der gewählte Preis ({{chosen}}) liegt unter dem Mindestpreis ({{minimum}}) für diese Anteilsvariante. Bitte einen Preis von mindestens {{minimum}} wählen.",
+    "no_active_price": "Für diese $t(terms.share_variation) gibt es zum gewählten Startdatum keinen gültigen Preis. Bitte wähle ein anderes Startdatum oder eine andere $t(terms.share_variation).",
+    "solidarity_price_below_minimum": "Der gewählte Preis ({{chosen}}) liegt unter dem Mindestpreis ({{minimum}}) für diese $t(terms.share_variation). Bitte einen Preis von mindestens {{minimum}} wählen.",
     "invalid_price": "Der Preis pro Lieferung muss eine Zahl von mindestens 0 sein.",
-    "delivery_station_day_out_of_range": "Der gewählte Stationstag deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolgetag) vor dem Aboende. Bitte einen Stationstag wählen, der den gesamten Zeitraum abdeckt.",
-    "outside_share_type_variation": "Die Laufzeit des Abos muss innerhalb der Gültigkeit seiner Größe liegen, also weder vor der Größe beginnen noch nach ihrem Ende enden.",
+    "delivery_station_day_out_of_range": "Der gewählte Abholtag $t(terms.the_station_genitive) deckt nicht den gesamten Abozeitraum ab — er beginnt nach dem Abostart oder endet (ohne Nachfolgetag) vor dem Aboende. Bitte einen Abholtag wählen, der den gesamten Zeitraum abdeckt.",
+    "outside_share_type_variation": "Die Laufzeit des Abos muss innerhalb der Gültigkeit seiner $t(terms.share_size) liegen, also weder vor der $t(terms.share_size) beginnen noch nach ihrem Ende enden.",
     "bulk_renew": {
       "too_many_ids": "Es können höchstens 500 Abos pro Anfrage verlängert werden.",
       "invalid_valid_until": "Ungültiges Enddatum. Bitte ein gültiges Datum wählen."
@@ -61,12 +61,12 @@
     "cancel_draft": "Abo-Entwürfe können nicht gekündigt werden — bitte stattdessen löschen.",
     "renewal_chain_number_missing": "Das Vorgängerabo hat keine Abonummer, die vererbt werden kann — bitte zuerst die Nummerierung des Vorgängers korrigieren und dann erneut verlängern.",
     "term_already_renewed": "Abo {{predecessor}} hat schon eine Folgelaufzeit: {{renewal}} ab {{renewal_valid_from}}. Bestätige oder bearbeite diese – oder lösche sie zuerst –, statt eine weitere anzulegen.",
-    "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches dieses Abo fortsetzt. Verlängere das richtige über „verlängern“ in der Aboliste und passe den Entwurf an.",
+    "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit diesem $t(terms.share_type) enden am {{valid_until}}, daher ist nicht erkennbar, welches dieses Abo fortsetzt. Verlängere das richtige über „verlängern“ in der Aboliste und passe den Entwurf an.",
     "import": {
-      "station_day_incomplete": "Bitte Verteilstation und Liefertag beide angeben – oder beide leer lassen.",
+      "station_day_incomplete": "Bitte $t(terms.station) und Liefertag beide angeben – oder beide leer lassen.",
       "already_imported": "Abo {{subscription_number}} ab {{valid_from}} gibt es für Mitglied {{member_number}} schon – die Zeile wurde übersprungen (schon importiert).",
       "term_already_imported": "Abo {{predecessor}} hat schon eine Folgelaufzeit: {{renewal}} ab {{renewal_valid_from}}. Die Zeile wurde übersprungen (schon importiert oder von der Verlängerung als Entwurf angelegt). Soll die Zeile diesen Entwurf ersetzen, lösche ihn zuerst.",
-      "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit dieser Anteilsart enden am {{valid_until}}, daher ist nicht erkennbar, welches diese Zeile fortsetzt. Gib der Zeile in der Spalte subscription_number die Abonummer des Abos, das sie fortsetzt."
+      "term_predecessor_ambiguous": "{{count}} Abos dieses Mitglieds mit diesem $t(terms.share_type) enden am {{valid_until}}, daher ist nicht erkennbar, welches diese Zeile fortsetzt. Gib der Zeile in der Spalte subscription_number die Abonummer des Abos, das sie fortsetzt."
     }
   },
   "payment_cycle": {
@@ -153,14 +153,14 @@
     "in_use": "Dieser Artikel wird noch verwendet (etwa in Anteilsinhalten oder mit Preisen) und kann nicht gelöscht werden."
   },
   "share_type": {
-    "succession_has_active_variations": "Es kann kein neuer Anteilstyp begonnen werden, solange der aktuelle noch Varianten hat, die an oder nach diesem Datum aktiv sind. Beende zuerst diese Varianten oder wähle ein späteres Startdatum.",
-    "shortening_strands_variation": "Der Anteilstyp kann nicht zu diesem Datum beendet werden: Es gibt Varianten, die offen sind oder danach enden und damit ihren Anteilstyp überdauern würden. Beende oder verkürze zuerst diese Varianten oder wähle ein späteres Enddatum.",
-    "start_move_strands_variation": "Der Anteilstyp kann nicht erst zu diesem Datum beginnen: Es gibt Größen, die früher beginnen. Verschiebe zuerst deren Beginn oder wähle ein früheres Datum.",
+    "succession_has_active_variations": "Es kann kein neuer $t(terms.share_type) begonnen werden, solange der aktuelle noch $t(terms.share_variations) hat, die an oder nach diesem Datum aktiv sind. Beende zuerst diese $t(terms.share_variations) oder wähle ein späteres Startdatum.",
+    "shortening_strands_variation": "Der $t(terms.share_type) kann nicht zu diesem Datum beendet werden: Es gibt $t(terms.share_variations), die offen sind oder danach enden und damit ihren $t(terms.share_type) überdauern würden. Beende oder verkürze zuerst diese $t(terms.share_variations) oder wähle ein späteres Enddatum.",
+    "start_move_strands_variation": "Der $t(terms.share_type) kann nicht erst zu diesem Datum beginnen: Es gibt $t(terms.share_sizes), die früher beginnen. Verschiebe zuerst deren Beginn oder wähle ein früheres Datum.",
     "invalid_share_option": "Ungültige Anteilsoption.",
-    "in_use": "Dieser Anteilstyp wird noch verwendet (etwa von Varianten oder Abos) und kann nicht gelöscht werden.",
-    "name_unknown": "Kein Anteilstyp heißt „{{share_type}}“.",
-    "name_ambiguous": "{{matches}} Anteilstypen heißen „{{share_type}}“ — bitte eindeutig benennen.",
-    "additional_flag_locked": "Ob ein Anteilstyp ein Zusatzanteil ist, lässt sich nicht mehr ändern, sobald Abos seine Größen haben. Dafür bitte einen neuen Anteilstyp anlegen."
+    "in_use": "Dieser $t(terms.share_type) wird noch verwendet (etwa von $t(terms.share_variations) oder Abos) und kann nicht gelöscht werden.",
+    "name_unknown": "Kein $t(terms.share_type) heißt „{{share_type}}“.",
+    "name_ambiguous": "{{matches}} $t(terms.share_types) heißen „{{share_type}}“ — bitte eindeutig benennen.",
+    "additional_flag_locked": "Ob ein $t(terms.share_type) ein Zusatzanteil ist, lässt sich nicht mehr ändern, sobald Abos seine $t(terms.share_sizes) haben. Dafür bitte einen neuen $t(terms.share_type) anlegen."
   },
   "time_bound": {
     "succession_start_before_predecessor": "Es kann kein neuer Eintrag vor dem bestehenden offenen Eintrag begonnen werden, den er ablösen würde. Wähle ein Startdatum am oder nach dem des bestehenden Eintrags, oder schließe den bestehenden Eintrag zuerst.",
@@ -172,20 +172,20 @@
     "overlap_open": "Der Zeitraum überschneidet sich mit einem bestehenden Eintrag, der ab dem {{existing_valid_from}} ohne Enddatum gilt. Wähle Daten, die sich mit keinem anderen Eintrag überschneiden."
   },
   "share_type_variation": {
-    "not_found": "Größe nicht gefunden.",
-    "outside_share_type_range": "Die Gültigkeit der Variante muss innerhalb der Gültigkeit ihres Anteilstyps liegen – sie darf nicht vor dem Anteilstyp beginnen und nicht nach ihm enden bzw. offen bleiben, wenn der Anteilstyp endet.",
-    "succession_has_active_subscriptions": "Eine neue Variante für diese Kombination aus Anteilstyp und Größe kann erst beginnen, nachdem das letzte Abo der aktuellen Variante geendet hat. Beende zuerst diese Abos oder wähle ein späteres Startdatum.",
-    "shortening_strands_subscriptions": "Die Variante kann nicht zu diesem Datum beendet werden: Es gibt Abos, die offen sind oder danach enden und damit ihre Variante überdauern würden. Beende zuerst diese Abos oder wähle ein späteres Enddatum.",
-    "start_move_strands_subscriptions": "Die Größe kann nicht erst zu diesem Datum beginnen: Es gibt Abos, die früher beginnen und deren erste Wochen dann weder geplant noch gepackt würden. Verschiebe zuerst den Beginn dieser Abos oder wähle ein früheres Datum.",
-    "gross_price_outside_variation": "Ein Preis muss innerhalb der Gültigkeit seiner Größe liegen: Er beginnt nicht vor oder nach ihr und endet nicht nach ihrem Ende. Ein offener Preis endet mit der Größe.",
-    "change_strands_imported_demand": "Die Gültigkeit der Größe kann so nicht geändert werden: Für Wochen außerhalb davon sind schon Mengen importiert, die dann keine Größe mehr packen würde. Wähle Daten, die diese Wochen einschließen.",
-    "missing_bulk": "Mindestens eine der angegebenen Anteilsvarianten existiert nicht.",
-    "over_capacity": "Diese Anteilsart ist für den gewählten Zeitraum ausverkauft.",
+    "not_found": "$t(terms.share_size) nicht gefunden.",
+    "outside_share_type_range": "Die Gültigkeit der $t(terms.share_variation) muss innerhalb der Gültigkeit ihres $t(terms.share_type_genitive) liegen – sie darf nicht vor dem $t(terms.share_type) beginnen und nicht nach ihm enden bzw. offen bleiben, wenn der $t(terms.share_type) endet.",
+    "succession_has_active_subscriptions": "Eine neue $t(terms.share_variation) kann erst beginnen, nachdem das letzte Abo der bisherigen geendet hat. Beende zuerst diese Abos oder wähle ein späteres Startdatum.",
+    "shortening_strands_subscriptions": "Die $t(terms.share_variation) kann nicht zu diesem Datum beendet werden: Es gibt Abos, die offen sind oder danach enden und damit ihre $t(terms.share_variation) überdauern würden. Beende zuerst diese Abos oder wähle ein späteres Enddatum.",
+    "start_move_strands_subscriptions": "Die $t(terms.share_size) kann nicht erst zu diesem Datum beginnen: Es gibt Abos, die früher beginnen und deren erste Wochen dann weder geplant noch gepackt würden. Verschiebe zuerst den Beginn dieser Abos oder wähle ein früheres Datum.",
+    "gross_price_outside_variation": "Ein Preis muss innerhalb der Gültigkeit seiner $t(terms.share_size) liegen: Er beginnt nicht vor oder nach ihr und endet nicht nach ihrem Ende. Ein offener Preis endet mit der $t(terms.share_size).",
+    "change_strands_imported_demand": "Die Gültigkeit der $t(terms.share_size) kann so nicht geändert werden: Für Wochen außerhalb davon sind schon Mengen importiert, die dann keine $t(terms.share_size) mehr packen würde. Wähle Daten, die diese Wochen einschließen.",
+    "missing_bulk": "Mindestens eine der angegebenen $t(terms.share_variations) existiert nicht.",
+    "over_capacity": "Diese $t(terms.share_variation) ist für den gewählten Zeitraum ausverkauft.",
     "capacity_below_occupancy": "Die Kapazität kann nicht unter die bereits gebuchte Auslastung einer aktuellen oder kommenden Woche gesenkt werden.",
-    "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese Größe bereits Abos bestehen.",
-    "in_use": "Diese Größe wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten Größe) und kann nicht gelöscht werden.",
-    "size_unknown": "Der Anteilstyp „{{share_type}}“ hat am {{date}} keine aktive Variante der Größe „{{size}}“.",
-    "size_ambiguous": "Der Anteilstyp „{{share_type}}“ hat am {{date}} {{matches}} aktive Varianten der Größe „{{size}}“."
+    "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese $t(terms.share_size) bereits Abos bestehen.",
+    "in_use": "Diese $t(terms.share_size) wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten $t(terms.share_size)) und kann nicht gelöscht werden.",
+    "size_unknown": "Der $t(terms.share_type) „{{share_type}}“ hat am {{date}} keine aktive $t(terms.share_size) „{{size}}“.",
+    "size_ambiguous": "Der $t(terms.share_type) „{{share_type}}“ hat am {{date}} {{matches}} aktive $t(terms.share_sizes) „{{size}}“."
   },
   "tenant": {
     "app_icon_invalid": "Das App-Symbol muss ein quadratisches PNG-, JPEG- oder WEBP-Bild mit 512x512 bis 4096x4096 Pixeln und höchstens 2 MB sein.",
@@ -217,7 +217,7 @@
     "invalid_pk": "Ungültige Kennung für den Anteilsinhalt.",
     "missing_required": "Pflichtfelder fehlen: Jahr, Lieferwoche oder Anteilsartikel.",
     "washing_cleaning_mutually_exclusive": "Waschen und Putzen schließen sich gegenseitig aus — bitte nur eines von beiden wählen.",
-    "variation_outside_share_option": "Die Eingabe enthält Mengen für Varianten einer anderen Anteilsoption — bitte die Seite neu laden."
+    "variation_outside_share_option": "Die Eingabe enthält Mengen für $t(terms.share_variations) einer anderen Anteilsoption — bitte die Seite neu laden."
   },
   "delivery_note": {
     "finalize_failed": "Lieferschein konnte vor der Rechnungserstellung nicht finalisiert werden.",
@@ -228,35 +228,35 @@
   },
   "delivery_day": {
     "not_found": "Liefertag nicht gefunden.",
-    "valid_from_in_past": "Neu angelegte Liefertage und Stationstage dürfen nicht in der Vergangenheit beginnen — bitte ein Datum ab heute wählen.",
+    "valid_from_in_past": "Neu angelegte Liefertage und Abholtage der $t(terms.stations) dürfen nicht in der Vergangenheit beginnen — bitte ein Datum ab heute wählen.",
     "valid_from_move_into_past": "Der Beginn darf nicht in eine bereits vergangene Woche verschoben werden — frühestens der Montag der laufenden Woche ist möglich. Nur im Onboarding-Modus lässt sich der Beginn weiter zurück datieren.",
     "number_unknown": "Am {{date}} ist kein Liefertag {{delivery_day}} aktiv."
   },
   "delivery_station": {
-    "over_capacity": "Diese Verteilstation ist für KW {{week}}/{{year}} voll ({{occupied}}/{{capacity}}). Bitte eine andere Station wählen.",
+    "over_capacity": "Für KW {{week}}/{{year}} ist $t(terms.the_station) voll ({{occupied}}/{{capacity}}). Bitte $t(terms.another_station_accusative) mit freien Plätzen wählen.",
     "capacity_below_occupancy": "Kapazität kann nicht auf {{capacity}} gesetzt werden — in KW {{week}}/{{year}} sind bereits {{peak}} Anteile gebucht. Bitte mindestens {{peak}} wählen.",
-    "in_use": "Diese Verteilstation kann nicht gelöscht werden, weil noch Lieferungen auf ihre Abholtage verweisen. Bitte zuerst die Lieferungen verschieben oder beenden.",
-    "referenced": "Diese Verteilstation hat noch Abholtage oder wird anderweitig verwendet und kann nicht gelöscht werden. Wird sie nicht mehr beliefert, kann sie auf inaktiv gesetzt werden.",
-    "not_found": "Verteilstation nicht gefunden.",
+    "in_use": "Löschen ist nicht möglich, weil noch Lieferungen auf die Abholtage $t(terms.the_station_genitive) verweisen. Bitte zuerst die Lieferungen verschieben oder beenden.",
+    "referenced": "Löschen ist nicht möglich, weil $t(terms.the_station) noch Abholtage hat oder anderweitig verwendet wird. Wird $t(terms.station_pronoun) nicht mehr beliefert, kann $t(terms.station_pronoun) auf inaktiv gesetzt werden.",
+    "not_found": "$t(terms.station) nicht gefunden.",
     "more_than_one_fee": "Nur eine Gebühr ist möglich: pro Kiste, pro Monat oder pro Jahr.",
-    "name_required": "Eine Verteilstation braucht ein Kürzel oder einen Firmennamen."
+    "name_required": "Für $t(terms.a_station_accusative) braucht es ein Kürzel oder einen Firmennamen."
   },
   "my_data": {
-    "shared_station_identity_locked": "Name und Adresse dieses Kontos gehören zu einer Verteilstation und können hier nicht geändert werden — bitte ans Büro wenden. E-Mail, Telefon und Bankverbindung bleiben änderbar."
+    "shared_station_identity_locked": "Name und Adresse dieses Kontos gehören zu $t(terms.a_station_dative) und können hier nicht geändert werden — bitte ans Büro wenden. E-Mail, Telefon und Bankverbindung bleiben änderbar."
   },
   "delivery_exception": {
     "invalid_range": "Der Zeitraum der Lieferpause ist ungültig — Beginn muss ein Montag, Ende ein Sonntag sein, und der Beginn darf nicht nach dem Ende liegen.",
-    "overlap": "Für diese Anteilsvariante überschneidet sich der Zeitraum mit einer bestehenden Lieferpause.",
+    "overlap": "Für diese $t(terms.share_variation) überschneidet sich der Zeitraum mit einer bestehenden Lieferpause.",
     "locked": "Diese Lieferpause hat bereits begonnen oder liegt in der Vergangenheit und kann nicht mehr geändert oder gelöscht werden.",
-    "outside_variation": "Die Lieferpause muss innerhalb der Gültigkeit ihrer Größe liegen, sonst pausiert sie nichts."
+    "outside_variation": "Die Lieferpause muss innerhalb der Gültigkeit ihrer $t(terms.share_size) liegen, sonst pausiert sie nichts."
   },
   "share_delivery": {
-    "station_day_not_running": "Der gewählte Stationstag läuft in der Woche dieser Lieferung nicht. Wähle einen Stationstag, der in dieser Woche läuft.",
+    "station_day_not_running": "Der gewählte Abholtag $t(terms.the_station_genitive) läuft in der Woche dieser Lieferung nicht. Wähle einen Abholtag, der in dieser Woche läuft.",
     "outside_subscription_term": "Die Lieferung kann nicht in einer Woche außerhalb der Laufzeit ihres Abos liegen: Dort würde sie gepackt, aber nie abgerechnet.",
     "member_change_deadline_passed": "Änderungen an dieser Lieferung waren bis {{deadline}} möglich. Jetzt geht das nur noch über das Büro.",
     "member_change_deadline_passed_unknown": "Diese Lieferung lässt sich hier nicht ändern. Bitte ans Büro wenden.",
-    "member_station_change_not_allowed": "Die Verteilstation einer Lieferung lässt sich hier nicht ändern. Für einen Wechsel bitte ans Büro wenden.",
-    "member_station_inactive": "Diese Verteilstation nimmt gerade keine Lieferungen an. Bitte eine andere wählen.",
+    "member_station_change_not_allowed": "Hier lässt sich $t(terms.the_station) einer Lieferung nicht ändern. Für einen Wechsel bitte ans Büro wenden.",
+    "member_station_inactive": "Gerade nimmt $t(terms.this_station) keine Lieferungen an. Bitte $t(terms.another_station_accusative) wählen.",
     "jokers_not_available": "Für diese Lieferung gibt es keine Joker. Soll sie ausfallen, bitte ans Büro wenden.",
     "donation_jokers_not_available": "Für diese Lieferung gibt es keine Spendenjoker. Soll sie gespendet werden, bitte ans Büro wenden.",
     "joker_allowance_used_up": "Die Joker dieses Abos sind aufgebraucht: {{taken}} von {{allowed}} genommen. Wird ein Joker bei einer anderen kommenden Lieferung zurückgenommen, ist er wieder frei.",
@@ -305,10 +305,10 @@
     "reference_invalid": "Eine Position muss genau eine Sache enthalten: entweder ein Angebot oder einen Artikel — nicht beides und nicht nichts."
   },
   "packing_mode": {
-    "switch_changes_packing": "Der Packmodus ergibt sich aus den Größen und kann nicht so gesetzt werden, solange diese laufenden oder künftigen Größen anders gepackt werden: {{sizes}}. Wie eine Größe gepackt wird, wird bei der Größe eingetragen."
+    "switch_changes_packing": "Der Packmodus ergibt sich aus den $t(terms.share_sizes) und kann nicht so gesetzt werden, solange diese laufenden oder künftigen $t(terms.share_sizes) anders gepackt werden: {{sizes}}. Wie eine $t(terms.share_size) gepackt wird, wird bei der $t(terms.share_size) eingetragen."
   },
   "packing_list": {
-    "amounts_diverge_across_stations": "Die Packmengen unterscheiden sich je nach Verteilstation. Bitte eine Verteilstation (oder Tour) auswählen, um die Packliste anzuzeigen."
+    "amounts_diverge_across_stations": "Die Packmengen unterscheiden sich je nach $t(terms.station). Bitte $t(terms.a_station_accusative) (oder eine Tour) auswählen, um die Packliste anzuzeigen."
   },
   "reseller": {
     "not_found": "Wiederverkäufer nicht gefunden.",
@@ -316,7 +316,7 @@
     "customer_role_required": "Eine Wiederverkäuferverknüpfung ist nur für die Rolle 'Kunde' möglich.",
     "email_missing": "Für diesen Wiederverkäufer ist keine Rechnungs-E-Mail-Adresse hinterlegt.",
     "invoice_email_disabled": "Dieser Wiederverkäufer erhält Rechnungen nur auf Papier — der Rechnungsversand per E-Mail ist ausgeschaltet.",
-    "in_use": "Dieser Eintrag wird noch verwendet (etwa von Zukäufen, Artikeln, Biozertifikaten, einer Verteilstation oder Dokumenten) und kann nicht gelöscht werden."
+    "in_use": "Dieser Eintrag wird noch verwendet (etwa von Zukäufen, Artikeln, Biozertifikaten, $t(terms.a_station_dative) oder Dokumenten) und kann nicht gelöscht werden."
   },
   "storage": {
     "not_found": "Lager nicht gefunden.",
@@ -423,24 +423,24 @@
   },
   "shares_delivery_day": {
     "not_found": "Für den angegebenen Tag wurde kein aktiver Liefertag gefunden.",
-    "tours_reduced_while_in_use": "An diesem Liefertag sind noch Stationen auf Tour {{highest_tour}} – die Anzahl der Touren kann nicht unter {{highest_tour}} sinken.",
-    "shortening_strands_children": "Dieser Liefertag kann nicht zu diesem Datum beendet werden: Zukünftige Stationstage oder Anteile würden danach noch bestehen und verwaisen. Lege stattdessen über eine Nachfolge (neuen Liefertag anlegen) einen Nachfolger an oder wähle ein späteres Enddatum.",
-    "start_move_strands_children": "Der Beginn dieses Liefertags kann nicht auf dieses Datum verschoben werden: Bestehende Stationstage oder Anteile liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe diese Objekte zuerst.",
-    "succession_coverage_gap": "Die Liefertagnachfolge konnte nicht abgeschlossen werden: Für eine Station fehlt am neuen Tag ein Stationstag, der die betroffene Woche abdeckt. Richte diesen Stationstag zuerst ein und versuche es erneut.",
+    "tours_reduced_while_in_use": "An diesem Liefertag sind noch $t(terms.stations) auf Tour {{highest_tour}} – die Anzahl der Touren kann nicht unter {{highest_tour}} sinken.",
+    "shortening_strands_children": "Dieser Liefertag kann nicht zu diesem Datum beendet werden: Zukünftige Abholtage der $t(terms.stations) oder Anteile würden danach noch bestehen und verwaisen. Lege stattdessen über eine Nachfolge (neuen Liefertag anlegen) einen Nachfolger an oder wähle ein späteres Enddatum.",
+    "start_move_strands_children": "Der Beginn dieses Liefertags kann nicht auf dieses Datum verschoben werden: Bestehende Abholtage der $t(terms.stations) oder Anteile liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe diese Objekte zuerst.",
+    "succession_coverage_gap": "Die Liefertagnachfolge konnte nicht abgeschlossen werden: Für $t(terms.a_station_accusative) fehlt am neuen Tag ein Abholtag, der die betroffene Woche abdeckt. Richte diesen Abholtag zuerst ein und versuche es erneut.",
     "in_use": "Dieser Liefertag kann nicht gelöscht werden, weil er bereits von Anteilen verwendet wird. Einmal verwendet, kann er nicht mehr entfernt werden.",
     "referenced": "Dieser Liefertag kann nicht gelöscht werden, weil Abos an seinen Abholtagen abholen oder er anderweitig verwendet wird."
   },
   "delivery_station_day": {
-    "shortening_strands_children": "Dieser Stationstag kann nicht zu diesem Datum beendet werden: Spätere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abolaufzeiten (auch von der Warteliste) würden danach noch bestehen und verwaisen. Lege stattdessen einen Nachfolgestationstag an (der sie überträgt) oder wähle ein späteres Enddatum.",
-    "start_move_strands_children": "Der Beginn dieses Stationstags kann nicht auf dieses Datum verschoben werden: Frühere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abolaufzeiten (auch von der Warteliste) liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe sie zuerst.",
-    "starts_before_delivery_day": "Der Stationstag kann nicht vor seinem Liefertag beginnen. Verschiebe zuerst den Beginn des Liefertags oder wähle ein Startdatum ab dessen Beginn.",
-    "outlives_delivery_day": "Der Stationstag kann nicht über das Ende seines Liefertags hinaus laufen. Wähle ein Ende bis zum Ende des Liefertags oder einen Liefertag, der weiterläuft.",
+    "shortening_strands_children": "Dieser Abholtag kann nicht zu diesem Datum beendet werden: Spätere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abolaufzeiten (auch von der Warteliste) würden danach noch bestehen und verwaisen. Lege stattdessen einen nachfolgenden Abholtag an (der sie überträgt) oder wähle ein späteres Enddatum.",
+    "start_move_strands_children": "Der Beginn dieses Abholtags kann nicht auf dieses Datum verschoben werden: Frühere Lieferungen, Kapazitätsreservierungen, importierte Mengen oder Abolaufzeiten (auch von der Warteliste) liegen davor und wären dann nicht mehr abgedeckt. Wähle ein früheres Startdatum oder verschiebe sie zuerst.",
+    "starts_before_delivery_day": "Der Abholtag kann nicht vor seinem Liefertag beginnen. Verschiebe zuerst den Beginn des Liefertags oder wähle ein Startdatum ab dessen Beginn.",
+    "outlives_delivery_day": "Der Abholtag kann nicht über das Ende seines Liefertags hinaus laufen. Wähle ein Ende bis zum Ende des Liefertags oder einen Liefertag, der weiterläuft.",
     "in_use": "Dieser Abholtag kann nicht gelöscht werden, weil noch Lieferungen darauf verweisen. Bitte zuerst die Lieferungen verschieben oder beenden.",
     "referenced": "Dieser Abholtag wird noch verwendet (etwa als Abholtag eines Abos, mit Kapazitätsreservierungen oder importiertem Bedarf) und kann nicht gelöscht werden.",
-    "unknown": "Am {{date}} wird keine Verteilstation „{{delivery_station}}“ am Liefertag {{delivery_day}} beliefert.",
-    "ambiguous": "Am {{date}} werden {{matches}} Verteilstationen namens „{{delivery_station}}“ am Liefertag {{delivery_day}} beliefert — bitte eindeutige Kurznamen vergeben.",
-    "tour_number_below_one": "Touren beginnen bei 1. Bitte den Stationstag in der Tourenplanung einer Tour zuordnen.",
-    "missing_for_tour": "Die Verteilstation „{{delivery_station}}“ wird ab {{valid_from}} am Liefertag {{delivery_day}} nicht beliefert. Bitte zuerst im Dialog der Verteilstation einen Stationstag anlegen."
+    "unknown": "Am {{date}} wird $t(terms.no_station) „{{delivery_station}}“ am Liefertag {{delivery_day}} beliefert.",
+    "ambiguous": "Am {{date}} werden {{matches}} $t(terms.stations) namens „{{delivery_station}}“ am Liefertag {{delivery_day}} beliefert — bitte eindeutige Kurznamen vergeben.",
+    "tour_number_below_one": "Touren beginnen bei 1. Bitte den Abholtag $t(terms.the_station_genitive) in der Tourenplanung einer Tour zuordnen.",
+    "missing_for_tour": "Ab {{valid_from}} wird $t(terms.the_station) „{{delivery_station}}“ am Liefertag {{delivery_day}} nicht beliefert. Bitte zuerst im Dialog $t(terms.the_station_genitive) einen Abholtag anlegen."
   },
   "inventory_entry": {
     "not_found": "Inventureintrag nicht gefunden."
@@ -568,8 +568,8 @@
     "invalid": "Das hochgeladene Dokument ist ungültig — bitte Dateityp und Inhalt prüfen."
   },
   "virtual_component": {
-    "not_physical": "Diese Variation ist keine physische Variation und kann nicht als Komponente verwendet werden.",
-    "physical_variation_not_found": "Die angegebene physische Variation wurde nicht gefunden."
+    "not_physical": "Diese $t(terms.share_size) ist selbst zusammengesetzt und kann nicht Teil einer anderen sein.",
+    "physical_variation_not_found": "Die angegebene $t(terms.share_size) wurde nicht gefunden."
   },
   "bulk_copy_offers": {
     "invalid": "Ungültige Eingabe beim Kopieren der Angebote — bitte Jahr, Lieferwoche und Auswahl prüfen.",
@@ -595,8 +595,8 @@
   },
   "default_share_content": {
     "invalid_composite_id": "Ungültige Kennung für die Standardanteilsinhalte.",
-    "no_amounts": "Es wurden keine Mengen für Anteilsvarianten angegeben.",
-    "no_running_week": "Keine der Größen mit einer Menge läuft in den geplanten Wochen. Bitte Wochen wählen, in denen eine dieser Größen läuft."
+    "no_amounts": "Es wurden keine Mengen für $t(terms.share_variations) angegeben.",
+    "no_running_week": "Keine der $t(terms.share_sizes) mit einer Menge läuft in den geplanten Wochen. Bitte Wochen wählen, in denen eine dieser $t(terms.share_sizes) läuft."
   },
   "documentation": {
     "invalid_model": "Ungültiger Modelltyp für die Dokumentation.",
@@ -615,7 +615,7 @@
     "batch_in_terminal_status": "Dieser Import wurde bereits angewendet oder durch einen neueren ersetzt und kann nicht erneut geprüft oder angewendet werden. Bitte eine neue Datei hochladen.",
     "file_already_used": "Diese Datei wurde für diese Woche bereits importiert (Status: {{status}}) und kann nicht erneut angewendet werden. Für eine Korrektur bitte eine geänderte oder neu exportierte Datei hochladen.",
     "invalid_status": "Der Import-Batch ist in einem Status, der nicht angewendet werden kann (benötigt „preview_ready“ oder „validated“).",
-    "mapping_target_missing": "Die interne ID gehört zu keinem Objekt der gewählten Art. Bitte die ID der Station, der Anteilsvariante bzw. des Liefertags prüfen.",
+    "mapping_target_missing": "Die interne ID gehört zu keinem Objekt der gewählten Art. Bitte die ID $t(terms.the_station_genitive), der $t(terms.share_variation) bzw. des Liefertags prüfen.",
     "validation_failed": "Einige Zeilen der Datei sind ungültig, der Import wurde nicht angewendet. Die Zeilenprüfung zeigt, welche Zeilen betroffen sind und was zu korrigieren ist."
   },
   "waiting_list": {

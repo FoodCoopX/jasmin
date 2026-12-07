@@ -8,7 +8,7 @@
 // modules leaves their card out and keeps the stored choice in the save.
 
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -29,6 +29,8 @@ const stable = vi.hoisted(() => ({
   // The modules in effect, as the merged settings report them; a module left
   // out falls through to the caller's default.
   modulesInEffect: {} as Record<string, boolean>,
+  // Other merged settings in effect, by key, as the backend fills them in.
+  settingsInEffect: {} as Record<string, unknown>,
   // The tenant row the page reads. ``navigation`` carries the tenant's STORED
   // module preference — both modules on. The weekly-upload lock must never
   // overwrite it.
@@ -68,6 +70,7 @@ vi.mock("@hooks/index", async () => {
       if (key === "uploads_weekly_share_amount" && stable.weeklyUpload !== undefined) {
         return stable.weeklyUpload;
       }
+      if (key in stable.settingsInEffect) return stable.settingsInEffect[key];
       const module = key.replace("navigation.", "");
       return key.startsWith("navigation.") && module in stable.modulesInEffect
         ? stable.modulesInEffect[module]
@@ -535,6 +538,7 @@ describe("ConfigurationApp HR-system card", () => {
       "settings.operating_mode.title",
       "settings.general.title",
       "settings.web_app.title",
+      "settings.terms.title",
       "settings.commissioning.planning.title",
       "settings.hr_system.title",
     ]);
@@ -714,6 +718,75 @@ describe("ConfigurationApp installed-app card", () => {
 
     const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
     expect(body).toMatchObject({ app_short_name: "Hof" });
+  });
+});
+
+describe("ConfigurationApp terms card", () => {
+  const ORGANIC = "settings.commissioning.uses_organic_documentation";
+
+  const termsCard = () =>
+    screen.getByText("settings.terms.title").closest(".ant-card") as HTMLElement;
+
+  function stationSelect(): HTMLElement {
+    const label = within(termsCard()).getByText("settings.terms.station_term");
+    return within(label.closest("div") as HTMLElement).getByRole("combobox");
+  }
+
+  beforeEach(() => {
+    stable.weeklyUpload = undefined;
+    stable.save = null;
+    stable.capabilities = {};
+    stable.modulesInEffect = {};
+    // The farm hasn't picked a word; the host's stands in.
+    stable.settingsInEffect = { station_term: "pickup_location" };
+    stable.tenantRow.current_settings = {
+      station_term: null,
+      uses_organic_documentation: true,
+    };
+    vi.mocked(tenantsSettingsUpdateCurrentSettingsUpdate).mockClear();
+    vi.mocked(tenantsTenantsPartialUpdate).mockClear();
+  });
+
+  afterEach(() => {
+    stable.settingsInEffect = {};
+    delete stable.tenantRow.current_settings;
+  });
+
+  it("shows the word in effect while the farm hasn't picked one, and never saves it", async () => {
+    render(<ConfigurationApp />);
+
+    expect(within(termsCard()).getByText("Abholort")).toBeInTheDocument();
+
+    fireEvent.click(moduleToggle(ORGANIC));
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    const overlay = vi.mocked(tenantsSettingsUpdateCurrentSettingsUpdate).mock
+      .calls[0][0];
+    expect(overlay.settings).not.toHaveProperty("station_term");
+  });
+
+  it("saves a picked word with the versioned settings", async () => {
+    const user = userEvent.setup();
+    render(<ConfigurationApp />);
+
+    await user.click(stationSelect());
+    const dropdown = await screen.findByRole("listbox");
+    const depot = Array.from(
+      (dropdown.closest(".ant-select-dropdown") ?? dropdown).querySelectorAll(
+        ".ant-select-item-option-content",
+      ),
+    ).find((option) => option.textContent === "Depot");
+    await user.click(depot as HTMLElement);
+    expect(within(termsCard()).getAllByText("Depot").length).toBeGreaterThan(0);
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    expect(tenantsSettingsUpdateCurrentSettingsUpdate).toHaveBeenCalledWith({
+      settings: expect.objectContaining({ station_term: "depot" }),
+    });
   });
 });
 

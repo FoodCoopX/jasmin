@@ -35119,6 +35119,8 @@ components:
                 ``min_weeks_from_creation_to_start_delivery``
               - pricing: ``allows_solidarity_pricing``
               - the login page's register buttons: ``allows_self_registration``
+              - the farm's words in the wizard's texts: ``station_term``,
+                ``share_term``
 
         Everything else (IBAN/BIC for invoice PDFs, the full ``settings`` /
         ``current_settings`` overlays for ``getSetting(...)``, etc.) lives on
@@ -35284,6 +35286,14 @@ components:
         allows_self_registration:
           type: boolean
           readOnly: true
+        station_term:
+          allOf:
+          - $ref: '#/components/schemas/StationTermEnum'
+          readOnly: true
+        share_term:
+          allOf:
+          - $ref: '#/components/schemas/ShareTermEnum'
+          readOnly: true
         capabilities:
           allOf:
           - $ref: '#/components/schemas/HostCapabilities'
@@ -35309,6 +35319,8 @@ components:
       - organic_control_number
       - requires_paper_signature_for_membership
       - season_start_week
+      - share_term
+      - station_term
       - subscriptions_end_after_one_year
       - subscriptions_end_at_end_of_season
       - value_one_coop_share
@@ -50478,6 +50490,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
+    ShareTermEnum:
+      enum:
+      - share_type
+      - product_share
+      type: string
+      description: |-
+        * `share_type` - Share type and size (Anteilstyp, Größe)
+        * `product_share` - Product share and share size (Produktanteil, Anteilsgröße)
     ShareType:
       type: object
       description: |-
@@ -51677,6 +51697,16 @@ components:
       - columns
       - rows
       - weeks
+    StationTermEnum:
+      enum:
+      - delivery_station
+      - pickup_location
+      - depot
+      type: string
+      description: |-
+        * `delivery_station` - Delivery station (Verteilstation)
+        * `pickup_location` - Pickup location (Abholort)
+        * `depot` - Depot
     StepUpRequest:
       type: object
       description: |-
@@ -53536,6 +53566,14 @@ components:
           type: boolean
         show_summary_in_harvest_share_planning_on_top:
           type: boolean
+        station_term:
+          allOf:
+          - $ref: '#/components/schemas/StationTermEnum'
+          nullable: true
+        share_term:
+          allOf:
+          - $ref: '#/components/schemas/ShareTermEnum'
+          nullable: true
         show_seller_name_of_share_article_in_share_for_member_on_page:
           type: boolean
         round_up_to_full_pu_harvesting:
@@ -53842,6 +53880,14 @@ components:
           type: boolean
         show_summary_in_harvest_share_planning_on_top:
           type: boolean
+        station_term:
+          allOf:
+          - $ref: '#/components/schemas/StationTermEnum'
+          nullable: true
+        share_term:
+          allOf:
+          - $ref: '#/components/schemas/ShareTermEnum'
+          nullable: true
         show_seller_name_of_share_article_in_share_for_member_on_page:
           type: boolean
         round_up_to_full_pu_harvesting:

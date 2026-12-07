@@ -85,7 +85,7 @@
   "default_commissioning_unit": "Offer proposals from the harvest forecast are made in this unit, converted with kg/pc or pcs/kg. Empty: the forecast's unit.",
   "delivery_note_creation": "Creates the delivery note as a draft and finalizes the order for good: it gets its final number and can't be changed any more, even if the delivery note is deleted. Different amounts are then corrected in the delivery note under \"Details\".",
   "explainer_csv_upload": "Creates a new record for every row without errors; existing records aren't changed. Rows with errors are listed with the reason, and the others are already saved — after fixing, upload only the failed rows again, or records are duplicated. \"Validate (dry run)\" shows the errors first without saving.",
-  "explainer_csv_validate": "Dry run: validates every row (incl. references like member number/variation) without saving anything.",
+  "explainer_csv_validate": "Dry run: validates every row (incl. references like member number/size) without saving anything.",
   "harvesting_crate_forecast": "Forecast of crates to be harvested",
   "hash_consent_documents": "Checksum of this version's text: if the text changes, so does the checksum. Once someone has agreed to the version, its text can't change; a new text goes in as a new version, and earlier consents stay linked to their version.",
   "is_packed_bulk": "Pre-packed: the share reaches the delivery station packed. Loose: members put their share together there themselves. Which packing lists there are follows from how the running and upcoming sizes are packed.",

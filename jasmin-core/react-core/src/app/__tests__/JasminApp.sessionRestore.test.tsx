@@ -46,6 +46,7 @@ vi.mock("@shared/contexts/LocaleContext", () => ({
 vi.mock("@hooks/index", () => ({
   useTheme: () => ({}),
   useErrorDateFormat: () => undefined,
+  useFarmTerms: () => undefined,
 }));
 vi.mock("@shared/i18n", () => ({
   default: { t: (key: string) => key },

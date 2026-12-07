@@ -72,6 +72,9 @@ the matching section of Part 1.
   or after deploying (env vars, commands, services), and the behaviour users
   notice. Internal refactors, tests and tooling get no entry. Releases are cut
   by the user with `make release` (a `vYYYY.MM.DD` tag on main); never run it.
+- **The word "Tapir" never appears in a commit message or in `CHANGELOG.md`.**
+  Describe the case without the name: "when jasmin runs inside a host
+  application", "the synced share types". Code, comments and tests may name it.
 - **Never guess paths.** Always check which ones this repository actually uses —
   no reverse-engineering a plausible path.
 - **One plain command per shell call — subagents included.** Read, search and

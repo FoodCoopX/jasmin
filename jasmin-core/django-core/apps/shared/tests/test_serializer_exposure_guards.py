@@ -344,6 +344,9 @@ _ANONYMOUS_TENANT_FIELDS = frozenset(
         "register_type",
         "requires_paper_signature_for_membership",
         "season_start_week",
+        # The farm's words in the registration wizard's texts.
+        "share_term",
+        "station_term",
         "subscriptions_end_after_one_year",
         "subscriptions_end_at_end_of_season",
         "supervisory_board",

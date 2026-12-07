@@ -168,6 +168,8 @@ export const TENANT_SETTINGS_OVERLAY_KEYS: readonly string[] = [
   "has_markets",
   "has_purchases",
   "uses_organic_documentation",
+  "station_term",
+  "share_term",
 ];
 
 /**

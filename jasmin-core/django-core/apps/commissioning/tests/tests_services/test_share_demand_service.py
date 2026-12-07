@@ -296,7 +296,7 @@ class TestSubscriptionDemandBackend:
         )
         assert sum(r["count"] for r in rows) == 4
 
-    def test_share_option_capacity_count_sums_subscription_quantity(self, tenant):
+    def test_capacity_count_sums_subscription_quantity(self, tenant):
         share_type = ShareTypeFactory(share_option="HARVEST_SHARE")
         variation = ShareTypeVariationFactory(share_type=share_type)
         day = SharesDeliveryDayFactory(day_number=2)
@@ -318,7 +318,7 @@ class TestSubscriptionDemandBackend:
             quantity=5,
         )
 
-        n = SubscriptionDemandBackend().share_option_capacity_count(
+        n = SubscriptionDemandBackend().capacity_count(
             delivery_station_day_id=sd.id,
             year=2026,
             delivery_week=15,
@@ -388,7 +388,7 @@ class TestExternalDemandBackend:
         )
         assert rows == []
 
-    def test_share_option_capacity_count_sums_quantities(self, tenant):
+    def test_capacity_count_sums_quantities(self, tenant):
         share_type = ShareTypeFactory(share_option="HARVEST_SHARE")
         variation = ShareTypeVariationFactory(share_type=share_type)
         day = SharesDeliveryDayFactory(day_number=2)
@@ -398,7 +398,7 @@ class TestExternalDemandBackend:
             batch=batch, variation=variation, station_day=sd, quantity=5
         )
 
-        n = ExternalDemandBackend().share_option_capacity_count(
+        n = ExternalDemandBackend().capacity_count(
             delivery_station_day_id=sd.id,
             year=2026,
             delivery_week=15,
@@ -615,7 +615,7 @@ class TestVirtualVariationShipPredicateAndCapacity:
             variation=virtual, delivery_day=day, station_day=station_day, quantity=4
         )
 
-        n = SubscriptionDemandBackend().share_option_capacity_count(
+        n = SubscriptionDemandBackend().capacity_count(
             delivery_station_day_id=station_day.id,
             year=2026,
             delivery_week=15,

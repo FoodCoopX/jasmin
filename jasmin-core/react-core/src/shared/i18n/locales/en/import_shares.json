@@ -24,7 +24,7 @@
   "columns": {
     "row": "Row",
     "errors": "Errors",
-    "variation": "Variation",
+    "variation": "Size",
     "station_day": "Station-day",
     "qty": "Qty",
     "old": "Old",
@@ -66,11 +66,11 @@
     "reimport_heading": "Re-importing the same week",
     "reimport_body": "You can upload a new file for the same week at any time. When you press 'Apply to database', the previous batch is automatically marked as superseded and the new quantities replace it. Nothing is overwritten before you click Apply.",
     "csv_heading": "CSV format",
-    "csv_intro": "CSV with a header row, the columns separated by commas or semicolons — the import tells which from the header row. One row per (station-day, variation).",
+    "csv_intro": "CSV with a header row, the columns separated by commas or semicolons — the import tells which from the header row. One row per delivery station, delivery day and size.",
     "csv_required": "Required columns",
     "csv_optional": "Optional columns",
     "csv_example": "Example",
-    "csv_codes_hint": "The station, day and variation codes are translated to internal IDs through ",
+    "csv_codes_hint": "The codes for delivery stations, delivery days and sizes are translated to internal IDs through ",
     "csv_codes_link": "External code mappings",
     "csv_codes_hint_end": ". Make sure every code in the file has a mapping configured first."
   },

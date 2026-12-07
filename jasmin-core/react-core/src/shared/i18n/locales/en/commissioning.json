@@ -21,7 +21,7 @@
   "for_shares": "For shares",
   "note": "Note",
   "allowed_for_trial_subscription": "Allowed for trial subscriptions",
-  "share_type_variation": "Share type variation",
+  "share_type_variation": "Size",
   "delivery_exceptions": "Delivery pauses",
   "amounts": "Amounts & stock",
   "prices": "Prices",
@@ -180,7 +180,7 @@
   "edit_reseller": "Edit reseller",
   "edit_seller": "Edit supplier",
   "edit_share_article": "Edit article",
-  "edit_share_type_variations": "Edit share type variations",
+  "edit_share_type_variations": "Edit sizes",
   "article_sections": {
     "use": "Use",
     "weights": "Weight and count"

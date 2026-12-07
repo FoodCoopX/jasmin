@@ -7,19 +7,43 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+### Before or after deploying
+
+- A new migration adds the farm's chosen terms to the tenant settings; it
+  only adds two empty columns.
+
 ### Behaviour changes
+
+- Configuration › App has a new card, "Begriffe": the farm picks what the
+  German texts call the places members collect their shares (Verteilstation,
+  Abholort or Depot) and its share types and sizes (Anteilstyp and Größe, or
+  Produktanteil and Anteilsgröße). The texts, the printed lists and the
+  registration follow the choice; the English texts keep their words. A farm
+  that picks nothing keeps today's words; when jasmin runs inside a host
+  application, it gets the host's (Abholort, Produktanteil, Anteilsgröße). Some German texts are worded a
+  little differently so they read right with every choice, the short
+  "Station" is now the full word, and the older "Anteilsart", "Variante" and
+  "Ernte-Anteil" follow the choice too.
+- Share terms are the same throughout, in German and English. In English a
+  share type's sizes are called sizes everywhere, never "variations"; the
+  German texts use the farm's word (by default "Anteilsvariante"). The English
+  sold-out and waiting-list messages now say a size is sold out, not the whole
+  share type, since capacity is per size. Share options (such as the harvest shares) are
+  called share options ("Anteilsoption"). The registration and the members'
+  own pages simply say "share" ("Anteil") instead of "vegetable share",
+  "harvest share" or "share variation".
 
 - Hints that used to appear when hovering over a column heading, a button, a
   joker checkbox, a planned amount, an email's status, an email template's
   variable or the default offer group's lock now sit behind an info icon next
   to it. The email log's purpose column no longer shows the internal purpose
   code on hover.
-- Inside Tapir, the configuration's "General" page (the farm's name, contact,
-  address, fiscal year and logo) is gone: Tapir syncs these details into
-  jasmin.
+- When jasmin runs inside a host application, the configuration's "General"
+  page (the farm's name, contact, address, fiscal year and logo) is gone: the
+  host syncs these details into jasmin.
 - The VAT ID and the email for orders moved from Configuration › General to
-  Configuration › Reseller documents, so a Tapir farm that sells to resellers
-  can still set them; a farm that sells to no reseller keeps the VAT ID on
+  Configuration › Reseller documents, so a farm that runs jasmin inside a host
+  application and sells to resellers can still set them; a farm that sells to no reseller keeps the VAT ID on
   General. The organic documentation switch has a card of its own under
   Configuration › App, which now also holds the organic control number and
   the organic logo.
@@ -45,8 +69,8 @@ refactors, tests and tooling stay in the commit log.
   already differ below the page's mode, it opens in the finer one, so saving
   doesn't level them.
 - A share type's "Additional share" checkbox stays editable until
-  subscriptions hold its sizes; before, its first size locked it. Inside
-  Tapir, where the sync creates the sizes, it can now be set at all.
+  subscriptions hold its sizes; before, its first size locked it. Where a
+  host application syncs the sizes into jasmin, it can now be set at all.
 
 ## v2026.12.07
 

@@ -29,6 +29,13 @@
   "web_app": {
     "title": "Installed app"
   },
+  "terms": {
+    "title": "Terms",
+    "station_term": "Pickup places",
+    "station_term_desc": "What does the farm call the places where members collect their shares? The German texts use this word, on the printed lists too; the English ones keep \"delivery station\".",
+    "share_term": "Shares and their sizes",
+    "share_term_desc": "What does the farm call its kinds of shares and their sizes? The German texts use these words, on the printed lists too; the English ones keep \"share type\" and \"size\"."
+  },
   "general": {
     "title": "General settings",
     "currency": "Currency",

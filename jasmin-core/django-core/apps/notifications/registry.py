@@ -105,8 +105,8 @@ _TRIAL_SUBSCRIPTION_VARIABLES = (
     _MEMBER_FIRST,
     EmailVariable(
         name="share_type_name",
-        label="Anteilsart",
-        description="Name der Anteilsart, die probiert wird.",
+        label="Anteil",
+        description="Name des Anteils, der probiert wird.",
     ),
     EmailVariable(
         name="valid_from",
@@ -428,13 +428,13 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
             _MEMBER_FIRST,
             EmailVariable(
                 name="variation_name",
-                label="Anteilsart",
-                description="Name der angebotenen Anteilsart.",
+                label="Anteil",
+                description="Name des angebotenen Anteils mit seiner Größe.",
             ),
             EmailVariable(
                 name="delivery_station_name",
-                label="Verteilstation",
-                description="Verteilstation/Liefertag des Abos.",
+                label="Ort der Abholung",
+                description="Wo und an welchem Tag das Abo abgeholt wird.",
             ),
             EmailVariable(
                 name="valid_from",
@@ -623,9 +623,9 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         description=(
             "Wird an das Büro gesendet, wenn beim nächtlichen automatischen "
             "Verlängerungslauf ein oder mehrere Abos NICHT verlängert werden "
-            "konnten (z. B. keine passende Anteils-Variante deckt die neue "
+            "konnten (z. B. keine passende Größe des Anteils deckt die neue "
             "Laufzeit ab, für sie ist kein Preis hinterlegt, oder der "
-            "Verteilstationstag reicht nicht hinein) — damit das Büro die "
+            "Abholtag reicht nicht hinein) — damit das Büro die "
             "betroffenen Mitglieder prüfen und ggf. manuell verlängern kann."
         ),
         default_template="commissioning/emails/subscription_renewal_failures_office",
@@ -677,15 +677,15 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
             "run_date": "01.07.2026",
             "renewal_failures_html": (
                 "<li><strong>Lukas Meyer</strong> (Mitglied #204) — Abo 17: "
-                "Keine passende Anteils-Variante deckt die neue Laufzeit ab.</li>"
+                "Keine passende Größe des Anteils deckt die neue Laufzeit ab.</li>"
                 "<li><strong>Anja Kern</strong> (Mitglied #88) — Abo 23: "
-                "Der Verteilstationstag reicht nicht in die neue Laufzeit.</li>"
+                "Der Abholtag reicht nicht in die neue Laufzeit.</li>"
             ),
             "renewal_failures_text": (
                 "- Lukas Meyer (Mitglied #204) — Abo 17: Keine passende "
-                "Anteils-Variante deckt die neue Laufzeit ab.\n"
-                "- Anja Kern (Mitglied #88) — Abo 23: Der Verteilstationstag "
-                "reicht nicht in die neue Laufzeit."
+                "Größe des Anteils deckt die neue Laufzeit ab.\n"
+                "- Anja Kern (Mitglied #88) — Abo 23: Der Abholtag reicht "
+                "nicht in die neue Laufzeit."
             ),
             "review_url": "https://beispiel.example/abos/abos",
         },

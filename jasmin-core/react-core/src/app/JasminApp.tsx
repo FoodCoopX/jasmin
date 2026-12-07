@@ -16,7 +16,7 @@ import { useAuth } from "@shared/contexts/AuthContext";
 import { useLocale } from "@shared/contexts/LocaleContext";
 import { ModalProvider } from "@shared/contexts/ModalContext";
 import { NavigationProvider } from "@shared/contexts/NavigationContext";
-import { useErrorDateFormat, useTheme } from "@hooks/index";
+import { useErrorDateFormat, useFarmTerms, useTheme } from "@hooks/index";
 import HostSignInPage from "@features/auth/pages/HostSignInPage";
 import LoginPage from "@features/auth/pages/LoginPage";
 import RegistrationPage from "@features/auth/pages/registration/RegistrationPage";
@@ -59,6 +59,7 @@ export default function JasminApp() {
   const { user, isAuthenticated, bootstrapping } = useAuth();
   const { t, i18n } = useTranslation();
   useErrorDateFormat();
+  useFarmTerms();
   // Pages a link in an email opens. The token in the URL is the credential, so
   // they open whatever the visitor's session: the layouts for signed-in users
   // would send a member or an office user to their own start page instead,

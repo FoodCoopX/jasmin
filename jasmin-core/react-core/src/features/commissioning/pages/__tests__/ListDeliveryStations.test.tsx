@@ -17,7 +17,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DeliveryStation } from "@shared/api/generated/models";
-import germanErrors from "@shared/i18n/locales/de/errors.json";
+import i18n from "@shared/i18n";
 import { makeDeliveryStation } from "@/test/modelFixtures";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
 
@@ -719,7 +719,9 @@ describe("ListDeliveryStations editing and deleting", () => {
 
     await deleteRow(user, "School");
 
-    expect(await screen.findByText(germanErrors.delivery_station.in_use)).toBeVisible();
+    expect(
+      await screen.findByText(i18n.t("errors.delivery_station.in_use", { lng: "de" })),
+    ).toBeVisible();
     expect(screen.getByText("table.delete_failed_title")).toBeInTheDocument();
     expect(screen.getByText("School")).toBeInTheDocument();
     expect(api.listStations).toHaveBeenCalledTimes(1);

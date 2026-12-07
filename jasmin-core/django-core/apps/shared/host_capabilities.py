@@ -130,6 +130,19 @@ def share_demand_is_imported(stored_setting: bool) -> bool:
     return stored_setting or jasmin_host() == TAPIR
 
 
+def terms_in_effect(station_term: str | None, share_term: str | None) -> dict[str, str]:
+    """The farm's words for its delivery stations and share types, where the
+    office has picked them, else the ones its office knows from the host:
+    Tapir's pickup locations and product shares, jasmin's own delivery stations
+    and share types when it runs standalone."""
+    tapir = jasmin_host() == TAPIR
+    return {
+        "station_term": station_term
+        or ("pickup_location" if tapir else "delivery_station"),
+        "share_term": share_term or ("product_share" if tapir else "share_type"),
+    }
+
+
 # The modules the office switches on and off in ``Tenant.navigation``, and the
 # ones Tapir installs.
 _MODULE_FLAGS = (

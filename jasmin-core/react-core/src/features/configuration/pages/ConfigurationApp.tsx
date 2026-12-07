@@ -22,6 +22,7 @@ import {
 } from "@shared/ui";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
+import { SHARE_TERMS, STATION_TERMS } from "@shared/i18n/terms";
 import { notify } from "@shared/utils";
 import { AppIconSettings } from "@features/configuration/components/AppIconSettings";
 import HrSystemSettingsCard from "@features/configuration/components/HrSystemSettingsCard";
@@ -78,6 +79,41 @@ const organicCategory = (t: TFunction): SettingsCategory => ({
   ],
 });
 
+/** The farm's words in the German texts; each select shows the word in effect
+ *  while the farm hasn't picked one. */
+const termsCategory = (
+  t: TFunction,
+  stationTermInEffect: unknown,
+  shareTermInEffect: unknown,
+): SettingsCategory => ({
+  category: "terms",
+  title: t("settings.terms.title"),
+  settings: [
+    {
+      key: "station_term",
+      label: t("settings.terms.station_term"),
+      description: t("settings.terms.station_term_desc"),
+      type: "select",
+      options: Object.entries(STATION_TERMS).map(([value, terms]) => ({
+        value,
+        label: terms.station,
+      })),
+      defaultValue: stationTermInEffect ?? "delivery_station",
+    },
+    {
+      key: "share_term",
+      label: t("settings.terms.share_term"),
+      description: t("settings.terms.share_term_desc"),
+      type: "select",
+      options: Object.entries(SHARE_TERMS).map(([value, terms]) => ({
+        value,
+        label: `${terms.share_type}, ${terms.share_size}`,
+      })),
+      defaultValue: shareTermInEffect ?? "share_type",
+    },
+  ],
+});
+
 export default function ConfigurationApp() {
   const [tenantData, setTenantData] = useState<Record<string, unknown>>({});
   const [settings, setSettings] = useState<Record<string, unknown>>({});
@@ -102,6 +138,9 @@ export default function ConfigurationApp() {
   // A host application isn't installed as jasmin's app, so the icon and short
   // name have nothing to do there.
   const offersWebApp = useCapability("web_app");
+  // The farm's words in effect: its own pick, else the host's.
+  const stationTermInEffect = getSetting("station_term");
+  const shareTermInEffect = getSetting("share_term");
 
   // The admin payload carries the signed media URL, which is fine for an
   // authenticated preview here. The launcher itself uses the unsigned
@@ -308,6 +347,7 @@ export default function ConfigurationApp() {
             },
           ],
         },
+        termsCategory(t, stationTermInEffect, shareTermInEffect),
         {
           category: "planning",
           title: t("settings.commissioning.planning.title"),
@@ -344,7 +384,14 @@ export default function ConfigurationApp() {
             category.category !== "operating_mode") &&
           (offersModuleChoice || category.category !== "navigation"),
       ),
-    [t, weeklyUpload, offersOperatingModeChoice, offersModuleChoice],
+    [
+      t,
+      weeklyUpload,
+      offersOperatingModeChoice,
+      offersModuleChoice,
+      stationTermInEffect,
+      shareTermInEffect,
+    ],
   );
 
   // Sync state from tenant data
@@ -376,6 +423,11 @@ export default function ConfigurationApp() {
       if (overlayKey in tenantSettingsOverlay) {
         currentSettings[overlayKey] = tenantSettingsOverlay[overlayKey];
       }
+    }
+    // A word the farm hasn't picked stays out of the form, so no save stores
+    // the host's; its select shows that one as the default.
+    for (const termKey of ["station_term", "share_term"]) {
+      if (currentSettings[termKey] == null) delete currentSettings[termKey];
     }
     // Dynamic: every saveable column on the Tenant payload flows through.
     // Add a new column to ``apps/shared/tenants/models.Tenant`` → it appears
