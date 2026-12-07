@@ -380,3 +380,27 @@ describe("ConfigurationSidebar users page", () => {
     ).not.toBeNull();
   });
 });
+
+describe("ConfigurationSidebar general page", () => {
+  beforeEach(() => {
+    settings.weeklyUpload = false;
+    settings.sellsToResellers = undefined;
+    delete capabilities.general_configuration;
+  });
+
+  it("links the general page where the farm keeps its own details", () => {
+    renderSidebar();
+
+    expect(
+      document.querySelector('a[href="/configuration/general"]'),
+    ).not.toBeNull();
+  });
+
+  it("drops it where the host application syncs them, and keeps the app page", () => {
+    capabilities.general_configuration = false;
+    renderSidebar();
+
+    expect(document.querySelector('a[href="/configuration/general"]')).toBeNull();
+    expect(document.querySelector('a[href="/configuration/app"]')).not.toBeNull();
+  });
+});

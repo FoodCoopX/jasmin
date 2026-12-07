@@ -41,8 +41,6 @@
     "time": "Uhrzeit", 
     "app": "App",
     "delivery_day": "Liefertag",
-     "show_all_days": "alle Tage",
-    "show_only_active_days": "nur aktive Tage",
     "in_use": "in Verwendung",
     "active": "aktiv",
     "payment_cycles": "Zahlungszyklen",

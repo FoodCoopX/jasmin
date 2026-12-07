@@ -177,6 +177,10 @@ export default function ConfigurationCommissioning() {
             type: "select",
             options: [
               {
+                value: "weeks",
+                label: t("settings.commissioning.default_planning_mode_weeks"),
+              },
+              {
                 value: "basic",
                 label: t("settings.commissioning.default_planning_mode_basic"),
               },

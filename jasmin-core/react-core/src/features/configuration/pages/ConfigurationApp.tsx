@@ -1,4 +1,5 @@
 import { Card, Col, Row, Space } from "antd";
+import type { TFunction } from "i18next";
 import {
   Fragment,
   useCallback,
@@ -24,6 +25,7 @@ import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
 import { notify } from "@shared/utils";
 import { AppIconSettings } from "@features/configuration/components/AppIconSettings";
 import HrSystemSettingsCard from "@features/configuration/components/HrSystemSettingsCard";
+import OrganicLogoField from "@features/configuration/components/OrganicLogoField";
 import {
   SettingsCategory,
   SettingsRenderer,
@@ -45,6 +47,36 @@ const TENANT_LANGUAGE_OPTIONS = SUPPORTED_LANGUAGES.map((language) => ({
   value: language.code,
   label: `${language.name} (${language.code.toUpperCase()})`,
 }));
+
+/** The organic number and logo count only while the farm documents its
+ *  organic certification. */
+const usesOrganicDocumentation = (
+  getSettingValue: (key: string, defaultValue?: unknown) => unknown,
+) => Boolean(getSettingValue("uses_organic_documentation", true));
+
+/** The farm's organic documentation; the page adds the organic logo's upload
+ *  to this card. */
+const organicCategory = (t: TFunction): SettingsCategory => ({
+  category: "organic",
+  title: t("tenant.organic.title"),
+  settings: [
+    {
+      key: "uses_organic_documentation",
+      label: t("settings.commissioning.uses_organic_documentation"),
+      description: t("settings.commissioning.uses_organic_documentation_desc"),
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "organic_control_number",
+      label: t("tenant.organization.organic_control_number"),
+      description: t("tenant.organization.organic_control_number_desc"),
+      type: "input",
+      defaultValue: "",
+      visibleIf: usesOrganicDocumentation,
+    },
+  ],
+});
 
 export default function ConfigurationApp() {
   const [tenantData, setTenantData] = useState<Record<string, unknown>>({});
@@ -147,7 +179,7 @@ export default function ConfigurationApp() {
         },
         // Which pages, settings and documents the farm needs follows from
         // whom it sells to, whether it buys in and whether it documents its
-        // organic certification, so this sits right under the modules.
+        // organic certification, so these sit right under the modules.
         {
           category: "sales",
           title: t("settings.commissioning.sales.title"),
@@ -173,17 +205,9 @@ export default function ConfigurationApp() {
               type: "checkbox",
               defaultValue: true,
             },
-            {
-              key: "uses_organic_documentation",
-              label: t("settings.commissioning.uses_organic_documentation"),
-              description: t(
-                "settings.commissioning.uses_organic_documentation_desc",
-              ),
-              type: "checkbox",
-              defaultValue: true,
-            },
           ],
         },
+        organicCategory(t),
         // This one switch decides whether the tenant runs subscriptions at
         // all; switched on, it locks the members and subscriptions modules.
         {
@@ -491,7 +515,12 @@ export default function ConfigurationApp() {
               styles={{ body: { padding: "16px" } }}
             >
               <Row gutter={[12, 12]}>
-                {category.settings.map((setting) => (
+                {category.settings
+                  .filter(
+                    (setting) =>
+                      !setting.visibleIf || setting.visibleIf(getSettingValue),
+                  )
+                  .map((setting) => (
                   <Col
                     span={SettingsRenderer.getColumnSpan(setting)}
                     key={setting.key}
@@ -507,6 +536,10 @@ export default function ConfigurationApp() {
                     </div>
                   </Col>
                 ))}
+                {category.category === "organic" &&
+                  usesOrganicDocumentation(getSettingValue) && (
+                    <OrganicLogoField />
+                  )}
               </Row>
             </Card>
             {category.category === "general" && offersWebApp && (

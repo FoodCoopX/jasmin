@@ -41,8 +41,6 @@
   "time": "Time",
   "app": "App",
   "delivery_day": "Delivery day",
-  "show_all_days": "all days",
-  "show_only_active_days": "Only active days",
   "in_use": "In use",
   "active": "Active",
   "payment_cycles": "Payment cycles",

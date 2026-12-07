@@ -359,16 +359,16 @@ class ShareContentFrontendData(ShareContentStock):
         if base_key not in group_row["basic_variations"]:
             group_row["basic_variations"][base_key] = amount_str
 
-        # Track backup amount per day/variation
-        backup_key = f"backup_{base_key}"
-        if backup_key not in group_row["backup_variations"]:
-            backup_amount = (
-                str(share_content.backup_amount) if share_content.backup_amount else 0
-            )
-            group_row["backup_variations"][backup_key] = backup_amount
+        # The backup amounts in the same tiers as the planned ones.
+        backup_amount = (
+            str(share_content.backup_amount) if share_content.backup_amount else 0
+        )
+        backup_variations = group_row["backup_variations"]
+        backup_variations.setdefault(f"backup_{base_key}", backup_amount)
 
         station_key = f"{base_key}_station_{share_content.delivery_station_id}"
         group_row["variations"][station_key] = amount_str
+        backup_variations[f"backup_{station_key}"] = backup_amount
 
         tour_number = tour_number_lookup.get(
             (
@@ -384,6 +384,7 @@ class ShareContentFrontendData(ShareContentStock):
             tour_key = f"{base_key}_tour_{tour_number}"
             if tour_key not in group_row["tour_variations"]:
                 group_row["tour_variations"][tour_key] = amount_str
+            backup_variations.setdefault(f"backup_{tour_key}", backup_amount)
 
     @staticmethod
     def _flatten_group_row(group_row: dict[str, Any]) -> dict[str, Any]:

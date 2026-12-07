@@ -422,7 +422,9 @@
     "absent": "Edit backup – no backup data"
   },
   "show_tours": "Show tours",
-  "planning_mode_basic": "Plan by days",
+  "planning_mode_weeks": "Plan per week",
+  "planning_week_column": "Whole week",
+  "planning_mode_basic": "Plan per day",
   "planning_mode_tours": "Plan by tours",
   "planning_mode_stations": "Plan by delivery stations",
   "short_name": "Abbreviation",

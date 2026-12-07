@@ -2,6 +2,7 @@ import {
   SettingsCategory,
   SettingsRenderer,
 } from "@features/configuration/components/SettingsRenderer";
+import TenantFieldCard from "@features/configuration/components/TenantFieldCard";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import type { Tenant } from "@shared/api/generated/models";
 import { tenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
@@ -68,22 +69,6 @@ const addressFields = (t: TFunction): SettingsCategory["settings"] => [
   { key: "country", label: t("tenant.address.country"), type: "input", defaultValue: "" },
 ];
 
-/** The farm's organic documentation; the page adds the organic logo's upload
- *  to this card. */
-const organicCategory = (t: TFunction): SettingsCategory => ({
-  category: "organic",
-  title: t("tenant.organic.title"),
-  settings: [
-    {
-      key: "organic_control_number",
-      label: t("tenant.organization.organic_control_number"),
-      type: "input",
-      description: t("tenant.organization.organic_control_number_desc"),
-      defaultValue: "",
-    },
-  ],
-});
-
 export default function ConfigurationGeneral() {
   const [tenantData, setTenantData] = useState<TenantFormState>({});
   const [settings, setSettings] = useState<Record<string, unknown>>({});
@@ -91,40 +76,25 @@ export default function ConfigurationGeneral() {
 
   const { t } = useTranslation();
   const { tenant, refreshTenant, getSetting } = useTenant();
-  // Orders come from resellers only.
+  // The reseller documents page holds the order email and the VAT ID.
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
-  // The farm's address and VAT ID go on the reseller documents, the legal
-  // notice and the data-protection pages; a host that publishes the latter
-  // two itself needs them for resellers alone.
+  // The farm's address goes on the reseller documents, the legal notice and
+  // the data-protection pages; a host that publishes the latter two itself
+  // needs it for resellers alone.
   const offersLegalNotice = useCapability("legal_notice");
   const offersGdpr = useCapability("gdpr");
   const namesTheFarm = sellsToResellers || offersLegalNotice || offersGdpr;
-  const usesOrganicDocumentation = Boolean(
-    getSetting("uses_organic_documentation", true),
-  );
 
-  // Branding uploads (logo + organic logo) go through the shared multipart
-  // picture-upload hook — a separate, immediate PATCH decoupled from the JSON
-  // autosave of the scalar fields below.
-  const tenantEndpoint = `/api/tenants/tenants/${tenant?.id ?? ""}/`;
-
+  // The logo goes through the shared multipart picture-upload hook — a
+  // separate, immediate PATCH decoupled from the JSON autosave of the scalar
+  // fields below.
   const logoPreviewUrl = resolveMediaUrl(tenant?.logo);
-  const bioLogoPreviewUrl = resolveMediaUrl(tenant?.bio_logo);
-
   const { uploading: logoUploading, uploadPicture: uploadLogo } =
     usePictureUpload({
-      endpoint: tenantEndpoint,
+      endpoint: `/api/tenants/tenants/${tenant?.id ?? ""}/`,
       fieldName: "logo",
       invalidate: refreshTenant,
       successMessage: t("tenant.files.logo_saved"),
-      errorMessage: t("common.error_saving_data"),
-    });
-  const { uploading: bioLogoUploading, uploadPicture: uploadBioLogo } =
-    usePictureUpload({
-      endpoint: tenantEndpoint,
-      fieldName: "bio_logo",
-      invalidate: refreshTenant,
-      successMessage: t("tenant.files.bio_logo_saved"),
       errorMessage: t("common.error_saving_data"),
     });
 
@@ -150,17 +120,6 @@ export default function ConfigurationGeneral() {
             type: "input",
             defaultValue: "",
           },
-          ...(sellsToResellers
-            ? [
-                {
-                  key: "email_for_orders",
-                  label: t("tenant.email_for_orders"),
-                  description: t("tenant.email_for_orders_desc"),
-                  type: "input" as const,
-                  defaultValue: "",
-                },
-              ]
-            : []),
           {
             key: "phone_number",
             label: t("tenant.phone_number"),
@@ -181,19 +140,8 @@ export default function ConfigurationGeneral() {
             options: monthOptions(t),
             defaultValue: 1,
           },
-          ...(namesTheFarm
-            ? [
-                {
-                  key: "uid",
-                  label: t("tenant.organization.uid"),
-                  description: t("tenant.organization.uid_desc"),
-                  type: "input" as const,
-                },
-              ]
-            : []),
         ],
       },
-      ...(usesOrganicDocumentation ? [organicCategory(t)] : []),
       {
         // Public legal-notice ("Impressum") identity block. These columns
         // live on ``Tenant`` and save through the same autosave PATCH; the
@@ -288,7 +236,7 @@ export default function ConfigurationGeneral() {
         ],
       },
     ],
-    [t, sellsToResellers, namesTheFarm, usesOrganicDocumentation],
+    [t, namesTheFarm],
   );
   // A host application publishes its own legal notice.
   const shownCategories = offersLegalNotice
@@ -317,17 +265,14 @@ export default function ConfigurationGeneral() {
       zip_code: tenant.zip_code || "",
       city: tenant.city || "",
       country: tenant.country || "",
-      organic_control_number: tenant.organic_control_number || "",
       fiscal_year_start_month: tenant.fiscal_year_start_month || 1,
       iban: tenant.iban || "",
       sepa_creditor_id: tenant.sepa_creditor_id || "",
       sepa_creditor_name: tenant.sepa_creditor_name || "",
       sepa_creditor_bic: tenant.sepa_creditor_bic || "",
       sepa_remittance_template: tenant.sepa_remittance_template || "",
-      uid: tenant.uid || "",
       phone_number: tenant.phone_number || "",
       email: tenant.email || "",
-      email_for_orders: tenant.email_for_orders || "",
       website: tenant.website || "",
       // Public legal-notice ("Impressum") identity block
       legal_form: tenant.legal_form || "",
@@ -413,9 +358,9 @@ export default function ConfigurationGeneral() {
       // Pull the freshly-saved tenant row into TenantContext so the
       // form's next read of ``tenant.<field>`` reflects what's in the
       // DB. ``refreshTenant`` is wired (in TenantContext) to the
-      // auth-gated full payload whenever a tenant id is known, so
-      // operational fields like ``organic_control_number`` (which the
-      // anonymous slim endpoint omits) flow through correctly.
+      // auth-gated full payload whenever a tenant id is known, so the
+      // operational fields the anonymous slim endpoint omits flow through
+      // correctly.
       await refreshTenant();
     } catch (error) {
       notify.error(t("common.error_saving_data"));
@@ -497,22 +442,6 @@ export default function ConfigurationGeneral() {
                     </div>
                   </Col>
                 ))}
-                {category.category === "organic" && (
-                  <Col xs={24} md={8}>
-                    <div className="settings-item">
-                      <Text strong>{t("tenant.files.current_bio_logo")}</Text>
-                      <div className="mt-8">
-                        <PictureUploadField
-                          pictureUrl={bioLogoPreviewUrl}
-                          uploading={bioLogoUploading}
-                          onUpload={uploadBioLogo}
-                          previewVariant="inline"
-                          showDelete={false}
-                        />
-                      </div>
-                    </div>
-                  </Col>
-                )}
               </Row>
             </Card>
 
@@ -543,6 +472,15 @@ export default function ConfigurationGeneral() {
             )}
           </Fragment>
         ))}
+        {/* The reseller documents page holds it otherwise; without resellers
+            that page is not offered, but the legal notice still prints it. */}
+        {!sellsToResellers && (
+          <TenantFieldCard
+            field="uid"
+            label={t("tenant.organization.uid")}
+            description={t("tenant.organization.uid_desc")}
+          />
+        )}
       </Space>
     </div>
   );

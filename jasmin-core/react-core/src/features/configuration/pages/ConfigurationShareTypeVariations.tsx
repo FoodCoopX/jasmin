@@ -482,14 +482,18 @@ export default function ConfigurationShareTypeVariations() {
           title: (
             <>
               {t("commissioning.is_additional_share_type")}{" "}
-              <ToolTipIcon title={t("tooltip.is_additional_share_type")} />
+              {!weeklyUpload && (
+                <ToolTipIcon title={t("tooltip.is_additional_share_type")} />
+              )}
             </>
           ),
           dataIndex: "is_additional_share_type",
           key: "is_additional_share_type",
           inputType: "checkbox",
           align: "center",
-          disabled: isFieldDisabled,
+          // Locked once subscriptions hold the type's sizes, as the backend
+          // refuses the change then; sizes alone don't lock it.
+          disabled: (record: TableRecord) => Boolean(record.has_subscriptions),
         },
         {
           title: (

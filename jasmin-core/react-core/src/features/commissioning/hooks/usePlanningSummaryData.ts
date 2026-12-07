@@ -14,7 +14,12 @@ import type { ShareArticleOption } from "./useShareArticles";
 import type { ShareTypeVariationOption } from "./useShareTypeVariations";
 import type { DeliveryDay } from "./columns/useDeliveryDayColumns";
 import { kgPerRowUnit, pricePerRowUnit } from "../utils/planningRow";
-import { dayCellKeys } from "./columns/columnKeys";
+import {
+  dayCellKeys,
+  dayVariationKey,
+  WEEK_PLANNING_MODE,
+  weekCellKey,
+} from "./columns/columnKeys";
 
 interface UsePlanningSummaryDataParams {
   shareDeliveryDays: DeliveryDay[];
@@ -71,19 +76,25 @@ export function usePlanningSummaryData({
   currencySymbol,
   targetWeightAverages,
 }: UsePlanningSummaryDataParams) {
+  const weekMode = planningMode === WEEK_PLANNING_MODE;
   // The (day, variation) cells the active planning mode edits, in column
-  // order, each with its variation — the cells every summary row fills.
+  // order, each with its variation — the cells every summary row fills. Per
+  // week, that is one cell per size (``weekCellKey``).
   const activeCells = useMemo(
     () =>
-      shareDeliveryDays.flatMap((deliveryDay) =>
-        shareTypeVariations.flatMap((variation: ShareTypeVariationOption) =>
-          dayCellKeys(deliveryDay, variation.id!, planningMode).map((key) => ({
-            key,
-            variation,
-          })),
-        ),
-      ),
-    [shareDeliveryDays, shareTypeVariations, planningMode],
+      weekMode
+        ? shareTypeVariations.flatMap((variation: ShareTypeVariationOption) => {
+            const key = weekCellKey(shareDeliveryDays, variation.id!);
+            return key === null ? [] : [{ key, variation }];
+          })
+        : shareDeliveryDays.flatMap((deliveryDay) =>
+            shareTypeVariations.flatMap((variation: ShareTypeVariationOption) =>
+              dayCellKeys(deliveryDay, variation.id!, planningMode).map(
+                (key) => ({ key, variation }),
+              ),
+            ),
+          ),
+    [shareDeliveryDays, shareTypeVariations, planningMode, weekMode],
   );
 
   const summaryColumns = useMemo(
@@ -96,14 +107,54 @@ export function usePlanningSummaryData({
       return {};
     }
 
+    // Keyed by each day's own cells, which the days' planned totals count by;
+    // per week those are the whole-day cells.
     const summary: Record<string, string> = {};
-    summaryColumns.forEach((key) => {
-      summary[key] = String(
-        Math.round((shareTypeVariationAmounts[key] as number) || 0),
+    shareDeliveryDays.forEach((deliveryDay) =>
+      shareTypeVariations.forEach((variation) =>
+        dayCellKeys(deliveryDay, variation.id!, planningMode).forEach((key) => {
+          summary[key] = String(
+            Math.round((shareTypeVariationAmounts[key] as number) || 0),
+          );
+        }),
+      ),
+    );
+    return summary;
+  }, [
+    shareTypeVariationAmounts,
+    shareDeliveryDays,
+    shareTypeVariations,
+    planningMode,
+  ]);
+
+  // The count row: per week, a size's cell counts its boxes of every day.
+  const countRowData = useMemo(() => {
+    if (!weekMode) return shareTypeVariationAmountsSummary;
+    const counts: Record<string, string> = {};
+    activeCells.forEach(({ key, variation }) => {
+      counts[key] = String(
+        shareDeliveryDays.reduce(
+          (sum, deliveryDay) =>
+            sum +
+            Number(
+              shareTypeVariationAmountsSummary[
+                dayVariationKey({
+                  dayId: deliveryDay.id!,
+                  variationId: variation.id!,
+                })
+              ] ?? 0,
+            ),
+          0,
+        ),
       );
     });
-    return summary;
-  }, [shareTypeVariationAmounts, summaryColumns]);
+    return counts;
+  }, [
+    weekMode,
+    activeCells,
+    shareDeliveryDays,
+    shareTypeVariationAmountsSummary,
+  ]);
 
   const calculateDayVariationSums = useCallback(
     (tableData: TableRecord[]) => {
@@ -229,7 +280,7 @@ export function usePlanningSummaryData({
       {
         columns: summaryColumns,
         label: t("commissioning.share_type_variation_amounts"),
-        data: shareTypeVariationAmountsSummary,
+        data: countRowData,
         style: SUMMARY_ROW_STYLE,
       },
       {
@@ -264,7 +315,7 @@ export function usePlanningSummaryData({
     ],
     [
       summaryColumns,
-      shareTypeVariationAmountsSummary,
+      countRowData,
       dayVariationSums,
       targetWeightSubData,
       dayVariationCounts,

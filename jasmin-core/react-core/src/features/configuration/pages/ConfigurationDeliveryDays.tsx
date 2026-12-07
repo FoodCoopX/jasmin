@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,7 +18,6 @@ import {
   useCommissioningSharesDeliveryDaysList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type {
-  CommissioningSharesDeliveryDaysListParams,
   OrdersDeliveryDay,
   SharesDeliveryDay,
 } from "@shared/api/generated/models";
@@ -40,7 +38,7 @@ import type {
 import {
   DateRangeStatusLegend,
   ExplainerText,
-  LabeledSwitch,
+  HideInactiveSwitch,
   ToolTipIcon,
   PageHeader,
 } from "@shared/ui";
@@ -53,7 +51,7 @@ import {
   useTenant,
   useTimeBoundColumns,
 } from "@hooks/index";
-import { getDateRangeStatus, isFieldDisabled, toApiDate } from "@shared/utils";
+import { getDateRangeStatus, isFieldDisabled } from "@shared/utils";
 import {
   missingWorkDays,
   shownWorkDayFields,
@@ -185,7 +183,7 @@ function useOrderDayColumns(
 }
 
 export default function ConfigurationDeliveryDays() {
-  const [showAll, setShowAll] = useState(true);
+  const [hideInactive, setHideInactive] = useState(true);
 
   const { t } = useTranslation();
   const { isOffice } = useRoles();
@@ -220,22 +218,24 @@ export default function ConfigurationDeliveryDays() {
   const activeStatusColumn = useActiveStatusColumn({
     defaultSortOrder: "descend",
   });
-  const shareParams = useMemo<CommissioningSharesDeliveryDaysListParams>(
-    () => (showAll ? {} : { active_at_date: toApiDate(dayjs())! }),
-    [showAll],
-  );
-
-  // ``isFetching`` (not ``isLoading``): the filter toggle changes the query
-  // key, and with the global ``staleTime: 0`` a revisited key is cached
-  // (``isLoading === false``) — so only ``isFetching`` shows the refresh
-  // spinner while the background refetch runs.
-  const { data: rawShareData, isFetching: sharesLoading } =
-    useCommissioningSharesDeliveryDaysList(shareParams);
+  const { data: rawShareData, isLoading: sharesLoading } =
+    useCommissioningSharesDeliveryDaysList();
   // Directional cast at the orval boundary: rows gain the table-only
   // ``key`` field.
   const data = useMemo(
     () => (rawShareData ?? []) as SharesDeliveryDayRecord[],
     [rawShareData],
+  );
+  // Hiding the inactive days leaves out the ended ones; a day that starts
+  // later stays, so a day just added for next week doesn't vanish.
+  const shownDays = useMemo(
+    () =>
+      hideInactive
+        ? data.filter(
+            (day) => getDateRangeStatus(day.valid_from, day.valid_until) !== "inactive",
+          )
+        : data,
+    [data, hideInactive],
   );
 
   // A delivery day in use keeps its work days, except while it lacks one and
@@ -324,11 +324,11 @@ export default function ConfigurationDeliveryDays() {
       if (action !== "update") return;
       const saved = record as unknown as SharesDeliveryDay;
       queryClient.setQueryData<SharesDeliveryDay[]>(
-        getCommissioningSharesDeliveryDaysListQueryKey(shareParams),
+        getCommissioningSharesDeliveryDaysListQueryKey(),
         (rows) => rows?.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)),
       );
     },
-    [queryClient, shareParams],
+    [queryClient],
   );
   const {
     onSaveSuccess: onOrdersSaveSuccess,
@@ -484,12 +484,7 @@ export default function ConfigurationDeliveryDays() {
       <PageHeader title={t("configuration.time_management_title")} />
       <h4>{t("configuration.time_management_for_shares")}</h4>
       <div className="mb-1em">
-        <LabeledSwitch
-          value={!showAll}
-          onChange={(checked: boolean) => setShowAll(!checked)}
-          label={t("configuration.show_only_active_days")}
-          size="small"
-        />
+        <HideInactiveSwitch value={hideInactive} onChange={setHideInactive} />
       </div>
 
       <EditableTable
@@ -497,7 +492,7 @@ export default function ConfigurationDeliveryDays() {
         columns={columnsSharesDeliveryDays}
         apiFunctions={sharesApiFunctions}
         focusIndex="day_number"
-        initialData={data}
+        initialData={shownDays}
         loading={sharesLoading}
         onSaveSuccess={onSharesSaveSuccess}
         onDeleteSuccess={onSharesDeleteSuccess}

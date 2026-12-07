@@ -395,7 +395,8 @@ class PackingMode(models.TextChoices):
 
 
 class PlanningGranularity(models.TextChoices):
-    BASIC = "basic", "Basic"
+    WEEKS = "weeks", "Per week"
+    BASIC = "basic", "Per day"
     TOURS = "tours", "Tours"
     STATIONS = "stations", "Stations"
 

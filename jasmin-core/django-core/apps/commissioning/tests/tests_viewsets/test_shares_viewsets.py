@@ -24,7 +24,7 @@ from apps.commissioning.models import (
     ShareTypeVariationGrossPrice,
     VirtualVariationComponent,
 )
-from apps.commissioning.serializers import ShareSerializer
+from apps.commissioning.serializers import ShareSerializer, ShareTypeSerializer
 from apps.commissioning.services.share_demand_service import ExternalDemandBackend
 from apps.commissioning.services.shares_day_change_service import SHARE_DAY_FIELDS
 from apps.commissioning.tests.factories import (
@@ -121,6 +121,35 @@ class TestShareTypeViewSet:
         ShareTypeVariationFactory(share_type=st)
         item = next(d for d in api_client.get(self.URL).data if d["id"] == str(st.id))
         assert item["can_be_deleted"] is False
+
+    def test_has_subscriptions_follows_the_subscriptions_not_the_sizes(
+        self, api_client, tenant
+    ):
+        st = ShareTypeFactory()
+        variation = ShareTypeVariationFactory(share_type=st)
+        item = next(d for d in api_client.get(self.URL).data if d["id"] == str(st.id))
+        assert item["has_subscriptions"] is False
+
+        SubscriptionFactory(share_type_variation=variation)
+        item = next(d for d in api_client.get(self.URL).data if d["id"] == str(st.id))
+        assert item["has_subscriptions"] is True
+
+    def test_has_subscriptions_on_a_row_without_the_annotation(self, tenant):
+        # A share type just created has no subscriptions yet.
+        st = ShareTypeFactory()
+        assert ShareTypeSerializer(instance=st).data["has_subscriptions"] is False
+
+    def test_has_subscriptions_in_the_update_response(self, api_client, tenant):
+        st = ShareTypeFactory()
+        SubscriptionFactory(
+            share_type_variation=ShareTypeVariationFactory(share_type=st)
+        )
+        url = reverse("share_type-detail", kwargs={"pk": st.pk})
+
+        resp = api_client.patch(url, {"name": "Renamed"}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data["has_subscriptions"] is True
 
     def test_filter_by_share_option(self, api_client, tenant):
         ShareTypeFactory(share_option="HARVEST_SHARE")

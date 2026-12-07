@@ -5,6 +5,7 @@ import type { Key } from "react";
 import { useCallback, useMemo, useState } from "react";
 import { dateForWeekDayNumber, isWeekInPast, toApiDate } from "@shared/utils";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import {
   commissioningCurrentStockBulkFinalizeCreate,
   commissioningCurrentStockBulkSetAsExpectedCreate,
@@ -462,6 +463,11 @@ export default function DocumentationCurrentStock() {
           {t("explainers.currentstock")}
         </ExplainerText>
       )}
+      <p className="mt-16">
+        <Link to="/commissioning/logging-storage">
+          {t("commissioning.storage_logging")}
+        </Link>
+      </p>
     </div>
   );
 }

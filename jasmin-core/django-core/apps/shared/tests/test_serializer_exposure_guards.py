@@ -202,6 +202,7 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
             "delivery_cycle",
             "description",
             "has_open_ended_variation",
+            "has_subscriptions",
             "id",
             "is_additional_share_type",
             "name",

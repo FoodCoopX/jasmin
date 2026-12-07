@@ -195,12 +195,12 @@ describe("ConfigurationApp weekly-upload tenants", () => {
     vi.mocked(tenantsTenantsPartialUpdate).mockClear();
   });
 
-  it("puts the weekly-upload switch in its own card after the modules and the sales channels", () => {
+  it("puts the weekly-upload switch in its own card after the modules, the sales channels and the organic documentation", () => {
     render(<ConfigurationApp />);
 
-    expect(cardTitles()[2]).toBe("settings.operating_mode.title");
+    expect(cardTitles()[3]).toBe("settings.operating_mode.title");
 
-    const card = document.querySelectorAll(".ant-card")[2] as HTMLElement;
+    const card = document.querySelectorAll(".ant-card")[3] as HTMLElement;
     expect(
       within(card).getByRole("checkbox", { name: WEEKLY_UPLOAD }),
     ).toBeInTheDocument();
@@ -401,22 +401,54 @@ describe("ConfigurationApp organic documentation", () => {
     vi.mocked(tenantsTenantsPartialUpdate).mockClear();
   });
 
-  it("sits with the sales channels, on by default", () => {
+  const organicCard = () =>
+    screen.getByText("tenant.organic.title").closest(".ant-card") as HTMLElement;
+
+  it("has a card of its own after the sales channels, on by default, with the control number and the organic logo", () => {
     render(<ConfigurationApp />);
 
-    const salesCard = screen
-      .getByText("settings.commissioning.sales.title")
-      .closest(".ant-card") as HTMLElement;
+    expect(cardTitles().slice(1, 3)).toEqual([
+      "settings.commissioning.sales.title",
+      "tenant.organic.title",
+    ]);
+    const card = organicCard();
+    expect(within(card).getByRole("checkbox", { name: ORGANIC })).toBeChecked();
     expect(
-      within(salesCard).getByRole("checkbox", { name: ORGANIC }),
-    ).toBeChecked();
+      within(card).getByText("tenant.organization.organic_control_number"),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText("tenant.organization.organic_control_number_desc"),
+    ).toBeInTheDocument();
+    expect(
+      within(card).getByText("tenant.files.current_bio_logo"),
+    ).toBeInTheDocument();
   });
 
-  it("shows a stored off as off", () => {
+  it("shows a stored off as off, without the control number and the organic logo", () => {
     stable.tenantRow.current_settings = { uses_organic_documentation: false };
     render(<ConfigurationApp />);
 
     expect(moduleToggle(ORGANIC)).not.toBeChecked();
+    expect(
+      screen.queryByText("tenant.organization.organic_control_number"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("tenant.files.current_bio_logo"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("saves the control number on the tenant row", async () => {
+    render(<ConfigurationApp />);
+
+    fireEvent.change(within(organicCard()).getByRole("textbox"), {
+      target: { value: "AT-BIO-301" },
+    });
+    await act(async () => {
+      await stable.save?.();
+    });
+
+    const tenantBody = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
+    expect(tenantBody).toMatchObject({ organic_control_number: "AT-BIO-301" });
   });
 
   it("explains each sales switch in a line below it", () => {
@@ -499,6 +531,7 @@ describe("ConfigurationApp HR-system card", () => {
     expect(cardTitles()).toEqual([
       "settings.navigation.title",
       "settings.commissioning.sales.title",
+      "tenant.organic.title",
       "settings.operating_mode.title",
       "settings.general.title",
       "settings.web_app.title",

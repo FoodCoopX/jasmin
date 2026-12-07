@@ -80,8 +80,13 @@ export function usePlanningHarvestSharesColumns(
         // Forecast rows pop in green + bold so they read as "system
         // told us to plant this". Stock-only rows pick up the colour
         // but stay at normal weight — they're a hint, not a directive.
-        render: (value: unknown, record: TableRecord) => (
-          <span className={planningRowEmphasisClass(record)}>{value as string}</span>
+        // The shared render adds the office's open-article arrow.
+        render: (value: unknown, record: TableRecord, index: number) => (
+          <span className={planningRowEmphasisClass(record)}>
+            {shareArticleColumn.render
+              ? shareArticleColumn.render(value, record, index)
+              : (value as string)}
+          </span>
         ),
       },
       // Wrap the shared unit/size/amount columns so they pick up the

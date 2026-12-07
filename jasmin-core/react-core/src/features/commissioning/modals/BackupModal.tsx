@@ -14,12 +14,19 @@ import {
 } from "@hooks/index";
 import { formatAmountForUnit } from "@shared/utils";
 import {
+  dayCellKeys,
+  dayCellTier,
   dayVariationKey,
   parseDayVariationKey,
+  spreadWeekAmounts,
   useShareArticles,
   usePlanningAxes,
   variationColumnKey,
+  WEEK_PLANNING_MODE,
+  weekCellKey,
 } from "@features/commissioning/hooks";
+import type { DeliveryDay } from "@features/commissioning/hooks/columns/useDeliveryDayColumns";
+import { backupPlanningMode } from "@features/commissioning/utils/backupPlanningMode";
 import { gatedByPermissionOnlyEdit } from "@shared/tables/tablePermissions";
 import type { ShareTypeVariationOption } from "@features/commissioning/hooks/useShareTypeVariations";
 import { EditableTable, wrapApiFunctions } from "@shared/tables";
@@ -49,6 +56,9 @@ interface BackupModalProps {
   // Mirror the base planning table's day/variation nesting: true =
   // variation-major (size group, day children), false = day-major.
   showDaysTogether?: boolean;
+  /** The planning page's mode; the backup is edited in it, or in a finer one
+   *  where its amounts already differ below it (`backupPlanningMode`). */
+  planningMode?: string;
 }
 
 export default function BackupModal({
@@ -60,6 +70,7 @@ export default function BackupModal({
   shareOption,
   onSave,
   showDaysTogether = false,
+  planningMode = "basic",
 }: BackupModalProps) {
   const [backupData, setBackupData] = useState<BackupDataRecord[] | null>(null);
   const { t } = useTranslation();
@@ -85,8 +96,34 @@ export default function BackupModal({
       week: delivery_week,
       shareOption,
       requireStations: true,
-      needTours: false,
+      needTours: true,
     });
+
+  const mode = useMemo(
+    () =>
+      data
+        ? backupPlanningMode(planningMode, data, shareDeliveryDays, shareTypeVariations)
+        : planningMode,
+    [planningMode, data, shareDeliveryDays, shareTypeVariations],
+  );
+  const weekMode = mode === WEEK_PLANNING_MODE;
+
+  // The editable amount cells, unprefixed: one per size for the whole week,
+  // or the mode's cells of every day and size (``dayCellKeys``).
+  const amountKeys = useMemo(
+    () =>
+      weekMode
+        ? shareTypeVariations.flatMap((variation) => {
+            const key = weekCellKey(shareDeliveryDays, variation.id!);
+            return key === null ? [] : [key];
+          })
+        : shareDeliveryDays.flatMap((deliveryDay) =>
+            shareTypeVariations.flatMap((variation) =>
+              dayCellKeys(deliveryDay, variation.id!, mode),
+            ),
+          ),
+    [weekMode, mode, shareDeliveryDays, shareTypeVariations],
+  );
   // Read-only until the days and sizes are in, as the amounts belong to them.
   const permissions = useMemo(
     () =>
@@ -113,15 +150,9 @@ export default function BackupModal({
     if (!data) return;
 
     const amounts: Record<string, unknown> = {};
-    shareDeliveryDays.forEach((deliveryDay) => {
-      shareTypeVariations.forEach((variation) => {
-        const backupKey = dayVariationKey({
-          dayId: deliveryDay.id!,
-          variationId: variation.id!,
-          prefix: "backup_",
-        });
-        amounts[backupKey] = data[backupKey] || 0;
-      });
+    amountKeys.forEach((key) => {
+      const backupKey = `backup_${key}`;
+      amounts[backupKey] = data[backupKey] || 0;
     });
 
     if (builtForIdRef.current === (data.id as Key)) {
@@ -145,7 +176,7 @@ export default function BackupModal({
         ...amounts,
       },
     ]);
-  }, [visible, data, shareDeliveryDays, shareTypeVariations]);
+  }, [visible, data, amountKeys]);
 
   const handleDataChange = useCallback((newData: TableRecord[]) => {
     setBackupData(newData as BackupDataRecord[]);
@@ -202,38 +233,69 @@ export default function BackupModal({
     const variationTitle = (variation: ShareTypeVariationOption): ReactNode =>
       getShareTypeVariationSizeLabelPure(variation.size, t);
 
-    // Mirror the base planning table's nesting so the backup grid matches it
-    // column-for-column. ``showDaysTogether`` = variation-major (size group,
-    // day children); otherwise day-major (day group, variation children). The
-    // leaf dataIndex is always ``backup_day_<day>_variation_<var>`` — only the
-    // grouping changes, so the data binding is identical either way.
-    const dayVariationColumns: EditableColumnConfig<TableRecord>[] =
-      showDaysTogether
+    const amountColumn = (
+      key: string,
+      title: ReactNode,
+    ): EditableColumnConfig<TableRecord> => ({
+      title,
+      dataIndex: `backup_${key}`,
+      key: `backup_${key}`,
+      inputType: "positive_decimal2",
+      align: "center",
+      width: "6em",
+      render: renderBackupCell,
+    });
+
+    // One (day, size) cell: a leaf, or a group of the day's tour or station
+    // leaves where the mode plans the day per tour or station.
+    const dayVariationColumn = (
+      deliveryDay: DeliveryDay,
+      variation: ShareTypeVariationOption,
+      title: ReactNode,
+    ): EditableColumnConfig<TableRecord> => {
+      const dayId = deliveryDay.id!;
+      const variationId = variation.id!;
+      const tier = dayCellTier(deliveryDay, mode);
+      if (tier === "bare") {
+        return amountColumn(dayVariationKey({ dayId, variationId }), title);
+      }
+      return {
+        title,
+        dataIndex: dayVariationKey({ dayId, variationId, prefix: "backup_" }),
+        key: dayVariationKey({ dayId, variationId, prefix: "backup_" }),
+        align: "center",
+        children:
+          tier === "tour"
+            ? (deliveryDay.used_tours ?? []).map((tour) =>
+                amountColumn(dayVariationKey({ dayId, variationId, tour }), `T${tour}`),
+              )
+            : (deliveryDay.delivery_stations ?? []).map((station) =>
+                amountColumn(
+                  dayVariationKey({ dayId, variationId, station: station.id }),
+                  station.short_name,
+                ),
+              ),
+      };
+    };
+
+    // Mirror the base planning table's layout so the backup grid matches it
+    // column-for-column: one cell per size for the whole week, or the days
+    // grouped under each size (``showDaysTogether``) or the sizes under each
+    // day.
+    const amountColumns: EditableColumnConfig<TableRecord>[] = weekMode
+      ? shareTypeVariations.flatMap((variation) => {
+          const key = weekCellKey(shareDeliveryDays, variation.id!);
+          return key === null ? [] : [amountColumn(key, variationTitle(variation))];
+        })
+      : showDaysTogether
         ? shareTypeVariations.map(
-            (
-              variation: ShareTypeVariationOption,
-            ): EditableColumnConfig<TableRecord> => ({
+            (variation): EditableColumnConfig<TableRecord> => ({
               title: variationTitle(variation),
               dataIndex: variationColumnKey(variation.id!, "backup_"),
               key: `backup_variation_group_${variation.id}`,
               align: "center",
-              children: shareDeliveryDays.map(
-                (deliveryDay): EditableColumnConfig<TableRecord> => {
-                  const leafKey = dayVariationKey({
-                    dayId: deliveryDay.id!,
-                    variationId: variation.id!,
-                    prefix: "backup_",
-                  });
-                  return {
-                    title: deliveryDay.label as ReactNode,
-                    dataIndex: leafKey,
-                    key: leafKey,
-                    inputType: "positive_decimal2",
-                    align: "center",
-                    width: "6em",
-                    render: renderBackupCell,
-                  };
-                },
+              children: shareDeliveryDays.map((deliveryDay) =>
+                dayVariationColumn(deliveryDay, variation, deliveryDay.label as ReactNode),
               ),
             }),
           )
@@ -243,30 +305,13 @@ export default function BackupModal({
               dataIndex: `backup_day_${deliveryDay.id}`,
               key: `backup_day_${deliveryDay.id}`,
               align: "center",
-              children: shareTypeVariations.map(
-                (
-                  variation: ShareTypeVariationOption,
-                ): EditableColumnConfig<TableRecord> => {
-                  const leafKey = dayVariationKey({
-                    dayId: deliveryDay.id!,
-                    variationId: variation.id!,
-                    prefix: "backup_",
-                  });
-                  return {
-                    title: variationTitle(variation),
-                    dataIndex: leafKey,
-                    key: leafKey,
-                    inputType: "positive_decimal2",
-                    align: "center",
-                    width: "6em",
-                    render: renderBackupCell,
-                  };
-                },
+              children: shareTypeVariations.map((variation) =>
+                dayVariationColumn(deliveryDay, variation, variationTitle(variation)),
               ),
             }),
           );
 
-    return [...baseColumns, ...dayVariationColumns];
+    return [...baseColumns, ...amountColumns];
   }, [
     shareDeliveryDays,
     shareTypeVariations,
@@ -279,6 +324,8 @@ export default function BackupModal({
     getUnitLabel,
     getVegetableSizeLabel,
     showDaysTogether,
+    mode,
+    weekMode,
   ]);
 
   const customSave = useCallback(
@@ -310,9 +357,12 @@ export default function BackupModal({
         }
       });
 
-      return payload;
+      // A week's amount goes to every delivery day, as the planning's does.
+      return weekMode
+        ? spreadWeekAmounts(payload, shareDeliveryDays, shareTypeVariations)
+        : payload;
     },
-    [],
+    [weekMode, shareDeliveryDays, shareTypeVariations],
   );
 
   const apiFunctions = useMemo<ApiFunctions>(

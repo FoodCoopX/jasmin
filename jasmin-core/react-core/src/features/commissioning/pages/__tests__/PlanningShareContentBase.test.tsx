@@ -153,21 +153,29 @@ const SETTLED_AVERAGES = settled({ averages: {}, periods: [] });
 const IDLE = settled(undefined);
 const SETTLED_TOUR_WEEK_DAYS = settled(TOUR_WEEK_DAYS);
 
-// The week the page loads; tests switch to the tour-planned week.
-const week = vi.hoisted(() => ({ tourPlanned: false }));
+// A week of the same two days whose amounts are the same on both.
+const WEEK_GRANULARITY = { weeks_ok: true, days_ok: true, tours_ok: true };
+
+// The week the page loads; tests switch to the tour-planned week, or to the
+// two days planned alike.
+const week = vi.hoisted(() => ({ tourPlanned: false, sameEveryDay: false }));
 // The standard amounts per size; tests set their own.
 const standardAmounts = vi.hoisted(() => ({ list: [] as unknown[] }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
   useCommissioningSharesDeliveryDaysList: () =>
-    week.tourPlanned ? SETTLED_TOUR_WEEK_DAYS : SETTLED_DAYS,
+    week.tourPlanned || week.sameEveryDay ? SETTLED_TOUR_WEEK_DAYS : SETTLED_DAYS,
   useCommissioningShareTypeVariationsList: (params: unknown, options: unknown) =>
     api.variationsList(params, options),
   useCommissioningTargetWeightShareTypeVariationAveragesRetrieve: () =>
     SETTLED_AVERAGES,
   useCommissioningShareArticlesList: () => SETTLED_ARTICLES,
   useCommissioningGranularityRetrieve: () => ({
-    data: week.tourPlanned ? TOUR_GRANULARITY : GRANULARITY,
+    data: week.sameEveryDay
+      ? WEEK_GRANULARITY
+      : week.tourPlanned
+        ? TOUR_GRANULARITY
+        : GRANULARITY,
     isLoading: false,
     error: null,
     refetch: api.refetchGranularity,
@@ -288,6 +296,7 @@ function grid(): EditableTableProps {
 beforeEach(() => {
   table.props = null;
   week.tourPlanned = false;
+  week.sameEveryDay = false;
   tenantSettings.values = {};
   api.refetchGranularity.mockReset();
   api.variationsList.mockReset().mockReturnValue(settled(VARIATIONS));
@@ -807,6 +816,39 @@ describe("PlanningShareContentBase tour planning", () => {
       share_article: "art-carrot",
       "day_dtue_variation_vsmall_tour_1": 0.4,
       "day_dfri_variation_vsmall": 0.6,
+      year: YEAR,
+      delivery_week: WEEK,
+    });
+  });
+});
+
+describe("PlanningShareContentBase week planning", () => {
+  beforeEach(() => {
+    week.sameEveryDay = true;
+    tenantSettings.values = { default_planning_granularity: "weeks" };
+  });
+
+  it("saves each size's week amount as the whole-day amount of every day", () => {
+    renderPage();
+    expect(screen.getByTestId("planning-mode")).toHaveTextContent("weeks");
+
+    const payload = grid().customSave!(
+      {
+        share_article: "art-carrot",
+        "day_dtue_variation_vsmall": 0.4,
+        "day_dtue_variation_vlarge": "0",
+        // A day's own cell, left over from before: the week's amount wins.
+        "day_dfri_variation_vsmall": 0.9,
+      },
+      { key: "row-carrot" },
+    );
+
+    expect(payload).toEqual({
+      share_article: "art-carrot",
+      "day_dtue_variation_vsmall": 0.4,
+      "day_dtue_variation_vlarge": 0,
+      "day_dfri_variation_vsmall": 0.4,
+      "day_dfri_variation_vlarge": 0,
       year: YEAR,
       delivery_week: WEEK,
     });

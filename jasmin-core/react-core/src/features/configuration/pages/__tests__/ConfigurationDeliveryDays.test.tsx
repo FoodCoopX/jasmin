@@ -113,6 +113,7 @@ const FRIDAY: SharesDeliveryDay = {
 } as SharesDeliveryDay;
 
 const TOURS = "configuration.number_of_tours";
+const HIDE_INACTIVE = "commissioning.hide_inactive";
 
 function renderPage() {
   const queryClient = new QueryClient({
@@ -328,9 +329,37 @@ describe("ConfigurationDeliveryDays work days of a day in use", () => {
       FRIDAY,
     ]);
     renderPage();
+    await userEvent.click(await screen.findByText(HIDE_INACTIVE));
     const row = await editWednesday();
 
     expect(within(row).queryByRole("combobox", { name: HARVESTING })).not.toBeInTheDocument();
+  });
+});
+
+describe("ConfigurationDeliveryDays hiding the inactive days", () => {
+  const ENDED = { ...WEDNESDAY, valid_until: "2026-01-11" } as SharesDeliveryDay;
+  const LATER = { ...FRIDAY, valid_from: "2099-01-05" } as SharesDeliveryDay;
+  const listedIds = () => shareDayRows().map((row) => row.dataset.rowKey);
+
+  beforeEach(() => {
+    api.listShareDays.mockResolvedValue([ENDED, LATER]);
+  });
+
+  it("hides the days that have ended by default and keeps the ones that start later", async () => {
+    renderPage();
+
+    await waitFor(() => expect(listedIds()).toEqual(["day-friday"]));
+    expect(screen.getByText(HIDE_INACTIVE).previousElementSibling).toHaveAttribute("aria-checked", "true");
+    expect(api.listShareDays).toHaveBeenCalledWith(undefined);
+  });
+
+  it("shows the ended days once switched off", async () => {
+    renderPage();
+
+    await userEvent.click(await screen.findByText(HIDE_INACTIVE));
+
+    await waitFor(() => expect(listedIds()).toHaveLength(2));
+    expect(listedIds()).toContain("day-wednesday");
   });
 });
 

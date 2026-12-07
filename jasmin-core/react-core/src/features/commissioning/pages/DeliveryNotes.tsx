@@ -351,6 +351,9 @@ export default function DeliveryNotes() {
                         type="primary"
                         size="small"
                         icon={<SendIcon />}
+                        aria-label={t(
+                          "commissioning.send_delivery_note_to_reseller",
+                        )}
                         loading={
                           sendingDeliveryNoteId === record.delivery_note_id
                         }
@@ -363,9 +366,7 @@ export default function DeliveryNotes() {
                             record.delivery_note_id,
                           )
                         }
-                      >
-                        {t("commissioning.send_delivery_note_to_reseller")}
-                      </Button>
+                      />
                       <ToolTipIcon
                         title={t("tooltip.send_delivery_note_to_reseller")}
                       />

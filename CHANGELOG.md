@@ -14,6 +14,39 @@ refactors, tests and tooling stay in the commit log.
   variable or the default offer group's lock now sit behind an info icon next
   to it. The email log's purpose column no longer shows the internal purpose
   code on hover.
+- Inside Tapir, the configuration's "General" page (the farm's name, contact,
+  address, fiscal year and logo) is gone: Tapir syncs these details into
+  jasmin.
+- The VAT ID and the email for orders moved from Configuration › General to
+  Configuration › Reseller documents, so a Tapir farm that sells to resellers
+  can still set them; a farm that sells to no reseller keeps the VAT ID on
+  General. The organic documentation switch has a card of its own under
+  Configuration › App, which now also holds the organic control number and
+  the organic logo.
+- The share planning can plan per week: one amount per size for the whole
+  week, written to every delivery station on every delivery day. It is
+  offered for weeks with more than one delivery day, and can be the farm's
+  default under Configuration › Commissioning. "Plan by days" is now called
+  "Plan per day". The default stays per day. "Plan by tours" is offered only
+  for weeks where a delivery day has more than one tour; before, it showed
+  greyed out.
+- The delivery notes' "Send delivery note to reseller" button shows only its
+  icon; the info icon beside it says what it does.
+- Configuration › Delivery days uses the same "Hide inactive" switch as the
+  lists, on by default: delivery days that have ended are hidden, while days
+  that start later stay visible (the old "only active days" switch hid them
+  too).
+- The share planning's article column has the office's open-article arrow
+  too.
+- The storage log has left the commissioning sidebar; a link at the bottom of
+  the current stock page opens it.
+- The share planning's backup is planned the way the page plans: per week,
+  per day, per tour or per delivery station. Where a row's backup amounts
+  already differ below the page's mode, it opens in the finer one, so saving
+  doesn't level them.
+- A share type's "Additional share" checkbox stays editable until
+  subscriptions hold its sizes; before, its first size locked it. Inside
+  Tapir, where the sync creates the sizes, it can now be set at all.
 
 ## v2026.12.07
 

@@ -86,6 +86,9 @@ export {
   planningModeTier,
   dayCellTier,
   dayCellKeys,
+  spreadWeekAmounts,
+  weekCellKey,
+  WEEK_PLANNING_MODE,
 } from './columns/columnKeys';
 export type {
   ColumnKeyTier,

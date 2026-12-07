@@ -11608,10 +11608,13 @@ const {mutation: mutationOptions} = options ?
     /**
  * 
         Check if ShareContent data for a given year and week supports:
+        - Week-level granularity (same amounts on every delivery day)
         - Day-level granularity (same amounts per day)
         - Tour-level granularity (same amounts per tour)
 
         Returns:
+        - weeks_ok: true if all items have the same amount on every delivery
+          day of the week and at every station
         - days_ok: true if all items have same amount per day
         - tours_ok: true if all items have same amount per tour
         

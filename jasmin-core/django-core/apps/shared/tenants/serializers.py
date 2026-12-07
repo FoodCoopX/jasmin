@@ -116,6 +116,7 @@ class HostCapabilitiesSerializer(serializers.Serializer):
     module_choice = serializers.BooleanField(read_only=True)
     share_types = serializers.BooleanField(read_only=True)
     commissioning_data_group = serializers.BooleanField(read_only=True)
+    general_configuration = serializers.BooleanField(read_only=True)
 
 
 class _HostCapabilitiesMixin:

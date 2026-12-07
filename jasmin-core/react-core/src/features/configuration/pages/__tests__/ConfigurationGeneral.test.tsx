@@ -6,7 +6,7 @@
 
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 // Every mocked hook returns a STABLE reference. The page re-seeds its form
 // state from a ``useEffect`` keyed on the tenant object, so a fresh object
@@ -71,6 +71,7 @@ vi.mock("@hooks/index", () => ({
 
 vi.mock("@shared/api/generated/tenants/tenants", () => ({
   tenantsTenantsPartialUpdate: vi.fn(),
+  useTenantsTenantsPartialUpdate: () => ({ mutate: vi.fn() }),
 }));
 
 vi.mock("@shared/ui", async () => ({
@@ -117,69 +118,51 @@ describe("ConfigurationGeneral tenant language", () => {
   });
 });
 
-describe("ConfigurationGeneral organic documentation", () => {
-  const ORGANIC = "tenant.organic.title";
-  const CONTROL_NUMBER = "tenant.organization.organic_control_number";
-  const ORGANIC_LOGO = "tenant.files.current_bio_logo";
-  const cardTitled = (title: string) =>
-    screen.getByText(title).closest(".ant-card") as HTMLElement;
-
+describe("ConfigurationGeneral organic documentation, VAT ID and order email", () => {
   beforeEach(() => {
     for (const key of Object.keys(stable.settings)) delete stable.settings[key];
   });
 
-  it("gathers the control number and the organic logo in one card by default", () => {
+  it("leaves them to the app settings and the documents, and sends none of them with its save", async () => {
+    vi.mocked(tenantsTenantsPartialUpdate).mockClear();
     render(<ConfigurationGeneral />);
 
-    const card = cardTitled(ORGANIC);
-    expect(within(card).getByText(CONTROL_NUMBER)).toBeInTheDocument();
-    expect(within(card).getByText(ORGANIC_LOGO)).toBeInTheDocument();
-    expect(screen.getAllByText(CONTROL_NUMBER)).toHaveLength(1);
-    expect(screen.getAllByText(ORGANIC_LOGO)).toHaveLength(1);
-  });
-
-  it("explains the control number below its field", () => {
-    render(<ConfigurationGeneral />);
-
+    expect(screen.queryByText("tenant.organic.title")).not.toBeInTheDocument();
     expect(
-      within(cardTitled(ORGANIC)).getByText(
-        "tenant.organization.organic_control_number_desc",
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText("tenant.files.current_bio_logo"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("tenant.organization.uid")).not.toBeInTheDocument();
+    expect(screen.queryByText("tenant.email_for_orders")).not.toBeInTheDocument();
+    expect(screen.getByText("tenant.files.current_logo")).toBeInTheDocument();
+    await act(async () => {
+      await stable.saving.save?.();
+    });
+    const body = vi.mocked(tenantsTenantsPartialUpdate).mock.calls[0][1];
+    expect(body).not.toHaveProperty("organic_control_number");
+    expect(body).not.toHaveProperty("uid");
+    expect(body).not.toHaveProperty("email_for_orders");
   });
 
-  it("leaves the card out where the farm keeps no organic documentation", () => {
-    stable.settings.uses_organic_documentation = false;
+  it("offers the VAT ID where the farm sells to no reseller, as there are no reseller documents then", () => {
+    stable.settings.sells_to_resellers = false;
     render(<ConfigurationGeneral />);
 
-    expect(screen.queryByText(ORGANIC)).not.toBeInTheDocument();
-    expect(screen.queryByText(CONTROL_NUMBER)).not.toBeInTheDocument();
-    expect(screen.queryByText(ORGANIC_LOGO)).not.toBeInTheDocument();
-    expect(screen.getByText("tenant.files.current_logo")).toBeInTheDocument();
+    expect(screen.getByText("tenant.organization.uid")).toBeInTheDocument();
   });
 });
 
 describe("ConfigurationGeneral by what the farm does", () => {
-  const ORDER_EMAIL = "tenant.email_for_orders";
   const FISCAL_YEAR = "tenant.organization.fiscal_year_start_month";
 
   beforeEach(() => {
     for (const key of Object.keys(stable.settings)) delete stable.settings[key];
   });
 
-  it("offers the order email and the start of the fiscal year by default", () => {
+  it("offers the farm's email and the start of the fiscal year by default", () => {
     render(<ConfigurationGeneral />);
 
-    expect(screen.getByText(ORDER_EMAIL)).toBeInTheDocument();
-    expect(screen.getByText(FISCAL_YEAR)).toBeInTheDocument();
-  });
-
-  it("leaves out the order email where the farm sells to no reseller", () => {
-    stable.settings.sells_to_resellers = false;
-    render(<ConfigurationGeneral />);
-
-    expect(screen.queryByText(ORDER_EMAIL)).not.toBeInTheDocument();
     expect(screen.getByText("tenant.email")).toBeInTheDocument();
+    expect(screen.getByText(FISCAL_YEAR)).toBeInTheDocument();
   });
 
   it("offers the start of the fiscal year without the economics module, as the dashboards and statistics count from it", () => {
@@ -222,16 +205,15 @@ describe("ConfigurationGeneral inside a host application", () => {
     expect(screen.getByText("tenant.basic_info.title")).toBeInTheDocument();
   });
 
-  describe("the farm's address and VAT ID", () => {
-    const ADDRESS_AND_VAT_ID = [
+  describe("the farm's address", () => {
+    const ADDRESS = [
       "tenant.address.address",
       "tenant.address.zip_code",
       "tenant.address.city",
       "tenant.address.country",
-      "tenant.organization.uid",
     ];
     const shown = () =>
-      ADDRESS_AND_VAT_ID.filter((label) => screen.queryByText(label) !== null);
+      ADDRESS.filter((label) => screen.queryByText(label) !== null);
 
     beforeEach(() => {
       for (const key of Object.keys(stable.settings)) delete stable.settings[key];
@@ -241,7 +223,7 @@ describe("ConfigurationGeneral inside a host application", () => {
       stable.settings.sells_to_resellers = false;
       render(<ConfigurationGeneral />);
 
-      expect(shown()).toEqual(ADDRESS_AND_VAT_ID);
+      expect(shown()).toEqual(ADDRESS);
     });
 
     it("are left out where the host publishes those pages and the farm sells to no reseller", () => {
@@ -261,7 +243,7 @@ describe("ConfigurationGeneral inside a host application", () => {
       stable.capabilities.gdpr = false;
       render(<ConfigurationGeneral />);
 
-      expect(shown()).toEqual(ADDRESS_AND_VAT_ID);
+      expect(shown()).toEqual(ADDRESS);
     });
   });
 

@@ -66,6 +66,8 @@ class ShareTypeSerializer(DeletableMixin, serializers.ModelSerializer):
     # open-ended) so the office can't submit an end date the backend rejects.
     variations_valid_until_max = serializers.SerializerMethodField()
     has_open_ended_variation = serializers.SerializerMethodField()
+    # Annotated by ``ShareTypeViewSet.get_queryset``; a row just created has none.
+    has_subscriptions = serializers.BooleanField(read_only=True, default=False)
 
     class Meta:
         model = ShareType

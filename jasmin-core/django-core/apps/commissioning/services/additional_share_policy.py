@@ -14,6 +14,8 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
+from django.db.models import QuerySet
+
 from ..errors import (
     AdditionalShareBaseNotConfirmed,
     AdditionalShareExceedsBase,
@@ -122,6 +124,14 @@ def assert_confirmed_base_covers(subscription: Subscription) -> None:
         raise AdditionalShareBaseNotConfirmed()
 
 
+def subscriptions_holding(share_type_id: Any) -> QuerySet[Subscription]:
+    """The subscriptions on a share type's sizes; while there are any, its
+    ``is_additional_share_type`` stays put. Takes an id or an ``OuterRef``."""
+    return Subscription.objects.filter(
+        share_type_variation__share_type_id=share_type_id
+    )
+
+
 def refuse_additional_flag_flip(share_type: ShareType) -> None:
     """Refuse flipping ``is_additional_share_type`` once subscriptions hold
     the share type's sizes."""
@@ -134,9 +144,7 @@ def refuse_additional_flag_flip(share_type: ShareType) -> None:
     )
     if stored_flag is None or stored_flag == share_type.is_additional_share_type:
         return
-    if Subscription.objects.filter(
-        share_type_variation__share_type_id=share_type.pk
-    ).exists():
+    if subscriptions_holding(share_type.pk).exists():
         raise ShareTypeAdditionalFlagLocked(field="is_additional_share_type")
 
 

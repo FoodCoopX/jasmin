@@ -668,6 +668,94 @@ class TestUpdateBackupFields:
         assert row.backup_size == "M"
         assert row.backup_amount == Decimal("0")
 
+    @staticmethod
+    def _two_tours():
+        """One planned size on a day with a station on tour 1 and one on
+        tour 2; returns the cell key of the day and size and both rows."""
+        delivery_day = SharesDeliveryDayFactory(day_number=2)
+        variation = ShareTypeVariationFactory()
+        share = ShareFactory(
+            year=2026,
+            delivery_week=15,
+            delivery_day=delivery_day,
+            share_type_variation=variation,
+        )
+        article = ShareArticleFactory()
+        rows = []
+        for tour_number in (1, 2):
+            station_day = DeliveryStationDayFactory(
+                delivery_day=delivery_day, tour_number=tour_number
+            )
+            rows.append(
+                ShareContentFactory(
+                    share=share,
+                    share_article=article,
+                    delivery_station=station_day.delivery_station,
+                    unit="KG",
+                    size="M",
+                )
+            )
+        return f"day_{delivery_day.pk}_variation_{variation.pk}", rows
+
+    def test_sets_each_station_its_own_backup(self, tenant):
+        cell, (first, second) = self._two_tours()
+
+        self._update(
+            first,
+            {
+                f"{cell}_station_{first.delivery_station_id}": "1.5",
+                f"{cell}_station_{second.delivery_station_id}": "3",
+                # The whole day's key is overruled by the stations'.
+                cell: "9",
+            },
+        )
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert first.backup_amount == Decimal("1.5")
+        assert second.backup_amount == Decimal("3")
+
+    def test_sets_each_tour_its_own_backup(self, tenant):
+        cell, (first, second) = self._two_tours()
+
+        self._update(first, {f"{cell}_tour_1": "2", f"{cell}_tour_2": "0", cell: "9"})
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert first.backup_amount == Decimal("2")
+        assert second.backup_amount == Decimal("0")
+
+    def test_a_station_without_its_own_key_falls_back_to_its_tour_then_the_day(
+        self, tenant
+    ):
+        cell, (first, second) = self._two_tours()
+
+        self._update(
+            first,
+            {f"{cell}_station_{first.delivery_station_id}": "1", cell: "5"},
+        )
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert first.backup_amount == Decimal("1")
+        assert second.backup_amount == Decimal("5")
+
+        self._update(first, {f"{cell}_tour_2": "3", cell: "5"})
+
+        first.refresh_from_db()
+        second.refresh_from_db()
+        assert first.backup_amount == Decimal("5")
+        assert second.backup_amount == Decimal("3")
+
+    def test_the_whole_day_key_sets_every_station(self, tenant):
+        cell, rows = self._two_tours()
+
+        self._update(rows[0], {cell: "2"})
+
+        for row in rows:
+            row.refresh_from_db()
+            assert row.backup_amount == Decimal("2")
+
 
 # ---------------------------------------------------------------------------
 # get_share_content_as_frontend_data
@@ -721,6 +809,28 @@ class TestGetShareContentAsFrontendData:
         svc = ShareContentService()
         result = svc.get_share_content_as_frontend_data([])
         assert result == []
+
+    @patch(
+        "apps.commissioning.services.share_content_frontend.StockService.get_theoretical_current_stock",
+        return_value={},
+    )
+    def test_carries_the_backup_per_tour_and_station(self, _mock_stock, tenant):
+        cell, rows = TestUpdateBackupFields._two_tours()
+        for row, backup in zip(rows, ("1.5", "3"), strict=True):
+            row.amount = Decimal("5")
+            row.backup_amount = Decimal(backup)
+            row.save()
+
+        (result,) = ShareContentService().get_share_content_as_frontend_data(rows)
+
+        first, second = rows
+        expected = {
+            f"backup_{cell}_station_{first.delivery_station_id}": Decimal("1.5"),
+            f"backup_{cell}_station_{second.delivery_station_id}": Decimal("3"),
+            f"backup_{cell}_tour_1": Decimal("1.5"),
+            f"backup_{cell}_tour_2": Decimal("3"),
+        }
+        assert {key: Decimal(result[key]) for key in expected} == expected
 
     @patch(
         "apps.commissioning.services.share_content_frontend.StockService.get_theoretical_current_stock",

@@ -101,6 +101,9 @@ def host_capabilities() -> dict[str, bool]:
       crates, storages, plots, delivery stations, resellers, suppliers) as a
       group of the commissioning sidebar. Inside Tapir only commissioning runs,
       so they get a section of their own in the main navigation instead.
+    * ``general_configuration`` — the configuration's "General" page with the
+      farm's own details: name, contact, address, fiscal year and logo. Tapir
+      syncs them into jasmin, so one edited in jasmin wouldn't last.
     """
     standalone = jasmin_host() == STANDALONE
     return {
@@ -116,6 +119,7 @@ def host_capabilities() -> dict[str, bool]:
         "module_choice": standalone,
         "share_types": standalone,
         "commissioning_data_group": standalone,
+        "general_configuration": standalone,
     }
 
 

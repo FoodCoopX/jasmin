@@ -433,7 +433,9 @@
     "absent": "Backup bearbeiten – keine Backup-Daten"
   },
   "show_tours": "Touren anzeigen",
-  "planning_mode_basic": "nach Tagen planen",
+  "planning_mode_weeks": "pro Woche planen",
+  "planning_week_column": "ganze Woche",
+  "planning_mode_basic": "pro Tag planen",
   "planning_mode_tours": "nach Touren planen",
   "planning_mode_stations": "nach Verteilstationen planen",
   "short_name": "Kürzel",

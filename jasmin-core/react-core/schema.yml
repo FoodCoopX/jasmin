@@ -9537,10 +9537,13 @@ paths:
     get:
       operationId: commissioning_granularity_retrieve
       description: "\n        Check if ShareContent data for a given year and week
-        supports:\n        - Day-level granularity (same amounts per day)\n        -
-        Tour-level granularity (same amounts per tour)\n\n        Returns:\n        -
-        days_ok: true if all items have same amount per day\n        - tours_ok: true
-        if all items have same amount per tour\n        "
+        supports:\n        - Week-level granularity (same amounts on every delivery
+        day)\n        - Day-level granularity (same amounts per day)\n        - Tour-level
+        granularity (same amounts per tour)\n\n        Returns:\n        - weeks_ok:
+        true if all items have the same amount on every delivery\n          day of
+        the week and at every station\n        - days_ok: true if all items have same
+        amount per day\n        - tours_ok: true if all items have same amount per
+        tour\n        "
       summary: Check ShareContent Granularity
       parameters:
       - in: query
@@ -35412,12 +35415,14 @@ components:
       - days
     DefaultPlanningGranularityEnum:
       enum:
+      - weeks
       - basic
       - tours
       - stations
       type: string
       description: |-
-        * `basic` - Basic
+        * `weeks` - Per week
+        * `basic` - Per day
         * `tours` - Tours
         * `stations` - Stations
     DefaultPlantingModeEnum:
@@ -37931,6 +37936,8 @@ components:
     GranularityCheckResponse:
       type: object
       properties:
+        weeks_ok:
+          type: boolean
         days_ok:
           type: boolean
         tours_ok:
@@ -37938,6 +37945,7 @@ components:
       required:
       - days_ok
       - tours_ok
+      - weeks_ok
     Harvest:
       type: object
       description: |-
@@ -38516,11 +38524,15 @@ components:
         commissioning_data_group:
           type: boolean
           readOnly: true
+        general_configuration:
+          type: boolean
+          readOnly: true
       required:
       - about
       - commissioning_data_group
       - delivery_stations
       - gdpr
+      - general_configuration
       - legal_notice
       - manual_share_import
       - module_choice
@@ -50495,6 +50507,10 @@ components:
         has_open_ended_variation:
           type: boolean
           readOnly: true
+        has_subscriptions:
+          type: boolean
+          readOnly: true
+          default: false
         valid_from:
           type: string
           format: date
@@ -50532,6 +50548,7 @@ components:
       required:
       - can_be_deleted
       - has_open_ended_variation
+      - has_subscriptions
       - id
       - share_type_variation_sizes_in_use
       - valid_from

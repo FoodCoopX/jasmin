@@ -4,12 +4,15 @@ import { usePlanningMode } from "../usePlanningMode";
 
 type Params = Parameters<typeof usePlanningMode>[0];
 
-/** A loaded week whose amounts are the same at every station of a day. */
+/** A loaded week of several days whose amounts are the same at every station
+ *  of a day, but not on every day. */
 const uniformWeek = (overrides: Partial<Params> = {}): Params => ({
   defaultMode: "basic",
+  weeksOk: false,
   daysOk: true,
   toursOk: true,
   toursExist: true,
+  severalDays: true,
   ready: true,
   week: "HARVEST_SHARE-2026-10",
   ...overrides,
@@ -98,5 +101,37 @@ describe("usePlanningMode", () => {
 
     rerender(uniformWeek({ defaultMode: "stations" }));
     expect(result.current[0]).toBe("stations");
+  });
+
+  describe("per week", () => {
+    it("opens a week with one amount on every day per week where that is the farm's default", () => {
+      const { result } = renderPlanningMode(
+        uniformWeek({ defaultMode: "weeks", weeksOk: true }),
+      );
+
+      expect(result.current[0]).toBe("weeks");
+    });
+
+    it("opens a week whose days differ per day", () => {
+      const { result } = renderPlanningMode(
+        uniformWeek({ defaultMode: "weeks" }),
+      );
+
+      expect(result.current[0]).toBe("basic");
+    });
+
+    it("plans a week of a single delivery day per day", () => {
+      const { result } = renderPlanningMode(
+        uniformWeek({ defaultMode: "weeks", weeksOk: true, severalDays: false }),
+      );
+
+      expect(result.current[0]).toBe("basic");
+    });
+
+    it("keeps the farm's per-day default for a week planned the same on every day", () => {
+      const { result } = renderPlanningMode(uniformWeek({ weeksOk: true }));
+
+      expect(result.current[0]).toBe("basic");
+    });
   });
 });

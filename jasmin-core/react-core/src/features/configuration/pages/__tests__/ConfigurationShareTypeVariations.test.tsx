@@ -241,6 +241,46 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
       "Vegetables",
     );
   });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "lets the additional share flag change while no subscription holds the sizes (subscribed %s)",
+    async (hasSubscriptions, editable) => {
+      // The eggs have sizes, so they can't be deleted.
+      api.listShareTypes.mockResolvedValue([
+        { ...EGGS, can_be_deleted: false, has_subscriptions: hasSubscriptions },
+      ]);
+      renderPage();
+      await userEvent.click(await screen.findByText(sectionTitle("CHICKEN_SHARE")));
+      // Name and short name both read "Eggs".
+      const row = (await screen.findAllByText("Eggs"))[0].closest("tr")!;
+
+      await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+      const editing = screen.getByRole("button", { name: "table.save" }).closest("tr")!;
+      // A locked cell shows its value, not a checkbox.
+      const flag = within(editing).queryByLabelText("commissioning.is_additional_share_type");
+
+      expect(flag !== null).toBe(editable);
+    },
+  );
+
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    "explains the additional share flag unless the farm imports its share amounts (import %s)",
+    async (importsShares, hints) => {
+      tenantSettings.values = { uploads_weekly_share_amount: importsShares };
+      renderPage();
+      await openVegetables();
+
+      expect(
+        screen.queryAllByRole("img", { name: "tooltip.is_additional_share_type" }),
+      ).toHaveLength(hints);
+    },
+  );
 });
 
 describe("ConfigurationShareTypeVariations where a host syncs the share types in", () => {
