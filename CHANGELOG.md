@@ -7,6 +7,8 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+## v2026.12.07.2
+
 ### Before or after deploying
 
 - A new migration adds the farm's chosen terms to the tenant settings; it
