@@ -394,8 +394,9 @@ check-frontend: deps-check secrets $(FRONTEND_GATES) test-cross-stack test-front
 # they're built with the dev config (the production one forces assets/js/).
 .PHONY: poetry-build
 poetry-build: BUILD_ID := $(shell git rev-parse --short HEAD)
-poetry-build: BUILD_TIME := $(shell date -u +%Y%m%d%H%M%S)
+poetry-build: UPSTREAM_TAG := $(shell git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude '*-fcx*')
 poetry-build:
+	@test -n "$(UPSTREAM_TAG)" || { echo "No upstream release tag (vYYYY.MM.DD) in HEAD's history" >&2; exit 1; }
 	cd $(REACT_DIR) && npm ci
 	$(MAKE) generate-frontend-api
 	rm -rf $(REACT_DIR)/dist
@@ -403,6 +404,6 @@ poetry-build:
 	rm -rf $(DJANGO_DIR)/apps/static/jasmin-dist/dist
 	mkdir -p $(DJANGO_DIR)/apps/static/jasmin-dist
 	cp -r $(REACT_DIR)/dist $(DJANGO_DIR)/apps/static/jasmin-dist
-	cd $(DJANGO_DIR) && poetry build --clean -f wheel -c local-version=$(BUILD_TIME).$(BUILD_ID)
+	cd $(DJANGO_DIR) && poetry build --clean -f wheel -c local-version=$(UPSTREAM_TAG:v%=%).$(BUILD_ID)
 	rm -f jasmin_django_core-*.whl
 	cp $(DJANGO_DIR)/dist/*.whl .
