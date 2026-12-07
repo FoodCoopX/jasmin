@@ -97,7 +97,10 @@ the matching section of Part 1.
 - **Never reference `docs/*.md` files in code comments.** Audit / TODO / roadmap
   docs get deleted as work lands, and the references rot. If a comment needs
   context, inline the _fact_ itself — not a pointer. `CLAUDE.md` and `README.md`
-  at the repo root are the only durable exceptions and may be referenced.
+  at the repo root are durable and may be referenced, and so may the GDPR
+  documents in `docs/gdpr/`: they are tracked compliance records the code must
+  agree with (e.g. `apps/gdpr/vvt.py` with `processing-activities.md` and
+  `data-inventory.md`).
 - **Comments explain the code as it is, not how it got there.** Write a comment
   only when a reader needs it to understand the current code: a non-obvious
   reason, constraint, invariant or pitfall, or why an obvious-looking
@@ -676,6 +679,9 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   `npm run lint`, `npm run build`, `npm run test:run`. type-check skips
   `vi.mock()` strings, so tests catch stale `vi.mock` paths and the
   `no-raw-axios` allowlist.
+- **A component is its module's default export as `export default function
+  Name()`**, not declared first and exported below. Existing files of the
+  other form change only when touched anyway.
 - **Frontend source is TypeScript** — `.ts`/`.tsx`, no new `.js`/`.jsx` in
   `src/`. ESLint's plain-JS `no-unused-vars` can't see a name used only in
   JSX, and type-check skips `.jsx`.
@@ -702,6 +708,9 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   `error` over every hand-written `.tsx` with zero debt, so a missing
   `alt`, a label-less control or a stray `autoFocus` fails `npm run lint`. Add
   `aria-label`s as you go rather than discovering them in CI.
+- **No black hover tooltips.** AntD's default `Tooltip` is black; every hover
+  tooltip wears the house look — `ToolTipIcon` (`@shared/ui`) for an info
+  icon, otherwise `classNames={{ root: "custom-tooltip" }}` on the `Tooltip`.
 - **Don't use AntD `<Empty/>`** — use the shared `EmptyHint` (`@shared/ui`) for
   every "nothing here" state, including inside an AntD table via
   `locale={{ emptyText: <EmptyHint>…</EmptyHint> }}`.
@@ -1389,7 +1398,6 @@ their schemas themselves. In production, run them in the backend container
 | `reconcile_current_stock` | prod | Compares one tenant's stock balances and snapshots with the movement ledger; `--fix` rebuilds the rows that drifted. Run when stock figures look wrong. |
 | `normalize_ibans` | prod, once after its deploy | Rewrites every billing profile's IBAN into the canonical form the SEPA export needs (no spaces, upper-case), in all active tenants or in `--tenant <schema>`; preview with `--dry-run`. Idempotent. An IBAN that is invalid even then is left unchanged and listed by member number for the office to correct. Run it once after the deploy that brought it; afterwards only when stored IBANs look wrong. |
 | `regenerate_charge_schedules` | prod | Re-plans every billable subscription's charges, in all active tenants or in `--tenant <schema>`. A subscription change re-plans its own charges and the office can regenerate its tenant's; run this when every tenant needs it, e.g. after a billing change. |
-| `recompute_donation_joker_shares` | prod, one-shot | Recomputes the shares in weeks with a donation joker, for rows built while donation jokers still counted as production demand. Idempotent; `--tenant <schema>` for one tenant. |
 | `recompute_virtual_size_shares` | prod | Recomputes the writable-week shares of every physical size a virtual size packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand on the member running each week. Run it when a virtual size's demand shows on a succeeded size. Idempotent; `--tenant <schema>` for one tenant. |
 | `clear_legacy_crate_notes` | prod, one-shot | Clears the "+N" / "-N" notes the crate amount adjustment used to write on order, delivery-note and invoice crate rows, which the crate summaries would now show as the office's own. Only a note that is exactly a sign and a number goes; a finalized row, or one of a finalized document, keeps its note and is counted. Idempotent; `--dry-run`, `--tenant <schema>` for one tenant. |
 | `prune_orphan_support_tickets` | prod | Deletes the support tickets of tenants that no longer exist. Huey runs it nightly at 04:45; run it by hand right after a tenant teardown. |
