@@ -108,7 +108,9 @@ test("an order becomes a delivery note and an invoice, which is finalized and ca
   await articles.getByRole("button", { name: t("table.save"), exact: true }).click();
   expect((await orderSaved).status()).toBe(200);
   const articleRow = articles.getByRole("row").filter({ hasText: ARTICLE });
-  await expect(articleRow.getByRole("button", { name: t("table.edit") })).toBeVisible();
+  await expect(
+    articleRow.getByRole("button", { name: t("table.edit"), exact: true }),
+  ).toBeVisible();
 
   // The delivery note finalizes the order: its rows can't be edited any more.
   const deliveryNoteCreated = posted(page, "/api/commissioning/bulk_create_documents_from_orders/");
@@ -117,7 +119,9 @@ test("an order becomes a delivery note and an invoice, which is finalized and ca
     .click();
   await documentResult(await deliveryNoteCreated, 201);
   await expect(articleRow).toBeVisible();
-  await expect(articleRow.getByRole("button", { name: t("table.edit") })).toHaveCount(0);
+  await expect(
+    articleRow.getByRole("button", { name: t("table.edit"), exact: true }),
+  ).toHaveCount(0);
 
   // The invoice finalizes the delivery note; finalizing the invoice uploads
   // its PDF.
