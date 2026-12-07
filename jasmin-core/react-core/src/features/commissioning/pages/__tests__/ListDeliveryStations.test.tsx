@@ -9,9 +9,6 @@
  * station-days, member-information and fee dialogs, the CSV export and the CSV
  * upload are other screens; they stand in as stubs that show which station they
  * were opened for and hand the page's callbacks to the test.
- *
- * The clock is frozen on Wednesday 13 May 2026, the date the page asks for the
- * delivery days active today and the ones that start later.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -19,9 +16,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { DeliveryStation, SharesDeliveryDay } from "@shared/api/generated/models";
+import type { DeliveryStation } from "@shared/api/generated/models";
 import germanErrors from "@shared/i18n/locales/de/errors.json";
-import { makeDeliveryStation, makeSharesDeliveryDay } from "@/test/modelFixtures";
+import { makeDeliveryStation } from "@/test/modelFixtures";
 import { flushMicrotasks, profileRenders } from "@/test/profileRenders";
 
 // One ``t`` for every call, as the real hook keeps it stable across renders.
@@ -62,7 +59,6 @@ const api = vi.hoisted(() => ({
   createStation: vi.fn(),
   updateStation: vi.fn(),
   destroyStation: vi.fn(),
-  listDeliveryDays: vi.fn(),
 }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
@@ -81,7 +77,6 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
       api.updateStation(id, station),
     // The generated destroy takes the id alone, whatever else the caller hands it.
     commissioningDeliveryStationsDestroy: (id: string) => api.destroyStation(id),
-    useCommissioningSharesDeliveryDaysList: queryHook("shares_delivery_days", api.listDeliveryDays),
   };
 });
 
@@ -163,19 +158,6 @@ import ListDeliveryStations from "../ListDeliveryStations";
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
 const NOW = new Date(2026, 4, 13, 10, 0);
-const TODAY = "2026-05-13";
-
-// Backend day numbers: 0 = Monday … 6 = Sunday.
-const deliveryDay = (id: string, dayNumber: number, validFrom: string): SharesDeliveryDay => makeSharesDeliveryDay({
-  id,
-  day_number: dayNumber as SharesDeliveryDay["day_number"],
-  valid_from: validFrom,
-  valid_until: null,
-});
-// Tuesdays and Fridays are delivery days today; Saturdays start in June.
-const TUESDAY = deliveryDay("day-tue", 1, "2026-01-05");
-const FRIDAY = deliveryDay("day-fri", 4, "2026-01-05");
-const SATURDAY = deliveryDay("day-sat", 5, "2026-06-01");
 
 /** A station as the list endpoint carries it. */
 function station(overrides: Partial<DeliveryStation> & { id: string }): DeliveryStation {
@@ -233,9 +215,6 @@ beforeEach(() => {
   Object.assign(stubs, { exportCsv: null, csvImport: null });
   serverStations = [FARM_SHOP, SCHOOL, CHURCH_HALL, OLD_MILL];
   api.listStations.mockReset().mockImplementation(async () => [...serverStations]);
-  api.listDeliveryDays.mockReset().mockImplementation(async (params?: Row) =>
-    params?.future ? [SATURDAY] : [TUESDAY, FRIDAY],
-  );
   api.createStation.mockReset().mockImplementation(async (payload: Row) => {
     const saved = station({ ...sentFields(payload), id: "st-new" });
     serverStations = [...serverStations, saved];
@@ -380,14 +359,6 @@ describe("ListDeliveryStations loading and layout", () => {
     expect(await screen.findByText("Farm shop")).toBeInTheDocument();
     expect(api.listStations).toHaveBeenCalledTimes(1);
     expect(api.listStations.mock.calls[0][0]).toBeUndefined();
-  });
-
-  it("asks for the delivery days active today and the ones that start later", async () => {
-    await renderLoaded();
-
-    await waitFor(() => expect(api.listDeliveryDays).toHaveBeenCalledTimes(2));
-    expect(api.listDeliveryDays).toHaveBeenCalledWith({ active_at_date: TODAY });
-    expect(api.listDeliveryDays).toHaveBeenCalledWith({ active_at_date: TODAY, future: true });
   });
 
   it("shows a spinner over the table while the stations load", async () => {
@@ -722,36 +693,6 @@ describe("ListDeliveryStations editing and deleting", () => {
     await updatedOnce();
     expect(updated()).toMatchObject({ is_also_reseller: false });
     await waitFor(() => expect(flag(rowOf("School"), RESELLER)).not.toBeChecked());
-  });
-
-  it("keeps the per-day flags a station row carries out of what it saves", async () => {
-    // One flag per delivery day, named after its id, for the days active
-    // today and the ones that start later.
-    const dayFlags = { [TUESDAY.id!]: true, [FRIDAY.id!]: false, [SATURDAY.id!]: true };
-    serverStations = [{ ...SCHOOL, ...dayFlags } as DeliveryStation, FARM_SHOP];
-    const { user } = await renderLoaded();
-    await waitFor(() => expect(api.listDeliveryDays).toHaveBeenCalledTimes(2));
-
-    await editRow(user, "School");
-    await typeInto(user, contact("phone"), "+43 732 299");
-    await saveRow(user);
-
-    await updatedOnce();
-    expect(updated()).toEqual({ ...SCHOOL, phone: "+43 732 299" });
-  });
-
-  it("saves a station while the delivery days can't be loaded", async () => {
-    api.listDeliveryDays.mockRejectedValue(httpError(500, { message: "Boom" }));
-    const { user } = await renderLoaded();
-    await waitFor(() => expect(api.listDeliveryDays).toHaveBeenCalledTimes(2));
-
-    await editRow(user, "School");
-    await typeInto(user, contact("phone"), "+43 732 299");
-    await saveRow(user);
-
-    await updatedOnce();
-    expect(updated()).toEqual({ ...SCHOOL, phone: "+43 732 299" });
-    expect(await screen.findByText("+43 732 299")).toBeInTheDocument();
   });
 
   it("removes a station after confirmation and reloads the list", async () => {

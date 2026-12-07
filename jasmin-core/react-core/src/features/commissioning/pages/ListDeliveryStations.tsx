@@ -1,6 +1,5 @@
 import { Button } from "antd";
-import dayjs from "dayjs";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningDeliveryStationsCreate,
@@ -36,19 +35,10 @@ import {
 import { CsvImportButton } from "@shared/modals";
 import { useRoles } from "@shared/auth";
 import { useTenant } from "@hooks/index";
-import { useShareDeliveryDays } from "@features/commissioning/hooks";
 import {
   type DeliveryStationRow,
   useDeliveryStationListColumns,
 } from "@features/commissioning/hooks/columns/useDeliveryStationListColumns";
-import { toApiDate } from "@shared/utils";
-
-interface ShareDeliveryDay {
-  id: string;
-  day_number: number;
-  label: string;
-  valid_until?: string | null;
-}
 
 type DeliveryStationPayload = DeliveryStationRequest & TableRecord;
 
@@ -96,56 +86,6 @@ export default function ListDeliveryStations() {
     resource: deliveryStationsResource,
     permissions,
   });
-
-  const shareDeliveryDaysParams = useMemo(
-    () => ({ active_at_date: toApiDate(dayjs())! }),
-    [],
-  );
-  const futureShareDeliveryDaysParams = useMemo(
-    () => ({ active_at_date: toApiDate(dayjs())!, future: true }),
-    [],
-  );
-
-  const { shareDeliveryDays: currentlyActiveDeliveryDays } =
-    useShareDeliveryDays(shareDeliveryDaysParams);
-  const { shareDeliveryDays: futureDeliveryDays } = useShareDeliveryDays(
-    futureShareDeliveryDaysParams,
-  );
-
-  const shareDeliveryDays = useMemo(
-    () => [...currentlyActiveDeliveryDays, ...futureDeliveryDays],
-    [currentlyActiveDeliveryDays, futureDeliveryDays],
-  );
-
-  const distinctShareDeliveryDays = useMemo(() => {
-    const dayNumberMap = new Map<number, ShareDeliveryDay>();
-    (shareDeliveryDays as ShareDeliveryDay[]).forEach((day) => {
-      const existing = dayNumberMap.get(day.day_number);
-      if (!existing) {
-        dayNumberMap.set(day.day_number, day);
-      } else {
-        const currentHasNoValidUntil = !day.valid_until;
-        const existingHasNoValidUntil = !existing.valid_until;
-        if (currentHasNoValidUntil && !existingHasNoValidUntil) {
-          dayNumberMap.set(day.day_number, day);
-        }
-      }
-    });
-    return Array.from(dayNumberMap.values());
-  }, [shareDeliveryDays]);
-
-  // Strip the per-delivery-day helper columns from the save payload — they're
-  // display-only and not fields on the DeliveryStation model.
-  const customSave = useCallback(
-    (transformedData: Record<string, unknown>) => {
-      const cleanedData = { ...transformedData };
-      distinctShareDeliveryDays.forEach((day) => {
-        delete cleanedData[day.id];
-      });
-      return cleanedData;
-    },
-    [distinctShareDeliveryDays],
-  );
 
   const actionColumns = useMemo<EditableColumnConfig<DeliveryStationRow>[]>(
     () => [
@@ -236,7 +176,6 @@ export default function ListDeliveryStations() {
         loading={list.isLoading}
         onSaveSuccess={list.onSaveSuccess}
         onDeleteSuccess={list.onDeleteSuccess}
-        customSave={customSave}
         customEdit={list.customEdit}
         permissions={list.permissions}
         uniqueCheck={["number"]}
