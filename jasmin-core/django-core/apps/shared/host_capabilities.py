@@ -85,8 +85,10 @@ def host_capabilities() -> dict[str, bool]:
     * ``delivery_stations`` — jasmin's delivery-station pages: the station list,
       the delivery tours, the tour and pickup lists and the station fees, the
       "also a delivery station" flag of resellers and sellers, the crate a
-      share size goes out to the stations in, and adding, deleting and
-      setting the validity of the share delivery days. Tapir syncs its pickup
+      share size goes out to the stations in, and adding a new weekday,
+      deleting and setting the validity of the share delivery days; starting a
+      weekday the host delivers on anew from a later Monday stays open to the
+      office either way. Tapir syncs its pickup
       locations into jasmin, with the delivery days they follow from, knows the
       members at each and handles them itself.
     * ``module_choice`` — the office's choice of jasmin's modules

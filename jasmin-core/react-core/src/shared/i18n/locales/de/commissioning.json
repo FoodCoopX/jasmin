@@ -890,6 +890,14 @@
     "link": "Zu den Liefertagen",
     "ask_admin": "Eine Person mit Admin-Rechten kann sie unter Konfiguration → Liefertage eintragen."
   },
+  "unassigned_share_types": {
+    "title_one": "Ein $t(terms.share_type) hat noch keine Anteilsoption",
+    "title_other": "{{count}} $t(terms.share_types) haben noch keine Anteilsoption",
+    "consequence_one": "Bis eine gewählt ist, steht er auf keiner Planungsseite und wird nicht geplant.",
+    "consequence_other": "Bis eine gewählt ist, stehen sie auf keiner Planungsseite und werden nicht geplant.",
+    "link": "Anteilsoptionen wählen",
+    "ask_admin": "Eine Person mit Admin-Rechten kann sie unter Konfiguration → $t(configuration.share_type_variations) wählen."
+  },
   "organic": {
     "conventional": "Konventionell",
     "in_conversion": "Umstellung",

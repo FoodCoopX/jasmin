@@ -211,6 +211,14 @@ class ShareTypeAdditionalFlagLocked(ConflictError):
     code = "share_type.additional_flag_locked"
 
 
+class ShareTypeShareOptionLocked(ConflictError):
+    """A share type's share option can't change once share contents are
+    planned for its sizes: the planning and the articles are filed under the
+    option, so the plan would move to another option's page."""
+
+    code = "share_type.share_option_locked"
+
+
 class ShareTypeVariationSizeUnknown(BadRequestError):
     """The share type has no variation of the row's ``size`` active on the
     row's start date."""

@@ -51,7 +51,11 @@ import {
   useTenant,
   useTimeBoundColumns,
 } from "@hooks/index";
-import { getDateRangeStatus, isFieldDisabled } from "@shared/utils";
+import {
+  editableOnlyOnCreate,
+  getDateRangeStatus,
+  isFieldDisabled,
+} from "@shared/utils";
 import {
   missingWorkDays,
   shownWorkDayFields,
@@ -193,7 +197,8 @@ export default function ConfigurationDeliveryDays() {
   );
   // A host that keeps its pickup locations itself brings the share delivery
   // days with their weekday and validity, and puts the stations on its own
-  // tours; only the days' work days are set here.
+  // tours; only the days' work days are set here, and a day the host
+  // delivers on can be started anew from a later Monday.
   const offersDeliveryStations = useCapability("delivery_stations");
   // Order days are the resellers' delivery days; a farm that doesn't sell to
   // resellers has none to set.
@@ -207,11 +212,6 @@ export default function ConfigurationDeliveryDays() {
       (showsCleaning || column.dataIndex !== "default_cleaning_day") &&
       (offersDeliveryStations || column.dataIndex !== "number_of_tours"),
     [showsWashing, showsCleaning, offersDeliveryStations],
-  );
-  const sharesPermissions = useMemo(
-    () =>
-      offersDeliveryStations ? permissions : gatedByPermissionOnlyEdit(isOffice),
-    [offersDeliveryStations, permissions, isOffice],
   );
   const queryClient = useQueryClient();
 
@@ -283,15 +283,29 @@ export default function ConfigurationDeliveryDays() {
     [rawOrderData],
   );
 
+  // Where a host brings the days the tours column is hidden; a successor
+  // starts with as many tours as the day it follows, so the stations' tour
+  // numbers still fit.
   const sharesApiFunctions: ApiFunctions = useMemo(
     () =>
       wrapApiFunctions<SharesDeliveryDayRecord>({
-        create: (data) => commissioningSharesDeliveryDaysCreate(data),
+        create: (day) =>
+          commissioningSharesDeliveryDaysCreate(
+            offersDeliveryStations
+              ? day
+              : {
+                  ...day,
+                  number_of_tours:
+                    data.find(
+                      (row) => row.day_number === day.day_number && row.valid_until == null,
+                    )?.number_of_tours ?? 1,
+                },
+          ),
         update: (id, data) =>
           commissioningSharesDeliveryDaysPartialUpdate(id, data),
         delete: (id) => commissioningSharesDeliveryDaysDestroy(id),
       }),
-    [],
+    [offersDeliveryStations, data],
   );
 
   const ordersApiFunctions: ApiFunctions = useMemo(
@@ -336,6 +350,26 @@ export default function ConfigurationDeliveryDays() {
   } = useInvalidateAfterTableMutation(invalidateOrders);
 
   const weekdayChoices = useMemo(() => getWeekdayChoices(t), [t]);
+  // Where a host brings the delivery days, the office changes a day's work
+  // days for good by starting it anew from a later Monday; the old row keeps
+  // the weeks before. Only the weekdays with an open row, the one a new row
+  // succeeds.
+  const hostWeekdayChoices = useMemo(() => {
+    const weekdays = new Set<number>(
+      data.filter((day) => day.valid_until == null).map((day) => day.day_number),
+    );
+    return weekdayChoices.filter((choice) => weekdays.has(choice.value));
+  }, [data, weekdayChoices]);
+  const sharesPermissions = useMemo(
+    () =>
+      offersDeliveryStations
+        ? permissions
+        : {
+            ...gatedByPermissionOnlyEdit(isOffice),
+            canAdd: isOffice && hostWeekdayChoices.length > 0,
+          },
+    [offersDeliveryStations, permissions, isOffice, hostWeekdayChoices],
+  );
 
   const renderWeekday = useCallback(
     (value: unknown) => {
@@ -385,14 +419,14 @@ export default function ConfigurationDeliveryDays() {
             required: true,
             align: "center",
             width: "8em",
-            options: weekdayChoices,
+            options: offersDeliveryStations ? weekdayChoices : hostWeekdayChoices,
             sortable: true,
             render: renderWeekday,
-            disabled: offersDeliveryStations ? isFieldDisabled : true,
+            disabled: offersDeliveryStations ? isFieldDisabled : editableOnlyOnCreate,
           },
           offersDeliveryStations
             ? validFromColumn
-            : { ...validFromColumn, disabled: true },
+            : { ...validFromColumn, disabled: editableOnlyOnCreate },
           offersDeliveryStations
             ? validUntilColumn
             : { ...validUntilColumn, disabled: true },
@@ -464,6 +498,7 @@ export default function ConfigurationDeliveryDays() {
       activeStatusColumn,
       t,
       weekdayChoices,
+      hostWeekdayChoices,
       renderWeekday,
       validFromColumn,
       validUntilColumn,

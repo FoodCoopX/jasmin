@@ -160,7 +160,8 @@
     "in_use": "Dieser $t(terms.share_type) wird noch verwendet (etwa von $t(terms.share_variations) oder Abos) und kann nicht gelöscht werden.",
     "name_unknown": "Kein $t(terms.share_type) heißt „{{share_type}}“.",
     "name_ambiguous": "{{matches}} $t(terms.share_types) heißen „{{share_type}}“ — bitte eindeutig benennen.",
-    "additional_flag_locked": "Ob ein $t(terms.share_type) ein Zusatzanteil ist, lässt sich nicht mehr ändern, sobald Abos seine $t(terms.share_sizes) haben. Dafür bitte einen neuen $t(terms.share_type) anlegen."
+    "additional_flag_locked": "Ob ein $t(terms.share_type) ein Zusatzanteil ist, lässt sich nicht mehr ändern, sobald Abos seine $t(terms.share_sizes) haben. Dafür bitte einen neuen $t(terms.share_type) anlegen.",
+    "share_option_locked": "Die Anteilsoption dieses $t(terms.share_type_genitive) lässt sich nicht mehr ändern: Für seine $t(terms.share_sizes) sind schon Inhalte geplant."
   },
   "time_bound": {
     "succession_start_before_predecessor": "Es kann kein neuer Eintrag vor dem bestehenden offenen Eintrag begonnen werden, den er ablösen würde. Wähle ein Startdatum am oder nach dem des bestehenden Eintrags, oder schließe den bestehenden Eintrag zuerst.",

@@ -160,7 +160,8 @@
     "in_use": "This share type is still in use (by sizes or subscriptions, say) and can't be deleted.",
     "name_unknown": "No share type is named \"{{share_type}}\".",
     "name_ambiguous": "{{matches}} share types are named \"{{share_type}}\" — give them distinct names.",
-    "additional_flag_locked": "Whether a share type is an additional share can't change once subscriptions hold its sizes. Create a new share type instead."
+    "additional_flag_locked": "Whether a share type is an additional share can't change once subscriptions hold its sizes. Create a new share type instead.",
+    "share_option_locked": "This share type's share option can't change anymore: contents are already planned for its sizes."
   },
   "time_bound": {
     "succession_start_before_predecessor": "Can't start a new record before the existing open record it would succeed. Choose a start date on or after the existing record's, or close the existing record first.",

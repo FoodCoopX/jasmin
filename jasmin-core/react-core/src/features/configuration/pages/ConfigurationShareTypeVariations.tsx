@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Collapse, Flex } from "antd";
+import { Button, Card, Select } from "antd";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Plus } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningShareTypesCreate,
@@ -11,13 +12,11 @@ import {
   useCommissioningShareTypesList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type {
-  ActiveShareOptions,
   CommissioningShareTypesListParams,
   ShareType,
 } from "@shared/api/generated/models";
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
-import { DisclosureIcon } from "@shared/icons";
 import { ShareTypeVariationModal } from "@features/commissioning/modals";
 import {
   EditableTable,
@@ -33,20 +32,21 @@ import type {
 import {
   DateRangeStatusLegend,
   ExplainerText,
+  LoadingState,
   PageHeader,
-  StatusTag,
   ToolTipIcon,
 } from "@shared/ui";
 import {
-  useActiveShareOptions,
   useActiveStatusColumn,
   useCapability,
   useInvalidateAfterTableMutation,
   useShareTypeVariationSizeOptions,
   useTenant,
   useTimeBoundColumns,
+  useUnassignedShareTypes,
 } from "@hooks/index";
-import { getDateRangeStatus, isFieldDisabled, notify } from "@shared/utils";
+import UnassignedShareTypesCard from "@features/configuration/components/UnassignedShareTypesCard";
+import { isFieldDisabled, notify } from "@shared/utils";
 
 type ShareOption = ShareTypeEnum;
 
@@ -55,14 +55,9 @@ type ShareTypeRecord = ShareType & TableRecord;
 interface ShareTypeTableProps {
   shareOption: ShareOption;
   columns: EditableColumnConfig<TableRecord>[];
-  onActiveStatusChange?: (shareOption: ShareOption, hasActive: boolean) => void;
 }
 
-function ShareTypeTable({
-  shareOption,
-  columns,
-  onActiveStatusChange,
-}: ShareTypeTableProps) {
+function ShareTypeTable({ shareOption, columns }: ShareTypeTableProps) {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const queryClient = useQueryClient();
@@ -90,14 +85,6 @@ function ShareTypeTable({
   // Directional cast at the orval boundary: rows gain the table-only
   // ``key`` field.
   const data = useMemo(() => (rawData ?? []) as ShareTypeRecord[], [rawData]);
-
-  useEffect(() => {
-    const hasActive = data.some(
-      (item) =>
-        getDateRangeStatus(item.valid_from, item.valid_until) === "active",
-    );
-    onActiveStatusChange?.(shareOption, hasActive);
-  }, [data, shareOption, onActiveStatusChange]);
 
   const apiFunctions: ApiFunctions = useMemo(
     () =>
@@ -238,38 +225,7 @@ export default function ConfigurationShareTypeVariations() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const {
-    activeShareOptions: fetchedActiveShareOptions,
-    loading: loadingActiveStatus,
-  } = useActiveShareOptions();
-  // ``activeShareOptions`` has a single owner: this local state. It is SEEDED
-  // once from the query (the backend's computed active status), after which the
-  // per-option ``ShareTypeTable`` children are the sole writers via
-  // ``handleActiveStatusChange``. The ref guard stops a background refetch of
-  // ``fetchedActiveShareOptions`` from clobbering those live child-driven
-  // toggles.
-  const [activeShareOptions, setActiveShareOptions] = useState<
-    Partial<Record<keyof ActiveShareOptions, boolean>>
-  >({});
-  const activeStatusSeededRef = useRef(false);
-
-  useEffect(() => {
-    if (loadingActiveStatus || activeStatusSeededRef.current) return;
-    setActiveShareOptions(fetchedActiveShareOptions);
-    activeStatusSeededRef.current = true;
-  }, [fetchedActiveShareOptions, loadingActiveStatus]);
-
   const { getShareTypeVariationSizeLabel } = useShareTypeVariationSizeOptions();
-
-  const handleActiveStatusChange = useCallback(
-    (shareOption: ShareOption, hasActive: boolean) => {
-      setActiveShareOptions((prev) => ({
-        ...prev,
-        [shareOption]: hasActive,
-      }));
-    },
-    [],
-  );
 
   const { validFromColumn, validUntilColumn } = useTimeBoundColumns({
     overlapGroup: ["share_option"],
@@ -547,86 +503,68 @@ export default function ConfigurationShareTypeVariations() {
     ],
   );
 
-  const { data: allShareTypes } = useCommissioningShareTypesList(undefined, {
-    query: { enabled: !offersShareTypes },
-  });
-  // Single source of truth for the share-option codes is the generated
-  // ``ShareTypeEnum`` (mirrors the backend ShareType.share_option choices) —
-  // keep the on-screen accordion order matching the enum declaration order.
+  const { data: allShareTypes, isLoading: loadingShareTypes } =
+    useCommissioningShareTypesList();
+  const unassignedShareTypes = useUnassignedShareTypes();
+  // A share option the office starts in this visit, before its first share
+  // type is saved.
+  const [addedShareOptions, setAddedShareOptions] = useState<ShareOption[]>([]);
+  // In the order of the generated ``ShareTypeEnum`` (the backend's
+  // ShareType.share_option choices): the options with share types, and those
+  // added in this visit.
   const shownShareOptions = useMemo(() => {
-    const shareOptions = Object.values(ShareTypeEnum);
-    if (offersShareTypes) return shareOptions;
     const withShareTypes = new Set(
       allShareTypes?.map((shareType) => shareType.share_option),
     );
-    return shareOptions.filter((option) => withShareTypes.has(option));
-  }, [offersShareTypes, allShareTypes]);
-
-  const shareOptionCollapseItems = useMemo(
-    () =>
-      shownShareOptions.map((option) => {
-        const isActive = activeShareOptions[option];
-        return {
-          key: option,
-          label: (
-            <Flex align="center" gap={10}>
-              <span className="font-medium">
-                {getShareOptionLabel(option)}
-              </span>
-              {isActive && (
-                <StatusTag state="success" className="share-option-active-tag m-0">
-                  {t("configuration.active")}
-                </StatusTag>
-              )}
-            </Flex>
-          ),
-          children: (
-            <ShareTypeTable
-              shareOption={option}
-              columns={shareTypeColumns}
-              onActiveStatusChange={handleActiveStatusChange}
-            />
-          ),
-          style: {
-            borderLeft: isActive
-              ? "3px solid var(--color-success)"
-              : "3px solid transparent",
-            background: isActive
-              ? "linear-gradient(90deg, color-mix(in srgb, var(--color-success) 3%, transparent) 0%, transparent 40%)"
-              : undefined,
-            transition: "border-color 0.3s, background 0.3s",
-          },
-        };
-      }),
-    [
-      shownShareOptions,
-      activeShareOptions,
-      getShareOptionLabel,
-      t,
-      shareTypeColumns,
-      handleActiveStatusChange,
-    ],
-  );
+    return Object.values(ShareTypeEnum).filter(
+      (option) =>
+        withShareTypes.has(option) || addedShareOptions.includes(option),
+    );
+  }, [allShareTypes, addedShareOptions]);
+  const addableShareOptions = offersShareTypes
+    ? Object.values(ShareTypeEnum).filter(
+        (option) => !shownShareOptions.includes(option),
+      )
+    : [];
 
   return (
     <div>
       <PageHeader title={t("configuration.share_type_variations")} />
       <div className="mt-4em"></div>
-      {/* Share Option Sections — wrapped in a titled Card so the light-blue
-          ``settings-card-header`` bar matches the visual rhythm of the other
-          config cards. Full width on purpose: the embedded ShareType tables
-          need the room. */}
 
-      <Collapse
-        accordion={false}
-        expandIcon={({ isActive }) => (
-          <DisclosureIcon
-            className={isActive ? "text-14 app-icon--open" : "text-14"}
-          />
-        )}
-        items={shareOptionCollapseItems}
-        className="w-full"
-      />
+      {unassignedShareTypes.length > 0 && (
+        <UnassignedShareTypesCard shareTypes={unassignedShareTypes} />
+      )}
+      {addableShareOptions.length > 0 && (
+        <Select
+          aria-label={t("configuration.add_share_option")}
+          placeholder={t("configuration.add_share_option")}
+          prefix={<Plus size={16} />}
+          className="add-share-option-select mb-16"
+          value={null}
+          options={addableShareOptions.map((option) => ({
+            value: option,
+            label: getShareOptionLabel(option),
+          }))}
+          onChange={(option: ShareOption) =>
+            setAddedShareOptions((previous) => [...previous, option])
+          }
+        />
+      )}
+      {loadingShareTypes ? (
+        <LoadingState />
+      ) : (
+        shownShareOptions.map((option) => (
+          <Card
+            key={option}
+            title={getShareOptionLabel(option)}
+            className="settings-card-header mb-16"
+            styles={{ body: { padding: "16px" } }}
+          >
+            <ShareTypeTable shareOption={option} columns={shareTypeColumns} />
+          </Card>
+        ))
+      )}
 
       <ShareTypeVariationModal
         visible={shareTypeVariationModal.visible}

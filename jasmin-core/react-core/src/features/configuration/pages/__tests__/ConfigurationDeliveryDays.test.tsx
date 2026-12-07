@@ -4,8 +4,9 @@
  * generated commissioning client is the mocking boundary, its list hooks real
  * TanStack queries around spies.
  *
- * Only whether a delivery day has ended depends on today's date, and the one
- * that has ended did so in January 2026, so the clock runs free.
+ * Whether a delivery day has ended depends on today's date, and the one that
+ * has ended did so in January 2026, so the clock runs free; the one test that
+ * picks a start date sets it.
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -207,14 +208,103 @@ describe("ConfigurationDeliveryDays where the host brings the delivery days", ()
     deployment.capabilities = { delivery_stations: false };
   });
 
-  it("adds and deletes no share delivery day", async () => {
+  /** The option titled so in the select dropdown open right now. */
+  async function openOption(title: string): Promise<HTMLElement> {
+    return waitFor(() => {
+      const option = document.querySelector<HTMLElement>(
+        `.ant-select-dropdown:not(.ant-select-dropdown-hidden) [title="${title}"]`,
+      );
+      if (!option) throw new Error(`${title} is not offered`);
+      return option;
+    });
+  }
+
+  async function pick(row: HTMLElement, label: string, title: string) {
+    await userEvent.click(within(row).getByRole("combobox", { name: label }));
+    await userEvent.click(await openOption(title));
+  }
+
+  it("deletes no share delivery day", async () => {
     renderPage();
     await screen.findAllByText("configuration.acronym_wednesday");
 
-    // The one add button left belongs to the order days.
-    expect(screen.getAllByRole("button", { name: /table\.add_record/ })).toHaveLength(1);
     for (const row of shareDayRows()) {
       expect(within(row).queryByRole("button", { name: "table.delete" })).not.toBeInTheDocument();
+    }
+  });
+
+  it("starts a delivery day anew only on a weekday the host delivers on", async () => {
+    const endedMonday = {
+      ...FRIDAY,
+      id: "day-monday",
+      day_number: 0,
+      valid_until: "2026-01-11",
+    } as SharesDeliveryDay;
+    api.listShareDays.mockResolvedValue([WEDNESDAY, FRIDAY, endedMonday]);
+    renderPage();
+    await startNewShareDay();
+
+    const row = editingRow();
+    expect(within(row).getByLabelText("configuration.valid_from")).toBeEnabled();
+    expect(within(row).queryByLabelText("configuration.valid_until")).not.toBeInTheDocument();
+    await userEvent.click(
+      within(row).getByRole("combobox", { name: "configuration.delivery_day" }),
+    );
+    const offered = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option",
+      ),
+    ).map((option) => option.getAttribute("title"));
+    expect(offered).toEqual(["configuration.acronym_wednesday", "configuration.acronym_friday"]);
+  });
+
+  it("offers no new share delivery day while the host brings none", async () => {
+    api.listShareDays.mockResolvedValue([]);
+    renderPage();
+    await waitFor(() => expect(api.listShareDays).toHaveBeenCalled());
+
+    // The one add button left belongs to the order days.
+    expect(screen.getAllByRole("button", { name: /table\.add_record/ })).toHaveLength(1);
+  });
+
+  it("starts the new day with the tours of the day it follows", async () => {
+    // Only the picker's earliest Monday depends on today here.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 9, 12));
+    try {
+      renderPage();
+      await startNewShareDay();
+
+      const row = editingRow();
+      await pick(row, "configuration.delivery_day", "configuration.acronym_wednesday");
+      await userEvent.click(within(row).getByLabelText("configuration.valid_from"));
+      await userEvent.click(
+        document.querySelector<HTMLElement>(
+          '.ant-picker-dropdown:not(.ant-picker-dropdown-hidden) td[title="2026-12-14"]',
+        ) as HTMLElement,
+      );
+      for (const workDay of [
+        "configuration.default_washing_day",
+        "configuration.default_cleaning_day",
+        "configuration.default_harvesting_day",
+        "configuration.default_packing_day",
+      ]) {
+        await pick(row, workDay, "configuration.acronym_tuesday");
+      }
+      await userEvent.click(screen.getByRole("button", { name: "table.save" }));
+
+      await waitFor(() =>
+        expect(api.createShareDay).toHaveBeenCalledWith(
+          expect.objectContaining({
+            day_number: 2,
+            valid_from: "2026-12-14",
+            default_harvesting_day: 1,
+            number_of_tours: 2,
+          }),
+        ),
+      );
+    } finally {
+      vi.useRealTimers();
     }
   });
 

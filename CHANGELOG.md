@@ -11,6 +11,11 @@ refactors, tests and tooling stay in the commit log.
 
 - A new migration adds the farm's chosen terms to the tenant settings; it
   only adds two empty columns.
+- Where jasmin runs inside a host application, update the host's sync before
+  an office starts a share delivery day anew (see below): the sync must
+  reopen an ended delivery day only when no later row of its weekday exists,
+  and reopen a station day only while its delivery day is open. Otherwise
+  the host's next sync fails for the weeks before the new start.
 
 ### Behaviour changes
 
@@ -20,8 +25,9 @@ refactors, tests and tooling stay in the commit log.
   Produktanteil and Anteilsgröße). The texts, the printed lists and the
   registration follow the choice; the English texts keep their words. A farm
   that picks nothing keeps today's words; when jasmin runs inside a host
-  application, it gets the host's (Abholort, Produktanteil, Anteilsgröße). Some German texts are worded a
-  little differently so they read right with every choice, the short
+  application, it gets the host's (Abholort, Produktanteil, Anteilsgröße).
+  Some German texts are worded a little differently so they read right with
+  every choice, the short
   "Station" is now the full word, and the older "Anteilsart", "Variante" and
   "Ernte-Anteil" follow the choice too.
 - Share terms are the same throughout, in German and English. In English a
@@ -32,6 +38,21 @@ refactors, tests and tooling stay in the commit log.
   called share options ("Anteilsoption"). The registration and the members'
   own pages simply say "share" ("Anteil") instead of "vegetable share",
   "harvest share" or "share variation".
+- When jasmin runs inside a host application, a share type the host syncs in
+  can arrive without a share option. Configuration › Sizes then asks at the
+  top to pick one for each, and until then the share type shows on no
+  planning page; a banner on the planning pages points this out. A share
+  type's share option can't change anymore once contents are planned for its
+  sizes. Share types synced in before keep their share option.
+- Configuration › Sizes shows a card for each share option that has share
+  types, open instead of folded; the "active" mark on the headings is gone,
+  each row keeps its own status. Another share option is started with the
+  picker above the cards.
+- When jasmin runs inside a host application, Configuration › Delivery days
+  can start a share delivery day anew from a later Monday, on a weekday the
+  host already delivers on, to change its harvesting, packing, washing and
+  cleaning days for good; the weeks before keep the old days. It keeps the
+  number of tours of the day it follows.
 
 - Hints that used to appear when hovering over a column heading, a button, a
   joker checkbox, a planned amount, an email's status, an email template's
@@ -43,8 +64,8 @@ refactors, tests and tooling stay in the commit log.
   host syncs these details into jasmin.
 - The VAT ID and the email for orders moved from Configuration › General to
   Configuration › Reseller documents, so a farm that runs jasmin inside a host
-  application and sells to resellers can still set them; a farm that sells to no reseller keeps the VAT ID on
-  General. The organic documentation switch has a card of its own under
+  application and sells to resellers can still set them; a farm that sells to
+  no reseller keeps the VAT ID on General. The organic documentation switch has a card of its own under
   Configuration › App, which now also holds the organic control number and
   the organic logo.
 - The share planning can plan per week: one amount per size for the whole

@@ -42,7 +42,6 @@
     "app": "App",
     "delivery_day": "Liefertag",
     "in_use": "in Verwendung",
-    "active": "aktiv",
     "payment_cycles": "Zahlungszyklen",
     "payment_cycles_description": "Welche Zahlungszyklen dürfen Mitglieder für ein neues Abo wählen? Abgewählte werden nicht mehr angeboten; Abos, die schon einen haben, behalten ihn.",
     "payment_cycle_weekly": "wöchentlich",
@@ -59,6 +58,14 @@
     "payments": "Zahlungen",
     "subscriptions": "Anteile",
     "share_type_variations": "$t(terms.share_variations)",
+    "add_share_option": "Anteilsoption hinzufügen",
+    "unassigned_share_types": {
+        "title": "Bitte Anteilsoptionen wählen",
+        "intro": "Für diese $t(terms.share_types) ist noch offen, wie sie geplant werden: als Ernteanteile Gemüse, Brotanteile, Honiganteile und so weiter. Für jeden die passende Anteilsoption wählen und speichern. Danach erscheint er auf deren Planungsseite, und die Wahl lässt sich hier nicht mehr ändern. Passt keine, bitte beim Support melden.",
+        "placeholder": "Anteilsoption wählen",
+        "option_for": "Anteilsoption für {{name}}",
+        "save_error": "Die Anteilsoption konnte nicht gespeichert werden."
+    },
     "delivery_days": "Liefertage",
     "group": {
         "general": "App / Allgemein",
