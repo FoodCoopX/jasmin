@@ -125,6 +125,7 @@ const ACTIVE_PRICE: ShareArticleNetPrice = {
   net_price_for_orders_kg_2: "1.95",
   net_price_for_orders_kg_3: "1.80",
   can_be_deleted: true,
+  can_be_edited: true,
 };
 const PAST_PRICE: ShareArticleNetPrice = {
   ...NO_PRICES,
@@ -137,6 +138,7 @@ const PAST_PRICE: ShareArticleNetPrice = {
   net_price_for_boxes_kg: "2.20",
   net_price_for_orders_kg_1: "1.90",
   can_be_deleted: true,
+  can_be_edited: true,
 };
 
 const PRICE_FIELDS = Object.keys(NO_PRICES);

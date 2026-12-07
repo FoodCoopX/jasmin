@@ -95,42 +95,10 @@ const t = ((key: string, options?: Record<string, unknown>) => {
   return value;
 }) as unknown as import("i18next").TFunction;
 
-// Mock useUnitOptions / useVegetableSizeOptions hooks used by OfferPDF
-const unitLabelMap: Record<string, string> = {
-  KG: "kg",
-  PCS: "Stk",
-  BUNCH: "Bund",
-};
-const sizeLabelMap: Record<string, string> = {
-  S: "klein",
-  M: "mittel",
-  L: "groß",
-};
-
 vi.mock("@hooks/index", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({ tenant: {} });
-  return {
-    useUnitOptions: () => ({
-      UNIT_OPTIONS: { KG: "KG", PCS: "PCS", BUNCH: "BUNCH" },
-      unitOptions: [
-        { value: "KG", label: "kg" },
-        { value: "PCS", label: "Stk" },
-        { value: "BUNCH", label: "Bund" },
-      ],
-      getUnitLabel: (v: string) => unitLabelMap[v] ?? v,
-    }),
-    useVegetableSizeOptions: () => ({
-      VEGETABLE_SIZE_OPTIONS: { S: "S", M: "M", L: "L" },
-      vegetableSizeOptions: [
-        { value: "S", label: "klein" },
-        { value: "M", label: "mittel" },
-        { value: "L", label: "groß" },
-      ],
-      getVegetableSizeLabel: (v: string) => sizeLabelMap[v] ?? v,
-    }),
-    useTenant: () => tenant,
-  };
+  return { useTenant: () => tenant };
 });
 
 // ─── Shared test data builders ──────────────────────────────────────────────

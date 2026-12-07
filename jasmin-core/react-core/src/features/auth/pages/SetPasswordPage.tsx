@@ -11,7 +11,7 @@ import { PasswordIcon } from "@shared/icons";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
 import { passwordConfirmValidator } from "../utils/password";
-import { LoadingState } from "@shared/ui";
+import { LanguageSwitcher, LoadingState } from "@shared/ui";
 
 const { Title, Text } = Typography;
 
@@ -20,7 +20,7 @@ interface SetPasswordValues {
   password_confirm: string;
 }
 
-const SetPasswordPage = () => {
+export default function SetPasswordPage() {
   const { t } = useTranslation();
   const params = useParams<{ token: string }>();
   // Snapshot the token once — the URL gets scrubbed below, so later
@@ -91,7 +91,12 @@ const SetPasswordPage = () => {
   }
 
   return (
-    <div className="auth-page">
+    // Invitation emails land here signed out, so the page offers the language
+    // switcher instead of only following the browser.
+    <div className="auth-page auth-page--with-language">
+      <div className="auth-language-switcher">
+        <LanguageSwitcher />
+      </div>
       <Card className="auth-card">
         <Space direction="vertical" size="large" className="w-full">
           <div className="text-center">
@@ -194,6 +199,4 @@ const SetPasswordPage = () => {
       </Card>
     </div>
   );
-};
-
-export default SetPasswordPage;
+}

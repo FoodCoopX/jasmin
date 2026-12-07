@@ -712,6 +712,20 @@ class AdditionalShareExceedsBase(BadRequestError):
         )
 
 
+class AdditionalShareBaseNotConfirmed(BadRequestError):
+    """An additional share can only be confirmed while confirmed base shares
+    cover its whole term: confirm the base share first, or shorten the
+    additional share to what confirmed ones cover."""
+
+    code = "subscription.additional_base_not_confirmed"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "An additional share can only be confirmed once confirmed base "
+            "shares cover its whole term. Confirm the base share first."
+        )
+
+
 # --------------------------------------------------------------------------- #
 # On-off opt-in errors                                                        #
 # --------------------------------------------------------------------------- #

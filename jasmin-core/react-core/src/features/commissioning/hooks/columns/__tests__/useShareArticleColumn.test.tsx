@@ -1,5 +1,6 @@
-import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -13,6 +14,18 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("../../useShareArticles", () => ({
   useShareArticles: () => ({ shareArticles: [] }),
+}));
+
+// ``useRoles`` is real; it reads the roles of the signed-in user from here.
+const auth = vi.hoisted(() => ({ roles: ["office"] as string[] }));
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: auth.roles } }),
+}));
+
+vi.mock("../../../modals/ShareArticleEditModal", () => ({
+  default: ({ shareArticleId }: { shareArticleId: string }) => (
+    <div role="dialog">article {shareArticleId}</div>
+  ),
 }));
 
 import { useShareArticleColumn } from "../useShareArticleColumn";
@@ -75,5 +88,58 @@ describe("useShareArticleColumn amount handler", () => {
     typeAmount("2", form);
 
     expect(form.fields.price_per_unit).toBe("4.20");
+  });
+});
+
+describe("useShareArticleColumn edit arrow", () => {
+  const renderCell = (
+    record: Record<string, unknown>,
+    options: Parameters<typeof useShareArticleColumn>[0] = {},
+  ) => {
+    const { result } = renderHook(() => useShareArticleColumn(options));
+    const { render: renderValue } = result.current.shareArticleColumn;
+    return render(
+      <>{renderValue?.("Carrots", { key: "1", ...record }, 0)}</>,
+    );
+  };
+
+  beforeEach(() => {
+    auth.roles = ["office"];
+  });
+
+  it("opens the article's edit dialog on the page from the arrow after its name", async () => {
+    renderCell({ share_article: "art-carrot" });
+
+    expect(screen.getByText("Carrots")).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "commissioning.edit_share_article" }),
+    );
+
+    expect(screen.getByRole("dialog")).toHaveTextContent("article art-carrot");
+  });
+
+  it("puts the arrow after a caller's own cell", () => {
+    renderCell(
+      { share_article: "art-carrot" },
+      { overrides: { render: (value: unknown) => <b>{`${value}!`}</b> } },
+    );
+
+    expect(screen.getByText("Carrots!")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "commissioning.edit_share_article" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows no arrow on a row without an article", () => {
+    renderCell({});
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows no arrow to anyone but the office", () => {
+    auth.roles = ["gardener"];
+    renderCell({ share_article: "art-carrot" });
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

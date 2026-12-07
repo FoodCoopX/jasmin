@@ -10,6 +10,7 @@ from django.db.models import (
     Case,
     CharField,
     Count,
+    Exists,
     F,
     Max,
     OuterRef,
@@ -101,6 +102,7 @@ from ..services import (
     ShareDeliveryService,
     SharesDayChangeService,
 )
+from ..services.additional_share_policy import subscriptions_holding
 from ..services.delivery_day_windows import refuse_delivery_outside_windows
 from ..services.planning_subscriber_counts import subscriber_counts_for_planning
 from ..services.recompute import (
@@ -282,7 +284,8 @@ class ShareTypeViewSet(
         if share_option:
             queryset = queryset.filter(share_option=share_option)
 
-        return queryset
+        holding = subscriptions_holding(OuterRef("pk"))
+        return queryset.annotate(has_subscriptions=Exists(holding))
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         data = _body_with_normalized_share_option(request)

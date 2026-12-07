@@ -23,6 +23,7 @@ from apps.authz.roles import STAFF_ROLES, Role
 from apps.shared.audit_log import update_and_log
 
 from ..errors import (
+    LinkingStaffLoginNeedsAdmin,
     MemberAlreadyCancelled,
     MemberAlreadyConfirmed,
     MemberAlreadyRejected,
@@ -30,6 +31,7 @@ from ..errors import (
     MemberEmailAlreadyHasUser,
     MemberEmailHeldByNonMemberLogin,
     MemberHasNoEmail,
+    MemberLoginHasOtherRoles,
     MemberUserAlreadyActive,
     UserAlreadyLinked,
     UserInBlockedStatus,
@@ -54,6 +56,9 @@ logger = logging.getLogger(__name__)
 # Account statuses that block linking a new Member to an existing user.
 BLOCKED_LINK_STATUSES: frozenset[str] = frozenset({"pending_approval", "inactive"})
 
+# The roles that make a login more than a member's portal login.
+NON_MEMBER_ROLES = STAFF_ROLES | {Role.CUSTOMER}
+
 
 class MemberService:
     # --- JasminUser linking on create ------------------------------------
@@ -65,12 +70,15 @@ class MemberService:
         return get_user_model().objects.filter(email__iexact=email).first()
 
     @staticmethod
-    def assert_user_can_be_linked(user: JasminUser) -> None:
+    def assert_user_can_be_linked(user: JasminUser, *, request: Any = None) -> None:
         """Validate that `user` may be linked to a new Member.
 
         Raises a ``MemberLinkConflict`` subclass for users who are
         mid-flow with another application or already linked to a
-        member.
+        member. A login with a staff or customer role would take on the
+        member's record, so only an admin links it, with step-up on
+        ``request`` (``StepUpRequired`` makes the frontend ask for it); without
+        a request, as in the CSV import, it is refused.
         """
         if user.account_status in BLOCKED_LINK_STATUSES:
             raise UserInBlockedStatus(
@@ -79,6 +87,15 @@ class MemberService:
             )
         if getattr(user, "member_profile", None):
             raise UserAlreadyLinked("This user is already linked to a member.")
+        if user.has_any_role(NON_MEMBER_ROLES):
+            actor = getattr(request, "user", None)
+            if actor is None or not actor.has_any_role({Role.ADMIN}):
+                raise LinkingStaffLoginNeedsAdmin(
+                    "Only an admin can link a staff or customer login to a member."
+                )
+            from apps.accounts.permissions import RequiresStepUp
+
+            RequiresStepUp().has_permission(request, None)
 
     @transaction.atomic
     def link_to_user(
@@ -157,8 +174,9 @@ class MemberService:
 
         * ``confirmed_at`` dates the confirmation, the entry date and the
           confirmation of the member's pending coop shares.
-        * ``notify=False`` sends neither ``accounts.application_approved`` nor
-          ``commissioning.trial_converted``.
+        * ``notify=False`` sends no ``accounts.application_approved``; the
+          ``commissioning.trial_converted`` of the coop-share confirmation is
+          left out in onboarding mode.
         * ``allow_cancelled=True`` admits a member who has already left (admit
           and exit): the member is confirmed on a day no later than the exit
           date, then every open coop share is cancelled with the member's
@@ -202,15 +220,8 @@ class MemberService:
 
         CoopShareService.assert_member_total_within_bounds(member)
 
+        # Confirms the member's pending coop shares with them (``_post_confirm``).
         member.confirm(admin_user=admin_user, save=True, confirmed_at=confirmed_at)
-
-        # Admitting the member admits their pending (self-subscribed) coop
-        # shares in lock-step — the office reviews person + equity together.
-        # Shares subscribed AFTER admission stay pending until confirmed
-        # separately (CoopShareViewSet.confirm).
-        CoopShareService.confirm_pending_for_member(
-            member, admin_user=admin_user, confirmed_at=confirmed_at, notify=notify
-        )
 
         if member.cancelled_at is not None:
             # Admit and exit: the membership ended before it was recorded, so
@@ -365,9 +376,9 @@ class MemberService:
 
         A login with a staff or customer role keeps those roles and its
         account status: it is unlinked from the rejected member instead and
-        loses only the member role (``_unlink_login_with_other_roles``). The
-        member create and the CSV import link any login whose email matches,
-        an admin's included, and rejecting is an office action; deactivating
+        loses only the member role (``_unlink_login_with_other_roles``). An
+        admin may link such a login on the member create, older data holds
+        such links too, and rejecting is an office action; deactivating
         such a login is an admin's decision, made with step-up on the
         admin-users endpoints, where the last active admin can't be
         deactivated.
@@ -387,7 +398,7 @@ class MemberService:
         user = member.user
         if user is None:
             return
-        if user.has_any_role(STAFF_ROLES | {Role.CUSTOMER}):
+        if user.has_any_role(NON_MEMBER_ROLES):
             MemberService._unlink_login_with_other_roles(
                 member, user, admin_user=admin_user
             )
@@ -461,6 +472,8 @@ class MemberService:
         Raises:
             MemberHasNoEmail: member has no email address on file.
             MemberUserAlreadyActive: member already has a non-pending user.
+            MemberLoginHasOtherRoles: the linked login also holds a staff or
+                customer role.
         """
         # Local imports avoid the costly invitations import at module load
         # time.
@@ -473,7 +486,8 @@ class MemberService:
         if not member.email:
             raise MemberHasNoEmail("Member has no email address.")
 
-        if member.user_id:
+        linked_user = member.user
+        if linked_user is not None:
             # ``pending_invitation`` → resend. ``inactive`` → re-provision: a
             # member rejected via reject_and_notify has their linked user
             # deactivated, and that helper's docstring names "re-send
@@ -483,9 +497,15 @@ class MemberService:
             # the office can re-invite a previously-rejected member without a
             # manual DB edit. Only a genuinely active (or pending-approval)
             # account is a real conflict.
-            if member.user.account_status in {"pending_invitation", "inactive"}:
+            if linked_user.account_status in {"pending_invitation", "inactive"}:
+                # A login that also holds a staff or customer role would come
+                # back with those roles; bringing it back is an admin's call.
+                if linked_user.has_any_role(NON_MEMBER_ROLES):
+                    raise MemberLoginHasOtherRoles(
+                        "The member's login also holds a staff or customer role."
+                    )
                 resend_invitation(
-                    user=member.user,
+                    user=linked_user,
                     created_by=admin_user,
                     email_category=EmailCategory.MEMBER_LIFECYCLE,
                     member=member,

@@ -103,6 +103,9 @@ export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>(
   const permissions = useMemo(
     () => ({
       ...gatedByPermission(isOffice),
+      // A row may say it is past changing, as a price that has ended does.
+      canEditRecord: (record: TableRecord) =>
+        (record as Record<string, unknown>).can_be_edited !== false,
       canDeleteRecord: (record: TableRecord) => {
         if (record.key === -1 || !record.id) return true;
         return (record as Record<string, unknown>).can_be_deleted !== false;

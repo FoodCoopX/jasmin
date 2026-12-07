@@ -42,23 +42,20 @@ import {
   StatusButton,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
-import {
-  useCapability,
-  useContactColumns,
-  useNoteColumn,
-  useTenant,
-  useUserInfoModal,
-} from "@hooks/index";
+import { useTenant, useUserInfoModal } from "@hooks/index";
 import { useOfferGroups } from "@features/commissioning/hooks";
+import {
+  type ResellerRow,
+  saveAsReseller,
+  useResellerListColumns,
+} from "@features/commissioning/hooks/columns/useResellerListColumns";
 import type { OfferGroupOption } from "@features/commissioning/hooks/useOfferGroups";
-import { isFieldDisabled, notify } from "@shared/utils";
+import { notify } from "@shared/utils";
 import { getErrorMessage, getServerErrorMessage } from "@shared/utils/apiError";
 
 const RESELLER_LIST_PARAMS: CommissioningResellersListParams = {
   is_reseller: true,
 };
-
-type ResellerRow = Reseller & TableRecord;
 
 const resellersResource: CrudResource<ResellerRow> = {
   useList: useCommissioningResellersList,
@@ -99,7 +96,6 @@ export default function ListResellers() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const { getSetting } = useTenant();
-  const { noteColumn } = useNoteColumn();
   const queryClient = useQueryClient();
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
@@ -126,24 +122,7 @@ export default function ListResellers() {
     listParams: RESELLER_LIST_PARAMS,
   });
 
-  const contactColumns = useContactColumns({
-    translationPrefix: "resellers",
-    overrides: {
-      companyName: { disabled: isFieldDisabled },
-      firstName: { disabled: isFieldDisabled },
-      lastName: { disabled: isFieldDisabled },
-      address: { inputType: "text", required: true, disabled: isFieldDisabled },
-      zipCode: { inputType: "text", required: true, disabled: isFieldDisabled },
-      city: { inputType: "text", required: true, disabled: isFieldDisabled },
-    },
-  });
-
-  const { offerGroups, offerGroupsCount, defaultOfferGroupId } =
-    useOfferGroups();
-  const hasDifferentOfferGroups = offerGroupsCount > 0;
-  const offersDeliveryStations = useCapability("delivery_stations");
-  // A farm that buys nothing in has no supplier among its resellers.
-  const hasPurchases = getSetting("has_purchases", true) !== false;
+  const { offerGroups, defaultOfferGroupId } = useOfferGroups();
 
   const {
     isUserInfoModalOpen,
@@ -230,14 +209,6 @@ export default function ListResellers() {
     [setActive],
   );
 
-  const customSave = useCallback(
-    (transformedData: Record<string, unknown>) => ({
-      ...transformedData,
-      is_reseller: true,
-    }),
-    [],
-  );
-
   const customEdit = useCallback(
     (
       record: ResellerRow,
@@ -263,7 +234,7 @@ export default function ListResellers() {
     [defaultPaymentTermsDays, defaultOfferGroupId],
   );
 
-  const columns = useMemo<EditableColumnConfig<ResellerRow>[]>(
+  const leadingColumns = useMemo<EditableColumnConfig<ResellerRow>[]>(
     () => [
       {
         title: <div className="checkbox-column-title">Link</div>,
@@ -305,121 +276,41 @@ export default function ListResellers() {
           );
         },
       },
-      {
-        title: <>{t("resellers.is_active")}</>,
-        dataIndex: "is_active_reseller",
-        key: "is_active_reseller",
-        inputType: "checkbox",
-        required: false,
-        sortable: true,
-      },
-      {
-        title: (
-          <div className="checkbox-column-title">
-            {t("members.user_status")}
-          </div>
-        ),
-        dataIndex: "user_status",
-        key: "user_status",
-        align: "center",
-        width: "4em",
-        disabled: true,
-        render: (_: unknown, record: TableRecord) => {
-          if (isUnsavedNewRow(record)) return null;
-          return (
-            <StatusButton
-              variant={getUserStatus(record).variant}
-              onClick={() => handleOpenUserInfoModal(record)}
-            />
-          );
-        },
-        sorter: getUserStatusSorter,
-      },
-      ...(offersDeliveryStations
-        ? ([
-            {
-              title: <>{t("resellers.is_also_delivery_station")}</>,
-              dataIndex: "is_also_delivery_station",
-              key: "is_also_delivery_station",
-              inputType: "checkbox",
-              required: false,
-              sortable: true,
-              // Disable unticking when the linked DS has dependants and can't be deleted.
-              disabled: (record: TableRecord) =>
-                !!record.is_also_delivery_station &&
-                record.linked_delivery_station_can_be_deleted === false,
-            },
-          ] satisfies EditableColumnConfig<ResellerRow>[])
-        : []),
-      {
-        title: <>{t("resellers.is_seller")}</>,
-        dataIndex: "is_seller",
-        key: "is_seller",
-        inputType: "checkbox",
-        required: false,
-        sortable: true,
-        hidden: !hasPurchases,
-      },
-      contactColumns.companyName,
-      contactColumns.firstName,
-      contactColumns.lastName,
-      contactColumns.address,
-      contactColumns.zipCode,
-      contactColumns.city,
-      contactColumns.email,
-      contactColumns.phone,
-      contactColumns.phone2,
-      ...(hasDifferentOfferGroups
-        ? ([
-            {
-              title: <>{t("resellers.offer_group")}</>,
-              dataIndex: "offer_group_name",
-              key: "offer_group",
-              inputType: "select",
-              required: true,
-              width: "12em",
-              options: offerGroups,
-              sortable: true,
-              foreignKey: {
-                valueField: "offer_group",
-                displayField: "offer_group_name",
-              },
-            },
-          ] satisfies EditableColumnConfig<ResellerRow>[])
-        : []),
-      {
-        title: <>{t("resellers.offer_via_email")}</>,
-        dataIndex: "offer_via_email",
-        key: "offer_via_email",
-        inputType: "checkbox",
-        required: false,
-      },
-      {
-        title: <>{t("resellers.delivery_note_via_email")}</>,
-        dataIndex: "delivery_note_via_email",
-        key: "delivery_note_via_email",
-        inputType: "checkbox",
-        required: false,
-      },
-      {
-        ...noteColumn,
-        inputType: "optional",
-        width: "25em",
-      },
     ],
-    [
-      contactColumns,
-      getUserStatus,
-      getUserStatusSorter,
-      handleOpenUserInfoModal,
-      hasDifferentOfferGroups,
-      hasPurchases,
-      noteColumn,
-      offerGroups,
-      offersDeliveryStations,
-      t,
-    ],
+    [t],
   );
+
+  const userStatusColumn = useMemo<EditableColumnConfig<ResellerRow>>(
+    () => ({
+      title: (
+        <div className="checkbox-column-title">
+          {t("members.user_status")}
+        </div>
+      ),
+      dataIndex: "user_status",
+      key: "user_status",
+      align: "center",
+      width: "4em",
+      disabled: true,
+      render: (_: unknown, record: TableRecord) => {
+        if (isUnsavedNewRow(record)) return null;
+        return (
+          <StatusButton
+            variant={getUserStatus(record).variant}
+            onClick={() => handleOpenUserInfoModal(record)}
+          />
+        );
+      },
+      sorter: getUserStatusSorter,
+    }),
+    [getUserStatus, getUserStatusSorter, handleOpenUserInfoModal, t],
+  );
+
+  const pageColumns = useMemo(
+    () => ({ leading: leadingColumns, userStatus: userStatusColumn }),
+    [leadingColumns, userStatusColumn],
+  );
+  const columns = useResellerListColumns(pageColumns);
 
   const exportRows = useRowsWithOfferGroupName(list.data, offerGroups);
 
@@ -450,7 +341,7 @@ export default function ListResellers() {
         loading={list.isLoading}
         onSaveSuccess={list.onSaveSuccess}
         onDeleteSuccess={list.onDeleteSuccess}
-        customSave={customSave}
+        customSave={saveAsReseller}
         customEdit={customEdit}
         permissions={list.permissions}
         pagination={true}

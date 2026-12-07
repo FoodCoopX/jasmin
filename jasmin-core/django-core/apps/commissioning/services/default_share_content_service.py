@@ -426,6 +426,7 @@ class DefaultShareContentService:
                             amount=decimal_amount,
                             seller=seller,
                             packing_station=share_article.default_packing_station,
+                            kg_per_piece=share_article.kg_per_unit(unit, size),
                         )
                         all_share_contents.append(
                             (share_content, share, delivery_day, station)
@@ -685,6 +686,9 @@ class DefaultShareContentService:
                     amount=default.amount,
                     seller_id=default.seller_id,
                     packing_station=default.share_article.default_packing_station,
+                    kg_per_piece=default.share_article.kg_per_unit(
+                        default.unit, default.size
+                    ),
                 )
             )
 

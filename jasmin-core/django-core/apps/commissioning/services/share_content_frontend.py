@@ -28,8 +28,12 @@ from ..utils.iso_week_utils import (
     previous_monday,
     weeks_in_range,
 )
-from .available_stock import add_available_stock
+from .available_stock import (
+    add_available_stock,
+    with_entered_movements_of_the_week,
+)
 from .delivery_tours import tour_numbers_by_week
+from .movements import allocatable_amount
 from .share_content_stock import ShareContentStock
 from .stock_service import StockService
 
@@ -38,20 +42,25 @@ class ShareContentFrontendData(ShareContentStock):
     """Reads for the share-content planning page."""
 
     def get_share_content_as_frontend_data(
-        self, share_content_queryset: QuerySet[ShareContent] | list[ShareContent]
+        self,
+        share_content_queryset: QuerySet[ShareContent] | list[ShareContent],
+        stock_by_week: dict[tuple[int, int], dict[tuple, dict]] | None = None,
     ) -> list[dict[str, Any]]:
         """Convert ShareContent objects to frontend data format.
 
         Orchestrates four phases, each its own method: batch prefetch of every
         per-group lookup, group-row initialisation, per-content accumulation
         into the group, and the flatten into the frontend's flat-key shape.
+        ``stock_by_week`` is the planning stock of the contents' weeks when the
+        caller has read it already.
         """
         all_share_contents = list(share_content_queryset)
 
         forecast_by_key = self._prefetch_forecasts_by_group_key(all_share_contents)
         option_by_variation = self._prefetch_share_options(all_share_contents)
         tour_number_lookup = self._prefetch_tour_numbers(all_share_contents)
-        stock_by_week = self._prefetch_stock_by_week(all_share_contents)
+        if stock_by_week is None:
+            stock_by_week = self._prefetch_stock_by_week(all_share_contents)
         # One aggregated query for the whole set instead of 2-3 per week.
         variation_totals_by_week = self.variation_totals_by_week(all_share_contents)
         pricing_cache = self._prefetch_pricing_cache(all_share_contents)
@@ -171,24 +180,32 @@ class ShareContentFrontendData(ShareContentStock):
     def _prefetch_stock_by_week(
         all_share_contents: list[ShareContent],
     ) -> dict[tuple[int, int], dict[tuple, dict]]:
-        """Stock data (Sunday of the previous week) once per unique week."""
-        stock_by_week: dict[tuple[int, int], dict[tuple, dict]] = {}
+        """The planning stock (``_planning_stock``) once per unique week."""
         unique_weeks = {
             (share_content.share.year, share_content.share.delivery_week)
             for share_content in all_share_contents
         }
-        for year, delivery_week in unique_weeks:
-            stock_year, stock_week, stock_day = previous_day_stock_coordinates(
-                Week(year, delivery_week).day(0)
+        return {
+            (year, delivery_week): ShareContentFrontendData._planning_stock(
+                year, delivery_week
             )
-            stock_by_week[(year, delivery_week)] = (
-                StockService.get_theoretical_current_stock(
-                    year=stock_year,
-                    delivery_week=stock_week,
-                    day_number=stock_day,
-                )
-            )
-        return stock_by_week
+            for year, delivery_week in unique_weeks
+        }
+
+    @staticmethod
+    def _planning_stock(year: int, delivery_week: int) -> dict[tuple, dict]:
+        """The stock at the close of the Sunday before the week, with the
+        harvests, purchases and waste entered for the week unless it is past."""
+        stock_coords = previous_day_stock_coordinates(Week(year, delivery_week).day(0))
+        return with_entered_movements_of_the_week(
+            StockService.get_theoretical_current_stock(
+                year=stock_coords.year,
+                delivery_week=stock_coords.week,
+                day_number=stock_coords.day_index,
+            ),
+            year,
+            delivery_week,
+        )
 
     @staticmethod
     def _prefetch_pricing_cache(
@@ -342,16 +359,16 @@ class ShareContentFrontendData(ShareContentStock):
         if base_key not in group_row["basic_variations"]:
             group_row["basic_variations"][base_key] = amount_str
 
-        # Track backup amount per day/variation
-        backup_key = f"backup_{base_key}"
-        if backup_key not in group_row["backup_variations"]:
-            backup_amount = (
-                str(share_content.backup_amount) if share_content.backup_amount else 0
-            )
-            group_row["backup_variations"][backup_key] = backup_amount
+        # The backup amounts in the same tiers as the planned ones.
+        backup_amount = (
+            str(share_content.backup_amount) if share_content.backup_amount else 0
+        )
+        backup_variations = group_row["backup_variations"]
+        backup_variations.setdefault(f"backup_{base_key}", backup_amount)
 
         station_key = f"{base_key}_station_{share_content.delivery_station_id}"
         group_row["variations"][station_key] = amount_str
+        backup_variations[f"backup_{station_key}"] = backup_amount
 
         tour_number = tour_number_lookup.get(
             (
@@ -367,6 +384,7 @@ class ShareContentFrontendData(ShareContentStock):
             tour_key = f"{base_key}_tour_{tour_number}"
             if tour_key not in group_row["tour_variations"]:
                 group_row["tour_variations"][tour_key] = amount_str
+            backup_variations.setdefault(f"backup_{tour_key}", backup_amount)
 
     @staticmethod
     def _flatten_group_row(group_row: dict[str, Any]) -> dict[str, Any]:
@@ -391,43 +409,47 @@ class ShareContentFrontendData(ShareContentStock):
     ) -> dict[str, Any]:
         """Build current_stock_begin_of_week and current_stock_note from stock data.
 
-        Aggregates across all storages for the given (article, unit, size).
+        Sums, over the storages of the given (article, unit, size), what each
+        holds (``allocatable_amount``): a counted storage its count, any other
+        its calculated stock, so a harvest in an uncounted storage counts
+        beside a count elsewhere.
         """
         # Stock quantities are DecimalFields — accumulate in Decimal and
         # float only at the response boundary (the returned dict), so
         # cross-storage sums don't accrue binary-fp drift.
-        total_theoretical = Decimal("0")
-        total_counted = Decimal("0")
+        stock_value = Decimal("0")
+        harvested = Decimal("0")
         any_counted = False
+        any_stock = False
         collected_notes: list[str] = []
 
         sa_id_str = str(share_article_id)
         for (s_article, s_unit, s_size, _storage), values in stock_data.items():
             if s_article == sa_id_str and s_unit == unit and s_size == size:
-                theoretical = values.get("theoretical_current_stock") or 0
-                counted = values.get("current_stock_amount")
-                if counted is not None:
+                harvested += values.get("entered_harvest", Decimal("0"))
+                if values.get("current_stock_amount") is not None:
                     any_counted = True
-                    total_counted += Decimal(str(counted))
                     inventory_note = (values.get("note") or "").strip()
                     if inventory_note:
                         collected_notes.append(inventory_note)
-                total_theoretical += Decimal(str(theoretical))
+                elif values.get("theoretical_current_stock"):
+                    any_stock = True
+                available = allocatable_amount(values)
+                if available is not None:
+                    stock_value += Decimal(str(available))
 
         if any_counted:
-            stock_value = max(total_counted, Decimal("0"))
             cs_note = "; ".join(collected_notes)
             note = f"gezählt; {cs_note}" if cs_note else "gezählt"
-        elif total_theoretical:
-            stock_value = max(total_theoretical, Decimal("0"))
+        elif any_stock:
             note = "errechnet"
         else:
-            stock_value = Decimal("0")
             note = ""
 
         return {
             "current_stock_begin_of_week": float(stock_value),
             "current_stock_note": note,
+            "harvested_this_week": float(harvested),
         }
 
     def get_share_content_for_week(
@@ -467,7 +489,11 @@ class ShareContentFrontendData(ShareContentStock):
         if share_article:
             queryset = queryset.filter(share_article__id=share_article)
 
-        rows = self.get_share_content_as_frontend_data(queryset)
+        # Read once for the real rows and the stock-only ones.
+        stock_data = self._planning_stock(year, delivery_week)
+        rows = self.get_share_content_as_frontend_data(
+            queryset, stock_by_week={(year, delivery_week): stock_data}
+        )
 
         # Stock-only synthesis only when the caller isn't drilling
         # into a single article — when they are, they explicitly want
@@ -477,6 +503,7 @@ class ShareContentFrontendData(ShareContentStock):
                 self._build_stock_only_rows(
                     year=year,
                     delivery_week=delivery_week,
+                    stock_data=stock_data,
                     existing_rows=rows,
                     share_option=share_option,
                 )
@@ -564,6 +591,7 @@ class ShareContentFrontendData(ShareContentStock):
         *,
         year: int,
         delivery_week: int,
+        stock_data: dict[tuple, dict],
         existing_rows: list[dict[str, Any]],
         share_option: str | None = None,
     ) -> list[dict[str, Any]]:
@@ -574,50 +602,30 @@ class ShareContentFrontendData(ShareContentStock):
         the row blue — and saving an amount updates the row's slot of
         ``share_option``, creating its first ``ShareContent``.
 
-        Stock is fetched at the same "Sunday of the preceding ISO week"
-        cutoff that ``get_share_content_as_frontend_data`` uses for
-        existing rows, so the numbers line up between real rows and
-        synthetic ones.
+        ``stock_data`` is the week's ``_planning_stock``, the one the real rows
+        read, so a harvest or purchase entered this week without a plan gets a
+        row too.
         """
         seen_keys: set[tuple[str, str, str]] = {
             (str(row["share_article"]), row["unit"], row["size"])
             for row in existing_rows
         }
 
-        stock_coords = previous_day_stock_coordinates(Week(year, delivery_week).day(0))
-        stock_data = StockService.get_theoretical_current_stock(
-            year=stock_coords.year,
-            delivery_week=stock_coords.week,
-            day_number=stock_coords.day_index,
+        # The storages of each (article, unit, size) without a real row — a
+        # real row has its stock fields from ``_get_stock_fields`` already.
+        storages_by_key: defaultdict[tuple[str, str, str], dict[tuple, dict]] = (
+            defaultdict(dict)
         )
-
-        # Aggregate across storages per (article, unit, size). A combo
-        # that already has a real row is skipped — its stock fields
-        # were filled in by ``_get_stock_fields`` on that row.
-        aggregates: dict[tuple[str, str, str], dict[str, Any]] = {}
-        for (share_article_id, unit, size, _storage), values in stock_data.items():
+        for storage_key, values in stock_data.items():
+            share_article_id, unit, size, _storage = storage_key
             key = (str(share_article_id), unit, size)
-            if key in seen_keys:
-                continue
-            counted = values.get("current_stock_amount")
-            theoretical = values.get("theoretical_current_stock") or 0
-            if counted is not None:
-                stock_value = Decimal(str(counted))
-                inventory_note = (values.get("note") or "").strip()
-            else:
-                stock_value = Decimal(str(theoretical))
-                inventory_note = ""
-            if stock_value <= 0:
-                continue
-            agg = aggregates.setdefault(
-                key,
-                {"stock_value": Decimal("0"), "notes": [], "any_counted": False},
-            )
-            agg["stock_value"] += stock_value
-            if counted is not None:
-                agg["any_counted"] = True
-                if inventory_note:
-                    agg["notes"].append(inventory_note)
+            if key not in seen_keys:
+                storages_by_key[key][storage_key] = values
+        aggregates: dict[tuple[str, str, str], dict[str, Any]] = {}
+        for key, storages in storages_by_key.items():
+            stock_fields = ShareContentFrontendData._get_stock_fields(storages, *key)
+            if stock_fields["current_stock_begin_of_week"] > 0:
+                aggregates[key] = stock_fields
 
         if not aggregates:
             return []
@@ -643,17 +651,10 @@ class ShareContentFrontendData(ShareContentStock):
         }
 
         rows: list[dict[str, Any]] = []
-        for (share_article_id, unit, size), agg in aggregates.items():
+        for (share_article_id, unit, size), stock_fields in aggregates.items():
             share_article = share_articles_by_id.get(share_article_id)
             if share_article is None:
                 continue
-            # Float only at the boundary — accumulated in Decimal above.
-            stock_value = float(max(agg["stock_value"], Decimal("0")))
-            if agg["any_counted"]:
-                joined_notes = "; ".join(agg["notes"])
-                stock_note = f"gezählt; {joined_notes}" if joined_notes else "gezählt"
-            else:
-                stock_note = "errechnet"
             rows.append(
                 {
                     "id": compose_slot_id(
@@ -688,8 +689,7 @@ class ShareContentFrontendData(ShareContentStock):
                     "forecast_unit": None,
                     "forecast_note": None,
                     "forecast_share_type_variation_ids": [],
-                    "current_stock_begin_of_week": stock_value,
-                    "current_stock_note": stock_note,
+                    **stock_fields,
                     "variations": {},
                     "basic_variations": {},
                     "tour_variations": {},
@@ -723,15 +723,9 @@ class ShareContentFrontendData(ShareContentStock):
         """Return kg_per_piece from share_content or fall back to share_article."""
         if share_content.kg_per_piece is not None:
             return share_content.kg_per_piece
-        if share_content.unit == UnitOptions.PCS and share_content.size:
-            # ``size`` is enum-constrained (S/M/L) and ShareArticle has
-            # a matching ``kg_per_piece_<size>`` for each — no default
-            # needed. A typo or unexpected size value should crash here
-            # rather than silently return None and feed wrong weights
-            # into theoretical-harvest / pricing math.
-            field_name = f"kg_per_piece_{share_content.size}"
-            return getattr(share_content.share_article, field_name)
-        return None
+        return share_content.share_article.kg_per_unit(
+            share_content.unit, share_content.size
+        )
 
     @staticmethod
     def _get_price_per_unit_with_fallback(

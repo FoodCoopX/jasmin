@@ -33,6 +33,7 @@ from ..models.choices import MovementTypeOptions
 from ..services.additional_amounts import additional_writes, refuse_past_day_change
 from ..services.documentation_service import GenericDocumentationService
 from ..services.documentation_stock import StockKey, calculate_theoretical_stock
+from ..services.purchase_organic import add_organic_status
 from ..services.stock_service import StockService
 from ..utils import (
     build_storage_fields,
@@ -449,7 +450,8 @@ class DocumentationSummaryService:
                 if model == "purchase" and entry.price_per_unit
                 else None
             ),
-            "organic_status": (entry.organic_status if model == "purchase" else None),
+            # A purchase's is filled in by ``add_organic_status``.
+            "organic_status": None,
             **storage_fields,
             "note": theoretical_note or entry.note or "",
         }
@@ -626,9 +628,9 @@ class DocumentationSummaryService:
                     theoretical_current_stock_order_content=theoretical_current_stock_order,
                     theoretical_note=theoretical_note,
                 )
-
                 result.append(result_entry)
 
+        add_organic_status(model, result, grouped_data.values())
         return sort_share_articles(result)
 
     @staticmethod

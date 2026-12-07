@@ -15,6 +15,8 @@
     },
     "commissioning": {
         "trial_converted": "Probe → Mitglied",
+        "trial_subscription_started": "Probe-Abo bestätigt",
+        "trial_subscription_ending": "Probe-Abo endet bald",
         "member_cancelled": "Kündigung",
         "offer": "Angebot",
         "invoice": "Rechnung",

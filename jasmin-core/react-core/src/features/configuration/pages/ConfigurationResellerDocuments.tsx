@@ -13,6 +13,7 @@ const ResellerDocPreviewButtons = lazy(
 );
 import { SettingsCategory } from "@features/configuration/components/SettingsRenderer";
 import SettingsPage from "@features/configuration/components/SettingsPage";
+import TenantFieldCard from "@features/configuration/components/TenantFieldCard";
 
 export default function ConfigurationResellerDocuments() {
   const { t } = useTranslation();
@@ -372,6 +373,20 @@ export default function ConfigurationResellerDocuments() {
       settingsConfig={settingsConfig}
       cardMaxWidth={900}
       withLockedSettings
+      extraBefore={
+        <>
+          <TenantFieldCard
+            field="uid"
+            label={t("tenant.organization.uid")}
+            description={t("tenant.organization.uid_desc")}
+          />
+          <TenantFieldCard
+            field="email_for_orders"
+            label={t("tenant.email_for_orders")}
+            description={t("tenant.email_for_orders_desc")}
+          />
+        </>
+      }
       extraAfter={({ getSettingValue }) => (
         <Suspense fallback={<Spin />}>
           <ResellerDocPreviewButtons getSettingValue={getSettingValue} />

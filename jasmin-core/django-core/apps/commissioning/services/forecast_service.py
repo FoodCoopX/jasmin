@@ -764,6 +764,7 @@ class ForecastService:
                                 unit=unit,
                                 size=size,
                                 packing_station=share_article.default_packing_station,
+                                kg_per_piece=share_article.kg_per_unit(unit, size),
                             )
                         )
 

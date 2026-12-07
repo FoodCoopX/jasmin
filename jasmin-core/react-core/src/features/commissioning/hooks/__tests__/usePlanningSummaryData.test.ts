@@ -7,7 +7,11 @@ import { makeShareArticle } from "@/test/modelFixtures";
 
 import { usePlanningSummaryData } from "../usePlanningSummaryData";
 import type { ShareArticleOption } from "../useShareArticles";
-import { large, tuesday } from "../columns/__tests__/useDeliveryDayColumns.fixtures";
+import {
+  friday,
+  large,
+  tuesday,
+} from "../columns/__tests__/useDeliveryDayColumns.fixtures";
 
 const cell = "day_day-tue_variation_var-l";
 
@@ -142,5 +146,31 @@ describe("usePlanningSummaryData prices", () => {
         { share_article: "carrots", unit: "L", [cell]: 3 },
       ]),
     ).toBe(0);
+  });
+});
+
+describe("usePlanningSummaryData per week", () => {
+  it("counts every day's boxes of a size in its week cell", () => {
+    const { summaryRows } = renderHook(() =>
+      usePlanningSummaryData({
+        shareDeliveryDays: [tuesday, friday],
+        shareTypeVariations: [large],
+        planningMode: "weeks",
+        data: [],
+        vegetables_and_fruits: [],
+        shareTypeVariationAmounts: {
+          [cell]: 3,
+          "day_day-fri_variation_var-l": 4,
+        },
+        t: ((key: string) => key) as unknown as TFunction,
+        currencySymbol: "€",
+        targetWeightAverages: null,
+      }),
+    ).result.current;
+
+    const countRow = summaryRows.find(
+      (row) => row.label === "commissioning.share_type_variation_amounts",
+    )!;
+    expect(countRow.data).toEqual({ [cell]: "7" });
   });
 });

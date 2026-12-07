@@ -443,11 +443,15 @@ class MemberViewSet(
             "sent through this member's ``send_invitation`` confirms it.\n"
             "  * ``pending_approval``    → 409 conflict; the user already "
             "has a pending member application.\n"
-            "  * ``inactive``            → 409 conflict.\n"
+            "  * ``inactive``            → 409 conflict.\n\n"
+            "A user with a staff or customer role is linked only by an admin, "
+            "after step-up (403 ``auth.step_up_required`` without it); anyone "
+            "else gets a 409 conflict.\n"
         ),
         request=MemberCreateRequestSerializer,
         responses={
             201: MemberSerializer,
+            403: ErrorResponseSerializer,
             # ``MemberLinkConflict`` — see the status table above.
             409: ErrorResponseSerializer,
         },
@@ -468,7 +472,7 @@ class MemberViewSet(
         existing_user = service.find_existing_user_for_email(email)
         if existing_user is not None:
             # Raises MemberLinkConflict (409) when blocked.
-            service.assert_user_can_be_linked(existing_user)
+            service.assert_user_can_be_linked(existing_user, request=request)
 
         # Strip the optional flag before serializer validation.
         data = {k: v for k, v in body(request).items() if k != "notify_user"}

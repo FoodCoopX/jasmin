@@ -7,7 +7,7 @@
   "admin_confirmed": "Approved",
   "admin_rejected": "Rejected",
   "paid": "Paid",
-  "cancelled": "Cancelled",
+  "cancelled": "Canceled",
   "effective_at": "Effective on",
   "expires": "Expires",
   "no_data": "No activity data available.",

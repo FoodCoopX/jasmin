@@ -1,4 +1,3 @@
-import { Tooltip } from "antd";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -179,9 +178,10 @@ export default function CultivationBatchList({
         // Sits beside the bed count on purpose: together they read "3 beds of
         // Standard 50 m", which is what the number actually means.
         title: (
-          <Tooltip title={t("cultivation.batch_used_bed_type_hint")}>
+          <>
             {t("cultivation.batch_used_bed_type")}
-          </Tooltip>
+            <ToolTipIcon title={t("cultivation.batch_used_bed_type_hint")} />
+          </>
         ),
         dataIndex: "used_bed_type",
         key: "used_bed_type",

@@ -78,8 +78,9 @@ updates:
       # client from a new major is the wrong shape for that workflow.
       - dependency-name: "orval"
         update-types: ["version-update:semver-major"]
-      # i18next 26 and react-i18next 17 are ONE migration, not two bumps:
-      # react-i18next 17 peers on i18next >= 26.2. Translation loading is
+      # A major of i18next and one of react-i18next are ONE migration, not two
+      # bumps: each react-i18next major peers on the newest i18next one
+      # (react-i18next 18 on i18next >= 27.0.1). Translation loading is
       # load-bearing: `de` is the fallbackLng, so a regression doesn't throw —
       # it renders raw key strings to users. Do both together, deliberately.
       - dependency-name: "i18next"
@@ -95,8 +96,9 @@ updates:
       # so the three move together in one planned upgrade.
       - dependency-name: "vite"
         update-types: ["version-update:semver-major"]
-      # TypeScript 7: i18next and msw don't accept it as a peer yet, so
-      # `npm ci` fails. The e2e package stays on the same major.
+      # TypeScript 7: typescript-eslint doesn't accept it as a peer yet (its
+      # range stops below 6.1), so `npm ci` fails. The e2e package stays on the
+      # same major.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
       # The React Compiler rules of the 6+ plugin report 98 findings here;

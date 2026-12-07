@@ -1,4 +1,5 @@
 import { Card, Col, Row, Space } from "antd";
+import type { TFunction } from "i18next";
 import {
   Fragment,
   useCallback,
@@ -13,16 +14,25 @@ import {
   tenantsSettingsUpdateCurrentSettingsUpdate,
   tenantsTenantsPartialUpdate,
 } from "@shared/api/generated/tenants/tenants";
-import { AutoSaveIndicator, LoadingState, PageHeader } from "@shared/ui";
+import {
+  AutoSaveIndicator,
+  LoadingState,
+  PageHeader,
+  usePictureUpload,
+} from "@shared/ui";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import { SUPPORTED_LANGUAGES } from "@shared/i18n/languages";
+import { SHARE_TERMS, STATION_TERMS } from "@shared/i18n/terms";
 import { notify } from "@shared/utils";
+import { AppIconSettings } from "@features/configuration/components/AppIconSettings";
 import HrSystemSettingsCard from "@features/configuration/components/HrSystemSettingsCard";
+import OrganicLogoField from "@features/configuration/components/OrganicLogoField";
 import {
   SettingsCategory,
   SettingsRenderer,
 } from "@features/configuration/components/SettingsRenderer";
 import {
+  resolveMediaUrl,
   splitSettingsForSave,
   tenantToSaveablePayload,
   TENANT_SETTINGS_OVERLAY_KEYS,
@@ -38,6 +48,71 @@ const TENANT_LANGUAGE_OPTIONS = SUPPORTED_LANGUAGES.map((language) => ({
   value: language.code,
   label: `${language.name} (${language.code.toUpperCase()})`,
 }));
+
+/** The organic number and logo count only while the farm documents its
+ *  organic certification. */
+const usesOrganicDocumentation = (
+  getSettingValue: (key: string, defaultValue?: unknown) => unknown,
+) => Boolean(getSettingValue("uses_organic_documentation", true));
+
+/** The farm's organic documentation; the page adds the organic logo's upload
+ *  to this card. */
+const organicCategory = (t: TFunction): SettingsCategory => ({
+  category: "organic",
+  title: t("tenant.organic.title"),
+  settings: [
+    {
+      key: "uses_organic_documentation",
+      label: t("settings.commissioning.uses_organic_documentation"),
+      description: t("settings.commissioning.uses_organic_documentation_desc"),
+      type: "checkbox",
+      defaultValue: true,
+    },
+    {
+      key: "organic_control_number",
+      label: t("tenant.organization.organic_control_number"),
+      description: t("tenant.organization.organic_control_number_desc"),
+      type: "input",
+      defaultValue: "",
+      visibleIf: usesOrganicDocumentation,
+    },
+  ],
+});
+
+/** The farm's words in the German texts; each select shows the word in effect
+ *  while the farm hasn't picked one. */
+const termsCategory = (
+  t: TFunction,
+  stationTermInEffect: unknown,
+  shareTermInEffect: unknown,
+): SettingsCategory => ({
+  category: "terms",
+  title: t("settings.terms.title"),
+  settings: [
+    {
+      key: "station_term",
+      label: t("settings.terms.station_term"),
+      description: t("settings.terms.station_term_desc"),
+      type: "select",
+      options: Object.entries(STATION_TERMS).map(([value, terms]) => ({
+        value,
+        label: terms.station,
+      })),
+      defaultValue: stationTermInEffect ?? "delivery_station",
+    },
+    {
+      key: "share_term",
+      label: t("settings.terms.share_term"),
+      description: t("settings.terms.share_term_desc"),
+      type: "select",
+      options: Object.entries(SHARE_TERMS).map(([value, terms]) => ({
+        value,
+        label: `${terms.share_type}, ${terms.share_size}`,
+      })),
+      defaultValue: shareTermInEffect ?? "share_type",
+    },
+  ],
+});
 
 export default function ConfigurationApp() {
   const [tenantData, setTenantData] = useState<Record<string, unknown>>({});
@@ -60,6 +135,27 @@ export default function ConfigurationApp() {
   // nothing to choose there.
   const offersOperatingModeChoice = useCapability("operating_mode_choice");
   const offersModuleChoice = useCapability("module_choice");
+  // A host application isn't installed as jasmin's app, so the icon and short
+  // name have nothing to do there.
+  const offersWebApp = useCapability("web_app");
+  // The farm's words in effect: its own pick, else the host's.
+  const stationTermInEffect = getSetting("station_term");
+  const shareTermInEffect = getSetting("share_term");
+
+  // The admin payload carries the signed media URL, which is fine for an
+  // authenticated preview here. The launcher itself uses the unsigned
+  // /api/tenants/app-icon.png route instead — a signed URL would expire.
+  const appIconPreviewUrl = resolveMediaUrl(tenant?.app_icon);
+  // Uploaded on its own multipart PATCH, apart from the page's autosave. The
+  // backend validates square + >= 512px and re-encodes to a 512x512 PNG.
+  const { uploading: appIconUploading, uploadPicture: uploadAppIcon } =
+    usePictureUpload({
+      endpoint: `/api/tenants/tenants/${tenant?.id ?? ""}/`,
+      fieldName: "app_icon",
+      invalidate: refreshTenant,
+      successMessage: t("tenant.files.app_icon_saved"),
+      errorMessage: t("common.error_saving_data"),
+    });
 
   const settingsConfig = useMemo<SettingsCategory[]>(
     () =>
@@ -122,7 +218,7 @@ export default function ConfigurationApp() {
         },
         // Which pages, settings and documents the farm needs follows from
         // whom it sells to, whether it buys in and whether it documents its
-        // organic certification, so this sits right under the modules.
+        // organic certification, so these sit right under the modules.
         {
           category: "sales",
           title: t("settings.commissioning.sales.title"),
@@ -148,17 +244,9 @@ export default function ConfigurationApp() {
               type: "checkbox",
               defaultValue: true,
             },
-            {
-              key: "uses_organic_documentation",
-              label: t("settings.commissioning.uses_organic_documentation"),
-              description: t(
-                "settings.commissioning.uses_organic_documentation_desc",
-              ),
-              type: "checkbox",
-              defaultValue: true,
-            },
           ],
         },
+        organicCategory(t),
         // This one switch decides whether the tenant runs subscriptions at
         // all; switched on, it locks the members and subscriptions modules.
         {
@@ -259,6 +347,7 @@ export default function ConfigurationApp() {
             },
           ],
         },
+        termsCategory(t, stationTermInEffect, shareTermInEffect),
         {
           category: "planning",
           title: t("settings.commissioning.planning.title"),
@@ -295,7 +384,14 @@ export default function ConfigurationApp() {
             category.category !== "operating_mode") &&
           (offersModuleChoice || category.category !== "navigation"),
       ),
-    [t, weeklyUpload, offersOperatingModeChoice, offersModuleChoice],
+    [
+      t,
+      weeklyUpload,
+      offersOperatingModeChoice,
+      offersModuleChoice,
+      stationTermInEffect,
+      shareTermInEffect,
+    ],
   );
 
   // Sync state from tenant data
@@ -327,6 +423,11 @@ export default function ConfigurationApp() {
       if (overlayKey in tenantSettingsOverlay) {
         currentSettings[overlayKey] = tenantSettingsOverlay[overlayKey];
       }
+    }
+    // A word the farm hasn't picked stays out of the form, so no save stores
+    // the host's; its select shows that one as the default.
+    for (const termKey of ["station_term", "share_term"]) {
+      if (currentSettings[termKey] == null) delete currentSettings[termKey];
     }
     // Dynamic: every saveable column on the Tenant payload flows through.
     // Add a new column to ``apps/shared/tenants/models.Tenant`` → it appears
@@ -466,7 +567,12 @@ export default function ConfigurationApp() {
               styles={{ body: { padding: "16px" } }}
             >
               <Row gutter={[12, 12]}>
-                {category.settings.map((setting) => (
+                {category.settings
+                  .filter(
+                    (setting) =>
+                      !setting.visibleIf || setting.visibleIf(getSettingValue),
+                  )
+                  .map((setting) => (
                   <Col
                     span={SettingsRenderer.getColumnSpan(setting)}
                     key={setting.key}
@@ -482,8 +588,32 @@ export default function ConfigurationApp() {
                     </div>
                   </Col>
                 ))}
+                {category.category === "organic" &&
+                  usesOrganicDocumentation(getSettingValue) && (
+                    <OrganicLogoField />
+                  )}
               </Row>
             </Card>
+            {category.category === "general" && offersWebApp && (
+              <Card
+                title={t("settings.web_app.title")}
+                className="settings-card-header page-narrow"
+                styles={{ body: { padding: "16px" } }}
+              >
+                <div className="settings-item">
+                  <AppIconSettings
+                    iconUrl={appIconPreviewUrl}
+                    iconUploading={appIconUploading}
+                    onIconUpload={uploadAppIcon}
+                    shortName={String(getSettingValue("app_short_name", "") ?? "")}
+                    onShortNameChange={(value) =>
+                      handleSettingChange("app_short_name", value, "input")
+                    }
+                    tenantName={tenant?.name ?? ""}
+                  />
+                </div>
+              </Card>
+            )}
             {/* Another interface, saved field by field rather than with the
                 page's autosave; it serves the staff module alone. Where the
                 host fixes the modules, the form's stored choice doesn't

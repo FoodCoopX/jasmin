@@ -2,10 +2,8 @@
 # Managed by scripts/mypy_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/mypy_baseline.py freeze
-# 285 finding(s).
+# 278 finding(s).
 
-apps/accounts/services/auth_service.py: Argument 1 to "RefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
-apps/accounts/services/auth_service.py: Argument 1 to "RefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
 apps/accounts/services/auth_service.py: Argument 1 to "update_last_login" has incompatible type "None"; expected "type[JasminUser]"  [arg-type]
 apps/commissioning/management/commands/seed_test_users.py: Argument 1 to "_seed_one" of "Command" has incompatible type "object"; expected "dict[str, Any]"  [arg-type]
 apps/commissioning/management/commands/seed_test_users.py: Incompatible types in assignment (expression has type "Reseller", variable has type "Member")  [assignment]
@@ -96,8 +94,6 @@ apps/commissioning/services/documentation_summary_service.py: Argument "harvest_
 apps/commissioning/services/forecast_service.py: Argument 2 to "split_forecast_amount_by_weight" has incompatible type "dict[str, Decimal | None]"; expected "dict[Any, Decimal | int | float | None]"  [arg-type]
 apps/commissioning/services/invoice_service.py: Item "None" of "OrderContent | None" has no attribute "order_id"  [union-attr]
 apps/commissioning/services/member_email.py: List item 0 has incompatible type "str | None"; expected "str"  [list-item]
-apps/commissioning/services/member_service.py: Argument "user" to "resend_invitation" has incompatible type "JasminUser | None"; expected "JasminUser"  [arg-type]
-apps/commissioning/services/member_service.py: Item "None" of "JasminUser | None" has no attribute "account_status"  [union-attr]
 apps/commissioning/services/movements.py: Argument "size" to "calculate_current_stock_for_allocation" has incompatible type "str | None"; expected "str"  [arg-type]
 apps/commissioning/services/movements.py: Argument "unit" to "calculate_current_stock_for_allocation" has incompatible type "str | None"; expected "str"  [arg-type]
 apps/commissioning/services/offer_service.py: Argument "amount_pu" to "_persist_offer" of "OfferService" has incompatible type "Decimal | None"; expected "Decimal"  [arg-type]
@@ -142,7 +138,6 @@ apps/commissioning/services/renewal.py: Unsupported operand types for + ("None" 
 apps/commissioning/services/share_content_frontend.py: "object" has no attribute "net_price_for_boxes_bunch"  [attr-defined]
 apps/commissioning/services/share_content_frontend.py: "object" has no attribute "net_price_for_boxes_kg"  [attr-defined]
 apps/commissioning/services/share_content_frontend.py: "object" has no attribute "net_price_for_boxes_pieces"  [attr-defined]
-apps/commissioning/services/share_content_frontend.py: Incompatible types in assignment (expression has type "float", variable has type "Decimal")  [assignment]
 apps/commissioning/services/share_content_planning.py: Argument 1 to "_get_share_article" of "ShareContentPlanning" has incompatible type "Any | None"; expected "str"  [arg-type]
 apps/commissioning/services/share_content_planning.py: Incompatible types in assignment (expression has type "Any | None", variable has type "int")  [assignment]
 apps/commissioning/services/share_content_planning.py: Incompatible types in assignment (expression has type "Any | None", variable has type "int")  [assignment]
@@ -277,8 +272,6 @@ apps/shared/pii_logging.py: "retrieve" undefined in superclass  [misc]
 apps/shared/super_admin/models.py: "SuperAdminBlacklistedToken" has no attribute "is_superuser"  [attr-defined]
 apps/shared/super_admin/models.py: "_T" has no attribute "set_password"  [attr-defined]
 apps/shared/super_admin/models.py: Incompatible return value type (got "_T", expected "SuperAdmin")  [return-value]
-apps/shared/super_admin/views/auth_views.py: Argument 1 to "SuperAdminRefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
-apps/shared/super_admin/views/auth_views.py: Argument 1 to "SuperAdminRefreshToken" has incompatible type "str"; expected "Token | None"  [arg-type]
 apps/shared/super_admin/views/authentication.py: "SuperAdmin" has no attribute "is_super_admin"  [attr-defined]
 apps/shared/super_admin/views/authentication.py: "SuperAdmin" has no attribute "user_role"  [attr-defined]
 apps/shared/tenants/models.py: Couldn't resolve related manager 'domains' for relation 'apps.shared.tenants.models.Domain.tenant'.  [django-manager-missing]

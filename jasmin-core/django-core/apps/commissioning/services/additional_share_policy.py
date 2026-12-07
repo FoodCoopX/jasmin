@@ -2,8 +2,11 @@
 
 An additional ``share_type_variation`` (its ``ShareType.is_additional_share_type``
 is True) is physically packed INTO a base box, so a member may only subscribe to
-one while they already hold a non-additional (base) share that is active over the
-additional share's whole period. Enforced at subscription create + draft update.
+one while they hold non-additional (base) shares covering the additional share's
+whole period; a base and its renewal cover it together. A create or draft edit
+may lean on a draft base, so a member can sign up for both at once; a confirm
+needs confirmed bases, and cancelling a base cancels the additional shares it
+leaves uncovered (``SubscriptionService.cancel_subscription``).
 """
 
 from __future__ import annotations
@@ -11,9 +14,65 @@ from __future__ import annotations
 import datetime
 from typing import Any
 
-from ..errors import AdditionalShareExceedsBase, AdditionalShareRequiresBase
-from ..models import ShareTypeVariation, Subscription
+from django.db.models import QuerySet
+
+from ..errors import (
+    AdditionalShareBaseNotConfirmed,
+    AdditionalShareExceedsBase,
+    AdditionalShareRequiresBase,
+    ShareTypeAdditionalFlagLocked,
+)
+from ..models import ShareType, ShareTypeVariation, Subscription
 from .subscription_term import effective_term_end
+
+
+def base_coverage_end(
+    member_id, start: datetime.date, *, confirmed_only: bool
+) -> datetime.date | None:
+    """The last day the member's base shares cover without a gap, counting from
+    ``start``; ``None`` when none is running on ``start``, ``datetime.date.max``
+    when the coverage never ends.
+
+    A base counts unless the office rejected it; with ``confirmed_only``, only a
+    confirmed one does. A cancelled base counts up to its cancellation's
+    effective date.
+    """
+    return coverage_end(base_terms(member_id, confirmed_only=confirmed_only), start)
+
+
+def base_terms(
+    member_id, *, confirmed_only: bool
+) -> list[tuple[datetime.date, datetime.date]]:
+    """The member's base share terms as sorted ``(begins, ends)`` pairs for
+    :func:`coverage_end`, an open end as ``datetime.date.max``; which bases
+    count is as in :func:`base_coverage_end`."""
+    bases = Subscription.objects.filter(
+        member_id=member_id,
+        share_type_variation__share_type__is_additional_share_type=False,
+        admin_rejected_at__isnull=True,
+    )
+    if confirmed_only:
+        bases = bases.filter(admin_confirmed=True)
+    return sorted(
+        (base.valid_from, effective_term_end(base) or datetime.date.max)
+        for base in bases
+    )
+
+
+def coverage_end(
+    terms: list[tuple[datetime.date, datetime.date]], start: datetime.date
+) -> datetime.date | None:
+    """Chain :func:`base_terms` from ``start``, as :func:`base_coverage_end`
+    describes. A member has only a handful of bases, so this runs in Python."""
+    one_day = datetime.timedelta(days=1)
+    covered_until = start - one_day
+    for begins, ends in terms:
+        if begins > covered_until + one_day:
+            break
+        if ends == datetime.date.max:
+            return ends
+        covered_until = max(covered_until, ends)
+    return covered_until if covered_until >= start else None
 
 
 def assert_additional_share_has_base(
@@ -26,10 +85,10 @@ def assert_additional_share_has_base(
     """Raise if this (would-be) subscription is an additional share without a
     base share covering its period.
 
-    - No base active at ``valid_from`` → :class:`AdditionalShareRequiresBase`.
-    - A base covers the start but ends before ``valid_until`` →
-      :class:`AdditionalShareExceedsBase`, carrying the base's effective end as
-      the suggested ``valid_until``.
+    - No base running on ``valid_from`` → :class:`AdditionalShareRequiresBase`.
+    - The bases cover the start but end before ``valid_until`` →
+      :class:`AdditionalShareExceedsBase`, carrying the coverage's end as the
+      suggested ``valid_until``.
 
     No-op for base (non-additional) shares, or when the variation / ``valid_from``
     can't be resolved (other validation rejects those first).
@@ -44,31 +103,67 @@ def assert_additional_share_has_base(
     if variation is None or not variation.share_type.is_additional_share_type:
         return
 
-    # The member's base (non-additional) subscriptions that might cover this
-    # add-on: not rejected, starting on/before the add-on's start. A member has
-    # only a handful, so the effective-end refinement runs in Python.
-    candidate_bases = Subscription.objects.filter(
-        member_id=member_id,
-        share_type_variation__share_type__is_additional_share_type=False,
-        admin_rejected_at__isnull=True,
-        valid_from__lte=valid_from,
+    covered_until = base_coverage_end(member_id, valid_from, confirmed_only=False)
+    if covered_until is None:
+        raise AdditionalShareRequiresBase(share_type_variation_id=variation.id)
+    if valid_until is not None and covered_until < valid_until:
+        raise AdditionalShareExceedsBase(suggested_valid_until=covered_until)
+
+
+def assert_confirmed_base_covers(subscription: Subscription) -> None:
+    """Refuse to confirm an additional share whose whole term confirmed base
+    shares don't cover: a draft base may still be rejected or never confirmed,
+    and only a confirmed one is packed. No-op for a base share."""
+    if not subscription.share_type_variation.share_type.is_additional_share_type:
+        return
+    term_end = effective_term_end(subscription) or datetime.date.max
+    covered_until = base_coverage_end(
+        subscription.member_id, subscription.valid_from, confirmed_only=True
+    )
+    if covered_until is None or covered_until < term_end:
+        raise AdditionalShareBaseNotConfirmed()
+
+
+def subscriptions_holding(share_type_id: Any) -> QuerySet[Subscription]:
+    """The subscriptions on a share type's sizes; while there are any, its
+    ``is_additional_share_type`` stays put. Takes an id or an ``OuterRef``."""
+    return Subscription.objects.filter(
+        share_type_variation__share_type_id=share_type_id
     )
 
-    covering_ends: list[datetime.date] = []
-    for base in candidate_bases:
-        # A cancelled base covers only up to its cancellation's effective date.
-        end = effective_term_end(base)
-        if end is None:
-            # An open-ended base covers the whole add-on period.
-            return
-        if end >= valid_from:
-            covering_ends.append(end)
 
-    if not covering_ends:
-        raise AdditionalShareRequiresBase(share_type_variation_id=variation.id)
+def refuse_additional_flag_flip(share_type: ShareType) -> None:
+    """Refuse flipping ``is_additional_share_type`` once subscriptions hold
+    the share type's sizes."""
+    if share_type._state.adding:
+        return
+    stored_flag = (
+        ShareType.objects.filter(pk=share_type.pk)
+        .values_list("is_additional_share_type", flat=True)
+        .first()
+    )
+    if stored_flag is None or stored_flag == share_type.is_additional_share_type:
+        return
+    if subscriptions_holding(share_type.pk).exists():
+        raise ShareTypeAdditionalFlagLocked(field="is_additional_share_type")
 
-    if valid_until is not None and max(covering_ends) < valid_until:
-        raise AdditionalShareExceedsBase(suggested_valid_until=max(covering_ends))
+
+def refuse_move_across_additional_flag(variation: ShareTypeVariation) -> None:
+    """Refuse moving a subscribed size to a share type on the other side of
+    the base / additional line."""
+    if variation._state.adding:
+        return
+    stored_flag = (
+        ShareTypeVariation.objects.filter(pk=variation.pk)
+        .values_list("share_type__is_additional_share_type", flat=True)
+        .first()
+    )
+    if stored_flag is None:
+        return
+    if stored_flag == variation.share_type.is_additional_share_type:
+        return
+    if Subscription.objects.filter(share_type_variation_id=variation.pk).exists():
+        raise ShareTypeAdditionalFlagLocked(field="share_type")
 
 
 def _as_id(value: Any) -> Any:

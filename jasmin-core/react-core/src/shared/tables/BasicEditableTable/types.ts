@@ -59,6 +59,9 @@ export interface EditableColumnConfig<T extends Record<string, unknown> = Record
    */
   importable?: boolean;
   hideInModal?: boolean;
+  /** The heading the edit dialog sets above this field: the name of the
+   *  group of columns it starts, which the table only marks with a line. */
+  modalSection?: ReactNode;
   excludeFromSave?: boolean;
   hidden?: boolean;
   width?: string | number;
@@ -333,6 +336,9 @@ export interface EditableModalProps<T extends TableRecord = TableRecord> {
   uniqueCheck?: string | string[] | null;
   uniqueCheckMessage?: string | null;
   data?: T[];
+  /** Shown above the form: what the record's list page offers beside its
+   *  fields, such as a supplier's certificates. */
+  extra?: ReactNode;
 }
 
 // ─── EditableCell Props ─────────────────────────────────────────────────────

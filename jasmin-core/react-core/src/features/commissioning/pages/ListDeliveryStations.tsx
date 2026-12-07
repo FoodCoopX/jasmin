@@ -1,6 +1,5 @@
 import { Button } from "antd";
-import dayjs from "dayjs";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningDeliveryStationsCreate,
@@ -9,10 +8,7 @@ import {
   getCommissioningDeliveryStationsListQueryKey,
   useCommissioningDeliveryStationsList,
 } from "@shared/api/generated/commissioning/commissioning";
-import type {
-  DeliveryStation,
-  DeliveryStationRequest,
-} from "@shared/api/generated/models";
+import type { DeliveryStationRequest } from "@shared/api/generated/models";
 import {
   DeliveryStationDetailModal,
   DeliveryStationFeeModal,
@@ -26,31 +22,24 @@ import {
   permissionsWithDeletable,
   useCrudListPage,
 } from "@shared/tables";
-import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
+import type {
+  EditableColumnConfig,
+  TableRecord,
+} from "@shared/tables/BasicEditableTable/types";
 import {
   ExplainerText,
   HideInactiveSwitch,
   IconActionButton,
   PageHeader,
-  ToolTipIcon,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
 import { useRoles } from "@shared/auth";
-import { useContactColumns, useTenant } from "@hooks/index";
+import { useTenant } from "@hooks/index";
 import {
-  useIsActiveColumn,
-  useShareDeliveryDays,
-} from "@features/commissioning/hooks";
-import { isFieldDisabled, toApiDate } from "@shared/utils";
+  type DeliveryStationRow,
+  useDeliveryStationListColumns,
+} from "@features/commissioning/hooks/columns/useDeliveryStationListColumns";
 
-interface ShareDeliveryDay {
-  id: string;
-  day_number: number;
-  label: string;
-  valid_until?: string | null;
-}
-
-type DeliveryStationRow = DeliveryStation & TableRecord;
 type DeliveryStationPayload = DeliveryStationRequest & TableRecord;
 
 const deliveryStationsResource: CrudResource<
@@ -68,19 +57,12 @@ export default function ListDeliveryStations() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const { getSetting } = useTenant();
-  const isActiveOptions = useMemo(
-    () => ({ tooltipTitle: t("tooltip.is_active_delivery_stations") }),
-    [t],
-  );
-  const isActiveColumn = useIsActiveColumn(isActiveOptions);
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
     [isOffice],
   );
   const uploadAllowed =
     (getSetting("allow_upload_for_data_lists", false) as boolean) === true;
-  // A station can be a reseller only on a farm that sells to resellers.
-  const sellsToResellers = getSetting("sells_to_resellers", true) !== false;
 
   const [csvModalVisible, setCsvModalVisible] = useState(false);
   const [
@@ -105,111 +87,8 @@ export default function ListDeliveryStations() {
     permissions,
   });
 
-  const contactColumns = useContactColumns({
-    translationPrefix: "delivery_stations",
-    overrides: {
-      address: { inputType: "text", required: true, disabled: isFieldDisabled },
-      zipCode: { inputType: "text", required: true, disabled: isFieldDisabled },
-      city: { inputType: "text", required: true, disabled: isFieldDisabled },
-    },
-  });
-
-  const shareDeliveryDaysParams = useMemo(
-    () => ({ active_at_date: toApiDate(dayjs())! }),
-    [],
-  );
-  const futureShareDeliveryDaysParams = useMemo(
-    () => ({ active_at_date: toApiDate(dayjs())!, future: true }),
-    [],
-  );
-
-  const { shareDeliveryDays: currentlyActiveDeliveryDays } =
-    useShareDeliveryDays(shareDeliveryDaysParams);
-  const { shareDeliveryDays: futureDeliveryDays } = useShareDeliveryDays(
-    futureShareDeliveryDaysParams,
-  );
-
-  const shareDeliveryDays = useMemo(
-    () => [...currentlyActiveDeliveryDays, ...futureDeliveryDays],
-    [currentlyActiveDeliveryDays, futureDeliveryDays],
-  );
-
-  const distinctShareDeliveryDays = useMemo(() => {
-    const dayNumberMap = new Map<number, ShareDeliveryDay>();
-    (shareDeliveryDays as ShareDeliveryDay[]).forEach((day) => {
-      const existing = dayNumberMap.get(day.day_number);
-      if (!existing) {
-        dayNumberMap.set(day.day_number, day);
-      } else {
-        const currentHasNoValidUntil = !day.valid_until;
-        const existingHasNoValidUntil = !existing.valid_until;
-        if (currentHasNoValidUntil && !existingHasNoValidUntil) {
-          dayNumberMap.set(day.day_number, day);
-        }
-      }
-    });
-    return Array.from(dayNumberMap.values());
-  }, [shareDeliveryDays]);
-
-  // Strip the per-delivery-day helper columns from the save payload — they're
-  // display-only and not fields on the DeliveryStation model.
-  const customSave = useCallback(
-    (transformedData: Record<string, unknown>) => {
-      const cleanedData = { ...transformedData };
-      distinctShareDeliveryDays.forEach((day) => {
-        delete cleanedData[day.id];
-      });
-      return cleanedData;
-    },
-    [distinctShareDeliveryDays],
-  );
-
-  const columns: any[] = useMemo(
+  const actionColumns = useMemo<EditableColumnConfig<DeliveryStationRow>[]>(
     () => [
-      isActiveColumn,
-      ...(sellsToResellers
-        ? [
-            {
-              title: (
-                <>
-                  {t("delivery_stations.is_also_reseller")}
-                  <ToolTipIcon title={t("tooltip.station_is_also_reseller")} />
-                </>
-              ),
-              dataIndex: "is_also_reseller",
-              key: "is_also_reseller",
-              inputType: "checkbox",
-              required: false,
-              sortable: true,
-              // Disable unticking when the linked reseller has dependants and
-              // can't be deleted.
-              disabled: (record: TableRecord) =>
-                !!(record.is_also_reseller || record.is_also_seller) &&
-                record.linked_reseller_can_be_deleted === false,
-            },
-          ]
-        : []),
-      {
-        title: "#",
-        dataIndex: "number",
-        key: "number",
-        inputType: "text",
-        required: false,
-        width: "6em",
-        align: "left",
-        sortable: true,
-      },
-      {
-        title: <>{t("delivery_stations.short_name")}</>,
-        dataIndex: "short_name",
-        key: "short_name",
-        inputType: "text",
-        required: true,
-        width: "9em",
-        align: "center",
-        sortable: true,
-        disabled: isFieldDisabled,
-      },
       {
         title: <>{t("delivery_stations.delivery_days")}</>,
         dataIndex: "action_delivery_days",
@@ -264,17 +143,10 @@ export default function ListDeliveryStations() {
           );
         },
       },
-      contactColumns.companyName,
-      contactColumns.firstName,
-      contactColumns.lastName,
-      contactColumns.address,
-      contactColumns.zipCode,
-      contactColumns.city,
-      contactColumns.email,
-      contactColumns.phone,
     ],
-    [t, isActiveColumn, contactColumns, isOffice, sellsToResellers],
+    [t, isOffice],
   );
+  const columns = useDeliveryStationListColumns(actionColumns);
 
   return (
     <div>
@@ -304,7 +176,6 @@ export default function ListDeliveryStations() {
         loading={list.isLoading}
         onSaveSuccess={list.onSaveSuccess}
         onDeleteSuccess={list.onDeleteSuccess}
-        customSave={customSave}
         customEdit={list.customEdit}
         permissions={list.permissions}
         uniqueCheck={["number"]}
@@ -342,7 +213,9 @@ export default function ListDeliveryStations() {
       <ExportCsv
         open={csvModalVisible}
         onClose={() => setCsvModalVisible(false)}
-        columns={columns}
+        columns={
+          columns as unknown as Parameters<typeof ExportCsv>[0]["columns"]
+        }
         data={list.data}
         filename={t("delivery_stations.list_delivery_stations")}
       />

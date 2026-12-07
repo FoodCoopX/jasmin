@@ -16,8 +16,8 @@ Three guards enforce this and are pinned here:
     the config stores none, never ``None``, which Django would replace with
     ``settings.EMAIL_HOST_USER`` / ``EMAIL_HOST_PASSWORD`` and log in to the
     tenant's host with. The one exception is the platform's own SMTP server
-    (``EMAIL_HOST`` / ``EMAIL_PORT``): a config that names it logs in there
-    with the platform's username or password where it stores none.
+    (``EMAIL_HOST`` / ``EMAIL_PORT``): a config that names it and stores
+    neither logs in there with the platform's account, over TLS or SSL only.
 """
 
 from __future__ import annotations
@@ -207,8 +207,8 @@ class TestNoPlatformCredentials:
 @pytest.mark.usefixtures("platform_account")
 class TestPlatformSmtpServer:
     """A config may name the platform's own SMTP server, which already holds
-    the platform's account: a username or password the config does not store
-    is the platform's there."""
+    the platform's account: a config storing neither a username nor a password
+    logs in there with the platform's."""
 
     @pytest.mark.parametrize(
         "host",
@@ -243,15 +243,27 @@ class TestPlatformSmtpServer:
             PLATFORM_PASSWORD,
         )
 
+    def test_stored_credentials_log_in_unchanged(self, tenant):
+        _config(
+            tenant,
+            smtp_host=PLATFORM_HOST,
+            smtp_username="tenant-user",
+            smtp_password="tenant-secret",
+        )
+
+        assert _logins(_connection(tenant)) == [
+            mock.call("tenant-user", "tenant-secret")
+        ]
+
     @pytest.mark.parametrize(
-        ("username", "password", "login"),
-        [
-            ("tenant-user", None, ("tenant-user", PLATFORM_PASSWORD)),
-            (None, "tenant-secret", (PLATFORM_USER, "tenant-secret")),
-            ("tenant-user", "tenant-secret", ("tenant-user", "tenant-secret")),
-        ],
+        ("username", "password"),
+        [("tenant-user", None), (None, "tenant-secret")],
     )
-    def test_a_stored_credential_is_kept(self, tenant, username, password, login):
+    def test_half_a_login_is_not_completed_with_the_platforms(
+        self, tenant, username, password
+    ):
+        """The platform's user with the tenant's password would fail every
+        send and could lock the platform account."""
         _config(
             tenant,
             smtp_host=PLATFORM_HOST,
@@ -259,7 +271,45 @@ class TestPlatformSmtpServer:
             smtp_password=password,
         )
 
-        assert _logins(_connection(tenant)) == [mock.call(*login)]
+        connection = _connection(tenant)
+
+        assert PLATFORM_USER not in (connection.username, connection.password)
+        assert PLATFORM_PASSWORD not in (connection.username, connection.password)
+        assert _logins(connection) == []
+
+    def test_the_platform_login_is_not_sent_without_tls_or_ssl(self, tenant):
+        _config(
+            tenant,
+            smtp_host=PLATFORM_HOST,
+            smtp_use_tls=False,
+            smtp_use_ssl=False,
+        )
+
+        with pytest.raises(ValueError, match="TLS or SSL"):
+            _connection(tenant)
+
+    def test_a_config_without_a_login_connects_without_tls(self, tenant):
+        """Dev's MailHog: the platform's own server, plain, and no login."""
+        _config(
+            tenant,
+            smtp_host=PLATFORM_HOST,
+            smtp_username="",
+            smtp_password="",
+            smtp_use_tls=False,
+            smtp_use_ssl=False,
+        )
+
+        connection = _connection(tenant)
+
+        assert (connection.username, connection.password) == ("", "")
+        assert _logins(connection) == []
+
+    def test_a_platform_without_a_login_connects_without_tls(self, tenant, settings):
+        settings.EMAIL_HOST_USER = ""
+        settings.EMAIL_HOST_PASSWORD = ""
+        _config(tenant, smtp_host=PLATFORM_HOST, smtp_use_tls=False, smtp_use_ssl=False)
+
+        assert _logins(_connection(tenant)) == []
 
     def test_an_empty_credential_is_not_filled_in(self, tenant):
         """Only a credential the config does not store (``None``) is the

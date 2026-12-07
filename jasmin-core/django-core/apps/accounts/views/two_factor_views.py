@@ -36,13 +36,17 @@ from rest_framework.decorators import (
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.shared.auth_cookies import set_tenant_refresh_cookie
+from apps.shared.auth_cookies import (
+    get_tenant_refresh_token,
+    set_tenant_refresh_cookie,
+)
 from apps.shared.request_utils import body, client_ip, request_tenant
 from apps.shared.same_origin import require_same_origin
 from core.serializers import ErrorResponseSerializer
 from core.throttling import set_throttle_scope
 
 from ..errors import AccountLocked, AuthError, TwoFactorChallengeInvalid
+from ..permissions import RequiresStepUp
 from ..serializers import (
     LoginResponseSerializer,
     MessageResponseSerializer,
@@ -53,8 +57,11 @@ from ..serializers import (
     TwoFactorVerifyRequestSerializer,
 )
 from ..services import (
+    end_replaced_sign_in,
     issue_post_two_factor_tokens,
     login_lockout,
+    restart_session,
+    revoke_all_sessions,
     two_factor_service,
 )
 from .auth_views import _login_payload
@@ -118,11 +125,17 @@ def two_factor_status_view(request):
 @extend_schema(
     tags=["Auth — Two-factor"],
     summary="Begin 2FA enrolment — returns the provisioning URI / QR data",
+    description=(
+        "Called with a session, it needs a fresh step-up (403 "
+        "``auth.step_up_required`` otherwise); called with an enrolment token, "
+        "it doesn't."
+    ),
     request=None,
     responses={
         200: TwoFactorEnrolStartResponseSerializer,
         400: ErrorResponseSerializer,
         401: ErrorResponseSerializer,
+        403: ErrorResponseSerializer,
     },
 )
 @api_view(["POST"])
@@ -132,6 +145,12 @@ def two_factor_enroll_start_view(request):
     # role-mandated-2FA gate (no session) can enrol via their enrolment_token;
     # a logged-in user still enrols via their session. See _resolve_enrolling_user.
     user = _resolve_enrolling_user(request)
+    if request.user.is_authenticated:
+        # From a session it takes the password again: whoever holds only the
+        # session (a script injected into the page, an unlocked browser) could
+        # otherwise put their own authenticator on the account and lock the
+        # owner out. Enrolment can't be confirmed without a started one.
+        RequiresStepUp().has_permission(request, None)
     tenant = request_tenant(request)
     issuer = f"Jasmin — {tenant.name}" if tenant.name else "Jasmin"
     start = two_factor_service.start_enrollment(user=user, issuer=issuer)
@@ -152,6 +171,7 @@ def two_factor_enroll_start_view(request):
 )
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@require_same_origin
 def two_factor_enroll_confirm_view(request):
     # AllowAny + manual resolution — same enrolment-token path as enroll-start.
     user = _resolve_enrolling_user(request)
@@ -161,7 +181,22 @@ def two_factor_enroll_confirm_view(request):
     serializer.is_valid(raise_exception=True)
     code = serializer.validated_data["code"].strip()
     result = two_factor_service.confirm_enrollment(user=user, code=code)
-    return Response({"recovery_codes": result.recovery_codes})
+    response = Response({"recovery_codes": result.recovery_codes})
+    # The sessions signed in with the password alone end here. A session
+    # caller's browser gets a new one in their place, which its next request
+    # picks up through the silent refresh.
+    if request.user.is_authenticated:
+        session = restart_session(user=user, tenant=request_tenant(request))
+        set_tenant_refresh_cookie(response, session.refresh)
+    else:
+        revoke_all_sessions(user)
+    return response
+
+
+# Both are part of signing in for a user the 2FA mandate stops at the login,
+# so they take the login view's per-IP bucket.
+set_throttle_scope(two_factor_enroll_start_view, "login")
+set_throttle_scope(two_factor_enroll_confirm_view, "login")
 
 
 # --------------------------------------------------------------------------- #
@@ -222,6 +257,9 @@ def two_factor_verify_view(request):
         user.email,
         tenant.schema_name,
         client_ip(request),
+    )
+    end_replaced_sign_in(
+        get_tenant_refresh_token(request), tenant_schema=tenant.schema_name
     )
     response = Response(
         _login_payload(result=result, tenant=tenant),

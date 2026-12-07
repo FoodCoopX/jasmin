@@ -1,10 +1,13 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useRoles } from "@shared/auth";
 import type {
   EditableColumnConfig,
   SelectOption,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { OpenRecordButton } from "@shared/ui";
+import SellerEditModal from "../../modals/SellerEditModal";
 import { useSellers } from "../useSellers";
 
 // Stable reference for the no-overrides case so the inner useMemo isn't
@@ -23,6 +26,7 @@ interface UseSellerColumnOptions {
  * documentation page and the default-share-content editor. Writes the seller id
  * to `seller` and displays `seller_name` (the row's derived label). Sellers are
  * loaded internally via useSellers, so callers only tweak title/overrides.
+ * For the office, an arrow after the name opens the supplier's edit dialog.
  */
 export const useSellerColumn = ({
   titleKey = "commissioning.seller",
@@ -30,6 +34,7 @@ export const useSellerColumn = ({
 }: UseSellerColumnOptions = {}): EditableColumnConfig<TableRecord> => {
   const { t } = useTranslation();
   const { sellers } = useSellers();
+  const { isOffice } = useRoles();
 
   return useMemo(() => {
     const sellerOptions = sellers as SelectOption[];
@@ -47,7 +52,23 @@ export const useSellerColumn = ({
         valueField: "seller",
         displayField: "seller_name",
       },
+      render: (value: unknown, record: TableRecord) => (
+        <>
+          {value as string}
+          {isOffice && record.seller ? (
+            <OpenRecordButton
+              label={t("commissioning.edit_seller")}
+              renderDialog={(close) => (
+                <SellerEditModal
+                  sellerId={String(record.seller)}
+                  onClose={close}
+                />
+              )}
+            />
+          ) : null}
+        </>
+      ),
       ...overrides,
     };
-  }, [t, titleKey, sellers, overrides]);
+  }, [t, titleKey, sellers, overrides, isOffice]);
 };

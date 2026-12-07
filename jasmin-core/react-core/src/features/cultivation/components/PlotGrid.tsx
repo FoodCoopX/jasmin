@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useMemo } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { useTranslation } from "react-i18next";
@@ -353,7 +354,7 @@ interface PlannerCellProps {
 function describeBlocker(
   blocker: StartBlocker | null,
   dragCellCount: number | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
+  t: TFunction,
 ): string | undefined {
   if (blocker === null) return undefined;
   switch (blocker.kind) {

@@ -443,8 +443,10 @@ def _save_imported_member(
     Mirrors ``MemberViewSet.create``: an email that already belongs to a user is
     linked (auto-confirms an active user unless ``confirm_active_users`` is
     False), or rejected with ``MemberLinkConflict`` BEFORE the row is saved (so a
-    conflict never leaves an orphaned member). No welcome email is sent on
-    import (``notify_user=False``).
+    conflict never leaves an orphaned member). Unlike the create, where an admin
+    with step-up may link one, a staff or customer login is always refused
+    (``LinkingStaffLoginNeedsAdmin``): the import carries no step-up. No welcome
+    email is sent on import (``notify_user=False``).
 
     Exception: an address whose login already belongs to a DIFFERENT member
     imports as an UNLINKED member rather than failing. Shared inboxes are

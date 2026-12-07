@@ -125,6 +125,32 @@ function storeLanguagePick(language: string): void {
   }
 }
 
+/** A language picked signed out in this tab, on the login page say, that the
+ * next sign-in carries into the user's profile. Kept per tab, so a pick made
+ * long ago in another one doesn't overrule a profile changed since. */
+const SIGNED_OUT_PICK_KEY = "languagePickedSignedOut";
+
+function readSignedOutPick(): UserLanguageEnum | null {
+  try {
+    const stored = sessionStorage.getItem(SIGNED_OUT_PICK_KEY);
+    return isSupportedLanguageCode(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSignedOutPick(language: string | null): void {
+  try {
+    if (language && isSupportedLanguageCode(language)) {
+      sessionStorage.setItem(SIGNED_OUT_PICK_KEY, language);
+    } else {
+      sessionStorage.removeItem(SIGNED_OUT_PICK_KEY);
+    }
+  } catch {
+    // Without storage the pick isn't carried into the session.
+  }
+}
+
 /** The first of the browser's preferred languages that the app offers, by its
  * base language (``de-AT`` counts as ``de``), or null when it offers none. */
 function preferredBrowserLanguage(): UserLanguageEnum | null {
@@ -142,8 +168,10 @@ function preferredBrowserLanguage(): UserLanguageEnum | null {
  *   3. the browser's own language, when the app offers it;
  *   4. the farm's ``tenant_language``;
  *   5. German, the in-house default and i18next's ``fallbackLng``.
- * Every page reads the same chain, signed in or not, so signing in changes the
- * language only for a user whose profile names another one.
+ * Every page reads the same chain, signed in or not. A language picked signed
+ * out just before signing in is saved to the profile first, so signing in keeps
+ * it; otherwise it changes the language only for a user whose profile names
+ * another one.
  */
 function resolveLanguage(
   userLanguage: string | undefined,
@@ -231,7 +259,26 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   // arrives with the anonymous tenant fetch — which changes the language only
   // for a visitor who picked none and whose browser names none the app offers.
   useEffect(() => {
-    const initialLanguage = resolveLanguage(user?.user_language, tenantLanguage);
+    // A pick made signed out in this tab wins over the profile and is saved to
+    // it; it's dropped once the profile holds it, so a failed save is tried
+    // again the next time this effect runs.
+    const signedOutPick = user ? readSignedOutPick() : null;
+    if (user && signedOutPick === user.user_language) writeSignedOutPick(null);
+    const carriedPick =
+      user && signedOutPick && signedOutPick !== user.user_language
+        ? signedOutPick
+        : null;
+    if (user && carriedPick) {
+      authPartialUpdate(String(user.id), { user_language: carriedPick })
+        .then(() => updateUser({ user_language: carriedPick }))
+        .catch((err) =>
+          console.warn("Failed to save the language picked before sign-in:", err),
+        );
+    }
+    const initialLanguage = resolveLanguage(
+      carriedPick ?? user?.user_language,
+      tenantLanguage,
+    );
     let initialSidebarCollapsed = false;
 
     // The signed-in user's saved choice; signed out, the last one made in this
@@ -257,7 +304,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     setThemePreference(initialThemePreference);
     setSidebarCollapsed(initialSidebarCollapsed);
     applyDayjsLocale(initialLanguage);
-  }, [user, tenantLanguage]);
+  }, [user, tenantLanguage, updateUser]);
 
   // Update dayjs locale when language changes
   useEffect(() => {
@@ -286,6 +333,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
           setLanguage(newPreferences.language);
           applyDayjsLocale(newPreferences.language);
           storeLanguagePick(newPreferences.language);
+          writeSignedOutPick(newPreferences.language);
         }
         if (newPreferences.theme) {
           setThemePreference(newPreferences.theme);

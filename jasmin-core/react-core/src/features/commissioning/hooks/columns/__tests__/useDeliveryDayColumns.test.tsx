@@ -550,3 +550,49 @@ describe("useDeliveryDayColumns day totals", () => {
     ).toBe("");
   });
 });
+
+describe("useDeliveryDayColumns per week", () => {
+  const weekly = (overrides: Partial<Params> = {}) =>
+    build({ planningMode: "weeks", ...overrides });
+
+  it("plans one cell per size for the week, in the first day's whole-day cells", () => {
+    const [week] = weekly();
+
+    expect(week.title).toBe("commissioning.planning_week_column");
+    expect(columnIds(week.children ?? [])).toEqual([
+      "day_day-tue_variation_var-s",
+      "day_day-tue_variation_var-l",
+    ]);
+  });
+
+  it("keeps each day's planned total and stock after the week", () => {
+    const [, tue, fri] = weekly();
+
+    expect(columnIds(tue.children ?? [])).toEqual([
+      "day_day-tue_planned_amount",
+      "day_day-tue_available_stock",
+    ]);
+    expect(columnIds(fri.children ?? [])).toEqual([
+      "day_day-fri_planned_amount",
+      "day_day-fri_available_stock",
+    ]);
+  });
+
+  it("shows only the week without the detailed columns", () => {
+    expect(columnIds(weekly({ showDetailedColumns: false }))).toEqual(["week"]);
+  });
+
+  it("totals every day from the week's amounts", () => {
+    const columns = weekly({
+      shareTypeVariationAmountsSummary: {
+        ...subscriberCounts,
+        "day_day-fri_variation_var-s": "4",
+      },
+    });
+
+    // Friday has no cell of its own: 4 × the week's 0.50.
+    expect(
+      cellText(findColumn(columns, "day_day-fri_planned_amount"), 0, carrotRow),
+    ).toBe("2,00");
+  });
+});

@@ -202,6 +202,7 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
             "delivery_cycle",
             "description",
             "has_open_ended_variation",
+            "has_subscriptions",
             "id",
             "is_additional_share_type",
             "name",
@@ -300,6 +301,8 @@ _ANONYMOUS_TENANT_FIELDS = frozenset(
     {
         "address",
         "allowed_trial_subscription_duration",
+        # The register endpoints answer whether it is on to anyone anyway.
+        "allows_self_registration",
         "allows_solidarity_pricing",
         "allows_trial_subscriptions",
         "allows_trial_subscriptions_for_trial_members",
@@ -341,6 +344,9 @@ _ANONYMOUS_TENANT_FIELDS = frozenset(
         "register_type",
         "requires_paper_signature_for_membership",
         "season_start_week",
+        # The farm's words in the registration wizard's texts.
+        "share_term",
+        "station_term",
         "subscriptions_end_after_one_year",
         "subscriptions_end_at_end_of_season",
         "supervisory_board",

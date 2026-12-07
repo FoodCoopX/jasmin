@@ -1,7 +1,8 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import dayjs from "dayjs";
 import type { TFunction } from "i18next";
-import { useVegetableSizeOptions, useUnitOptions } from "@hooks/index";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
 import { formatNumber } from "@shared/utils/numberFormat";
 import {
   baseStyles,
@@ -148,8 +149,9 @@ function OfferPage({
 }: Omit<OfferPDFProps, "resellers">) {
   const { offers, delivery_week } = data;
   const locale = tenantSettings.number_locale ?? "de-DE";
-  const { getUnitLabel } = useUnitOptions();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
+  const getUnitLabel = (value: string) => getUnitLabelPure(value, t);
+  const getVegetableSizeLabel = (value: string) =>
+    getVegetableSizeLabelPure(value, t);
 
   const formatPrice = (
     price: number | string | null | undefined,

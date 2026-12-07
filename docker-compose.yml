@@ -92,6 +92,8 @@ x-backend-env: &backend-env
   FRIENDLY_CAPTCHA_TIMEOUT_SECONDS: ${FRIENDLY_CAPTCHA_TIMEOUT_SECONDS:-5.0}
   STEP_UP_TTL_SECONDS: ${STEP_UP_TTL_SECONDS:-300}
   STEP_UP_REQUIRES_TOTP: ${STEP_UP_REQUIRES_TOTP:-False}
+  # Comma-separated roles that must use two-factor sign-in, e.g. "admin".
+  TWO_FACTOR_REQUIRED_ROLES: ${TWO_FACTOR_REQUIRED_ROLES:-}
   # Free space, in percent of a disk, under which huey's hourly disk check
   # mails the admins a warning and a critical alert.
   DISK_FREE_WARNING_PERCENT: ${DISK_FREE_WARNING_PERCENT:-20}
@@ -511,9 +513,10 @@ services:
     # reproducible observability deploys — same rationale as the certbot pin
     # below. A floating major can silently pull a release with breaking
     # migrations against the SHARED prod postgres (glitchtip DB on the same
-    # instance). Bump deliberately via the docker Dependabot entry; the three
-    # glitchtip services run the same image.
-    image: glitchtip/glitchtip:6.2.6
+    # instance). Bump deliberately via the docker Dependabot entry; both
+    # glitchtip services run the same image. This one process serves the UI
+    # and ingest and also runs GlitchTip's task worker and scheduler.
+    image: glitchtip/glitchtip:7.0.0
     restart: unless-stopped
     logging: *default-logging
     # Non-critical observability — capped (incl. CPU) so an event spike can
@@ -522,6 +525,8 @@ services:
     pids_limit: 256
     cpus: 1.0
     environment:
+      # glitchtip-migrate sets the database up before this starts.
+      SKIP_INIT: "true"
       DATABASE_URL: postgres://${GLITCHTIP_DB_USER:-glitchtip}:${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD is required (create the dedicated glitchtip DB role — see comment above)}@postgres:5432/glitchtip
       SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?GLITCHTIP_SECRET_KEY is required}
       PORT: "8000"
@@ -538,10 +543,10 @@ services:
     networks: [jasmin-net]
 
   glitchtip-migrate:
-    # GlitchTip's web and worker roles don't migrate their database: this
-    # one-shot run does (migrations, cache table, event partitions) before
-    # either starts, then exits.
-    image: glitchtip/glitchtip:6.2.6
+    # glitchtip-web skips its database setup (SKIP_INIT): this one-shot run
+    # does it (migrations, cache table, event partitions) before the web
+    # starts, then exits.
+    image: glitchtip/glitchtip:7.0.0
     restart: "no"
     logging: *default-logging
     mem_limit: 768m
@@ -555,38 +560,6 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
-    networks: [jasmin-net]
-
-  glitchtip-worker:
-    # Pinned to a specific published patch (not a floating major tag) for
-    # reproducible observability deploys — same rationale as the certbot pin
-    # below. A floating major can silently pull a release with breaking
-    # migrations against the SHARED prod postgres (glitchtip DB on the same
-    # instance). Bump deliberately via the docker Dependabot entry; the three
-    # glitchtip services run the same image.
-    image: glitchtip/glitchtip:6.2.6
-    restart: unless-stopped
-    logging: *default-logging
-    # Non-critical observability — capped (incl. CPU) so a burst of events
-    # can't contend with the app on the shared DB.
-    mem_limit: 768m
-    pids_limit: 256
-    cpus: 1.0
-    environment:
-      # The image's start script runs the task worker, with its scheduler, in
-      # this role and the web server otherwise.
-      SERVER_ROLE: worker
-      DATABASE_URL: postgres://${GLITCHTIP_DB_USER:-glitchtip}:${GLITCHTIP_DB_PASSWORD:?GLITCHTIP_DB_PASSWORD is required (create the dedicated glitchtip DB role — see comment above)}@postgres:5432/glitchtip
-      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?GLITCHTIP_SECRET_KEY is required}
-      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:?GLITCHTIP_DOMAIN is required}
-      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379/2
-      EMAIL_URL: ${GLITCHTIP_EMAIL_URL:-consolemail://}
-      DEFAULT_FROM_EMAIL: ${SERVER_EMAIL:-noreply@jasmin.coop}
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-      glitchtip-migrate:
-        condition: service_completed_successfully
     networks: [jasmin-net]
 
   certbot:

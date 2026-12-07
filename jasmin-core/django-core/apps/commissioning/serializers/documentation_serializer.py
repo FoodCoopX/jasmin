@@ -18,6 +18,7 @@ from ..models import (
     Plot,
     Purchase,
     Reseller,
+    ShareArticle,
     ShareTypeVariation,
     Waste,
 )
@@ -174,6 +175,13 @@ class PurchaseSerializer(
         ),
     }
 
+    # The share article's: a purchase carries its article's organic status.
+    organic_status = serializers.ChoiceField(
+        choices=ShareArticle.OrganicStatus.choices,
+        source="share_article.organic_status",
+        read_only=True,
+    )
+
     class Meta:
         model = Purchase
         fields = "__all__"
@@ -183,47 +191,10 @@ class PurchaseSerializer(
         validators: list = []
 
     def validate(self, attrs):
-        from isoweek import Week
-
-        from ..errors import OrganicPurchaseCertificateRequired
-        from ..models import OrganicCertificate, ShareArticle
-        from ..models.managers import active_on_date_q
-
         if self.instance is None and attrs.get("day_number") is None:
             # Purchases are weekly: a new one takes the slot its plan uses.
             attrs["day_number"] = PURCHASE_DAY
-        attrs = super().validate(attrs)
-
-        status = attrs.get(
-            "organic_status", getattr(self.instance, "organic_status", None)
-        )
-        if status not in (
-            ShareArticle.OrganicStatus.ORGANIC,
-            ShareArticle.OrganicStatus.IN_CONVERSION,
-        ):
-            return attrs
-
-        # ``organic`` / ``in_conversion`` may only be carried through from a
-        # seller certified AT this purchase's delivery week (the Monday of the
-        # ISO year/week). No seller, or no covering certificate → reject.
-        seller = attrs.get("seller", getattr(self.instance, "seller", None))
-        year = attrs.get("year", getattr(self.instance, "year", None))
-        week = attrs.get("delivery_week", getattr(self.instance, "delivery_week", None))
-        certified = bool(
-            seller
-            and year
-            and week
-            and OrganicCertificate.objects.filter(reseller_id=seller.pk)
-            .filter(active_on_date_q(Week(int(year), int(week)).monday()))
-            .exists()
-        )
-        if not certified:
-            raise OrganicPurchaseCertificateRequired(
-                "The seller has no organic certificate valid for this "
-                "purchase's delivery week.",
-                field="organic_status",
-            )
-        return attrs
+        return super().validate(attrs)
 
     def _unique_candidate(self, model, attrs):
         """A new purchase landing on an empty planning placeholder fills it
@@ -424,9 +395,15 @@ class DocumentationSummaryRowSerializer(serializers.Serializer):
     price_per_unit = serializers.DecimalField(
         max_digits=12, decimal_places=2, allow_null=True
     )
-    # Purchase-only: the documented organic status of the purchase (None for
-    # other models). Lets DocumentationPurchase's organic column round-trip.
+    # Purchase-only (None for other models): the share article's organic status.
     organic_status = serializers.CharField(required=False, allow_null=True)
+    organic_certificate_missing = serializers.BooleanField(
+        required=False,
+        help_text=(
+            "Purchase-only: the status is organic or in conversion, but the "
+            "seller holds no organic certificate valid in the delivery week."
+        ),
+    )
 
     # ---- harvest-only extras (present only when model == "harvest") ----
     theoretical_harvest_amount_share_content = serializers.FloatField(

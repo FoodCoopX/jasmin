@@ -44,6 +44,7 @@ _AVERAGE_FIELDS = (
     "amount",
     "unit",
     "size",
+    "kg_per_piece",
     *_KG_PER_FIELD.values(),
     "share__delivery_day__id",
     "share__delivery_week",
@@ -54,16 +55,21 @@ _AVERAGE_FIELDS = (
 
 
 def _kg_of(record: dict[str, Any]) -> Decimal:
-    """A ShareContent row's amount in kg; 0 for a unit without a factor.
-    ``amount`` and the ``kg_per_*`` columns are DecimalFields — coerced via
-    ``Decimal(str(...))`` (never ``Decimal(float)``) and multiplied in Decimal."""
+    """A ShareContent row's amount in kg; 0 for a unit without a factor. The
+    row's own ``kg_per_piece`` is the weight it was planned with; the
+    article's only stands in for a row that has none. ``amount`` and the
+    ``kg_per_*`` columns are DecimalFields — coerced via ``Decimal(str(...))``
+    (never ``Decimal(float)``) and multiplied in Decimal."""
     amount = Decimal(str(record["amount"] or 0))
     if record["unit"] == UnitOptions.KG:
         return amount
     factor_field = _KG_PER_FIELD.get((record["unit"], record["size"]))
     if factor_field is None:
         return Decimal("0")
-    return amount * Decimal(str(record[factor_field] or 0))
+    factor = record["kg_per_piece"]
+    if factor is None:
+        factor = record[factor_field]
+    return amount * Decimal(str(factor or 0))
 
 
 def _station_averages(records) -> dict[_StationKey, Decimal]:

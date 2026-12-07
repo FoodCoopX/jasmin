@@ -2,7 +2,7 @@ import {
   SettingsCategory,
   SettingsRenderer,
 } from "@features/configuration/components/SettingsRenderer";
-import { AppIconSettings } from "@features/configuration/components/AppIconSettings";
+import TenantFieldCard from "@features/configuration/components/TenantFieldCard";
 import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import type { Tenant } from "@shared/api/generated/models";
 import { tenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
@@ -15,7 +15,10 @@ import {
 } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { checkBic, checkIban } from "@shared/utils/iban";
-import { withoutTenantFileFields } from "./utils/tenantSettingsMapping";
+import {
+  resolveMediaUrl,
+  withoutTenantFileFields,
+} from "./utils/tenantSettingsMapping";
 import { Card, Col, Row, Space, Typography } from "antd";
 import type { TFunction } from "i18next";
 import {
@@ -66,29 +69,6 @@ const addressFields = (t: TFunction): SettingsCategory["settings"] => [
   { key: "country", label: t("tenant.address.country"), type: "input", defaultValue: "" },
 ];
 
-/** The farm's organic documentation; the page adds the organic logo's upload
- *  to this card. */
-const organicCategory = (t: TFunction): SettingsCategory => ({
-  category: "organic",
-  title: t("tenant.organic.title"),
-  settings: [
-    {
-      key: "organic_control_number",
-      label: t("tenant.organization.organic_control_number"),
-      type: "input",
-      description: t("tenant.organization.organic_control_number_desc"),
-      defaultValue: "",
-    },
-  ],
-});
-
-function resolveMediaUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
-  return value.startsWith("http")
-    ? value
-    : `${import.meta.env.VITE_API_URL || ""}${value}`;
-}
-
 export default function ConfigurationGeneral() {
   const [tenantData, setTenantData] = useState<TenantFormState>({});
   const [settings, setSettings] = useState<Record<string, unknown>>({});
@@ -96,58 +76,25 @@ export default function ConfigurationGeneral() {
 
   const { t } = useTranslation();
   const { tenant, refreshTenant, getSetting } = useTenant();
-  // A host application isn't installed as jasmin's app, so the icon and short
-  // name have nothing to do there.
-  const offersWebApp = useCapability("web_app");
-  // Orders come from resellers only.
+  // The reseller documents page holds the order email and the VAT ID.
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
-  // The farm's address and VAT ID go on the reseller documents, the legal
-  // notice and the data-protection pages; a host that publishes the latter
-  // two itself needs them for resellers alone.
+  // The farm's address goes on the reseller documents, the legal notice and
+  // the data-protection pages; a host that publishes the latter two itself
+  // needs it for resellers alone.
   const offersLegalNotice = useCapability("legal_notice");
   const offersGdpr = useCapability("gdpr");
   const namesTheFarm = sellsToResellers || offersLegalNotice || offersGdpr;
-  const usesOrganicDocumentation = Boolean(
-    getSetting("uses_organic_documentation", true),
-  );
 
-  // Branding uploads (logo + organic logo) go through the shared multipart
-  // picture-upload hook — a separate, immediate PATCH decoupled from the JSON
-  // autosave of the scalar fields below.
-  const tenantEndpoint = `/api/tenants/tenants/${tenant?.id ?? ""}/`;
-
+  // The logo goes through the shared multipart picture-upload hook — a
+  // separate, immediate PATCH decoupled from the JSON autosave of the scalar
+  // fields below.
   const logoPreviewUrl = resolveMediaUrl(tenant?.logo);
-  const bioLogoPreviewUrl = resolveMediaUrl(tenant?.bio_logo);
-  // The admin payload carries the signed media URL, which is fine for an
-  // authenticated preview here. The launcher itself uses the unsigned
-  // /api/tenants/app-icon.png route instead — a signed URL would expire.
-  const appIconPreviewUrl = resolveMediaUrl(tenant?.app_icon);
-
   const { uploading: logoUploading, uploadPicture: uploadLogo } =
     usePictureUpload({
-      endpoint: tenantEndpoint,
+      endpoint: `/api/tenants/tenants/${tenant?.id ?? ""}/`,
       fieldName: "logo",
       invalidate: refreshTenant,
       successMessage: t("tenant.files.logo_saved"),
-      errorMessage: t("common.error_saving_data"),
-    });
-  const { uploading: bioLogoUploading, uploadPicture: uploadBioLogo } =
-    usePictureUpload({
-      endpoint: tenantEndpoint,
-      fieldName: "bio_logo",
-      invalidate: refreshTenant,
-      successMessage: t("tenant.files.bio_logo_saved"),
-      errorMessage: t("common.error_saving_data"),
-    });
-  // Square launcher icon for the installable web app. Separate from `logo`
-  // because that one is wordmark-shaped and feeds the PDF headers; the backend
-  // validates square + >= 512px and re-encodes to a 512x512 PNG.
-  const { uploading: appIconUploading, uploadPicture: uploadAppIcon } =
-    usePictureUpload({
-      endpoint: tenantEndpoint,
-      fieldName: "app_icon",
-      invalidate: refreshTenant,
-      successMessage: t("tenant.files.app_icon_saved"),
       errorMessage: t("common.error_saving_data"),
     });
 
@@ -173,17 +120,6 @@ export default function ConfigurationGeneral() {
             type: "input",
             defaultValue: "",
           },
-          ...(sellsToResellers
-            ? [
-                {
-                  key: "email_for_orders",
-                  label: t("tenant.email_for_orders"),
-                  description: t("tenant.email_for_orders_desc"),
-                  type: "input" as const,
-                  defaultValue: "",
-                },
-              ]
-            : []),
           {
             key: "phone_number",
             label: t("tenant.phone_number"),
@@ -204,19 +140,8 @@ export default function ConfigurationGeneral() {
             options: monthOptions(t),
             defaultValue: 1,
           },
-          ...(namesTheFarm
-            ? [
-                {
-                  key: "uid",
-                  label: t("tenant.organization.uid"),
-                  description: t("tenant.organization.uid_desc"),
-                  type: "input" as const,
-                },
-              ]
-            : []),
         ],
       },
-      ...(usesOrganicDocumentation ? [organicCategory(t)] : []),
       {
         // Public legal-notice ("Impressum") identity block. These columns
         // live on ``Tenant`` and save through the same autosave PATCH; the
@@ -311,7 +236,7 @@ export default function ConfigurationGeneral() {
         ],
       },
     ],
-    [t, sellsToResellers, namesTheFarm, usesOrganicDocumentation],
+    [t, namesTheFarm],
   );
   // A host application publishes its own legal notice.
   const shownCategories = offersLegalNotice
@@ -340,17 +265,14 @@ export default function ConfigurationGeneral() {
       zip_code: tenant.zip_code || "",
       city: tenant.city || "",
       country: tenant.country || "",
-      organic_control_number: tenant.organic_control_number || "",
       fiscal_year_start_month: tenant.fiscal_year_start_month || 1,
       iban: tenant.iban || "",
       sepa_creditor_id: tenant.sepa_creditor_id || "",
       sepa_creditor_name: tenant.sepa_creditor_name || "",
       sepa_creditor_bic: tenant.sepa_creditor_bic || "",
       sepa_remittance_template: tenant.sepa_remittance_template || "",
-      uid: tenant.uid || "",
       phone_number: tenant.phone_number || "",
       email: tenant.email || "",
-      email_for_orders: tenant.email_for_orders || "",
       website: tenant.website || "",
       // Public legal-notice ("Impressum") identity block
       legal_form: tenant.legal_form || "",
@@ -365,7 +287,6 @@ export default function ConfigurationGeneral() {
       auditing_association: tenant.auditing_association || "",
       professional_association: tenant.professional_association || "",
       legal_notice_extra_html: tenant.legal_notice_extra_html || "",
-      app_short_name: tenant.app_short_name,
     };
 
     setSettings(currentSettings);
@@ -437,9 +358,9 @@ export default function ConfigurationGeneral() {
       // Pull the freshly-saved tenant row into TenantContext so the
       // form's next read of ``tenant.<field>`` reflects what's in the
       // DB. ``refreshTenant`` is wired (in TenantContext) to the
-      // auth-gated full payload whenever a tenant id is known, so
-      // operational fields like ``organic_control_number`` (which the
-      // anonymous slim endpoint omits) flow through correctly.
+      // auth-gated full payload whenever a tenant id is known, so the
+      // operational fields the anonymous slim endpoint omits flow through
+      // correctly.
       await refreshTenant();
     } catch (error) {
       notify.error(t("common.error_saving_data"));
@@ -521,26 +442,10 @@ export default function ConfigurationGeneral() {
                     </div>
                   </Col>
                 ))}
-                {category.category === "organic" && (
-                  <Col xs={24} md={8}>
-                    <div className="settings-item">
-                      <Text strong>{t("tenant.files.current_bio_logo")}</Text>
-                      <div className="mt-8">
-                        <PictureUploadField
-                          pictureUrl={bioLogoPreviewUrl}
-                          uploading={bioLogoUploading}
-                          onUpload={uploadBioLogo}
-                          previewVariant="inline"
-                          showDelete={false}
-                        />
-                      </div>
-                    </div>
-                  </Col>
-                )}
               </Row>
             </Card>
 
-            {/* Branding: the logo and the app icon — placed below "Sonstiges". */}
+            {/* Branding: the logo, below the organization card. */}
             {category.category === "organization" && (
               <Card
                 title={t("tenant.files.title")}
@@ -562,33 +467,20 @@ export default function ConfigurationGeneral() {
                       </div>
                     </div>
                   </Col>
-                  {offersWebApp && (
-                    <Col xs={24} md={8}>
-                      <div className="settings-item">
-                        <AppIconSettings
-                          iconUrl={appIconPreviewUrl}
-                          iconUploading={appIconUploading}
-                          onIconUpload={uploadAppIcon}
-                          shortName={String(
-                            getTenantFieldValue("app_short_name", ""),
-                          )}
-                          onShortNameChange={(value) =>
-                            handleTenantFieldChange(
-                              "app_short_name",
-                              value,
-                              "input",
-                            )
-                          }
-                          tenantName={tenant?.name ?? ""}
-                        />
-                      </div>
-                    </Col>
-                  )}
                 </Row>
               </Card>
             )}
           </Fragment>
         ))}
+        {/* The reseller documents page holds it otherwise; without resellers
+            that page is not offered, but the legal notice still prints it. */}
+        {!sellsToResellers && (
+          <TenantFieldCard
+            field="uid"
+            label={t("tenant.organization.uid")}
+            description={t("tenant.organization.uid_desc")}
+          />
+        )}
       </Space>
     </div>
   );

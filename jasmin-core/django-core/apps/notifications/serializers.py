@@ -12,11 +12,11 @@ from rest_framework import serializers
 
 from .errors import UndeclaredPlaceholders
 from .models import EmailLog
-from .registry import EmailTemplateSpec
 from .template_renderer import (
     find_undeclared_placeholders,
     find_unsafe_placeholders,
 )
+from .template_spec import EmailTemplateSpec
 
 
 def _reject_unsafe_placeholders(value: str, field: str) -> str:

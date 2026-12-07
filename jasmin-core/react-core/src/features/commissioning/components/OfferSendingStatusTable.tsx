@@ -13,6 +13,7 @@ import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { useDateFormat } from "@hooks/index";
+import OpenResellerButton from "./OpenResellerButton";
 
 export default function OfferSendingStatusTable({
   sendingStatus,
@@ -35,6 +36,12 @@ export default function OfferSendingStatusTable({
       dataIndex: "name",
       key: "name",
       width: "22em",
+      render: (value: unknown, record: TableRecord) => (
+        <>
+          {value as string}
+          <OpenResellerButton resellerId={record.id as string} />
+        </>
+      ),
     },
     {
       title: t("commissioning.offer_sent"),

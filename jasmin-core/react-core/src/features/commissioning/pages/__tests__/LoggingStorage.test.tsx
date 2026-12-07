@@ -346,7 +346,6 @@ describe("LoggingStorage page", () => {
     expect(screen.getByText("commissioning.storage_logging_explanation")).toBeInTheDocument();
     expect(screen.getByText("commissioning.workflow_explanation")).toBeInTheDocument();
     expect(screen.getByText(/explainers\.logging_storage/)).toBeInTheDocument();
-    expect(screen.getByText(/explainers\.workflow/)).toBeInTheDocument();
   });
 
   it("only shows what was logged: neither table offers a way to change an entry", async () => {

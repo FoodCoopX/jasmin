@@ -7,7 +7,8 @@
  */
 
 /**
- * * `basic` - Basic
+ * * `weeks` - Per week
+* `basic` - Per day
 * `tours` - Tours
 * `stations` - Stations
  */
@@ -16,6 +17,7 @@ export type DefaultPlanningGranularityEnum = typeof DefaultPlanningGranularityEn
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
 export const DefaultPlanningGranularityEnum = {
+  weeks: 'weeks',
   basic: 'basic',
   tours: 'tours',
   stations: 'stations',

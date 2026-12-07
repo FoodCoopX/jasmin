@@ -22,4 +22,5 @@ export interface HostCapabilities {
   readonly module_choice: boolean;
   readonly share_types: boolean;
   readonly commissioning_data_group: boolean;
+  readonly general_configuration: boolean;
 }

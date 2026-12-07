@@ -143,9 +143,64 @@ export function isDayVariationKey(key: string): boolean {
   return DAY_VARIATION_RE.test(key);
 }
 
+/** The planning mode that plans one amount per size for the whole week. */
+export const WEEK_PLANNING_MODE = "weeks";
+
+/** The planning modes from the coarsest to the finest. */
+const PLANNING_MODES_BY_DETAIL = [
+  WEEK_PLANNING_MODE,
+  "basic",
+  "tours",
+  "stations",
+];
+
+/** The finer of two planning modes. */
+export const finerPlanningMode = (a: string, b: string): string =>
+  PLANNING_MODES_BY_DETAIL.indexOf(a) >= PLANNING_MODES_BY_DETAIL.indexOf(b)
+    ? a
+    : b;
+
+/**
+ * The cell a size is planned in for the whole week: the whole-day cell of the
+ * week's first delivery day, which {@link spreadWeekAmounts} copies to the
+ * other days.
+ */
+export function weekCellKey(
+  deliveryDays: readonly PlanningDayTiers[],
+  variationId: string | number,
+): string | null {
+  const firstDay = deliveryDays[0];
+  return firstDay ? dayVariationKey({ dayId: firstDay.id!, variationId }) : null;
+}
+
+/**
+ * `record` with each size's week amount (see {@link weekCellKey}) in the
+ * whole-day cell of every delivery day, so the backend writes it to every
+ * station of the week, as it writes a whole-day amount to every station of
+ * the day.
+ */
+export function spreadWeekAmounts<T extends Record<string, unknown>>(
+  record: T,
+  deliveryDays: readonly PlanningDayTiers[],
+  variations: readonly { id?: string | number }[],
+): T {
+  const spread: Record<string, unknown> = { ...record };
+  for (const { id: variationId } of variations) {
+    if (variationId === undefined) continue;
+    const weekKey = weekCellKey(deliveryDays, variationId);
+    if (weekKey === null) continue;
+    for (const deliveryDay of deliveryDays) {
+      spread[dayVariationKey({ dayId: deliveryDay.id!, variationId })] =
+        record[weekKey];
+    }
+  }
+  return spread as T;
+}
+
 /**
  * The key tier that a planning mode's editable cells live in:
- * `basic` → `bare`, `tours` → `tour`, `stations` → `station` (unknown → `bare`).
+ * `weeks` and `basic` → `bare`, `tours` → `tour`, `stations` → `station`
+ * (unknown → `bare`).
  * The single mapping between the mode selector and the key grammar, so the
  * "which keys belong to this mode" scans and the structural key builders agree.
  */

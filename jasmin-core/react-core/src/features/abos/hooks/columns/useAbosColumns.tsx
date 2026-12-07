@@ -33,7 +33,7 @@ import { useActiveStatusColumn } from "@hooks/columns/useActiveStatusColumn";
 import { useSepaMandateColumn } from "@hooks/columns/useSepaMandateColumn";
 import { useTimeBoundColumns } from "@hooks/columns/useTimeBoundColumns";
 import type { SepaMandateStatus } from "@shared/api/generated/models";
-import { useSharedAboColumns } from "./useSharedAboColumns";
+import { useSharedSubscriptionColumns } from "./useSharedSubscriptionColumns";
 import { useVariationReferencePrices } from "../useVariationReferencePrices";
 import {
   endWithinWindow,
@@ -568,7 +568,7 @@ export function useAbosColumns({
     shareTypeVariationColumn,
     quantityColumn,
     deliveryStationDayColumn,
-  } = useSharedAboColumns({
+  } = useSharedSubscriptionColumns({
     disabled: subscriptionIsConfirmed,
     memberOptions,
     memberWidth: "16em",

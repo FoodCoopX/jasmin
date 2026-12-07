@@ -1,10 +1,10 @@
-"""Huey periodic tasks for the accounts app.
+"""Huey tasks for the accounts app.
 
-Two tasks live here:
   - ``alert_on_axes_bursts`` — surface brute-force fingerprints from
     django-axes (cross-tenant aggregation).
   - ``clear_expired_sessions`` — daily housekeeping; drops rows from
     ``django_session``.
+  - ``send_sign_in_email`` — the password-reset and registration-code mails.
 
 Bootstrap reminder: nothing in this file runs until a Huey worker process
 starts. Decorators register tasks at import time but the scheduler
@@ -16,13 +16,14 @@ from __future__ import annotations
 import datetime
 import logging
 from collections import Counter
+from typing import Any
 
 from django.conf import settings
 from django.core.mail import mail_admins
 from django.core.management import call_command
 from django.utils import timezone
 from huey import crontab
-from huey.contrib.djhuey import db_periodic_task
+from huey.contrib.djhuey import db_periodic_task, db_task
 
 from apps.shared.ops_alerts import first_alert_in_window
 from apps.shared.tenants.sweep import for_each_tenant
@@ -152,3 +153,26 @@ def clear_expired_sessions() -> None:
     """
     call_command("clearsessions", verbosity=0)
     ops_log.info("housekeeping.sessions_cleared")
+
+
+@db_task(retries=0)
+def send_sign_in_email(*, schema_name: str, log_event: str, **send_kwargs: Any) -> None:
+    """Send a password-reset link or a registration code from the worker.
+
+    Sent here rather than in the request, so the request answers as fast
+    whether or not the address has an account: an SMTP round trip in the
+    request alone would tell the two apart. ``send_kwargs`` are the keywords of
+    ``send_email_best_effort``; its failures log as ``<log_event>_failed`` and
+    ``<log_event>_not_sent``.
+    """
+    from django_tenants.utils import schema_context
+
+    from apps.shared.deferred_email import send_email_best_effort
+
+    with schema_context(schema_name):
+        send_email_best_effort(
+            **send_kwargs,
+            logger=logging.getLogger("authentication"),
+            log_error_event=f"{log_event}_failed",
+            log_not_sent_event=f"{log_event}_not_sent",
+        )

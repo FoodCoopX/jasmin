@@ -91,11 +91,8 @@ def _resolve_template(
     """
     from apps.notifications import template_renderer
     from apps.notifications.models import EmailTemplate
-    from apps.notifications.registry import (
-        DEFAULT_LANGUAGE,
-        get_spec,
-        template_path,
-    )
+    from apps.notifications.registry import get_spec
+    from apps.notifications.template_spec import DEFAULT_LANGUAGE, template_path
 
     spec = get_spec(slug)
 
@@ -439,7 +436,10 @@ class EmailService:
         override. A language resolved from the tenant default keeps the plain
         order.
         """
-        from apps.notifications.registry import DEFAULT_LANGUAGE, normalize_language
+        from apps.notifications.template_spec import (
+            DEFAULT_LANGUAGE,
+            normalize_language,
+        )
 
         language = normalize_language(language)
         language_explicit = language is not None
@@ -715,7 +715,7 @@ class EmailService:
         from django.conf import settings
         from django.core.mail import get_connection
 
-        from apps.shared.smtp_host_validator import smtp_host_is_blocked
+        from apps.shared.smtp_host_validator import smtp_connect_address
 
         backend_settings = self.config.get_backend_settings()
 
@@ -732,36 +732,56 @@ class EmailService:
             )
 
         # Authoritative SSRF guard: re-check the tenant-supplied host at
-        # send time. Write-time validation trusts a DNS resolution the
-        # tenant controls, and a stored config may predate that
-        # validation. A ``ValueError`` here is caught by ``send_email``'s
-        # except block, so a blocked host fails gracefully (logged, send
-        # returns False) exactly like an unreachable host, on every send path.
-        if smtp_host_is_blocked(backend_settings["EMAIL_HOST"]):
-            raise ValueError(
-                f"SMTP host {backend_settings['EMAIL_HOST']!r} resolves to a private or "
-                f"otherwise disallowed address; refusing to connect."
-            )
+        # send time, and connect to the address checked. Write-time validation
+        # trusts a DNS resolution the tenant controls, and a stored config may
+        # predate that validation. The ``ValueError`` of an internal host and
+        # the ``OSError`` of one that doesn't resolve are caught by the send
+        # paths' except blocks, so a blocked host fails gracefully (logged,
+        # send returns False) exactly like an unreachable host.
+        connect_address = smtp_connect_address(backend_settings["EMAIL_HOST"])
+        backend = backend_settings["EMAIL_BACKEND"]
+        pinning: dict[str, str] = {}
+        if connect_address is not None:
+            backend = "apps.shared.smtp_host_validator.PinnedSmtpBackend"
+            pinning["connect_address"] = connect_address
 
         # Django's backend replaces a ``None`` username or password with the
         # platform's ``EMAIL_HOST_USER`` / ``EMAIL_HOST_PASSWORD``, and the
         # tenant chooses the host it logs in to. Only the platform's own SMTP
-        # server may receive them: there, a username or password the config
-        # does not store is the platform's. Any other host gets an empty one,
-        # never ``None``, and Django logs in only when both are non-empty, so
-        # such a config sends without a login.
+        # server may receive them, and only as a pair, for a config that
+        # stores neither: half of each would log in as the platform's user
+        # with the tenant's password, and a run of such failures can lock the
+        # platform account that the operator alerts go out through. Any other
+        # host, or a config storing one of the two, gets an empty one, never
+        # ``None``, and Django logs in only when both are non-empty, so such a
+        # config sends without a login.
         username = backend_settings["EMAIL_HOST_USER"]
         password = backend_settings["EMAIL_HOST_PASSWORD"]
-        if _is_platform_smtp_server(
-            backend_settings["EMAIL_HOST"], backend_settings["EMAIL_PORT"]
+        if (
+            username is None
+            and password is None
+            and _is_platform_smtp_server(
+                backend_settings["EMAIL_HOST"], backend_settings["EMAIL_PORT"]
+            )
         ):
-            if username is None:
-                username = settings.EMAIL_HOST_USER
-            if password is None:
-                password = settings.EMAIL_HOST_PASSWORD
+            username = settings.EMAIL_HOST_USER
+            password = settings.EMAIL_HOST_PASSWORD
+            # The platform's login goes out only encrypted: a server that offers
+            # AUTH before STARTTLS would otherwise take it in the clear. Without
+            # a platform login (dev's MailHog) there is nothing to protect.
+            if (
+                username
+                and password
+                and not (
+                    backend_settings["EMAIL_USE_TLS"]
+                    or backend_settings["EMAIL_USE_SSL"]
+                )
+            ):
+                raise ValueError("The platform's login is sent only over TLS or SSL.")
 
         return get_connection(
-            backend=backend_settings["EMAIL_BACKEND"],
+            backend=backend,
+            **pinning,
             host=backend_settings["EMAIL_HOST"],
             port=backend_settings["EMAIL_PORT"],
             username=username or "",

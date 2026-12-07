@@ -117,6 +117,7 @@ const ACTIVE_PRICE: ShareArticleNetPrice = {
   net_price_for_orders_bunch_2: null,
   net_price_for_orders_bunch_3: null,
   can_be_deleted: true,
+  can_be_edited: true,
 };
 
 let serverPrices: ShareArticleNetPrice[] = [];

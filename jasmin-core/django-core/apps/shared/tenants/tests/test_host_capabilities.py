@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 from django.core.checks import run_checks
 from django.core.exceptions import ImproperlyConfigured
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -22,6 +23,7 @@ from apps.shared.host_capabilities import (
     host_capabilities,
     navigation_in_effect,
     share_demand_is_imported,
+    terms_in_effect,
 )
 from apps.shared.tenants.models import TenantSettings
 
@@ -38,6 +40,7 @@ CAPABILITIES = (
     "module_choice",
     "share_types",
     "commissioning_data_group",
+    "general_configuration",
 )
 EVERYTHING_OFFERED = dict.fromkeys(CAPABILITIES, True)
 NOTHING_OFFERED = dict.fromkeys(CAPABILITIES, False)
@@ -234,3 +237,67 @@ class TestModulesInsideTapir:
         assert payload["settings"]["navigation"]["show_staff"] is False
         # The row's own field, which the settings page saves back, is untouched.
         assert payload["navigation"] == STORED_MODULES
+
+
+class TestTermsInEffect:
+    def test_standalone_uses_jasmins_own_words(self):
+        assert terms_in_effect(None, None) == {
+            "station_term": "delivery_station",
+            "share_term": "share_type",
+        }
+
+    def test_tapir_uses_the_words_its_office_knows(self, settings):
+        settings.JASMIN_HOST = "tapir"
+        assert terms_in_effect(None, None) == {
+            "station_term": "pickup_location",
+            "share_term": "product_share",
+        }
+
+    def test_the_farms_own_choice_wins(self, settings):
+        settings.JASMIN_HOST = "tapir"
+        assert terms_in_effect("depot", "share_type") == {
+            "station_term": "depot",
+            "share_term": "share_type",
+        }
+
+
+@pytest.mark.django_db
+class TestTermsInThePayloads:
+    @pytest.fixture()
+    def stored_depot(self, tenant):
+        """The farm calls its stations depots; put the settings back after,
+        since the tenant outlives the test."""
+        current = TenantSettings.get_current_settings(tenant)
+        if current is None:
+            created = TenantSettings.objects.create(
+                tenant=tenant, valid_from=timezone.now(), station_term="depot"
+            )
+            yield
+            created.delete()
+            return
+        stored = current.station_term
+        current.station_term = "depot"
+        current.save(update_fields=["station_term"])
+        yield
+        current.station_term = stored
+        current.save(update_fields=["station_term"])
+
+    def test_the_anonymous_payload_carries_the_words_for_the_registration(
+        self, tenant, tenant_host, settings, stored_depot
+    ):
+        settings.JASMIN_HOST = "standalone"
+        response = APIClient(HTTP_HOST=tenant_host).get("/api/tenants/current/")
+        assert response.status_code == 200
+        assert response.data["station_term"] == "depot"
+        assert response.data["share_term"] == "share_type"
+
+    def test_the_settings_after_login_carry_the_words_in_effect(
+        self, tenant, tenant_host, settings, stored_depot
+    ):
+        settings.JASMIN_HOST = "tapir"
+        client = APIClient(HTTP_HOST=tenant_host)
+        client.force_authenticate(user=JasminUserFactory(roles=["office"]))
+        response = client.get(f"/api/tenants/tenants/{tenant.id}/")
+        assert response.status_code == 200
+        assert response.data["settings"]["station_term"] == "depot"
+        assert response.data["settings"]["share_term"] == "product_share"

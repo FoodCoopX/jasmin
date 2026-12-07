@@ -7,10 +7,10 @@
   "members_upload_disabled": "Der CSV-Upload ist für diesen Tenant deaktiviert (Einstellung „Upload für Datenlisten erlauben“).",
   "members_manual_hint": "Händisch erfassen: Schalte unten auf der Mitgliederseite den Onboarding-Modus ein. Dann sind Mitgliedsnummer und Eintrittsdatum in der Tabelle editierbar.",
   "members_link": "Bestehende Mitglieder importieren (Onboarding)",
-  "intro": "Bestehende Mitglieder und Abos können mit dieser Anleitung importiert werden: zuerst die Stammdaten, dann die Mitglieder, dann die Abos. Abos verweisen per Klartextschlüssel (Mitgliedsnummer, Variantenname …) auf die zuvor angelegten Daten.",
+  "intro": "Bestehende Mitglieder und Abos können mit dieser Anleitung importiert werden: zuerst die Stammdaten, dann die Mitglieder, dann die Abos. Abos verweisen per Klartextschlüssel (Mitgliedsnummer, $t(terms.share_type), $t(terms.share_size) …) auf die zuvor angelegten Daten.",
   "stage1": {
     "title": "1. Stammdaten anlegen",
-    "body": "Lege zuerst die Daten an, auf die Abos verweisen: Ernte-Anteile und ihre Varianten (inkl. Preise), Verteilstationen und Liefertage sowie die Zahlungszyklen."
+    "body": "Lege zuerst die Daten an, auf die Abos verweisen: $t(terms.share_types) und ihre $t(terms.share_sizes) (inkl. Preise), $t(terms.stations) und Liefertage sowie die Zahlungszyklen."
   },
   "stage2": {
     "title": "2. Mitglieder importieren",
@@ -19,16 +19,16 @@
   },
   "stage3": {
     "title": "3. Abos importieren",
-    "body": "Lade die Abos hoch. Jede Zeile verweist per Klartextschlüssel auf ein Mitglied, eine Anteilsvariante, einen Zahlungszyklus und (optional) eine Verteilstation samt Liefertag. Validiere zuerst per Probelauf und importiere dann.",
+    "body": "Lade die Abos hoch. Jede Zeile verweist per Klartextschlüssel auf ein Mitglied, eine $t(terms.share_variation), einen Zahlungszyklus und (optional) $t(terms.a_station_accusative) samt Liefertag. Validiere zuerst per Probelauf und importiere dann.",
     "drafts_notice": "Importierte Abos werden als unbestätigte Entwürfe angelegt (keine Lieferungen, keine Abrechnung). Das Büro bestätigt sie anschließend im normalen Ablauf – dabei entstehen Lieferungen und Abrechnungen unter den üblichen Kapazitätsprüfungen."
   },
   "columns_title": "Spalten der Abo-CSV",
   "sub_col": {
     "member_number": "Mitgliedsnummer",
-    "share_type": "Ernte-Anteil (Typ)",
-    "size": "Größe",
+    "share_type": "$t(terms.share_type)",
+    "size": "$t(terms.share_size)",
     "payment_cycle": "Zahlungszyklus",
-    "delivery_station": "Verteilstation",
+    "delivery_station": "$t(terms.station)",
     "delivery_day": "Liefertag",
     "valid_from": "Gültig ab",
     "valid_until": "Gültig bis",
@@ -39,10 +39,10 @@
   },
   "sub_help": {
     "member_number": "Mitgliedsnummer (eindeutig) – verweist auf das Mitglied.",
-    "share_type": "Name des Ernte-Anteils (ShareType).",
-    "size": "Größe der Variante (z. B. M), zusammen mit dem Typ am „Gültig ab“-Datum.",
+    "share_type": "Name des $t(terms.share_type_genitive).",
+    "size": "Kürzel der $t(terms.share_size) (z. B. M), die beim genannten $t(terms.share_type) am „Gültig ab“-Datum gilt.",
     "payment_cycle": "Zahlungszykluscode (z. B. MONTHLY).",
-    "delivery_station": "Kurzname der Verteilstation (optional, zusammen mit Liefertag).",
+    "delivery_station": "Kurzname $t(terms.the_station_genitive) (optional, zusammen mit Liefertag).",
     "delivery_day": "Liefertag als Zahl (0 = Montag …), optional.",
     "valid_from": "Startdatum (Montag), Format JJJJ-MM-TT.",
     "valid_until": "Enddatum (Sonntag), erforderlich – unbefristete Abos sind nicht möglich.",

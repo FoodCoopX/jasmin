@@ -98,6 +98,7 @@ class WaitingListOfferDetailView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list = []
+    throttle_scope = "invitation"
 
     @extend_schema(responses={200: _OFFER_RESPONSE})
     def get(self, request: Request, token) -> Response:
@@ -115,6 +116,7 @@ class WaitingListOfferAcceptView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list = []
+    throttle_scope = "invitation"
 
     @extend_schema(request=None, responses={200: _OFFER_RESPONSE})
     def post(self, request: Request, token) -> Response:
@@ -127,6 +129,7 @@ class WaitingListOfferDeclineView(APIView):
 
     permission_classes = [AllowAny]
     authentication_classes: list = []
+    throttle_scope = "invitation"
 
     @extend_schema(request=None, responses={200: _OFFER_RESPONSE})
     def post(self, request: Request, token) -> Response:

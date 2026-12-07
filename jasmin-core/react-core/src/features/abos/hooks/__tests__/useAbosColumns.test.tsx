@@ -84,8 +84,8 @@ vi.mock("@hooks/columns/useTimeBoundColumns", () => ({
     validUntilColumn: { key: "valid_until", dataIndex: "valid_until" },
   }),
 }));
-vi.mock("../columns/useSharedAboColumns", () => ({
-  useSharedAboColumns: () => ({
+vi.mock("../columns/useSharedSubscriptionColumns", () => ({
+  useSharedSubscriptionColumns: () => ({
     displayIdColumn: { key: "display_id" },
     memberColumn: { key: "member" },
     shareTypeVariationColumn: { key: "share_type_variation" },

@@ -136,3 +136,6 @@ describe("ChargesAbos", () => {
     expect(paymentsChargeSchedulesRegenerateCreate).toHaveBeenCalledTimes(1);
   });
 });
+
+// A user without roles gets no edit arrows.
+vi.mock("@shared/contexts/AuthContext", () => ({ useAuth: () => ({ user: { roles: [] } }) }));

@@ -32,15 +32,22 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from apps.accounts.errors import (
+    InvalidToken,
     TwoFactorAlreadyEnrolled,
     TwoFactorChallengeInvalid,
     TwoFactorCodeRequired,
     TwoFactorInvalidCode,
     TwoFactorNotEnrolled,
 )
-from apps.accounts.services import two_factor_service
+from apps.accounts.services import (
+    issue_post_two_factor_tokens,
+    refresh_access_token,
+    two_factor_service,
+)
 from apps.accounts.services.step_up_service import verify_and_issue_step_up_token
+from apps.commissioning.tests.conftest import make_step_up_token
 from apps.commissioning.tests.factories import JasminUserFactory
+from apps.shared.auth_cookies import TENANT_REFRESH_COOKIE
 
 pytestmark = pytest.mark.django_db
 
@@ -552,16 +559,77 @@ class TestEnrolmentDeadlockFix:
         assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.data
         assert resp.data["code"] == "auth.two_factor.challenge_invalid"
 
-    def test_voluntary_enrolment_with_session_still_works(self, tenant):
-        """AllowAny didn't break the logged-in path: a user enrolling
-        voluntarily from their profile (session, NO enrolment_token) still
-        reaches enroll-start via _resolve_enrolling_user's session branch."""
-        u = JasminUserFactory(email="voluntary@example.com")
+    def test_the_enrolment_token_path_ends_the_password_only_sessions(self, tenant):
+        user = JasminUserFactory(roles=["admin"], email="gated-ends@example.com")
+        earlier = issue_post_two_factor_tokens(user=user, tenant=tenant).refresh
+        token = two_factor_service.issue_enrolment_token(
+            user=user, tenant_schema=tenant.schema_name
+        )
+        APIClient().post(
+            "/api/auth/two-factor/enroll-start/",
+            data={"enrolment_token": token},
+            format="json",
+        )
+        device = TOTPDevice.objects.get(user=user, confirmed=False)
+
+        confirm = APIClient().post(
+            "/api/auth/two-factor/enroll-confirm/",
+            data={"enrolment_token": token, "code": _current_totp(device)},
+            format="json",
+        )
+
+        assert confirm.status_code == status.HTTP_200_OK
+        assert TENANT_REFRESH_COOKIE not in confirm.cookies
+        with pytest.raises(InvalidToken):
+            refresh_access_token(
+                refresh_token=earlier, tenant_schema=tenant.schema_name
+            )
+
+
+class TestEnrolmentFromASession:
+    """Enrolling from the profile page takes the password again, and the
+    sessions signed in with the password alone end once it is confirmed."""
+
+    def test_starting_without_step_up_is_refused(self, tenant):
+        user = JasminUserFactory(email="voluntary-plain@example.com")
         client = APIClient()
-        client.force_authenticate(user=u)
+        client.force_authenticate(user=user)
+
         resp = client.post("/api/auth/two-factor/enroll-start/", data={}, format="json")
-        assert resp.status_code == status.HTTP_200_OK
-        assert resp.data["provisioning_uri"]
+
+        assert resp.status_code == status.HTTP_403_FORBIDDEN
+        assert resp.data["code"] == "auth.step_up_required"
+        assert not TOTPDevice.objects.filter(user=user).exists()
+
+    def test_confirming_keeps_this_browser_and_ends_the_other_sessions(self, tenant):
+        user = JasminUserFactory(email="voluntary@example.com")
+        other_device = issue_post_two_factor_tokens(user=user, tenant=tenant).refresh
+        client = APIClient()
+        client.force_authenticate(user=user, token=make_step_up_token(user))
+
+        start = client.post(
+            "/api/auth/two-factor/enroll-start/", data={}, format="json"
+        )
+        assert start.status_code == status.HTTP_200_OK
+        assert start.data["provisioning_uri"]
+        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        confirm = client.post(
+            "/api/auth/two-factor/enroll-confirm/",
+            data={"code": _current_totp(device)},
+            format="json",
+        )
+
+        assert confirm.status_code == status.HTTP_200_OK
+        assert confirm.data["recovery_codes"]
+        with pytest.raises(InvalidToken):
+            refresh_access_token(
+                refresh_token=other_device, tenant_schema=tenant.schema_name
+            )
+        this_browser = confirm.cookies[TENANT_REFRESH_COOKIE].value
+        refreshed = refresh_access_token(
+            refresh_token=this_browser, tenant_schema=tenant.schema_name
+        )
+        assert refreshed["user"].pk == user.pk
 
 
 class TestTwoFactorCodeEndpointValidation:

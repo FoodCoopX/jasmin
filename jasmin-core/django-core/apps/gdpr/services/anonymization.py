@@ -33,6 +33,7 @@ from apps.commissioning.models import (
     Subscription,
     UserInvitation,
 )
+from apps.commissioning.models.choices import InvitationStatus
 from apps.notifications.models import EmailLog
 from apps.payments.constants import PaymentMethodOptions
 from apps.payments.models import BillingProfile
@@ -168,8 +169,15 @@ class AnonymizationMixin:
                 # erasure (``ErasureSubject.of_ex_member``). It is released, as
                 # phase 3 releases a reseller's: the link would name the
                 # anonymised member again. Saving the member without it
-                # retracts the login's member role.
+                # retracts the login's member role. The member's invitations
+                # name the login too: they lose the member, and an open one
+                # can no longer be accepted.
                 member.user = None
+                invitations = UserInvitation.objects.filter(member=member)
+                invitations.filter(status=InvitationStatus.SENT).update(
+                    status=InvitationStatus.CANCELLED
+                )
+                invitations.update(member=None)
             GDPRService._anonymize_member(member)
             GDPRService._anonymize_billing_profile(member)
             GDPRService._anonymize_consent_records(member)

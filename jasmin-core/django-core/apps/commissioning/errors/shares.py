@@ -27,6 +27,21 @@ class ShareArticleNetPriceInUse(ConflictError):
     code = "share_article.net_price_in_use"
 
 
+class ShareArticleNetPriceEnded(ConflictError):
+    """A price whose period has ended can't change once its article is in use:
+    the rows of those weeks without a price of their own read it."""
+
+    code = "share_article.net_price_ended"
+
+
+class ShareArticleFieldLocked(ConflictError):
+    """A share article's name, movement unit, bought-in flag and organic status
+    can't change once other rows use it: they read these from the article, so
+    the documents already made with it would change too."""
+
+    code = "share_article.field_locked"
+
+
 class ShareTypeVariationNotFound(NotFoundError):
     code = "share_type_variation.not_found"
 
@@ -187,6 +202,23 @@ class ShareTypeNameAmbiguous(BadRequestError):
     code = "share_type.name_ambiguous"
 
 
+class ShareTypeAdditionalFlagLocked(ConflictError):
+    """Whether a share type is an additional share can't change once
+    subscriptions hold its sizes, nor may such a size move to a share type on
+    the other side: base shares would turn into additional ones, or the other
+    way round, and leave additional shares without a base."""
+
+    code = "share_type.additional_flag_locked"
+
+
+class ShareTypeShareOptionLocked(ConflictError):
+    """A share type's share option can't change once share contents are
+    planned for its sizes: the planning and the articles are filed under the
+    option, so the plan would move to another option's page."""
+
+    code = "share_type.share_option_locked"
+
+
 class ShareTypeVariationSizeUnknown(BadRequestError):
     """The share type has no variation of the row's ``size`` active on the
     row's start date."""
@@ -263,17 +295,3 @@ class ShareImportValidationFailed(BadRequestError):
     table."""
 
     code = "share_import.validation_failed"
-
-
-# --------------------------------------------------------------------------- #
-# Purchases                                                                   #
-# --------------------------------------------------------------------------- #
-
-
-class OrganicPurchaseCertificateRequired(BadRequestError):
-    """A purchase marked ``organic`` / ``in_conversion`` requires its seller to
-    hold an OrganicCertificate valid AT the purchase's delivery week — the
-    organic label can only be carried through from a currently-certified
-    supplier."""
-
-    code = "purchase.organic_certificate_required"

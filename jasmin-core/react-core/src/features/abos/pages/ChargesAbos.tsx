@@ -16,6 +16,7 @@ import type {
 import { MemberSelector, MonthSelector, YearSelector } from "@shared/selectors";
 import { ExplainerText, PageHeader, StatusTag, ToolTipIcon } from "@shared/ui";
 import type { StatusTagState } from "@shared/ui";
+import OpenMemberButton from "@features/members/components/OpenMemberButton";
 import { useCurrency, useDateFormat } from "@hooks/index";
 import { notify } from "@shared/utils";
 
@@ -208,7 +209,12 @@ export default function ChargesAbos() {
         width: "18em",
         onCell: (r: DisplayRow) => ({ rowSpan: r.memberRowSpan ?? 1 }),
         render: (_v: unknown, r: DisplayRow) =>
-          r.memberLabel ? <strong>{r.memberLabel}</strong> : null,
+          r.memberLabel ? (
+            <>
+              <strong>{r.memberLabel}</strong>
+              <OpenMemberButton memberId={r.charge?.member} />
+            </>
+          ) : null,
       },
       {
         title: t("abos.charges_col_subscription"),

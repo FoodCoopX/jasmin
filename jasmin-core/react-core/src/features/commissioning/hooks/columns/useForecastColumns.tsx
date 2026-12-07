@@ -227,9 +227,8 @@ export function useForecastColumns({
               options: plots,
               required: false,
               sortable: true,
-
               width: "14em",
-              align: "center",
+              align: "left",
               className: "column-group-start",
               foreignKey: {
                 valueField: "plot",

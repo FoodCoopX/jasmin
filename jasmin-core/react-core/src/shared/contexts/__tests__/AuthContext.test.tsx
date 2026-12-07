@@ -23,14 +23,27 @@ const inRefreshTurnMock = vi.fn(
   (request: () => Promise<unknown>) => request(),
 );
 
+// As in api.ts, every refresh answer's user reaches the subscribers.
+const refreshedUserListeners = new Set<(user: LoginUser) => void>();
+
 vi.mock("@shared/services/api", () => ({
   default: { post: (...args: unknown[]) => axiosPostMock(...args) },
-  performRefresh: () => performRefreshMock(),
+  performRefresh: async () => {
+    const session = await performRefreshMock();
+    const { user } = session;
+    if (user) refreshedUserListeners.forEach((listener) => listener(user));
+    return session;
+  },
   inRefreshTurn: (request: () => Promise<unknown>) => inRefreshTurnMock(request),
+  subscribeRefreshedUser: (listener: (user: LoginUser) => void) => {
+    refreshedUserListeners.add(listener);
+    return () => refreshedUserListeners.delete(listener);
+  },
 }));
 
 import { AuthProvider, useAuth } from "../AuthContext";
-import type { RefreshedSession } from "@shared/services/api";
+import { performRefresh, type RefreshedSession } from "@shared/services/api";
+import type { LoginUser } from "@shared/api/generated/models";
 import {
   clearAccessToken,
   getAccessToken,
@@ -184,6 +197,56 @@ describe("AuthContext boot without stored metadata", () => {
     expect(JSON.parse(localStorage.getItem("auth") ?? "{}").user.edit_mode).toBe(
       "modal",
     );
+  });
+
+  it("takes the roles an admin changed from the refresh answer, keeping this device's fields", async () => {
+    localStorage.setItem(
+      "auth",
+      JSON.stringify({
+        user: { id: "u-9", roles: ["office"], edit_mode: "modal" },
+      }),
+    );
+    performRefreshMock.mockImplementation(async () => {
+      setAccessToken("fresh-access");
+      return { access: "fresh-access", user: refreshedMember };
+    });
+
+    renderProvider();
+
+    await waitFor(() => expect(probedAuth?.user?.roles).toEqual(["member"]));
+    expect(probedAuth?.user).toMatchObject({
+      member_id: "m-9",
+      edit_mode: "modal",
+    });
+    expect(JSON.parse(localStorage.getItem("auth") ?? "{}").user).toEqual({
+      ...refreshedMember,
+      edit_mode: "modal",
+    });
+  });
+
+  it("gets its user back from a later refresh after one failed without a 401", async () => {
+    localStorage.setItem(
+      "auth",
+      JSON.stringify({ user: { id: "u-9", roles: ["member"] } }),
+    );
+    performRefreshMock.mockImplementation(async () => {
+      setAccessToken("fresh-access");
+      return { access: "fresh-access", user: refreshedMember };
+    });
+    renderProvider();
+    await waitFor(() =>
+      expect(screen.getByTestId("auth-loading").textContent).toBe("false"),
+    );
+
+    // As api.ts does when a refresh meets a server error.
+    act(() => clearAccessToken());
+    expect(probedAuth?.user).toBeNull();
+    await act(async () => {
+      await performRefresh();
+    });
+
+    expect(probedAuth?.isAuthenticated).toBe(true);
+    expect(probedAuth?.user?.id).toBe("u-9");
   });
 
   it("stays without a user when the refresh answer has none (super-admin realm)", async () => {

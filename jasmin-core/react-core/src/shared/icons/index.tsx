@@ -58,7 +58,7 @@ export {
   CalendarCog as DeliveryDaysIcon,
   CalendarOff as DeliveryExceptionsIcon,
   // Offers, delivery notes and invoices for resellers.
-  Receipt as ResellerDocumentsIcon,
+  ReceiptEuro as ResellerDocumentsIcon,
   Tag as LabelsIcon,
 
   // Members and subscriptions.
@@ -135,6 +135,8 @@ export {
   Printer as PrintIcon,
   // View, preview, open the details.
   Eye as ViewIcon,
+  // Open the form of a record a row points at, such as a purchase's supplier.
+  ArrowUpRight as OpenRecordIcon,
   Search as SearchIcon,
   ArrowLeft as BackIcon,
   ChevronLeft as PreviousIcon,
@@ -243,6 +245,8 @@ export {
   ChartPie as CoopSharesIcon,
   // A fee, such as a delivery station's.
   Coins as FeeIcon,
+  // An article's prices.
+  Tags as PricesIcon,
   // A date something falls due, such as the next payment.
   CalendarClock as DueDateIcon,
   // The mark of a page that has no content yet.

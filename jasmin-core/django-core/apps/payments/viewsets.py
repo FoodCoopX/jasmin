@@ -1,8 +1,16 @@
 from __future__ import annotations
 
 from django.db import transaction
-from django.db.models import Sum
-from django.db.models.functions import TruncMonth
+from django.db.models import (
+    Case,
+    Func,
+    IntegerField,
+    OuterRef,
+    Subquery,
+    Sum,
+    When,
+)
+from django.db.models.functions import Coalesce, TruncMonth
 from drf_spectacular.utils import (
     extend_schema,
     extend_schema_view,
@@ -29,7 +37,7 @@ from core.errors import InvalidQueryParam
 from core.pagination import OptionalLimitOffsetPagination
 from core.serializers import ErrorResponseSerializer
 
-from .constants import OPEN_CHARGE_STATUSES, ChargeStatus
+from .constants import OPEN_CHARGE_STATUSES, ChargeStatus, PaymentMethodOptions
 from .models import BillingProfile, BillingRun, ChargeSchedule
 from .serializers import (
     BillingProfileMemberSerializer,
@@ -537,6 +545,32 @@ class ChargeScheduleViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSet)
         return Response(ChargeScheduleMonthlyIncomeSerializer(data, many=True).data)
 
 
+def _unbundled_charge_count() -> Coalesce:
+    """For each run, how many charges another run for its period and payment
+    method would take now: those that came due after the run was created (a
+    subscription confirmed, an opt-in or a delivery added just after it)."""
+
+    def count_for(payment_method: str) -> Subquery:
+        due = BillingRunService.due_charges(
+            OuterRef("period_start"), OuterRef("period_end"), payment_method
+        )
+        return Subquery(
+            due.order_by()
+            .annotate(n=Func("pk", function="COUNT", output_field=IntegerField()))
+            .values("n")
+        )
+
+    return Coalesce(
+        Case(
+            *(
+                When(payment_method=method, then=count_for(method))
+                for method in PaymentMethodOptions.values
+            ),
+        ),
+        0,
+    )
+
+
 @extend_schema_view(
     list=extend_schema(
         tags=["Payments — Billing runs"],
@@ -607,7 +641,7 @@ class BillingRunViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         ]
         if year is not None:
             qs = qs.filter(period_start__year=year)
-        return qs
+        return qs.annotate(unbundled_charge_count=_unbundled_charge_count())
 
     @extend_schema(
         tags=["Payments — Billing runs"],

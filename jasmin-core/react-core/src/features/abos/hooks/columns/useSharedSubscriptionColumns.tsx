@@ -14,12 +14,37 @@ import type {
   SelectOption,
 } from "@shared/tables/BasicEditableTable/types";
 import type { SubscriptionRecord } from "@features/abos/pages/types";
+import OpenDeliveryStationButton from "@features/commissioning/components/OpenDeliveryStationButton";
+import OpenShareTypeVariationsButton from "@features/commissioning/components/OpenShareTypeVariationsButton";
+import OpenMemberButton from "@features/members/components/OpenMemberButton";
+import type { TFunction } from "i18next";
 import { useTenant, useVariationLabel } from "@hooks/index";
 import { DELIVERY_DAY_SHORT_KEYS } from "@shared/utils/weekdayNames";
 
 type SubscriptionColumn = EditableColumnConfig<SubscriptionRecord>;
 
-interface SharedAboColumnOptions {
+/** The weekday and station of a subscription's default station day. */
+function stationDayLabel(
+  value: unknown,
+  record: SubscriptionRecord,
+  t: TFunction,
+): string {
+  // Explicit null check: the wire sends day_number as a NUMBER and Monday is 0.
+  if (
+    record.delivery_day_number == null ||
+    record.delivery_day_number === "" ||
+    record.delivery_station_name === undefined
+  ) {
+    return value as string;
+  }
+  const dayKey = DELIVERY_DAY_SHORT_KEYS[Number(record.delivery_day_number)];
+  const translatedDay = dayKey ? t(dayKey) : undefined;
+  return translatedDay && record.delivery_station_name
+    ? `${translatedDay} - ${record.delivery_station_name}`
+    : (value as string);
+}
+
+interface SharedSubscriptionColumnOptions {
   /** Per-row lock rule — Abos: admin-confirmed; waiting list: term started. */
   disabled: SubscriptionColumn["disabled"];
   memberOptions: SubscriptionColumn["options"];
@@ -33,7 +58,7 @@ interface SharedAboColumnOptions {
   deliveryStationDayAlign: SubscriptionColumn["align"];
 }
 
-export function useSharedAboColumns({
+export function useSharedSubscriptionColumns({
   disabled,
   memberOptions,
   memberWidth,
@@ -43,7 +68,7 @@ export function useSharedAboColumns({
   shareTypeVariationRender,
   deliveryStationDayOptions,
   deliveryStationDayAlign,
-}: SharedAboColumnOptions) {
+}: SharedSubscriptionColumnOptions) {
   const { t } = useTranslation();
   const { getSetting } = useTenant();
   // Waiting list off → a full/sold-out option must NOT be re-enabled or
@@ -131,6 +156,12 @@ export function useSharedAboColumns({
       },
       sortable: true,
       disabled,
+      render: (value: unknown, record: SubscriptionRecord) => (
+        <>
+          {value as string}
+          <OpenMemberButton memberId={record.member as string | undefined} />
+        </>
+      ),
     }),
     [t, memberWidth, memberOptions, disabled],
   );
@@ -153,9 +184,17 @@ export function useSharedAboColumns({
       sortable: true,
       disabled,
       onFieldChange: onShareTypeVariationChange,
-      render:
-        shareTypeVariationRender ??
-        ((value: unknown) => variationLabel(value as string)),
+      render: (value: unknown, record: SubscriptionRecord, index: number) => (
+        <>
+          {shareTypeVariationRender
+            ? shareTypeVariationRender(value, record, index)
+            : variationLabel(value as string)}
+          <OpenShareTypeVariationsButton
+            shareTypeId={record.share_type_id as string | undefined}
+            shareTypeName={(record.share_type_name as string | undefined) ?? ""}
+          />
+        </>
+      ),
     }),
     [
       t,
@@ -197,26 +236,16 @@ export function useSharedAboColumns({
         displayField: "default_delivery_station_day_string",
       },
       disabled,
-      render: (value: unknown, record: SubscriptionRecord) => {
-        // Use the backend annotation for editing, but translate for display.
-        // Explicit null check — the wire sends day_number as a NUMBER and
-        // Monday is 0, so a falsy guard skipped the translated render for
-        // every Monday row.
-        if (
-          record.delivery_day_number == null ||
-          record.delivery_day_number === "" ||
-          record.delivery_station_name === undefined
-        ) {
-          return value as string;
-        }
-
-        const dayKey =
-          DELIVERY_DAY_SHORT_KEYS[Number(record.delivery_day_number)];
-        const translatedDay = dayKey ? t(dayKey) : undefined;
-        return translatedDay && record.delivery_station_name
-          ? `${translatedDay} - ${record.delivery_station_name}`
-          : (value as string);
-      },
+      render: (value: unknown, record: SubscriptionRecord) => (
+        <>
+          {stationDayLabel(value, record, t)}
+          <OpenDeliveryStationButton
+            deliveryStationId={
+              record.delivery_station_id as string | null | undefined
+            }
+          />
+        </>
+      ),
     }),
     [t, deliveryStationDayAlign, stationOptions, disabled],
   );

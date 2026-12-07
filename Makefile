@@ -369,6 +369,12 @@ audit-frontend:
 secrets:
 	./scripts/secret_scan.sh
 
+# Date-tag main, move CHANGELOG.md's "Unreleased" under the tag, push both
+# (scripts/release.sh).
+.PHONY: release
+release:
+	./scripts/release.sh
+
 # --- Run the whole CI gate in one shot ---------------------------------------
 # Everything CI runs except the image builds and the nginx config check, in
 # roughly the order of their cost, so a cheap failure stops it early. The suite

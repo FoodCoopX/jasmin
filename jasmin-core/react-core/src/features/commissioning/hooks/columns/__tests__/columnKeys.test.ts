@@ -18,9 +18,46 @@ import {
   isDayVariationKey,
   parseDayVariationKey,
   planningModeTier,
+  spreadWeekAmounts,
   variationAmountKey,
   variationColumnKey,
+  weekCellKey,
 } from "../columnKeys";
+
+describe("per-week planning", () => {
+  const days = [{ id: "monday" }, { id: "thursday" }];
+  const variations = [{ id: "small" }, { id: "large" }];
+
+  it("plans a size's week in the first day's whole-day cell", () => {
+    expect(weekCellKey(days, "small")).toBe("day_monday_variation_small");
+    expect(weekCellKey([], "small")).toBeNull();
+  });
+
+  it("spreads each size's week amount over every day's whole-day cell", () => {
+    const spread = spreadWeekAmounts(
+      {
+        share_article: "carrots",
+        day_monday_variation_small: "0.5",
+        day_thursday_variation_small: "0.2",
+        day_monday_variation_large: "1",
+      },
+      days,
+      variations,
+    );
+
+    expect(spread).toEqual({
+      share_article: "carrots",
+      day_monday_variation_small: "0.5",
+      day_thursday_variation_small: "0.5",
+      day_monday_variation_large: "1",
+      day_thursday_variation_large: "1",
+    });
+  });
+
+  it("is planned with the whole-day cells", () => {
+    expect(planningModeTier("weeks")).toBe("bare");
+  });
+});
 
 // UUID-shaped ids, exactly as the backend emits them.
 const DAY = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";

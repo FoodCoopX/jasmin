@@ -26,6 +26,16 @@
   "operating_mode": {
     "title": "Operating mode"
   },
+  "web_app": {
+    "title": "Installed app"
+  },
+  "terms": {
+    "title": "Terms",
+    "station_term": "Pickup places",
+    "station_term_desc": "What does the farm call the places where members collect their shares? The German texts use this word, on the printed lists too; the English ones keep \"delivery station\".",
+    "share_term": "Shares and their sizes",
+    "share_term_desc": "What does the farm call its kinds of shares and their sizes? The German texts use these words, on the printed lists too; the English ones keep \"share type\" and \"size\"."
+  },
   "general": {
     "title": "General settings",
     "currency": "Currency",
@@ -171,11 +181,12 @@
     "sales": {
       "title": "Sales and purchasing"
     },
-    "default_planning_mode_basic": "by days",
+    "default_planning_mode_weeks": "per week",
+    "default_planning_mode_basic": "per day",
     "default_planning_mode_tours": "by tours",
     "default_planning_mode_stations": "by delivery stations",
     "default_planning_mode": "Planning is done: ",
-    "default_planning_mode_description": "Do all delivery stations of a delivery day get the same amounts? Then \"by days\". If tours or single delivery stations get different amounts, \"by tours\" or \"by delivery stations\": the share planning then has columns of its own for each tour or station. Every week opens in this mode, and a week already planned in more detail the way it was planned; it can be switched in the share planning every week.",
+    "default_planning_mode_description": "How different are the boxes of one size? An example with cucumbers in the S box: \"per week\" – every S box gets 1 cucumber, on every delivery day and at every delivery station. \"per day\" – on Tuesday every S box gets 1 cucumber, on Friday 2; the same at all delivery stations of a day. \"by tours\" – on Tuesday the S boxes at the delivery stations of tour 1 get 1 cucumber each, those of tour 2 get 2. \"by delivery stations\" – on Tuesday the S box at delivery station A gets 1 cucumber, at delivery station B 2. The share planning has one column per size for the whole week, for each delivery day, for each tour or for each delivery station accordingly. Every week opens in this mode, and a week already planned in more detail the way it was planned; it can be switched in the share planning every week.",
     "has_markets": "Sell at markets",
     "has_markets_desc": "Does the farm also sell at markets? Then switch it on: there are market prices, PLUs, product groups and weekly offers, plus the export for the scales, and articles can be marked for the markets in the harvest forecast. Without market sales, leave it off. Switching deletes nothing.",
     "sells_to_resellers": "Sells to resellers",
@@ -183,7 +194,7 @@
     "has_purchases": "Buys produce in",
     "has_purchases_desc": "Does the farm buy in vegetables or other produce from suppliers? Then leave it on: there are a supplier list, a purchase order list, the purchase documentation and statistics, and articles can be marked as bought in and given a supplier in the planning. If nothing is bought in, switch it off. Nothing is deleted, and it can be switched on again at any time.",
     "uses_organic_documentation": "Organic documentation",
-    "uses_organic_documentation_desc": "Is the farm inspected by an organic control body, as an organic farm or in conversion? Then leave it on: General gets the organic control number and the organic logo, and once the number is entered, articles, suppliers, offers, delivery notes, invoices, labels and the legal notice carry their organic details. Otherwise switch it off: a number already entered stays stored but doesn't count until it is switched on again.",
+    "uses_organic_documentation_desc": "Is the farm inspected by an organic control body, as an organic farm or in conversion? Then leave it on: the organic control number and the organic logo appear below, and once the number is entered, articles, suppliers, offers, delivery notes, invoices, labels and the legal notice carry their organic details. Otherwise switch it off: a number already entered stays stored but doesn't count until it is switched on again.",
     "crates_should_be_on_documents": "Empties are charged",
     "crates_should_be_on_documents_desc": "Does the produce go to resellers in empties that are charged and credited when they come back? Then leave it on: every order line from an offer brings the offer's empties along, one per PU or part of one, at the price in the empties list, and they appear on the order, the delivery note and the invoice; returned empties are entered with a negative quantity. If empties aren't charged, switch it off: no empties then go on these documents. It can be switched at any time and applies to everything created afterwards.",
     "different_offer_groups": "Different offer groups",
@@ -232,7 +243,7 @@
     "end_after_year": "Subscriptions end after one year",
     "end_after_year_desc": "Does every subscription run one year? Then switch this on: new subscriptions and renewals end on the Sunday before the same week next year. With neither rule on, the end date is entered by hand.",
     "auto_renewed": "Auto-renew subscriptions",
-    "auto_renewed_desc": "Should subscriptions continue unless cancelled? Then switch this on: if a subscription isn't cancelled by the deadline below, the app creates a follow-up draft overnight at the price then in force, and the office approves it. Trial subscriptions don't renew.",
+    "auto_renewed_desc": "Should subscriptions continue unless canceled? Then switch this on: if a subscription isn't canceled by the deadline below, the app creates a follow-up draft overnight at the price then in force, and the office approves it. Trial subscriptions don't renew.",
     "min_weeks_cancel": "Minimum weeks to cancel before end",
     "min_weeks_cancel_description": "How many weeks before a subscription ends is the last chance to cancel it before it renews? A subscription not canceled by then gets a renewal for another term overnight, as a draft the office confirms, e.g. with 6 it's six weeks before the subscription ends. The subscription list shows that date in the \"Cancel by\" column; trial subscriptions don't renew.",
     "share_type_changes": "Allow share size changes during an active subscription",
@@ -310,7 +321,7 @@
     "offer_tier_from": "from",
     "offer_tier_pu": "PU",
     "offer_tier_label": "Tier",
-    "offer_prices_are_per_pu": "Show prices per packaging unit in offers",
+    "offer_prices_are_per_pu": "Show prices per PU in offers",
     "offer_prices_are_per_pu_desc": "Should resellers see the price of a whole PU on the offer instead of per kg, piece or bunch? Then switch it on: the offer converts each price to the PU, e.g. lettuce at €0.80 per piece with 12 pieces per PU → €9.60 per PU. Orders and invoices still charge per kg, piece or bunch. The same switch is on the offers page too.",
     "footer": {
       "title": "Document footers"

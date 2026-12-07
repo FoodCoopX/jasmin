@@ -209,6 +209,7 @@ class TestInitSentry:
         assert captured["before_breadcrumb"] is before_breadcrumb
         assert captured["before_send_transaction"] is before_send_transaction
         assert captured["include_local_variables"] is False
+        assert captured["trace_propagation_targets"] == []
         assert captured["environment"] == "production"
 
 

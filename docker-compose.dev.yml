@@ -237,12 +237,15 @@ services:
     #     psql -U ${POSTGRES_USER:-jasmin} -c \
     #     "CREATE DATABASE glitchtip OWNER ${POSTGRES_USER:-jasmin};"
     # Pinned to a published patch tag; keep this in sync with the prod compose
-    # pin and with glitchtip-migrate and glitchtip-worker below.
-    image: glitchtip/glitchtip:6.2.6
+    # pin and with glitchtip-migrate below. This one process serves the UI and
+    # ingest and also runs GlitchTip's task worker and scheduler.
+    image: glitchtip/glitchtip:7.0.0
     # Opt-in (see uptime-kuma): excluded from ``make dev-up``. Enable with
     # ``docker compose --profile observability up``.
     profiles: ["observability"]
     environment:
+      # glitchtip-migrate sets the database up before this starts.
+      SKIP_INIT: "true"
       DATABASE_URL: postgres://${POSTGRES_USER:-jasmin}:${POSTGRES_PASSWORD:-DontForgetMeAgain}@postgres:5432/glitchtip
       SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-dev-glitchtip-secret-key-change-in-prod}
       PORT: "8000"
@@ -261,9 +264,9 @@ services:
     networks: [jasmin-dev]
 
   glitchtip-migrate:
-    # GlitchTip's web and worker roles don't migrate their database: this
-    # one-shot run does before either starts, then exits.
-    image: glitchtip/glitchtip:6.2.6
+    # glitchtip-web skips its database setup (SKIP_INIT): this one-shot run
+    # does it before the web starts, then exits.
+    image: glitchtip/glitchtip:7.0.0
     profiles: ["observability"] # opt-in (see glitchtip-web)
     command: ./bin/run-migrate.sh
     environment:
@@ -273,25 +276,6 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
-    networks: [jasmin-dev]
-
-  glitchtip-worker:
-    # Pinned patch tag — keep in sync with glitchtip-web above and the prod pin.
-    image: glitchtip/glitchtip:6.2.6
-    profiles: ["observability"] # opt-in (see glitchtip-web)
-    environment:
-      SERVER_ROLE: worker # the image's start script runs the task worker
-      DATABASE_URL: postgres://${POSTGRES_USER:-jasmin}:${POSTGRES_PASSWORD:-DontForgetMeAgain}@postgres:5432/glitchtip
-      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-dev-glitchtip-secret-key-change-in-prod}
-      GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN:-http://localhost:8004}
-      REDIS_URL: redis://redis:6379/2
-      EMAIL_URL: smtp://mailhog:1025
-      DEFAULT_FROM_EMAIL: glitchtip@localhost
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-      glitchtip-migrate:
-        condition: service_completed_successfully
     networks: [jasmin-dev]
 
 volumes:

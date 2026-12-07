@@ -10,7 +10,11 @@ import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
 
-import axiosInstance, { inRefreshTurn, performRefresh } from "@shared/services/api";
+import axiosInstance, {
+  inRefreshTurn,
+  performRefresh,
+  subscribeRefreshedUser,
+} from "@shared/services/api";
 import {
   SUPER_ADMIN_AUTH_ENDPOINTS,
   TENANT_AUTH_ENDPOINTS,
@@ -23,6 +27,7 @@ import type {
   LoginOrChallengeResponse,
   LoginRequest,
   LoginResponse,
+  LoginUser,
   PublicRegisterRequest,
   PublicRegisterResponse,
 } from "@shared/api/generated/models";
@@ -120,6 +125,27 @@ export function useAuth() {
   return context;
 }
 
+function readStoredMeta(): AuthMetadata | null {
+  try {
+    const stored = localStorage.getItem("auth");
+    return stored ? (JSON.parse(stored) as AuthMetadata) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether `user` is the same login as `refreshed`, routed the same way: the
+ *  same roles, member and reseller. */
+function sameAccess(user: AuthUser, refreshed: LoginUser): boolean {
+  return (
+    user.id === refreshed.id &&
+    [...(user.roles ?? [])].sort().join() ===
+      [...refreshed.roles].sort().join() &&
+    (user.member_id ?? null) === (refreshed.member_id ?? null) &&
+    (user.reseller_id ?? null) === (refreshed.reseller_id ?? null)
+  );
+}
+
 // ---- Hostname helpers ----------------------------------------------------
 function getEndpoints(): AuthEndpoints {
   return isSuperAdminHost(window.location.hostname)
@@ -168,17 +194,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // A refresh answer carries the user as the server has it now. Where its
+  // roles, member or reseller differ from the stored user's — an admin changed
+  // them, or the stored user is gone: a tab on an older bundle drops it when
+  // its refresh loses a race, and clearing the site's storage keeps the cookie
+  // — it takes their place, so JasminApp routes on the current ones. Fields
+  // the answer lacks, the client's own, stay.
+  useEffect(() => {
+    return subscribeRefreshedUser((user) => {
+      const stored = readStoredMeta();
+      const storedUser = stored?.user;
+      const next: AuthMetadata =
+        storedUser && sameAccess(storedUser, user)
+          ? stored
+          : {
+              ...(stored ?? {}),
+              user:
+                storedUser?.id === user.id
+                  ? { ...storedUser, ...user }
+                  : { ...user },
+            };
+      if (next !== stored) {
+        try {
+          localStorage.setItem("auth", JSON.stringify(next));
+        } catch {
+          /* the tab keeps the user in memory */
+        }
+      }
+      setMeta((current) =>
+        current?.user && sameAccess(current.user, user) ? current : next,
+      );
+    });
+  }, []);
+
   // Hydrate user metadata from localStorage and attempt silent refresh on boot.
   useEffect(() => {
     let hadSession = false;
-    let hadUser = false;
     try {
       const storedMeta = localStorage.getItem("auth");
       if (storedMeta) {
         const parsed = JSON.parse(storedMeta) as AuthMetadata;
         setMeta(parsed);
         hadSession = true;
-        hadUser = !!parsed.user;
       }
     } catch (err) {
       console.error("Failed to parse stored auth metadata:", err);
@@ -197,21 +254,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const { user } = await performRefresh();
-        // The cookie can outlive the stored metadata: a tab on an older bundle
-        // drops the metadata when its refresh loses a race, and clearing the
-        // site's storage keeps the cookie. Without a user, JasminApp has no
-        // roles to route on, so the refresh answer's user (the tenant realm
-        // sends one) takes the stored one's place.
-        if (user && !hadUser && !cancelled) {
-          const restored: AuthMetadata = { user: { ...user } };
-          setMeta(restored);
-          try {
-            localStorage.setItem("auth", JSON.stringify(restored));
-          } catch {
-            /* the tab keeps the user in memory */
-          }
-        }
+        // The refreshed user reaches ``meta`` through the subscription above.
+        await performRefresh();
         // Silent refresh succeeded → we're authenticated. We deliberately do
         // NOT enrich the tenant context here. The deterministic effect in
         // TenantContext (keyed on the tenant id) owns post-refresh enrichment:

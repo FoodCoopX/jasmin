@@ -3,20 +3,24 @@
  * the station's days on them, as the server holds them.
  */
 import type {
+  DeliveryStation,
   DeliveryStationDay,
   SharesDeliveryDay,
 } from "@shared/api/generated/models";
-import { makeSharesDeliveryDay } from "@/test/modelFixtures";
+import {
+  makeDeliveryStation,
+  makeSharesDeliveryDay,
+} from "@/test/modelFixtures";
 
 export const NOW = new Date(2026, 9, 6, 12, 0);
 
-export type Station = { id: string; short_name?: string; contact?: { name?: string } };
+export type Station = DeliveryStation;
 
-export const STATION: Station = {
+export const STATION: Station = makeDeliveryStation({
   id: "station-mill",
   short_name: "Mill",
-  contact: { name: "Old Mill" },
-};
+  company_name: "Old Mill",
+});
 
 export const deliveryDay = (
   id: string,
@@ -39,7 +43,7 @@ export function stationDay(
     delivery_station: STATION.id,
     delivery_station_short_name: STATION.short_name ?? "",
     delivery_station_is_active: true,
-    delivery_station_name: STATION.contact?.name ?? null,
+    delivery_station_name: STATION.company_name ?? null,
     coords_lat: null,
     coords_lon: null,
     tour_assignment_missing: false,

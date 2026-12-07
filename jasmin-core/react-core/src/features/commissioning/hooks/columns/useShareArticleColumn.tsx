@@ -4,8 +4,10 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { useRoles } from "@shared/auth";
 import ToolTipIcon from "@shared/ui/ToolTipIcon";
 import { hasTierPrice, pickTierPriceFromAmount } from "@shared/utils/tierPrice";
+import OpenShareArticleButton from "../../components/OpenShareArticleButton";
 import { useShareArticles } from "../useShareArticles";
 import {
   computeShareArticlePatch,
@@ -90,6 +92,7 @@ export const useShareArticleColumn = (config: ShareArticleColumnConfig = {}) => 
   } = config;
 
   const { t } = useTranslation();
+  const { isOffice } = useRoles();
 
   const { shareArticles, loading: shareArticlesLoading } =
     useShareArticles(filters);
@@ -222,8 +225,8 @@ export const useShareArticleColumn = (config: ShareArticleColumnConfig = {}) => 
     return titleText;
   }, [t, showFruitsOnly, showVegsOnly, showFruitsAndVegs, tooltip]);
 
-  const shareArticleColumn = useMemo(
-    () => ({
+  const shareArticleColumn = useMemo(() => {
+    const column = {
       title: columnTitle,
       dataIndex: "share_article_name",
       key: "share_article_name",
@@ -241,15 +244,29 @@ export const useShareArticleColumn = (config: ShareArticleColumnConfig = {}) => 
       sortable: true,
       disabled: disableCondition,
       ...overrides,
-    } as EditableColumnConfig<TableRecord>),
-    [
-      columnTitle,
-      shareArticles,
-      fieldChangeHandler,
-      overrides,
-      disableCondition,
-    ]
-  );
+    } as EditableColumnConfig<TableRecord>;
+    if (!isOffice) return column;
+    // The arrow goes after whatever the caller renders in the cell.
+    const renderValue = column.render;
+    return {
+      ...column,
+      render: (value: unknown, record: TableRecord, index: number) => (
+        <>
+          {renderValue ? renderValue(value, record, index) : (value as string)}
+          <OpenShareArticleButton
+            shareArticleId={record.share_article as string | null | undefined}
+          />
+        </>
+      ),
+    };
+  }, [
+    columnTitle,
+    shareArticles,
+    fieldChangeHandler,
+    overrides,
+    disableCondition,
+    isOffice,
+  ]);
 
   return {
     shareArticleColumn,

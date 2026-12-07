@@ -67,6 +67,14 @@ the matching section of Part 1.
   fails, say so instead of giving the message.
   They can run side by side as long as the reviewer reads only: a second test
   run would clobber the suite's schema.
+- **Every commit message comes with its `CHANGELOG.md` entry.** Write it under
+  `## Unreleased` in the same step, for whoever runs a fork: what to do before
+  or after deploying (env vars, commands, services), and the behaviour users
+  notice. Internal refactors, tests and tooling get no entry. Releases are cut
+  by the user with `make release` (a `vYYYY.MM.DD` tag on main); never run it.
+- **The word "Tapir" never appears in a commit message or in `CHANGELOG.md`.**
+  Describe the case without the name: "when jasmin runs inside a host
+  application", "the synced share types". Code, comments and tests may name it.
 - **Never guess paths.** Always check which ones this repository actually uses —
   no reverse-engineering a plausible path.
 - **One plain command per shell call — subagents included.** Read, search and
@@ -92,7 +100,10 @@ the matching section of Part 1.
 - **Never reference `docs/*.md` files in code comments.** Audit / TODO / roadmap
   docs get deleted as work lands, and the references rot. If a comment needs
   context, inline the _fact_ itself — not a pointer. `CLAUDE.md` and `README.md`
-  at the repo root are the only durable exceptions and may be referenced.
+  at the repo root are durable and may be referenced, and so may the GDPR
+  documents in `docs/gdpr/`: they are tracked compliance records the code must
+  agree with (e.g. `apps/gdpr/vvt.py` with `processing-activities.md` and
+  `data-inventory.md`).
 - **Comments explain the code as it is, not how it got there.** Write a comment
   only when a reader needs it to understand the current code: a non-obvious
   reason, constraint, invariant or pitfall, or why an obvious-looking
@@ -138,7 +149,7 @@ the matching section of Part 1.
 - **Frontend identifiers say `Subscription`, not `Abo`.** The
   `src/features/abos/` folder keeps its name, but the names inside it don't
   carry the German word on: name new ones `Subscription…`, and rename an `Abo…`
-  identifier (`useSharedAboColumns`, `useAbosColumns`, …) in a file you change
+  identifier (`useAbosColumns`, `useRejectAboModal`, …) in a file you change
   anyway — frontend-internal names aren't frozen. The generated client's names
   (`commissioningAbos…`, `CommissioningAbosListParams`) follow the `abos` API
   path and stay.
@@ -486,7 +497,8 @@ time.
   site hides the same gap everywhere else it occurs. When a finding is a stub
   gap rather than a real defect, fix it at the source with one narrow, named
   accessor: `core/tenant_db.py` (django-tenants' `connection.schema_name` /
-  `.tenant`), `apps/shared/request_utils.py` (`body`, `auth_user`,
+  `.tenant`), `core/jwt_tokens.py` (`encoded_token`, simplejwt's token
+  annotation), `apps/shared/request_utils.py` (`body`, `auth_user`,
   `request_tenant`), `apps/shared/super_admin/permissions.py`
   (`super_admin_user`), `core/throttling.py` (`set_throttle_scope`). Those
   exist so the untyped read happens once, with the reason written down.
@@ -670,6 +682,9 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   `npm run lint`, `npm run build`, `npm run test:run`. type-check skips
   `vi.mock()` strings, so tests catch stale `vi.mock` paths and the
   `no-raw-axios` allowlist.
+- **A component is its module's default export as `export default function
+  Name()`**, not declared first and exported below. Existing files of the
+  other form change only when touched anyway.
 - **Frontend source is TypeScript** — `.ts`/`.tsx`, no new `.js`/`.jsx` in
   `src/`. ESLint's plain-JS `no-unused-vars` can't see a name used only in
   JSX, and type-check skips `.jsx`.
@@ -696,6 +711,12 @@ cards/sections are co-located in `src/features/<app>/components/`. See
   `error` over every hand-written `.tsx` with zero debt, so a missing
   `alt`, a label-less control or a stray `autoFocus` fails `npm run lint`. Add
   `aria-label`s as you go rather than discovering them in CI.
+- **No black hover tooltips.** Never wrap an element in AntD's `Tooltip`: its
+  default is black. A hint goes into a `ToolTipIcon` (`@shared/ui`) placed
+  beside the heading, button or mark it explains. Only the shared components
+  that build on `Tooltip` (`ToolTipIcon`, `ButtonLibrary`,
+  `DisabledReasonTooltip`) import it, and they give it the house look with
+  `classNames={{ root: "custom-tooltip" }}`.
 - **Don't use AntD `<Empty/>`** — use the shared `EmptyHint` (`@shared/ui`) for
   every "nothing here" state, including inside an AntD table via
   `locale={{ emptyText: <EmptyHint>…</EmptyHint> }}`.
@@ -1312,8 +1333,10 @@ npm run lint:fix                 # Auto-fix issues
 flow — run `./scripts/deploy.sh` from the repo root on the server. It is
 idempotent: validates `.env`, issues the wildcard cert, pulls the newest build
 of every image tag and builds, tags the build as a release (`<UTC time>-<git
-hash>`, the last five kept), snapshots the database, brings the core stack up,
-waits for backend health, migrates.
+hash>`, the last five kept), snapshots the database, runs the new migrations on
+a copy of it (`scripts/migration_trial.sh`, which stops the deploy before
+anything changes when one fails), brings the core stack up, waits for backend
+health, migrates.
 `scripts/update.sh` is the "I pushed — now what?" wrapper around it, and it
 deploys only a commit CI passed: before it fast-forwards it asks the GitHub API
 (no token — the repository is public) for the newest CI run of that commit's
@@ -1381,8 +1404,7 @@ their schemas themselves. In production, run them in the backend container
 | `reconcile_current_stock` | prod | Compares one tenant's stock balances and snapshots with the movement ledger; `--fix` rebuilds the rows that drifted. Run when stock figures look wrong. |
 | `normalize_ibans` | prod, once after its deploy | Rewrites every billing profile's IBAN into the canonical form the SEPA export needs (no spaces, upper-case), in all active tenants or in `--tenant <schema>`; preview with `--dry-run`. Idempotent. An IBAN that is invalid even then is left unchanged and listed by member number for the office to correct. Run it once after the deploy that brought it; afterwards only when stored IBANs look wrong. |
 | `regenerate_charge_schedules` | prod | Re-plans every billable subscription's charges, in all active tenants or in `--tenant <schema>`. A subscription change re-plans its own charges and the office can regenerate its tenant's; run this when every tenant needs it, e.g. after a billing change. |
-| `recompute_donation_joker_shares` | prod, one-shot | Recomputes the shares in weeks with a donation joker, for rows built while donation jokers still counted as production demand. Idempotent; `--tenant <schema>` for one tenant. |
-| `recompute_virtual_size_shares` | prod, once after its deploy | Recomputes the writable-week shares of every physical size a virtual size packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand on the member running each week. Idempotent; `--tenant <schema>` for one tenant. |
+| `recompute_virtual_size_shares` | prod | Recomputes the writable-week shares of every physical size a virtual size packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand on the member running each week. Run it when a virtual size's demand shows on a succeeded size. Idempotent; `--tenant <schema>` for one tenant. |
 | `clear_legacy_crate_notes` | prod, one-shot | Clears the "+N" / "-N" notes the crate amount adjustment used to write on order, delivery-note and invoice crate rows, which the crate summaries would now show as the office's own. Only a note that is exactly a sign and a number goes; a finalized row, or one of a finalized document, keeps its note and is counted. Idempotent; `--dry-run`, `--tenant <schema>` for one tenant. |
 | `prune_orphan_support_tickets` | prod | Deletes the support tickets of tenants that no longer exist. Huey runs it nightly at 04:45; run it by hand right after a tenant teardown. |
 | `replay_gdpr_deletions` | prod, after a restore | Re-applies the GDPR erasures a backup restore undid, from the deletion ledger kept outside the database (`--ledger`, `--dry-run`). Run it after the restore and before the app serves requests again; the module docstring has the command line. |

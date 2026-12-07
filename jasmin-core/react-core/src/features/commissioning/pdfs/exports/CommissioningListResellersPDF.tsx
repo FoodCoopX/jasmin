@@ -1,7 +1,8 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
 import type { CommissioningListResellersEntry } from "@shared/api/generated/models";
-import { useVegetableSizeOptions, useUnitOptions } from "@hooks/index";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
 import { formatNumber } from "@shared/utils/numberFormat";
 import { orderLineArticleLabel } from "@features/commissioning/utils/orderLineLabel";
 import {
@@ -184,8 +185,9 @@ const CommissioningListResellersPDF = ({
   t,
   locale = "de-DE",
 }: CommissioningListResellersPDFProps) => {
-  const { getUnitLabel } = useUnitOptions();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
+  const getUnitLabel = (value: string) => getUnitLabelPure(value, t);
+  const getVegetableSizeLabel = (value: string) =>
+    getVegetableSizeLabelPure(value, t);
   const title = t("commissioning.commissioning_list_resellers_short");
   const day = { year, week, dayName };
 

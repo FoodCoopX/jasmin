@@ -40,7 +40,7 @@
   "test_title": "Test-E-Mail senden",
   "test_recipient": "Empfänger",
   "test_recipient_placeholder": "Empfänger auswählen",
-  "test_description_restricted": "Die Test-E-Mail prüft, ob der Versand mit diesen Einstellungen klappt. Sie geht nur an die eigene Adresse oder an die E-Mail des Hofs unter Konfiguration → Allgemein. Kommt sie durch, gilt die Konfiguration als verifiziert.",
+  "test_description_restricted": "Die Test-E-Mail prüft, ob der Versand mit diesen Einstellungen klappt. Sie geht nur an die eigene Adresse oder an die E-Mail des Hofs. Kommt sie durch, gilt die Konfiguration als verifiziert.",
   "email_required": "E-Mail ist erforderlich",
   "email_invalid": "Bitte eine gültige E-Mail-Adresse eingeben",
   "test_description": "Eine Test-E-Mail wird gesendet, um zu überprüfen, ob die Konfiguration korrekt funktioniert.",

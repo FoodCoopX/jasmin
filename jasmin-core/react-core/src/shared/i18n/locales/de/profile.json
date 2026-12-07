@@ -71,7 +71,7 @@
     "confirm_instructions": "Die App sollte jetzt einen 6-stelligen Code anzeigen, der sich alle 30 Sekunden ändert. Hier eingeben:",
     "code_label": "6-stelliger Code",
     "activate": "2FA aktivieren",
-    "activated": "Zwei-Faktor-Authentifizierung ist jetzt aktiv.",
+    "activated": "Zwei-Faktor-Authentifizierung ist jetzt aktiv. Andere Geräte sind abgemeldet und melden sich mit einem Code neu an.",
     "recovery_codes_title": "Wiederherstellungscodes",
     "recovery_codes_intro": "Diese Codes an einem sicheren Ort speichern. Einer davon wird gebraucht, wenn das Telefon verloren geht. Jeder Code funktioniert nur einmal.",
     "copy_codes": "Codes kopieren",

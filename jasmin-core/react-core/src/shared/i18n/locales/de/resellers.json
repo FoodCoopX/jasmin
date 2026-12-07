@@ -1,6 +1,6 @@
 {
     "list_resellers": "Liste Wiederverkäufer",
-    "is_also_delivery_station": "ist auch Verteilstation",
+    "is_also_delivery_station": "ist auch $t(terms.station)",
     "is_seller": "ist auch Lieferant", 
     "is_active": "aktiv",
     "first_name": "Vorname",
@@ -11,7 +11,7 @@
     "zip_code": "PLZ",
     "city": "Stadt", 
     "list_sellers":"Liste Lieferanten Zukauf",
-    "organic_control_number": "Biokontrollnummer",
+    "organic_control_number": "Biokontroll­nummer",
     "organic_certificates": "Biozertifikate",
     "organic_certificates_button": {
         "valid": "Zertifikate verwalten – ein Zertifikat ist heute gültig",

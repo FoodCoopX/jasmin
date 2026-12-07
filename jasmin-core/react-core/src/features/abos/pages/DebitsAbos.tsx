@@ -11,11 +11,11 @@ import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { CreateBillingRunModal } from "@features/abos/modals/CreateBillingRunModal";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Popconfirm, Space } from "antd";
+import { Alert, Button, Popconfirm, Space } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ExplainerText, PageHeader, StatusTag } from "@shared/ui";
 import type { StatusTagState } from "@shared/ui";
-import dayjs from "dayjs";
+import dayjs, { type Dayjs } from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -30,9 +30,14 @@ const RUN_STATE: Record<string, StatusTagState> = {
 export default function DebitsAbos() {
   const { t } = useTranslation();
   const { formatDateTimeWithFallback } = useTimeFormat();
-  const { formatDateWithFallback } = useDateFormat();
+  const { formatDateWithFallback, monthFormat } = useDateFormat();
   const { formatCurrency } = useCurrency();
   const [createOpen, setCreateOpen] = useState(false);
+  const [createMonth, setCreateMonth] = useState<Dayjs | null>(null);
+  const openCreate = (month: Dayjs | null) => {
+    setCreateMonth(month);
+    setCreateOpen(true);
+  };
   const [selectedYear, setSelectedYear] = useState<number>(dayjs().year());
   const queryClient = useQueryClient();
 
@@ -54,6 +59,20 @@ export default function DebitsAbos() {
       ),
     [runsData],
   );
+
+  // Months whose debit run left charges out: they came due after it was
+  // created. Only direct-debit runs, the kind this page creates.
+  const monthsWithChargesLeftOut = useMemo(() => {
+    const byMonth = new Map<string, number>();
+    for (const run of runs) {
+      if (run.payment_method !== "SEPA_DD" || !run.unbundled_charge_count) continue;
+      byMonth.set(run.period_start, run.unbundled_charge_count);
+    }
+    return [...byMonth].map(([periodStart, count]) => ({
+      month: dayjs(periodStart),
+      count,
+    }));
+  }, [runs]);
 
   useEffect(() => {
     if (error) {
@@ -218,10 +237,27 @@ export default function DebitsAbos() {
         />
       </div>
       <div className="mt-2em mb-2em">
-        <Button type="primary" onClick={() => setCreateOpen(true)}>
+        <Button type="primary" onClick={() => openCreate(null)}>
           {t("abos.debits_create_run")}
         </Button>
       </div>
+      {monthsWithChargesLeftOut.map(({ month, count }) => (
+        <Alert
+          key={month.format("YYYY-MM")}
+          type="warning"
+          showIcon
+          className="mb-16"
+          message={t("abos.debits_charges_left_out", {
+            count,
+            month: month.format(monthFormat),
+          })}
+          action={
+            <Button size="small" onClick={() => openCreate(month)}>
+              {t("abos.debits_create_run")}
+            </Button>
+          }
+        />
+      ))}
       <ReadOnlyReportTable
         rowKey="id"
         loading={isFetching}
@@ -232,6 +268,7 @@ export default function DebitsAbos() {
 
       <CreateBillingRunModal
         open={createOpen}
+        initialMonth={createMonth}
         onClose={() => setCreateOpen(false)}
         onCreated={invalidateRuns}
       />

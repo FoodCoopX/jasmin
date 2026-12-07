@@ -114,14 +114,15 @@ describe("useShareArticleListColumns column set", () => {
     expect(buildColumns()[0]).toBe(baseArgs.isActiveColumn);
   });
 
-  it("puts the prices button right after the name when the page passes one", () => {
+  it("puts the prices button after the locked fields when the page passes one", () => {
     const ids = columnIds(buildColumns({ priceModalColumn }));
 
-    expect(ids.slice(1, 5)).toEqual([
+    expect(ids.slice(1, 6)).toEqual([
       "article_number",
       "name",
-      "prices",
       "default_movement_unit",
+      "is_purchased",
+      "prices",
     ]);
   });
 
@@ -199,6 +200,8 @@ describe("useShareArticleListColumns column set", () => {
 
     for (const key of saleColumns) {
       expect(findColumn(columns, key).hidden, key).toBe(true);
+      // A field the farm doesn't use stays out of the edit dialog too.
+      expect(findColumn(columns, key).hideInModal, key).toBe(true);
     }
     expect(findColumn(columns, "default_kg_per_pu_harvest").hidden).toBeFalsy();
   });
@@ -566,6 +569,15 @@ describe("useShareArticleListColumns locked cells", () => {
       expect(isDisabled(column, { key: "sa-x", can_be_deleted: null })).toBe(false);
     },
   );
+
+  it("locks the organic status like the movement unit", () => {
+    tenantState.tenant = { organic_control_number: "AT-BIO-301" };
+    const column = findColumn(buildColumns(), "organic_status");
+
+    expect(isDisabled(column, harvestedArticle)).toBe(true);
+    expect(isDisabled(column, purchasedArticle)).toBe(false);
+    expect(isDisabled(column, { ...harvestedArticle, key: -1 })).toBe(false);
+  });
 
   const harvestKeys = [
     "default_kg_per_pu_harvest",

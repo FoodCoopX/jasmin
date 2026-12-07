@@ -263,7 +263,7 @@ class DeliveryStationDay(JasminModel, TimeBoundMixin):
         """
         from ..services.share_demand_service import ShareDemandService
 
-        return ShareDemandService.share_option_capacity_count(
+        return ShareDemandService.capacity_count(
             delivery_station_day_id=self.id,
             year=year,
             delivery_week=delivery_week,

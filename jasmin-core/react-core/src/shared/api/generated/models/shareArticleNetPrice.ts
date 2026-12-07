@@ -17,6 +17,7 @@ queries (one per reverse relation) instead of N*R — see
  */
 export interface ShareArticleNetPrice {
   readonly id: string;
+  readonly can_be_edited: boolean;
   valid_from: string;
   /** @nullable */
   valid_until?: string | null;

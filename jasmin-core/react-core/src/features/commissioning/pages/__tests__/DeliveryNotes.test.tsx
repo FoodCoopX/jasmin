@@ -151,6 +151,7 @@ vi.mock("@shared/ui", async () => ({
     <div data-testid="explainer">{children}</div>
   ),
   ViewDetailsButton: () => <button>view-details</button>,
+  ToolTipIcon: () => null,
   // The page renders ``BulkActionButton`` directly with apiFunction +
   // selectedIds. We mirror just enough of its real behaviour to surface
   // the catch → notify.error path — that's the FinalizedError plan item.

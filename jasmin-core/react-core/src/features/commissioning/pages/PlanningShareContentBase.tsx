@@ -1,5 +1,6 @@
 import {
   AddShareArticleEntry,
+  DayGroupingToggle,
   NoVariationColumnsBanner,
 } from "@features/commissioning/components";
 import {
@@ -10,6 +11,8 @@ import {
   dayVariationKey,
   parseDayVariationKey,
   planningModeTier,
+  spreadWeekAmounts,
+  WEEK_PLANNING_MODE,
   useAmountUnitSizeColumns,
   useDeliveryDayColumns,
   useFinalColumn,
@@ -80,7 +83,6 @@ import {
 import { hasPurchasedSuffix, isWeekInPast, mondayOfIsoWeek, toApiDate } from "@shared/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import type { FormInstance } from "antd";
-import { Button, Space } from "antd";
 import type { Key } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -207,15 +209,18 @@ export default function PlanningShareContentBase({
     [selectedYear, selectedWeek, shareOption],
   );
   const {
+    weeksOk,
     daysOk,
     toursOk,
     refetch: refetchGranularity,
   } = useShareContentGranularity(granularParams);
   const [planningMode, setPlanningMode] = usePlanningMode({
     defaultMode: defaultPlanningGranularity,
+    weeksOk,
     daysOk,
     toursOk,
     toursExist,
+    severalDays: shareDeliveryDays.length > 1,
     ready: !shareDeliveryDaysLoading,
     week: `${shareOption}-${selectedYear}-${selectedWeek}`,
   });
@@ -564,6 +569,15 @@ export default function PlanningShareContentBase({
         processedRecord[plannedKey] = processedRecord[plannedKey] || 0;
       });
 
+      // A stock-only row has no plan yet: it gets what a newly picked article gets.
+      if (record.is_stock_only === true && record.share_article) {
+        previousArticleIdRef.current = null;
+        applyRowDefaults(String(record.share_article), String(record.unit), {
+          getFieldValue: (field) => processedRecord[field],
+          setFieldsValue: (values) => Object.assign(processedRecord, values),
+        });
+      }
+
       // Now process all fields for the form
       Object.keys(processedRecord).forEach((key) => {
         if (key.startsWith("day_")) {
@@ -587,7 +601,7 @@ export default function PlanningShareContentBase({
 
       return processedRecord;
     },
-    [shareDeliveryDays, shareTypeVariations, planningMode],
+    [shareDeliveryDays, shareTypeVariations, planningMode, applyRowDefaults],
   );
 
   const customSave = useCallback(
@@ -608,7 +622,10 @@ export default function PlanningShareContentBase({
         }
       }
 
-      const processedData = { ...transformedData };
+      const processedData =
+        planningMode === WEEK_PLANNING_MODE
+          ? spreadWeekAmounts(transformedData, shareDeliveryDays, shareTypeVariations)
+          : { ...transformedData };
 
       // The form's transformedData carries three parallel tiers of every
       // (day, variation) cell — bare, per-tour, per-station. Only the
@@ -666,6 +683,7 @@ export default function PlanningShareContentBase({
     [
       planningMode,
       shareDeliveryDays,
+      shareTypeVariations,
       selectedYear,
       selectedWeek,
       t,
@@ -787,8 +805,8 @@ export default function PlanningShareContentBase({
       targetWeightAverages,
     });
 
-  // Live still-free indicator: forecast + current stock − Σ (planned per day),
-  // all in the row's own unit. Per-day planned is derived from the variation
+  // Live still-free indicator: stock + forecast not yet harvested − Σ (planned
+  // per day), all in the row's own unit. Per-day planned is derived from the variation
   // cells the user is editing right now (`computePlannedAmountForDay`), not
   // the saved `day_X_planned_amount` snapshot, which lags a save behind.
   // EditableCell hands `record === liveRecord` to this render while the row
@@ -798,6 +816,7 @@ export default function PlanningShareContentBase({
       const forecastAmount = forecastAmountInRowUnit(record);
       const currentStock =
         parseFloat(String(record.current_stock_begin_of_week)) || 0;
+      const harvested = parseFloat(String(record.harvested_this_week)) || 0;
 
       const totalPlanned = shareDeliveryDays.reduce(
         (sum, deliveryDay) =>
@@ -812,7 +831,7 @@ export default function PlanningShareContentBase({
         0,
       );
 
-      return forecastAmount + currentStock - totalPlanned;
+      return currentStock + Math.max(forecastAmount - harvested, 0) - totalPlanned;
     },
     [
       shareDeliveryDays,
@@ -1036,30 +1055,19 @@ export default function PlanningShareContentBase({
           {/* Planning-view controls: granularity + how days are grouped. */}
           <div className="flex-col planning-controls__view">
             <PlanningModeSelector
-              key={`${daysOk}-${toursOk}`}
+              key={`${weeksOk}-${daysOk}-${toursOk}`}
               value={planningMode}
               onChange={setPlanningMode}
               disabled={isPast}
               toursExist={toursExist}
+              severalDays={shareDeliveryDays.length > 1}
+              weeksOk={weeksOk ?? undefined}
               daysOk={daysOk ?? undefined}
               toursOk={toursOk ?? undefined}
             />
-            <Space.Compact>
-              <Button
-                type={showDaysTogether ? "default" : "primary"}
-                aria-pressed={!showDaysTogether}
-                onClick={() => setShowDaysTogether(false)}
-              >
-                {t("commissioning.separate_days")}
-              </Button>
-              <Button
-                type={showDaysTogether ? "primary" : "default"}
-                aria-pressed={showDaysTogether}
-                onClick={() => setShowDaysTogether(true)}
-              >
-                {t("commissioning.combined_view")}
-              </Button>
-            </Space.Compact>
+            {planningMode !== WEEK_PLANNING_MODE && (
+              <DayGroupingToggle daysTogether={showDaysTogether} onChange={setShowDaysTogether} />
+            )}
           </div>
 
           {/* Weekly buy-in ("Zukauf") cost, computed from the loaded grid. */}
@@ -1156,6 +1164,7 @@ export default function PlanningShareContentBase({
         delivery_week={selectedWeek}
         shareOption={shareOption}
         showDaysTogether={showDaysTogether}
+        planningMode={planningMode}
         onSave={() => {
           invalidateData(); // Refresh the main table
         }}

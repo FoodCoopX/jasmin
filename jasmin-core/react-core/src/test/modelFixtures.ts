@@ -73,6 +73,7 @@ export function makeShareType(
     share_type_variation_sizes_in_use: "",
     variations_valid_until_max: null,
     has_open_ended_variation: false,
+    has_subscriptions: false,
     can_be_deleted: true,
     ...fields,
   };

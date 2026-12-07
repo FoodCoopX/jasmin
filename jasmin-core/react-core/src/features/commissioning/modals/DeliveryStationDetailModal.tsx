@@ -13,7 +13,10 @@ import {
   useCommissioningDeliveryStationsDaysList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type { DeliveryStationDay } from "@shared/api/generated/models/deliveryStationDay";
-import type { CommissioningDeliveryStationsDaysListParams } from "@shared/api/generated/models";
+import type {
+  CommissioningDeliveryStationsDaysListParams,
+  DeliveryStation,
+} from "@shared/api/generated/models";
 import {
   useActiveStatusColumn,
   useDateFormat,
@@ -55,13 +58,6 @@ import {
 } from "@shared/ui";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import { useRoles } from "@shared/auth";
-
-interface DeliveryStation {
-  id: string;
-  short_name?: string;
-  contact?: { name?: string };
-  [key: string]: unknown;
-}
 
 interface StationDayRecord extends TableRecord {
   delivery_day?: string;
@@ -505,7 +501,7 @@ const DeliveryStationDetailModal: FC<DeliveryStationDetailModalProps> = ({
       {confirmHolder}
       <Modal
         title={`${t("delivery.station_delivery_days_details")} ${
-          deliveryStation?.short_name || deliveryStation?.contact?.name || ""
+          deliveryStation?.short_name || deliveryStation?.company_name || ""
         }`}
         open={visible}
         onCancel={onClose}

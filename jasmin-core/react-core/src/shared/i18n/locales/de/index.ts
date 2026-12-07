@@ -45,6 +45,7 @@ import platform from './platform.json';
 import button_library from './button_library.json';
 import support from './support.json';
 import onboarding from './onboarding.json';
+import { DEFAULT_TERMS } from '../../terms';
 
 export default {
   about,
@@ -94,4 +95,7 @@ export default {
   months,
   impressum,
   platform,
+  // The farm's words for its stations, share types and sizes (``terms.ts``);
+  // ``useFarmTerms`` swaps in the ones the farm picked.
+  terms: DEFAULT_TERMS,
 };

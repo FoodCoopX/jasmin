@@ -28,6 +28,16 @@ export const TENANT_FILE_FIELDS = [
   "favicon",
 ] as const;
 
+/** A tenant file column's stored URL, made absolute for a preview. */
+export function resolveMediaUrl(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  return value.startsWith("http")
+    ? value
+    : `${import.meta.env.VITE_API_URL || ""}${value}`;
+}
+
 /** Copy of ``tenant`` safe to send as a JSON PATCH body. */
 export function withoutTenantFileFields<T extends Record<string, unknown>>(
   tenant: T,
@@ -158,6 +168,8 @@ export const TENANT_SETTINGS_OVERLAY_KEYS: readonly string[] = [
   "has_markets",
   "has_purchases",
   "uses_organic_documentation",
+  "station_term",
+  "share_term",
 ];
 
 /**

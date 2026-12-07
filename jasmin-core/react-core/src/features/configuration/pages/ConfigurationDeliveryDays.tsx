@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import dayjs from "dayjs";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,7 +18,6 @@ import {
   useCommissioningSharesDeliveryDaysList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type {
-  CommissioningSharesDeliveryDaysListParams,
   OrdersDeliveryDay,
   SharesDeliveryDay,
 } from "@shared/api/generated/models";
@@ -40,7 +38,7 @@ import type {
 import {
   DateRangeStatusLegend,
   ExplainerText,
-  LabeledSwitch,
+  HideInactiveSwitch,
   ToolTipIcon,
   PageHeader,
 } from "@shared/ui";
@@ -53,7 +51,11 @@ import {
   useTenant,
   useTimeBoundColumns,
 } from "@hooks/index";
-import { getDateRangeStatus, isFieldDisabled, toApiDate } from "@shared/utils";
+import {
+  editableOnlyOnCreate,
+  getDateRangeStatus,
+  isFieldDisabled,
+} from "@shared/utils";
 import {
   missingWorkDays,
   shownWorkDayFields,
@@ -185,7 +187,7 @@ function useOrderDayColumns(
 }
 
 export default function ConfigurationDeliveryDays() {
-  const [showAll, setShowAll] = useState(true);
+  const [hideInactive, setHideInactive] = useState(true);
 
   const { t } = useTranslation();
   const { isOffice } = useRoles();
@@ -195,7 +197,8 @@ export default function ConfigurationDeliveryDays() {
   );
   // A host that keeps its pickup locations itself brings the share delivery
   // days with their weekday and validity, and puts the stations on its own
-  // tours; only the days' work days are set here.
+  // tours; only the days' work days are set here, and a day the host
+  // delivers on can be started anew from a later Monday.
   const offersDeliveryStations = useCapability("delivery_stations");
   // Order days are the resellers' delivery days; a farm that doesn't sell to
   // resellers has none to set.
@@ -210,32 +213,29 @@ export default function ConfigurationDeliveryDays() {
       (offersDeliveryStations || column.dataIndex !== "number_of_tours"),
     [showsWashing, showsCleaning, offersDeliveryStations],
   );
-  const sharesPermissions = useMemo(
-    () =>
-      offersDeliveryStations ? permissions : gatedByPermissionOnlyEdit(isOffice),
-    [offersDeliveryStations, permissions, isOffice],
-  );
   const queryClient = useQueryClient();
 
   const activeStatusColumn = useActiveStatusColumn({
     defaultSortOrder: "descend",
   });
-  const shareParams = useMemo<CommissioningSharesDeliveryDaysListParams>(
-    () => (showAll ? {} : { active_at_date: toApiDate(dayjs())! }),
-    [showAll],
-  );
-
-  // ``isFetching`` (not ``isLoading``): the filter toggle changes the query
-  // key, and with the global ``staleTime: 0`` a revisited key is cached
-  // (``isLoading === false``) — so only ``isFetching`` shows the refresh
-  // spinner while the background refetch runs.
-  const { data: rawShareData, isFetching: sharesLoading } =
-    useCommissioningSharesDeliveryDaysList(shareParams);
+  const { data: rawShareData, isLoading: sharesLoading } =
+    useCommissioningSharesDeliveryDaysList();
   // Directional cast at the orval boundary: rows gain the table-only
   // ``key`` field.
   const data = useMemo(
     () => (rawShareData ?? []) as SharesDeliveryDayRecord[],
     [rawShareData],
+  );
+  // Hiding the inactive days leaves out the ended ones; a day that starts
+  // later stays, so a day just added for next week doesn't vanish.
+  const shownDays = useMemo(
+    () =>
+      hideInactive
+        ? data.filter(
+            (day) => getDateRangeStatus(day.valid_from, day.valid_until) !== "inactive",
+          )
+        : data,
+    [data, hideInactive],
   );
 
   // A delivery day in use keeps its work days, except while it lacks one and
@@ -283,15 +283,29 @@ export default function ConfigurationDeliveryDays() {
     [rawOrderData],
   );
 
+  // Where a host brings the days the tours column is hidden; a successor
+  // starts with as many tours as the day it follows, so the stations' tour
+  // numbers still fit.
   const sharesApiFunctions: ApiFunctions = useMemo(
     () =>
       wrapApiFunctions<SharesDeliveryDayRecord>({
-        create: (data) => commissioningSharesDeliveryDaysCreate(data),
+        create: (day) =>
+          commissioningSharesDeliveryDaysCreate(
+            offersDeliveryStations
+              ? day
+              : {
+                  ...day,
+                  number_of_tours:
+                    data.find(
+                      (row) => row.day_number === day.day_number && row.valid_until == null,
+                    )?.number_of_tours ?? 1,
+                },
+          ),
         update: (id, data) =>
           commissioningSharesDeliveryDaysPartialUpdate(id, data),
         delete: (id) => commissioningSharesDeliveryDaysDestroy(id),
       }),
-    [],
+    [offersDeliveryStations, data],
   );
 
   const ordersApiFunctions: ApiFunctions = useMemo(
@@ -324,11 +338,11 @@ export default function ConfigurationDeliveryDays() {
       if (action !== "update") return;
       const saved = record as unknown as SharesDeliveryDay;
       queryClient.setQueryData<SharesDeliveryDay[]>(
-        getCommissioningSharesDeliveryDaysListQueryKey(shareParams),
+        getCommissioningSharesDeliveryDaysListQueryKey(),
         (rows) => rows?.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)),
       );
     },
-    [queryClient, shareParams],
+    [queryClient],
   );
   const {
     onSaveSuccess: onOrdersSaveSuccess,
@@ -336,6 +350,26 @@ export default function ConfigurationDeliveryDays() {
   } = useInvalidateAfterTableMutation(invalidateOrders);
 
   const weekdayChoices = useMemo(() => getWeekdayChoices(t), [t]);
+  // Where a host brings the delivery days, the office changes a day's work
+  // days for good by starting it anew from a later Monday; the old row keeps
+  // the weeks before. Only the weekdays with an open row, the one a new row
+  // succeeds.
+  const hostWeekdayChoices = useMemo(() => {
+    const weekdays = new Set<number>(
+      data.filter((day) => day.valid_until == null).map((day) => day.day_number),
+    );
+    return weekdayChoices.filter((choice) => weekdays.has(choice.value));
+  }, [data, weekdayChoices]);
+  const sharesPermissions = useMemo(
+    () =>
+      offersDeliveryStations
+        ? permissions
+        : {
+            ...gatedByPermissionOnlyEdit(isOffice),
+            canAdd: isOffice && hostWeekdayChoices.length > 0,
+          },
+    [offersDeliveryStations, permissions, isOffice, hostWeekdayChoices],
+  );
 
   const renderWeekday = useCallback(
     (value: unknown) => {
@@ -385,14 +419,14 @@ export default function ConfigurationDeliveryDays() {
             required: true,
             align: "center",
             width: "8em",
-            options: weekdayChoices,
+            options: offersDeliveryStations ? weekdayChoices : hostWeekdayChoices,
             sortable: true,
             render: renderWeekday,
-            disabled: offersDeliveryStations ? isFieldDisabled : true,
+            disabled: offersDeliveryStations ? isFieldDisabled : editableOnlyOnCreate,
           },
           offersDeliveryStations
             ? validFromColumn
-            : { ...validFromColumn, disabled: true },
+            : { ...validFromColumn, disabled: editableOnlyOnCreate },
           offersDeliveryStations
             ? validUntilColumn
             : { ...validUntilColumn, disabled: true },
@@ -464,6 +498,7 @@ export default function ConfigurationDeliveryDays() {
       activeStatusColumn,
       t,
       weekdayChoices,
+      hostWeekdayChoices,
       renderWeekday,
       validFromColumn,
       validUntilColumn,
@@ -484,12 +519,7 @@ export default function ConfigurationDeliveryDays() {
       <PageHeader title={t("configuration.time_management_title")} />
       <h4>{t("configuration.time_management_for_shares")}</h4>
       <div className="mb-1em">
-        <LabeledSwitch
-          value={!showAll}
-          onChange={(checked: boolean) => setShowAll(!checked)}
-          label={t("configuration.show_only_active_days")}
-          size="small"
-        />
+        <HideInactiveSwitch value={hideInactive} onChange={setHideInactive} />
       </div>
 
       <EditableTable
@@ -497,7 +527,7 @@ export default function ConfigurationDeliveryDays() {
         columns={columnsSharesDeliveryDays}
         apiFunctions={sharesApiFunctions}
         focusIndex="day_number"
-        initialData={data}
+        initialData={shownDays}
         loading={sharesLoading}
         onSaveSuccess={onSharesSaveSuccess}
         onDeleteSuccess={onSharesDeleteSuccess}

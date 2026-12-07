@@ -58,6 +58,10 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   };
 });
 
+vi.mock("@shared/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { roles: ["office"] } }),
+}));
+
 vi.mock("@features/commissioning/hooks/useSellers", async () => {
   const fixtures = await import("./usePlanningHarvestSharesColumns.fixtures");
   return { useSellers: () => ({ sellers: fixtures.sellers }) };
@@ -278,6 +282,17 @@ describe("usePlanningHarvestSharesColumns row emphasis", () => {
 
   it("leaves a plain row's article in the surrounding style", () => {
     expect(cellClasses(column("share_article_name"), "Salat", plainRow)).toEqual([]);
+  });
+
+  it("keeps what the shared article column renders, such as the office's open arrow", () => {
+    const withArrow = {
+      ...shareArticleColumn,
+      render: (value: unknown) => `${value as string} →`,
+    };
+    const article = column("share_article_name", { shareArticleColumn: withArrow });
+
+    expect(cellText(article, "Karotten", forecastRow)).toBe("Karotten →");
+    expect(cellClasses(article, "Karotten", forecastRow)).toEqual(["planning-row-forecast"]);
   });
 
   it("emphasises the unit and size the same way, through their own render", () => {

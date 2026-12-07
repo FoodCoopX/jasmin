@@ -1,9 +1,8 @@
-import { Tooltip } from "antd";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import { useUnitOptions } from "@hooks/useUnitOptions";
-import { WarningIcon } from "@shared/icons";
+import { ToolTipIcon } from "@shared/ui";
 import { decimalsOf } from "../utils/packingStep";
 import "./OffStepAmount.css";
 
@@ -27,11 +26,7 @@ export default function OffStepAmount({ children, step, unit }: OffStepAmountPro
   return (
     <span className="amount-off-step">
       {children}
-      <Tooltip title={hint}>
-        <span className="amount-off-step__mark" role="img" aria-label={hint}>
-          <WarningIcon />
-        </span>
-      </Tooltip>
+      <ToolTipIcon title={hint} />
     </span>
   );
 }

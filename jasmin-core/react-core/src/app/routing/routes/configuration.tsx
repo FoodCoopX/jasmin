@@ -60,9 +60,11 @@ export const configurationRoutes: AppRoute[] = [
   {
     path: "/configuration/general",
     element: (
-      <RequireRole flag="isAdmin">
-        <ConfigurationGeneral />
-      </RequireRole>
+      <RequireCapability name="general_configuration">
+        <RequireRole flag="isAdmin">
+          <ConfigurationGeneral />
+        </RequireRole>
+      </RequireCapability>
     ),
   },
   {

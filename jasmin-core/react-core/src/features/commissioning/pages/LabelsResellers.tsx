@@ -13,6 +13,7 @@ import type {
   CommissioningDaysWithOrdersRetrieveParams,
   CommissioningListResellersEntry,
 } from "@shared/api/generated/models";
+import OpenResellerButton from "@features/commissioning/components/OpenResellerButton";
 import { useLabelFarm } from "@features/commissioning/hooks";
 import { LabelsPDFGenerator } from "@features/commissioning/pdfs";
 import {
@@ -213,7 +214,12 @@ export default function LabelsResellers() {
       title: t("commissioning.reseller"),
       key: "reseller",
       align: "left",
-      render: (_, row) => row.reseller.name,
+      render: (_, row) => (
+        <>
+          {row.reseller.name}
+          <OpenResellerButton resellerId={row.reseller.id} />
+        </>
+      ),
     },
     {
       title: t("commissioning.share_article"),

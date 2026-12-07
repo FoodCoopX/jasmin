@@ -144,6 +144,6 @@ export const scope = (
 ) => `${dayNumber}/${stationId ?? "every station"}/${tour ?? "every tour"}`;
 
 // How consistent the planned amounts of a delivery day are.
-export const ALIKE_ALL_DAY: GranularityCheckResponse = { days_ok: true, tours_ok: true };
-export const ALIKE_PER_TOUR: GranularityCheckResponse = { days_ok: false, tours_ok: true };
-export const PER_STATION: GranularityCheckResponse = { days_ok: false, tours_ok: false };
+export const ALIKE_ALL_DAY: GranularityCheckResponse = { weeks_ok: true, days_ok: true, tours_ok: true };
+export const ALIKE_PER_TOUR: GranularityCheckResponse = { weeks_ok: false, days_ok: false, tours_ok: true };
+export const PER_STATION: GranularityCheckResponse = { weeks_ok: false, days_ok: false, tours_ok: false };

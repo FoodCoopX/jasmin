@@ -1,6 +1,6 @@
 import type { FC } from "react";
 import { useMemo } from "react";
-import { Modal, Tooltip } from "antd";
+import { Modal } from "antd";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import { ReadOnlyReportTable } from "@shared/tables";
 import type { ColumnsType } from "antd/es/table";
@@ -62,9 +62,7 @@ const MemberEmailsModal: FC<MemberEmailsModalProps> = ({
         key: "purpose",
         sorter: (a, b) => a.purpose.localeCompare(b.purpose),
         render: (value: string) => (
-          <Tooltip title={value}>
-            <span>{purposeLabel(value)}</span>
-          </Tooltip>
+          <span>{purposeLabel(value)}</span>
         ),
       },
       {

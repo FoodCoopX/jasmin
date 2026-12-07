@@ -11,10 +11,16 @@ import { profileRenders, flushMicrotasks } from "@/test/profileRenders";
 // useTenant is async + heavy (fetches tenant config). For an auth-page
 // integration test we hand it a static stub so the MSW handlers below only
 // have to model the auth endpoints we actually exercise.
+// The anonymous tenant payload; a test may switch self-registration on.
+const tenantPayload = vi.hoisted(() => ({
+  schema_name: "test",
+  name: "Test Tenant",
+  allows_self_registration: false,
+}));
 vi.mock("@hooks/index", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
   const tenant = makeUseTenantMock({
-    tenant: { schema_name: "test", name: "Test Tenant" },
+    tenant: tenantPayload,
     logoUrl: "/logo.png",
   });
   return {
@@ -108,6 +114,7 @@ beforeEach(() => {
   clearAccessToken();
   localStorage.clear();
   pageLanguage = null;
+  tenantPayload.allows_self_registration = false;
   Object.defineProperty(window, "location", {
     configurable: true,
     value: { ...window.location, hostname: "test.localhost" },
@@ -152,6 +159,27 @@ describe("LoginPage (integration)", () => {
     await waitFor(() => expect(getAccessToken()).toBe("good-jwt"));
     expect(navigateMock).toHaveBeenCalledWith("/");
   });
+
+  it.each([
+    [false, true],
+    [true, false],
+  ])(
+    "with self-registration %s, the register buttons are disabled: %s",
+    (allowsSelfRegistration, disabled) => {
+      tenantPayload.allows_self_registration = allowsSelfRegistration;
+
+      renderLogin();
+
+      for (const name of [
+        "auth.registration.start",
+        "auth.registration.start_trial",
+      ]) {
+        const button = screen.getByRole("button", { name });
+        if (disabled) expect(button).toBeDisabled();
+        else expect(button).toBeEnabled();
+      }
+    },
+  );
 
   it("tells a device whose stored session expired to sign in again", async () => {
     // The default MSW handler answers the boot refresh with a 401.

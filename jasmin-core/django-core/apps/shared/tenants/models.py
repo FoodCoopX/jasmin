@@ -337,6 +337,7 @@ class RateLimitedAction(models.TextChoices):
         "subscription_confirmation",
         "Subscription confirmation",
     )
+    PUBLIC_REGISTRATION = "public_registration", "Public registration"
 
 
 class ActionRateLog(JasminModel):
@@ -393,8 +394,27 @@ class PackingMode(models.TextChoices):
     MIXED = "MIXED", "Mixed (per share-type variation)"
 
 
+class StationTerm(models.TextChoices):
+    """The word the German texts use for a delivery station."""
+
+    DELIVERY_STATION = "delivery_station", "Delivery station (Verteilstation)"
+    PICKUP_LOCATION = "pickup_location", "Pickup location (Abholort)"
+    DEPOT = "depot", "Depot"
+
+
+class ShareTerm(models.TextChoices):
+    """The words the German texts use for a share type and its sizes."""
+
+    SHARE_TYPE = "share_type", "Share type and size (Anteilstyp, Größe)"
+    PRODUCT_SHARE = (
+        "product_share",
+        "Product share and share size (Produktanteil, Anteilsgröße)",
+    )
+
+
 class PlanningGranularity(models.TextChoices):
-    BASIC = "basic", "Basic"
+    WEEKS = "weeks", "Per week"
+    BASIC = "basic", "Per day"
     TOURS = "tours", "Tours"
     STATIONS = "stations", "Stations"
 
@@ -553,11 +573,24 @@ class TenantSettings(JasminModel):
     # to 0.10). Opt-in per tenant; default False leaves planning unchanged.
     distribute_forecast_by_weight = models.BooleanField(default=False)
     show_summary_in_harvest_share_planning_on_top = models.BooleanField(default=True)
+    # The farm's own words in the German texts. Empty until the office picks
+    # one; the host's words stand in meanwhile (``terms_in_effect``).
+    station_term = models.CharField(
+        max_length=20, choices=StationTerm.choices, blank=True, null=True
+    )
+    share_term = models.CharField(
+        max_length=20, choices=ShareTerm.choices, blank=True, null=True
+    )
 
     show_seller_name_of_share_article_in_share_for_member_on_page = models.BooleanField(
         default=True
     )
     round_up_to_full_pu_harvesting = models.BooleanField(default=False)
+    # Whether each station's pickup list is printed with a delivery note in
+    # front of it, for the station to sign.
+    pickup_lists_include_delivery_note = models.BooleanField(
+        default=True, db_default=True
+    )
 
     # Public self-service registration on the login page. OFF hides the
     # register buttons AND makes /api/register/* refuse (defense-in-depth, not

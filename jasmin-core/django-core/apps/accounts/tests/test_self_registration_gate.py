@@ -62,3 +62,21 @@ def test_register_passes_gate_when_enabled(tenant):
     # (400) rather than the 403 self-registration refusal.
     assert resp.status_code != 403
     assert resp.data.get("code") != "auth.self_registration_disabled"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("enabled", [False, True])
+def test_the_login_page_reads_the_flag_before_login(tenant, enabled):
+    _set_self_registration(tenant, enabled=enabled)
+
+    resp = APIClient().get("/api/tenants/current/")
+
+    assert resp.status_code == 200
+    assert resp.data["allows_self_registration"] is enabled
+
+
+@pytest.mark.django_db
+def test_the_login_page_reads_it_off_without_a_settings_row(tenant):
+    resp = APIClient().get("/api/tenants/current/")
+
+    assert resp.data["allows_self_registration"] is False

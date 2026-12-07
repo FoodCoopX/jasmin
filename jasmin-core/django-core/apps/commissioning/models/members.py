@@ -429,6 +429,18 @@ class Member(
         ):
             self.user.account_status = "active"
             self.user.save(update_fields=["account_status", "is_active"])
+        # Admission admits the pending coop shares with it, by whichever path.
+        from apps.commissioning.services.coop_share_service import CoopShareService
+        from apps.commissioning.services.onboarding_policy import (
+            onboarding_mode_enabled,
+        )
+
+        CoopShareService.confirm_pending_for_member(
+            self,
+            admin_user=admin_user,
+            confirmed_at=self.admin_confirmed_at,
+            notify=not onboarding_mode_enabled(),
+        )
 
 
 class CoopShare(JasminModel, PayableMixin, AdminConfirmableMixin, CancellableMixin):
@@ -745,6 +757,9 @@ class Subscription(
     )
 
     is_trial = models.BooleanField(default=False)
+    # When the member was told that this trial subscription ends; set only
+    # after a real send, so the daily reminder goes out once.
+    trial_end_reminder_sent_at = models.DateTimeField(null=True, blank=True)
 
     # The predecessor term in a renewal chain. ``related_name="renewals"`` lets
     # us ask "has this subscription been renewed yet?" — the daily renewal job
@@ -942,6 +957,8 @@ class Subscription(
         While the tenant is in onboarding mode the office enters subscriptions
         that are already running, so a fresh confirm also materialises the
         delivery weeks back to ``backfill_earliest_monday()``.
+
+        A trial subscription's member is told on commit that the trial starts.
         """
         from apps.commissioning.services.onboarding_policy import (
             backfill_earliest_monday,
@@ -950,6 +967,7 @@ class Subscription(
         from apps.commissioning.services.subscription_service import (
             SubscriptionService,
         )
+        from apps.commissioning.services.trial_emails import send_trial_started_email
 
         SubscriptionService.admit_member_on_confirm(self, admin_user=admin_user)
         SubscriptionService().materialize_confirmed_subscription(
@@ -959,6 +977,7 @@ class Subscription(
                 backfill_earliest_monday() if onboarding_mode_enabled() else None
             ),
         )
+        send_trial_started_email(self)
 
     @property
     def display_id(self) -> str:

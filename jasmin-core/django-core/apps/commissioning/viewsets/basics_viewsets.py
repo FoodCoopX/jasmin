@@ -393,8 +393,9 @@ class ShareArticleViewSet(
             queryset = queryset.filter(is_sold_to_resellers=is_sold_to_resellers)
 
         # Annotation flag, not a filter: ``?is_data_list=false`` must leave
-        # the extra columns off rather than switching them on.
-        if is_data_list:
+        # the extra columns off rather than switching them on. A single article
+        # always carries them, as it is fetched to be edited on its own.
+        if is_data_list or self.action == "retrieve":
             queryset = queryset.annotate(
                 **self.get_share_options_annotation(),
                 default_crate_harvest_name=F("default_crate_harvest__short_name"),

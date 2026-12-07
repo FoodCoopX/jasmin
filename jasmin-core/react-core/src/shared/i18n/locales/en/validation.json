@@ -16,7 +16,7 @@
     "tax_rate": "This VAT rate already has a code.",
     "market_price": "This PLU already has a price this week — change its line instead.",
     "time_management_order_days": "Order days must be unique.",
-    "sort_order": "This sort order is already assigned to another variation in the same period."
+    "sort_order": "This sort order is already assigned to another size in the same period."
   },
   "at_least_one_storage_required": "Please select/check a storage.",
   "iban_invalid": "Please enter a valid IBAN. Check the country code, length (DE = 22 characters, AT = 20, CH = 21) and check digits.",

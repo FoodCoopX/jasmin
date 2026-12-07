@@ -206,9 +206,8 @@ export default function Invoices() {
   const handleDownloadBulkZip = useCallback(async () => {
     // Lazy-load the bulk-ZIP flow (and its pdf-lib / fflate dependencies) only
     // on click, keeping them out of the page's eager bundle.
-    const { downloadSelectedInvoiceEpdfsZip } = await import(
-      "@features/commissioning/pdfs/forResellers/bulkInvoiceZip"
-    );
+    const { downloadSelectedInvoiceEpdfsZip } =
+      await import("@features/commissioning/pdfs/forResellers/bulkInvoiceZip");
     await downloadSelectedInvoiceEpdfsZip(
       selectedFinalizedInvoiceIds,
       t,
@@ -268,7 +267,9 @@ export default function Invoices() {
       groups[groupKey].items.push(item);
       // A summary invoice's full amount stands at each of its deliveries;
       // the sum counts each delivery's own share of it.
-      groups[groupKey].totalAmount += parseFloat(item.delivery_sum_netto || "0");
+      groups[groupKey].totalAmount += parseFloat(
+        item.delivery_sum_netto || "0",
+      );
 
       if (item.has_invoice) {
         groups[groupKey].canInvoice = false;
@@ -299,14 +300,11 @@ export default function Invoices() {
     invalidateData();
   }, [invalidateData]);
 
-  const handleOpenStornoModal = useCallback(
-    (record: CombinedOrderOverview) => {
-      setStornoTargetInvoiceId(record.invoice_id);
-      setStornoTargetLabel(record.invoice_number ?? "");
-      setStornoModalVisible(true);
-    },
-    [],
-  );
+  const handleOpenStornoModal = useCallback((record: CombinedOrderOverview) => {
+    setStornoTargetInvoiceId(record.invoice_id);
+    setStornoTargetLabel(record.invoice_number ?? "");
+    setStornoModalVisible(true);
+  }, []);
 
   const handleCreateStorno = useCallback(
     async (reason: string) => {
@@ -465,16 +463,6 @@ export default function Invoices() {
         render: (_: unknown, record) => formatDate(record.invoice_date),
       },
       {
-        title: t("commissioning.invoice_number"),
-        dataIndex: "invoice_number",
-        key: "invoice_number",
-        width: "12em",
-        inputType: "text",
-
-        sortable: true,
-        render: (_: unknown, record) => <InvoiceNumberCell row={record} />,
-      },
-      {
         title: (
           <>
             {t("commissioning.invoice_total_amount_netto")}
@@ -489,6 +477,17 @@ export default function Invoices() {
         render: (_: unknown, record) =>
           formatCurrency(parseFloat(record.sum_netto || "0")),
       },
+      {
+        title: t("commissioning.invoice_number"),
+        dataIndex: "invoice_number",
+        key: "invoice_number",
+        width: "12em",
+        inputType: "text",
+
+        sortable: true,
+        render: (_: unknown, record) => <InvoiceNumberCell row={record} />,
+      },
+
       {
         title: "",
         dataIndex: "actions",

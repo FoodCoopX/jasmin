@@ -9,7 +9,6 @@ import {
   Row,
   Space,
   Tag,
-  Tooltip,
   Typography,
 } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,7 +37,7 @@ import {
   plainTextToChips,
 } from "@shared/quill/VariableBlot";
 import { notify } from "@shared/utils";
-import { LoadingState } from "@shared/ui";
+import { LoadingState, ToolTipIcon } from "@shared/ui";
 
 const { Text, Paragraph } = Typography;
 
@@ -380,16 +379,7 @@ export default function EmailTemplateEditorModal({ slug, onClose }: Props) {
               </Paragraph>
               <Space wrap size={[6, 6]}>
                 {detail.variables.map((v) => (
-                  <Tooltip
-                    key={v.name}
-                    title={
-                      <span>
-                        {v.description}
-                        {v.description ? <br /> : null}
-                        <code className="text-11">{`{{ ${v.name} }}`}</code>
-                      </span>
-                    }
-                  >
+                  <span key={v.name}>
                     <Tag
                       color="geekblue"
                       className="email-tpl-var-tag"
@@ -397,7 +387,10 @@ export default function EmailTemplateEditorModal({ slug, onClose }: Props) {
                     >
                       {v.label}
                     </Tag>
-                  </Tooltip>
+                    <ToolTipIcon
+                      title={`${v.description ? `${v.description} ` : ""}{{ ${v.name} }}`}
+                    />
+                  </span>
                 ))}
               </Space>
             </Card>

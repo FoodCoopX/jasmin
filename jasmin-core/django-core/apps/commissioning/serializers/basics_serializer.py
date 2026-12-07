@@ -3,7 +3,11 @@ from typing import Any
 from django.utils import timezone
 from rest_framework import serializers
 
-from ..errors import ShareTypeVariationNotFound
+from ..errors import (
+    ShareArticleFieldLocked,
+    ShareArticleNetPriceEnded,
+    ShareTypeVariationNotFound,
+)
 from ..models import (
     Crate,
     CrateNetPrice,
@@ -17,6 +21,15 @@ from ..models import (
 from ..models.choices import ShareOptions, UnitOptions
 from ..utils.deletion_utils import parent_in_use
 from .serializers_mixin import DeletableMixin, NameFieldMixin
+
+# Rows using an article read these from it rather than keeping their own copy,
+# so a change would rewrite the documents already made with it.
+LOCKED_WHILE_IN_USE = (
+    "name",
+    "default_movement_unit",
+    "is_purchased",
+    "organic_status",
+)
 
 
 class SeasonSerializer(serializers.ModelSerializer):
@@ -128,6 +141,17 @@ class ShareArticleSerializer(DeletableMixin, serializers.ModelSerializer):
             del data["default_packing_station"]
         return super().to_internal_value(data)
 
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if self.instance is not None:
+            changed = [
+                field
+                for field in LOCKED_WHILE_IN_USE
+                if field in attrs and attrs[field] != getattr(self.instance, field)
+            ]
+            if changed and parent_in_use(self.instance):
+                raise ShareArticleFieldLocked(field=changed[0])
+        return super().validate(attrs)
+
 
 class ShareArticleNetPriceSerializer(
     DeletableMixin, NameFieldMixin, serializers.ModelSerializer
@@ -135,29 +159,43 @@ class ShareArticleNetPriceSerializer(
     # share_article_name (auto source share_article.name) via NameFieldMixin.
     NAME_FIELDS = ["share_article_name"]
 
+    can_be_edited = serializers.SerializerMethodField()
+
     class Meta:
         model = ShareArticleNetPrice
         fields = "__all__"
 
+    # Rows that use an article without a price of their own (share contents
+    # from the forecast and the defaults, purchase costs) read the price valid
+    # in their week. Once the article is in use, a price that has begun stays,
+    # and one that has ended no longer changes either; a future one is free.
+
     def get_can_be_deleted(self, obj: ShareArticleNetPrice) -> bool:
-        # Nothing FK-references the price row, so the base check is normally
-        # True. An ACTIVE price becomes non-deletable once the priced
-        # ShareArticle is itself in use anywhere (offers, member shares, reseller
-        # orders, deliveries, stock, forecasts). Future and past prices stay
-        # freely deletable. Cached per article so a price list stays O(parents).
         if not super().get_can_be_deleted(obj):
             return False
-        today = timezone.localdate()
-        is_active = obj.valid_from <= today and (
-            obj.valid_until is None or obj.valid_until >= today
-        )
-        if not is_active:
+        if obj.valid_from > timezone.localdate():
             return True
+        return not self._article_in_use(obj)
+
+    def get_can_be_edited(self, obj: ShareArticleNetPrice) -> bool:
+        return not (_has_ended(obj) and self._article_in_use(obj))
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if self.instance is not None and not self.get_can_be_edited(self.instance):
+            raise ShareArticleNetPriceEnded()
+        return super().validate(attrs)
+
+    def _article_in_use(self, obj: ShareArticleNetPrice) -> bool:
+        # Cached per article so a price list stays O(articles).
         cache = self.context.setdefault("_share_article_in_use", {})
         article_id = obj.share_article_id
         if article_id not in cache:
             cache[article_id] = parent_in_use(obj.share_article)
-        return not cache[article_id]
+        return cache[article_id]
+
+
+def _has_ended(price: ShareArticleNetPrice) -> bool:
+    return price.valid_until is not None and price.valid_until < timezone.localdate()
 
 
 class CrateSerializer(DeletableMixin, serializers.ModelSerializer):

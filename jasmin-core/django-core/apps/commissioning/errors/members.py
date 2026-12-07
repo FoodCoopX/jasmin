@@ -284,6 +284,14 @@ class UserAlreadyLinked(MemberLinkConflict):
     code = "member.user_already_linked"
 
 
+class LinkingStaffLoginNeedsAdmin(MemberLinkConflict):
+    """The address belongs to a login with a staff or customer role. Linking
+    it to a member hands the member's record to that login and the member role
+    to it, so only an admin with step-up may do it, on the member create."""
+
+    code = "member.linking_staff_login_needs_admin"
+
+
 class MemberInvitationError(BadRequestError):
     """Invitation cannot be sent for the given member."""
 
@@ -314,6 +322,14 @@ class MemberEmailHeldByNonMemberLogin(MemberInvitationError):
     ``assert_user_can_be_linked``."""
 
     code = "member.email_held_by_non_member_login"
+
+
+class MemberLoginHasOtherRoles(MemberInvitationError):
+    """The member's login also holds a staff or customer role. Re-inviting it
+    would make it active again with those roles, which is an admin's decision
+    on the admin-users page."""
+
+    code = "member.login_has_other_roles"
 
 
 class MemberEmailAlreadyHasUser(MemberInvitationError):

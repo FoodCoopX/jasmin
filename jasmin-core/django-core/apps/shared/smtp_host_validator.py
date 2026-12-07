@@ -9,19 +9,16 @@ metadata endpoint (``169.254.169.254``) from the backend host (SSRF).
 
 ``smtp_host_is_blocked(host)`` resolves a candidate host and returns True
 when ANY resolved IP falls in a private / loopback / link-local / reserved
-/ multicast / unspecified range (``apps.shared.outbound_hosts``). It is used
-in two places:
+/ multicast / unspecified range (``apps.shared.outbound_hosts``). It runs
+write-time, in ``TenantEmailConfigSerializer.validate_smtp_host``, so the save
+is rejected with a clean field error before the host is persisted.
 
-  * write-time, in ``TenantEmailConfigSerializer.validate_smtp_host``, so
-    the save is rejected with a clean field error before the host is
-    persisted, and
-  * send-time, in ``EmailService._get_connection`` — the authoritative
-    guard that defends the live production send paths and any
-    already-persisted config. (Re-checking at send time also narrows the
-    validate-then-resolve-differently / DNS-rebinding window; the residual
-    TOCTOU between this check and ``smtplib``'s own resolution can't be
-    fully closed without pinning the IP, which would break TLS hostname
-    verification — disproportionate for this surface.)
+The authoritative guard runs send-time, in ``EmailService._get_connection``,
+for every send path and any already-persisted config:
+``smtp_connect_address(host)`` resolves and checks the host, and
+``PinnedSmtpBackend`` connects to that very IP, so a DNS answer that changes
+after the check (DNS rebinding) can't lead the connection inside. STARTTLS and
+implicit SSL still verify the certificate against the host's name.
 
 Empty / ``None`` hosts are never blocked: ``smtp_host`` is ``blank=True``,
 and an unset host is no connection target — ``EmailService`` refuses to
@@ -42,9 +39,14 @@ host over a transient DNS hiccup.
 
 from __future__ import annotations
 
-from django.conf import settings
+import functools
+import smtplib
+from typing import Any
 
-from apps.shared.outbound_hosts import resolves_to_internal_address
+from django.conf import settings
+from django.core.mail.backends.smtp import EmailBackend
+
+from apps.shared.outbound_hosts import connectable_address, resolves_to_internal_address
 
 
 def smtp_host_is_blocked(host) -> bool:
@@ -59,3 +61,47 @@ def smtp_host_is_blocked(host) -> bool:
     if getattr(settings, "SMTP_ALLOW_PRIVATE_HOSTS", False):
         return False
     return resolves_to_internal_address(host)
+
+
+def smtp_connect_address(host: str) -> str | None:
+    """The IP an SMTP connection to *host* must go to, for
+    ``PinnedSmtpBackend``. None under ``SMTP_ALLOW_PRIVATE_HOSTS``, where any
+    host may be reached by its name. Raises ``InternalAddress`` (a
+    ``ValueError``) for an internal host and ``OSError`` for one that doesn't
+    resolve, as the connection itself would."""
+    if getattr(settings, "SMTP_ALLOW_PRIVATE_HOSTS", False):
+        return None
+    return connectable_address(host)
+
+
+class PinnedSmtpBackend(EmailBackend):
+    """Django's SMTP backend, connecting to ``connect_address`` instead of
+    resolving ``host`` again."""
+
+    def __init__(self, *args: Any, connect_address: str, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.connect_address = connect_address
+
+    @property
+    def connection_class(self):
+        connection_class = _PinnedSMTPSSL if self.use_ssl else _PinnedSMTP
+        return functools.partial(connection_class, connect_address=self.connect_address)
+
+
+class _PinnedSMTP(smtplib.SMTP):
+    def __init__(self, *args: Any, connect_address: str, **kwargs: Any) -> None:
+        self._connect_address = connect_address
+        super().__init__(*args, **kwargs)
+
+    def _get_socket(self, host: str, port: int, timeout: float) -> Any:
+        # Only the socket goes to the pinned address: smtplib keeps the name
+        # in ``_host``, which STARTTLS and implicit SSL verify the certificate
+        # against. typeshed leaves smtplib's private ``_get_socket`` out.
+        get_socket = getattr(super(), "_get_socket")  # noqa: B009
+        return get_socket(self._connect_address, port, timeout)
+
+
+# ``_PinnedSMTP._get_socket`` hands the pinned address on to ``SMTP_SSL``'s,
+# which wraps the socket in TLS for the name.
+class _PinnedSMTPSSL(_PinnedSMTP, smtplib.SMTP_SSL):
+    pass

@@ -16,6 +16,7 @@ import type {
 import {
   DownloadScopeSection,
   ImportSharesModeBanner,
+  StationDeliveryNoteChoice,
 } from "@features/commissioning/components";
 import {
   DeliveryStationDetailsPDFGenerator,
@@ -39,11 +40,13 @@ import {
   useDeliveryStationOfDay,
   useDeliveryStations,
   useShareDeliveryDays,
+  useStationDeliveryNote,
   useStationPickupWeeksPages,
   useStationSheetLabels,
   useWeekStationSlots,
 } from "@features/commissioning/hooks";
 import { PICKUP_WEEKS_PER_SHEET } from "@features/commissioning/utils/pickupWeeksSheet";
+import { stationRecipient } from "@features/commissioning/utils/stationDeliveryNote";
 import {
   activeAtDateForWeek,
   formatDayLabel,
@@ -59,7 +62,7 @@ type StationQuery = { data?: unknown; isLoading: boolean };
  * station has pickups.
  */
 function buildStationPages(
-  stations: Pick<StationPageData, "stationName" | "sheetDate">[],
+  stations: Pick<StationPageData, "stationName" | "sheetDate" | "recipient">[],
   matrixQueries: StationQuery[],
 ): StationPageData[] | null {
   if (stations.length === 0 || matrixQueries.some((query) => query.isLoading))
@@ -199,23 +202,20 @@ export default function DeliveryStationsDetails() {
   // Build PDF pages for the current station — reuses the already-fetched
   // matrix.
   const currentStationPages = useMemo<StationPageData[] | null>(() => {
-    if (
-      !selectedDeliveryStation ||
-      selectedDeliveryDay === null ||
-      matrixRows.length === 0
-    )
+    if (!selectedStation || selectedDeliveryDay === null || matrixRows.length === 0)
       return null;
     return [
       {
         stationName: selectedStationName,
         sheetDate: sheetDate(selectedDeliveryDay),
+        recipient: stationRecipient(selectedStation),
         columns: matrixColumns,
         rows: matrixRows as unknown as StationPageData["rows"],
       },
     ];
   }, [
-    selectedDeliveryStation,
     selectedDeliveryDay,
+    selectedStation,
     selectedStationName,
     sheetDate,
     matrixColumns,
@@ -231,6 +231,7 @@ export default function DeliveryStationsDetails() {
             deliveryStations.map((station) => ({
               stationName: station.label,
               sheetDate: sheetDate(selectedDeliveryDay),
+              recipient: stationRecipient(station),
             })),
             allStationsDayQueries,
           ),
@@ -244,6 +245,7 @@ export default function DeliveryStationsDetails() {
         weekSlots.map(({ dayNum, station }) => ({
           stationName: station.label,
           sheetDate: sheetDate(dayNum),
+          recipient: stationRecipient(station),
         })),
         allStationsWeekQueries,
       ),
@@ -263,6 +265,8 @@ export default function DeliveryStationsDetails() {
   const weeksInFilename = printsSeveralWeeks
     ? t("commissioning.pickup_weeks.file_name", { count: PICKUP_WEEKS_PER_SHEET })
     : undefined;
+
+  const { deliveryNote, withDeliveryNote } = useStationDeliveryNote(weekDate);
 
   // With one delivery day in the week, the week's PDFs would be the day's.
   const hasSeveralDeliveryDays = dayNumbers.length > 1;
@@ -354,6 +358,7 @@ export default function DeliveryStationsDetails() {
         </Checkbox>
         <ToolTipIcon title={t("tooltip.pickup_list_several_weeks")} />
       </div>
+      <StationDeliveryNoteChoice printsSeveralWeeks={printsSeveralWeeks} />
       <DownloadScopeSection
         title={t("commissioning.download_scopes.all_stations")}
       >
@@ -375,9 +380,10 @@ export default function DeliveryStationsDetails() {
             />
           ) : (
             <DeliveryStationDetailsPDFGenerator
-              pages={allStationsDayPages}
+              pages={withDeliveryNote(allStationsDayPages)}
               packingMode={packingMode}
               tenant={tenantInfo}
+              deliveryNote={deliveryNote}
               filename={generatePdfFilename([
                 t("commissioning.pickup_lists"),
                 selectedYear,
@@ -397,9 +403,10 @@ export default function DeliveryStationsDetails() {
           {hasSeveralDeliveryDays && !printsSeveralWeeks && (
             <>
               <DeliveryStationDetailsPDFGenerator
-                pages={allStationsWeekPages}
+                pages={withDeliveryNote(allStationsWeekPages)}
                 packingMode={packingMode}
                 tenant={tenantInfo}
+                deliveryNote={deliveryNote}
                 filename={generatePdfFilename([
                   t("commissioning.pickup_lists"),
                   selectedYear,
@@ -453,9 +460,10 @@ export default function DeliveryStationsDetails() {
                   />
                 ) : (
                   <DeliveryStationDetailsPDFGenerator
-                    pages={currentStationPages}
+                    pages={withDeliveryNote(currentStationPages)}
                     packingMode={packingMode}
                     tenant={tenantInfo}
+                    deliveryNote={deliveryNote}
                     filename={generatePdfFilename([
                       t("commissioning.pickup_list"),
                       selectedYear,

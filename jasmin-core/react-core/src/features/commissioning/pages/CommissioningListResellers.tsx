@@ -13,6 +13,8 @@ import type {
 } from "@shared/api/generated/models";
 import { LoadingState, PageHeader, PastWarningMessage } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
+import OpenResellerButton from "@features/commissioning/components/OpenResellerButton";
+import OpenShareArticleButton from "@features/commissioning/components/OpenShareArticleButton";
 import { ResellerOrderMobileCards } from "@features/commissioning/components/mobileCards";
 import { CommissioningListResellersPDFGenerator } from "@features/commissioning/pdfs";
 import { openingDeliveryDay } from "@features/commissioning/utils/openingDeliveryDay";
@@ -145,8 +147,12 @@ export default function CommissioningListResellers() {
         key: "share_article_name",
         width: "18em",
         align: "left",
-        render: (_, record) =>
-          orderLineArticleLabel(record, getVegetableSizeLabel),
+        render: (_, record) => (
+          <>
+            {orderLineArticleLabel(record, getVegetableSizeLabel)}
+            <OpenShareArticleButton shareArticleId={record.share_article_id} />
+          </>
+        ),
       },
       {
         title: t("commissioning.per_pu"),
@@ -253,7 +259,10 @@ export default function CommissioningListResellers() {
               }}
               title={
                 <div className="reseller-card-header">
-                  <span>{reseller.name}</span>
+                  <span>
+                    {reseller.name}
+                    <OpenResellerButton resellerId={reseller.id} />
+                  </span>
                   {reseller.order.note && (
                     <span className="reseller-card-header-note">
                       — {reseller.order.note}

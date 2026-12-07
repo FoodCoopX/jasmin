@@ -85,8 +85,10 @@ def host_capabilities() -> dict[str, bool]:
     * ``delivery_stations`` — jasmin's delivery-station pages: the station list,
       the delivery tours, the tour and pickup lists and the station fees, the
       "also a delivery station" flag of resellers and sellers, the crate a
-      share size goes out to the stations in, and adding, deleting and
-      setting the validity of the share delivery days. Tapir syncs its pickup
+      share size goes out to the stations in, and adding a new weekday,
+      deleting and setting the validity of the share delivery days; starting a
+      weekday the host delivers on anew from a later Monday stays open to the
+      office either way. Tapir syncs its pickup
       locations into jasmin, with the delivery days they follow from, knows the
       members at each and handles them itself.
     * ``module_choice`` — the office's choice of jasmin's modules
@@ -101,6 +103,9 @@ def host_capabilities() -> dict[str, bool]:
       crates, storages, plots, delivery stations, resellers, suppliers) as a
       group of the commissioning sidebar. Inside Tapir only commissioning runs,
       so they get a section of their own in the main navigation instead.
+    * ``general_configuration`` — the configuration's "General" page with the
+      farm's own details: name, contact, address, fiscal year and logo. Tapir
+      syncs them into jasmin, so one edited in jasmin wouldn't last.
     """
     standalone = jasmin_host() == STANDALONE
     return {
@@ -116,6 +121,7 @@ def host_capabilities() -> dict[str, bool]:
         "module_choice": standalone,
         "share_types": standalone,
         "commissioning_data_group": standalone,
+        "general_configuration": standalone,
     }
 
 
@@ -124,6 +130,19 @@ def share_demand_is_imported(stored_setting: bool) -> bool:
     from subscriptions: the tenant's ``uploads_weekly_share_amount``, and always
     inside Tapir, whatever is stored."""
     return stored_setting or jasmin_host() == TAPIR
+
+
+def terms_in_effect(station_term: str | None, share_term: str | None) -> dict[str, str]:
+    """The farm's words for its delivery stations and share types, where the
+    office has picked them, else the ones its office knows from the host:
+    Tapir's pickup locations and product shares, jasmin's own delivery stations
+    and share types when it runs standalone."""
+    tapir = jasmin_host() == TAPIR
+    return {
+        "station_term": station_term
+        or ("pickup_location" if tapir else "delivery_station"),
+        "share_term": share_term or ("product_share" if tapir else "share_type"),
+    }
 
 
 # The modules the office switches on and off in ``Tenant.navigation``, and the

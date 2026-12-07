@@ -87,8 +87,8 @@ index 38962ae0..4022bcec 100644
  #   gateway   - public-facing nginx (TLS, routing)
 -#   uptime-kuma - self-hosted uptime monitor (NOT publicly exposed; SSH tunnel)
 +#   uptime-kuma - self-hosted uptime monitor (loopback port only; SSH tunnel)
-+#   glitchtip-web / -worker / -migrate - error tracking (web on a loopback
-+#             port only; migrate runs once per start and exits)
++#   glitchtip-web / -migrate - error tracking (web on a loopback port
++#             only; migrate runs once per start and exits)
  #   certbot   - Let's Encrypt renewal loop
  # =============================================================================
  
@@ -198,7 +198,7 @@ index 38962ae0..4022bcec 100644
 +  #         CREATE ROLE glitchtip LOGIN PASSWORD '<GLITCHTIP_DB_PASSWORD>';
 +  #         CREATE DATABASE glitchtip OWNER glitchtip;
 +  #         SQL
-+  #     scripts/deploy.sh starts both services once that database exists.
++  #     scripts/deploy.sh starts glitchtip-web (after glitchtip-migrate) once it exists.
 +  #   - Redis DB index 2 (Jasmin uses 0). The index separates keys, not memory:
 +  #     both share the instance's 384 MB noeviction cap, so a task backlog
 +  #     that fills it makes redis refuse Huey's enqueues and the cache writes
@@ -475,7 +475,7 @@ index 1bc353b9..4336923d 100755
 +    2>/dev/null || true)"
 +if [ "$glitchtip_db" = "1" ]; then
 +    log "starting glitchtip"
-+    docker compose up -d glitchtip-web glitchtip-worker \
++    docker compose up -d glitchtip-web \
 +        || log "WARN: glitchtip didn't start — see docker compose logs glitchtip-migrate"
 +else
 +    log "no glitchtip database yet — glitchtip stays stopped (see docker-compose.yml)"

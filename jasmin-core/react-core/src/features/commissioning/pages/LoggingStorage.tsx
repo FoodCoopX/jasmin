@@ -551,9 +551,6 @@ export default function LoggingStorage() {
 
       <ExplainerText title={t("common.info")}>
         {t("explainers.logging_storage")}
-        <br />
-        <br />
-        {t("explainers.workflow")}
       </ExplainerText>
     </div>
   );

@@ -671,3 +671,6 @@ describe("DeliveryStationFees on a phone", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
+
+// A user without roles gets no edit arrows.
+vi.mock("@shared/contexts/AuthContext", () => ({ useAuth: () => ({ user: { roles: [] } }) }));

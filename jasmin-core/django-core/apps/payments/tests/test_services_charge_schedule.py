@@ -207,6 +207,39 @@ class TestExactStrategy:
             == 1
         )
 
+    @pytest.mark.parametrize(("dropped", "flagged"), [(True, True), (False, False)])
+    def test_an_issued_charge_worth_more_than_its_deliveries_is_flagged(
+        self, tenant, tenant_settings, subscription, dropped, flagged
+    ):
+        """EXACT keeps an issued charge whose period then loses a delivery; the
+        difference is owed back out-of-band."""
+        from unittest.mock import patch
+
+        deliveries = _make_deliveries_for_subscription(
+            subscription, [(2026, 2), (2026, 3)]
+        )
+        ChargeScheduleService.regenerate_for_subscription(subscription)
+        issued = (
+            ChargeSchedule.objects.filter(subscription=subscription)
+            .order_by("period_start")
+            .first()
+        )
+        issued.status = ChargeStatus.ISSUED
+        issued.save(update_fields=["status"])
+        if dropped:
+            deliveries[1].joker_taken = True
+            deliveries[1].save(update_fields=["joker_taken"])
+
+        with patch("apps.payments.services.logger") as mock_logger:
+            ChargeScheduleService.regenerate_for_subscription(subscription)
+
+        assert flagged == any(
+            "EXACT over-collection" in call.args[0]
+            for call in mock_logger.error.call_args_list
+        )
+        issued.refresh_from_db()
+        assert issued.expected_amount == Decimal("20.00")
+
     def test_due_day_drives_due_date(self, tenant, tenant_settings, subscription):
         tenant_settings.billing_due_day_of_month = 15
         tenant_settings.save()

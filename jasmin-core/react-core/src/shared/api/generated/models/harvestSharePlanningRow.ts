@@ -107,6 +107,8 @@ export interface HarvestSharePlanningRow {
   forecast_share_type_variation_ids?: string[];
   current_stock_begin_of_week?: number;
   current_stock_note?: string;
+  /** Entered harvest of the week, already in the stock; 0 when past. */
+  harvested_this_week?: number;
   /** @nullable */
   backup_share_article?: string | null;
   /** @nullable */
