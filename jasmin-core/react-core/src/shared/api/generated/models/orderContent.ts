@@ -66,6 +66,11 @@ export interface OrderContent {
    * @pattern ^-?\d{0,4}(?:\.\d{0,3})?$
    */
   amount?: string | null;
+  /**
+   * @nullable
+   * @pattern ^-?\d{0,4}(?:\.\d{0,3})?$
+   */
+  readonly amount_per_pu: string | null;
   /** @nullable */
   cleaning?: boolean | null;
   /** @nullable */

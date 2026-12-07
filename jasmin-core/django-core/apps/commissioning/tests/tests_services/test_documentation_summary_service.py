@@ -221,7 +221,7 @@ class TestGetSummary:
         return_value={},
     )
     def test_purchase_summary(self, _mock_stock, tenant):
-        article = ShareArticleFactory(is_purchased=True)
+        article = ShareArticleFactory(is_purchased=True, organic_status="organic")
         storage = StorageFactory(is_short_term_harvest_storage=True)
 
         TheoreticalPurchaseFactory(
@@ -237,7 +237,8 @@ class TestGetSummary:
             share_article=article,
             amount=Decimal("28"),
             storage=storage,
-            organic_status="organic",
+            # What the purchase itself stores is not what it shows.
+            organic_status="conventional",
         )
 
         result = DocumentationSummaryService.get_summary(
@@ -245,9 +246,42 @@ class TestGetSummary:
         )
         assert len(result) >= 1
         assert result[0]["purchase_amount"] == Decimal("28")
-        # The organic status must round-trip through the summary row so the
-        # DocumentationPurchase organic column reflects the saved value.
         assert result[0]["organic_status"] == "organic"
+        # No seller, so no certificate.
+        assert result[0]["organic_certificate_missing"] is True
+
+    @patch.object(
+        DocumentationSummaryService,
+        "_get_theoretical_stock_map",
+        return_value={},
+    )
+    def test_a_certified_sellers_organic_purchase_is_not_flagged(
+        self, _mock_stock, tenant
+    ):
+        from isoweek import Week
+
+        from apps.commissioning.models import OrganicCertificate
+        from apps.commissioning.tests.factories import ResellerFactory
+
+        article = ShareArticleFactory(is_purchased=True, organic_status="organic")
+        seller = ResellerFactory()
+        OrganicCertificate.objects.create(
+            reseller=seller, valid_from=Week(2026, 1).monday()
+        )
+        PurchaseFactory(
+            year=2026,
+            delivery_week=15,
+            share_article=article,
+            amount=Decimal("28"),
+            storage=StorageFactory(is_short_term_harvest_storage=True),
+            seller=seller,
+        )
+
+        result = DocumentationSummaryService.get_summary(
+            year=2026, delivery_week=15, model="purchase"
+        )
+
+        assert result[0]["organic_certificate_missing"] is False
 
 
 # ---------------------------------------------------------------------------

@@ -123,11 +123,15 @@ class ShareType(JasminModel, TimeBoundMixin):
                     new_valid_until=self.valid_until,
                     stranded_count=stranded_count,
                 )
+        from apps.commissioning.services.additional_share_policy import (
+            refuse_additional_flag_flip,
+        )
         from apps.commissioning.services.variation_windows import (
             refuse_share_type_start_past_its_variations,
         )
 
         refuse_share_type_start_past_its_variations(self)
+        refuse_additional_flag_flip(self)
 
         # Reverse of the ShareTypeVariation.clean guard: jokers (per-period
         # opt-OUT) and on-off opt-in (per-period opt-IN) are mutually
@@ -333,6 +337,11 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
                     share_type_from=share_type.valid_from,
                     share_type_until=share_type.valid_until,
                 )
+        from apps.commissioning.services.additional_share_policy import (
+            refuse_move_across_additional_flag,
+        )
+
+        refuse_move_across_additional_flag(self)
 
         # The components M2M check requires a saved row. Skip only that part
         # on first insert; date checks above always run.

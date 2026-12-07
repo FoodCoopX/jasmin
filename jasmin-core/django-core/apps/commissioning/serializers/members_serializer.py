@@ -497,6 +497,10 @@ class SubscriptionSerializer(
         source="share_type_variation.share_type.name",
         read_only=True,
     )
+    share_type_id = serializers.CharField(
+        source="share_type_variation.share_type_id",
+        read_only=True,
+    )
     share_type_variation_size = serializers.CharField(
         source="share_type_variation.size", read_only=True
     )
@@ -524,6 +528,11 @@ class SubscriptionSerializer(
     )
     delivery_station_name = serializers.CharField(
         source="default_delivery_station_day.delivery_station.short_name",
+        read_only=True,
+        allow_null=True,
+    )
+    delivery_station_id = serializers.CharField(
+        source="default_delivery_station_day.delivery_station_id",
         read_only=True,
         allow_null=True,
     )

@@ -16,6 +16,7 @@ from .base import JasminModel
 from .choices import (
     ShareOptions,
     UnitOptions,
+    VegetableSizeOptions,
 )
 from .mixin import (
     InclusiveDateRange,
@@ -404,6 +405,18 @@ class ShareArticle(JasminModel, PricingMixin):
         return own.get(unit) or self.DEFAULT_PACKING_STEPS.get(
             unit, self.DEFAULT_PACKING_STEP
         )
+
+    def kg_per_unit(self, unit: str | None, size: str | None) -> Decimal | None:
+        """The kg one piece or bunch of ``size`` weighs, the value a share
+        content keeps as its ``kg_per_piece``; ``None`` for kg or without a
+        size."""
+        prefix: dict[str, str] = {
+            UnitOptions.PCS: "kg_per_piece",
+            UnitOptions.BUNCH: "kg_per_bunch",
+        }
+        if unit not in prefix or size not in VegetableSizeOptions.values:
+            return None
+        return getattr(self, f"{prefix[unit]}_{size}")
 
 
 class DefaultShareArticleInShare(JasminModel):

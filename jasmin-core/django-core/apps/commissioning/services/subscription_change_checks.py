@@ -1,6 +1,7 @@
 """What ``Subscription.clean`` checks against the stored row: a confirmed
 subscription keeps its share type variation, and its term lies within that
-variation and is covered by its default delivery station day.
+variation and is covered by its default delivery station day. A confirmed
+additional share is covered by confirmed base shares.
 
 The window checks judge a new subscription, a confirm (which builds its
 deliveries), another variation or station day, an earlier start and a later
@@ -15,6 +16,7 @@ import datetime
 from typing import TYPE_CHECKING
 
 from ..errors import SubscriptionOutsideShareTypeVariation, SubscriptionVariationLocked
+from .additional_share_policy import assert_confirmed_base_covers
 from .subscription_service import SubscriptionService
 from .variation_windows import sides_outside_variation
 
@@ -46,6 +48,8 @@ def refuse_invalid_change(subscription: Subscription) -> None:
     ):
         _refuse_outside_variation(subscription, start=True, end=True)
         _refuse_station_day_gap(subscription)
+        if subscription.admin_confirmed:
+            assert_confirmed_base_covers(subscription)
         return
 
     variation_changed = (

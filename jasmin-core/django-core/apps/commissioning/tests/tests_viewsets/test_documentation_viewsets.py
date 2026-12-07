@@ -881,7 +881,9 @@ class TestPurchaseExportCsv:
         )
         from apps.commissioning.tests.factories import ResellerFactory
 
-        article = ShareArticleFactory(is_purchased=True, name="Möhren")
+        article = ShareArticleFactory(
+            is_purchased=True, name="Möhren", organic_status="organic"
+        )
         storage = StorageFactory(is_short_term_harvest_storage=True)
         # A seller exercises the seller-name path (Reseller has no ``.name`` —
         # it's on ``seller.contact``).
@@ -896,7 +898,6 @@ class TestPurchaseExportCsv:
             amount=Decimal("7"),
             storage=storage,
             seller=seller,
-            organic_status="organic",
         )
         # ISO week 15/2026 = Mon 2026-04-06 .. Sun 2026-04-12; start on Tuesday so
         # a Monday-anchored filter would drop the row.

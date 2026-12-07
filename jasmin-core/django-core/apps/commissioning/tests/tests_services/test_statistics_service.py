@@ -108,6 +108,33 @@ class TestHistoricalAveragesFigures:
             prefix: 17.6,
         }
 
+    def test_a_row_keeps_the_piece_weight_it_was_planned_with(self, tenant):
+        day = SharesDeliveryDayFactory(day_number=2)
+        station = DeliveryStationDayFactory(delivery_day=day, tour_number=1)
+        variation = ShareTypeVariationFactory()
+        article = ShareArticleFactory(kg_per_piece_M=Decimal("0.500"))
+        share = ShareFactory(
+            year=2025,
+            delivery_week=10,
+            delivery_day=day,
+            share_type_variation=variation,
+        )
+        ShareContentFactory(
+            share=share,
+            share_article=article,
+            delivery_station=station.delivery_station,
+            amount=Decimal("2"),
+            unit="PCS",
+            size="M",
+            kg_per_piece=Decimal("0.300"),
+        )
+
+        result = calculate_historical_share_type_variation_averages(
+            [variation.pk], 2026, 15
+        )
+
+        assert result[f"day_{day.pk}_variation_{variation.pk}"] == 0.6
+
 
 def _window(valid_from, valid_until, weight):
     return ShareTypeVariationTargetWeight(

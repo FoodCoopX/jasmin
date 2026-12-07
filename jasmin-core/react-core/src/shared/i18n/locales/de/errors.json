@@ -1,6 +1,5 @@
 {
   "purchase": {
-    "organic_certificate_required": "Für Bio oder Umstellung muss der Lieferant für diese Kalenderwoche ein gültiges Biozertifikat besitzen.",
     "already_documented": "Dieser Artikel ist in dieser Einheit und Größe für diese Woche und dieses Lager bereits als Zukauf von diesem Lieferanten dokumentiert.",
     "already_documented_without_seller": "Dieser Artikel ist in dieser Einheit und Größe für diese Woche und dieses Lager bereits als Zukauf ohne Lieferanten dokumentiert."
   },
@@ -29,6 +28,7 @@
     "start_too_soon": "Das Abo kann frühestens am {{earliest}} starten ({{min_weeks}} Woche(n) Vorlauf).",
     "additional_requires_base": "Dies ist ein Zusatzanteil und kann nur hinzugefügt werden, wenn das Mitglied im selben Zeitraum bereits einen Basisanteil hat.",
     "additional_exceeds_base": "Ein Zusatzanteil kann nicht länger laufen als der Basisanteil, in den er gepackt wird. Bitte das Enddatum auf {{suggested_valid_until}} (Ende des Basisanteils) setzen.",
+    "additional_base_not_confirmed": "Ein Zusatzanteil kann erst bestätigt werden, wenn bestätigte Basisanteile seine ganze Laufzeit abdecken. Bitte zuerst den Basisanteil bestätigen.",
     "already_confirmed": "Dieses Abo ist bereits bestätigt.",
     "already_rejected": "Dieses Abo wurde abgelehnt und kann nicht mehr bestätigt werden.",
     "member_not_admitted": "Bitte zuerst das Mitglied bestätigen: Ein bereits ausgetretenes Mitglied wird nicht über ein Abo aufgenommen.",
@@ -147,7 +147,9 @@
   "share_article": {
     "not_found": "Artikel nicht gefunden.",
     "invalid_share_option": "Ungültige Anteilsoption.",
-    "net_price_in_use": "Dieser aktuell gültige Preis kann nicht gelöscht werden, weil der Artikel bereits verwendet wird. Stattdessen einen neuen Preis mit späterem Gültigkeitsbeginn anlegen.",
+    "net_price_in_use": "Dieser Preis gilt schon und kann nicht gelöscht werden, weil der Artikel bereits verwendet wird. Stattdessen einen neuen Preis mit späterem Gültigkeitsbeginn anlegen.",
+    "net_price_ended": "Dieser Preis ist abgelaufen und kann nicht mehr geändert werden, weil der Artikel bereits verwendet wird.",
+    "field_locked": "Name, Einheit, Zukauf und Biostatus können nicht mehr geändert werden, weil der Artikel bereits verwendet wird.",
     "in_use": "Dieser Artikel wird noch verwendet (etwa in Anteilsinhalten oder mit Preisen) und kann nicht gelöscht werden."
   },
   "share_type": {
@@ -157,7 +159,8 @@
     "invalid_share_option": "Ungültige Anteilsoption.",
     "in_use": "Dieser Anteilstyp wird noch verwendet (etwa von Varianten oder Abos) und kann nicht gelöscht werden.",
     "name_unknown": "Kein Anteilstyp heißt „{{share_type}}“.",
-    "name_ambiguous": "{{matches}} Anteilstypen heißen „{{share_type}}“ — bitte eindeutig benennen."
+    "name_ambiguous": "{{matches}} Anteilstypen heißen „{{share_type}}“ — bitte eindeutig benennen.",
+    "additional_flag_locked": "Ob ein Anteilstyp ein Zusatzanteil ist, lässt sich nicht mehr ändern, sobald Abos seine Größen haben. Dafür bitte einen neuen Anteilstyp anlegen."
   },
   "time_bound": {
     "succession_start_before_predecessor": "Es kann kein neuer Eintrag vor dem bestehenden offenen Eintrag begonnen werden, den er ablösen würde. Wähle ein Startdatum am oder nach dem des bestehenden Eintrags, oder schließe den bestehenden Eintrag zuerst.",

@@ -190,8 +190,13 @@ def _build_theoretical_harvest(
 def _ensure_harvest_placeholder(
     src: TheoreticalSourceData, harvest_year: int, harvest_week: int
 ) -> None:
-    """Create or update the placeholder Harvest row (for the harvesting list)."""
-    harvest, _ = Harvest.objects.get_or_create(
+    """Create or update the placeholder Harvest row (for the harvesting list).
+
+    The article's crate and amount per PU are only where a new row starts: the
+    gardeners may change them on the row, and a later recompute keeps theirs.
+    """
+    amount_per_pu_attr = _AMOUNT_PER_PU_MAP.get(src.unit)
+    harvest, created = Harvest.objects.get_or_create(
         year=harvest_year,
         delivery_week=harvest_week,
         day_number=src.harvesting_day,
@@ -199,22 +204,22 @@ def _ensure_harvest_placeholder(
         unit=src.unit,
         size=src.size,
         storage=src.storage,
-        defaults={"amount": None},
+        defaults={
+            "amount": None,
+            "harvesting_crate": src.share_article.default_crate_harvest,
+            "amount_per_pu": (
+                getattr(src.share_article, amount_per_pu_attr)
+                if amount_per_pu_attr
+                else None
+            ),
+            "washing": src.washing,
+            "cleaning": src.cleaning,
+        },
     )
-
-    amount_per_pu_attr = _AMOUNT_PER_PU_MAP.get(src.unit)
-    harvest.harvesting_crate = src.share_article.default_crate_harvest
-    # When ``amount_per_pu_attr`` resolves, it's a known ShareArticle
-    # column from ``_AMOUNT_PER_PU_MAP`` — no default. The outer ``if``
-    # already handles the "unit not in map" case.
-    harvest.amount_per_pu = (
-        getattr(src.share_article, amount_per_pu_attr) if amount_per_pu_attr else None
-    )
-    harvest.washing = src.washing
-    harvest.cleaning = src.cleaning
-    harvest.save(
-        update_fields=["harvesting_crate", "amount_per_pu", "washing", "cleaning"]
-    )
+    if not created:
+        harvest.washing = src.washing
+        harvest.cleaning = src.cleaning
+        harvest.save(update_fields=["washing", "cleaning"])
 
 
 def _build_theoretical_purchase(src: TheoreticalSourceData) -> TheoreticalPurchase:

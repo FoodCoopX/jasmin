@@ -34,7 +34,7 @@ precedence.
 The fallback chain (canonical):
 
   resolve_share_article : content.share_article → offer.share_article → None
-  resolve_amount_per_pu : offer.amount_per_pu   → article.get_amount_per_pu_for_reseller(content.unit) → Decimal("1")
+  resolve_amount_per_pu : offer.amount_per_pu   → content.amount_per_pu → article.get_amount_per_pu_for_reseller(content.unit) → Decimal("1")
 """
 
 from __future__ import annotations
@@ -149,6 +149,50 @@ class TestResolveAmountPerPu:
         )
         oc = OrderContentFactory(offer=offer, share_article=None, unit="KG")
         assert oc.resolve_amount_per_pu() == Decimal("4.000")
+
+
+@pytest.mark.django_db
+class TestAdHocLineKeepsItsPu:
+    """An ad-hoc line copies the article's reseller PU for its unit on every
+    save until it is finalized, and keeps it from then on."""
+
+    def test_a_finalized_line_keeps_the_pu_it_was_packed_in(self, tenant):
+        article = ShareArticleFactory(
+            default_movement_unit="KG",
+            default_kg_per_pu_reseller=Decimal("6.000"),
+        )
+        oc = OrderContentFactory(offer=None, share_article=article, unit="KG")
+        oc.is_finalized = True
+        oc.save(update_fields=["is_finalized"])
+
+        article.default_kg_per_pu_reseller = Decimal("5.000")
+        article.save()
+        oc.refresh_from_db()
+
+        assert oc.amount_per_pu == Decimal("6.000")
+        assert oc.resolve_amount_per_pu() == Decimal("6.000")
+
+    def test_an_open_line_follows_its_unit(self, tenant):
+        article = ShareArticleFactory(
+            default_movement_unit="KG",
+            default_kg_per_pu_reseller=Decimal("6.000"),
+            default_pieces_per_pu_reseller=12,
+        )
+        oc = OrderContentFactory(offer=None, share_article=article, unit="KG")
+
+        oc.unit = "PCS"
+        oc.save()
+        oc.refresh_from_db()
+
+        assert oc.amount_per_pu == Decimal("12.000")
+
+    def test_an_offer_line_keeps_no_copy(self, tenant):
+        offer = OfferFactory(amount_per_pu=Decimal("7.500"))
+        oc = OrderContentFactory(offer=offer, share_article=None)
+
+        oc.refresh_from_db()
+
+        assert oc.amount_per_pu is None
 
 
 # ---------------------------------------------------------------------------

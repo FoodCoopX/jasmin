@@ -314,6 +314,7 @@ class OrderContentSerializer(
         fields = "__all__"
         extra_kwargs = {
             "order": {"read_only": True},
+            "amount_per_pu": {"read_only": True},
             # tax_rate is derivable from the offer/article pricing — the service
             # (create_order_with_content_and_crates / update_order_content)
             # resolves it via the canonical chain when omitted. Don't force the

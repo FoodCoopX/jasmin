@@ -220,6 +220,14 @@ class TestShareArticleViewSet:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data["name"] == "Carrots"
 
+    def test_retrieve_carries_the_share_option_flags(self, api_client, tenant):
+        """A single article's edit form ticks its share options from these, and
+        saves the unticked ones as removed."""
+        article = ShareArticleFactory(share_option="HARVEST_SHARE")
+        url = reverse("share_article-detail", kwargs={"pk": article.pk})
+        resp = api_client.get(url)
+        assert resp.data["harvest_share"] is True
+
     def test_partial_update_changes_name(self, api_client, tenant):
         """ShareArticleViewSet has a custom ``update`` method that splits
         share_option_list assignment off — the field-set update path needs
@@ -340,6 +348,50 @@ class TestShareArticleViewSet:
         from apps.commissioning.models import ShareArticle
 
         assert not ShareArticle.objects.filter(pk=article.pk).exists()
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("name", "Renamed"),
+            ("default_movement_unit", "PCS"),
+            ("is_purchased", True),
+            ("organic_status", "organic"),
+        ],
+    )
+    def test_a_used_article_keeps_what_its_rows_read_from_it(
+        self, api_client, tenant, field, value
+    ):
+        article = ShareArticleFactory(
+            name="Carrots",
+            default_movement_unit="KG",
+            is_purchased=False,
+            organic_status="conventional",
+        )
+        ShareContentFactory(share_article=article)
+        url = reverse("share_article-detail", kwargs={"pk": article.pk})
+
+        resp = api_client.patch(url, {field: value}, format="json")
+
+        assert resp.status_code == status.HTTP_409_CONFLICT
+        assert resp.data["code"] == "share_article.field_locked"
+        assert resp.data["field"] == field
+        article.refresh_from_db()
+        assert getattr(article, field) != value
+
+    def test_a_used_article_takes_other_changes_beside_its_unchanged_name(
+        self, api_client, tenant
+    ):
+        article = ShareArticleFactory(name="Carrots", description="")
+        ShareContentFactory(share_article=article)
+        url = reverse("share_article-detail", kwargs={"pk": article.pk})
+
+        resp = api_client.patch(
+            url, {"name": "Carrots", "description": "Orange"}, format="json"
+        )
+
+        assert resp.status_code == status.HTTP_200_OK
+        article.refresh_from_db()
+        assert article.description == "Orange"
 
 
 # ---------------------------------------------------------------------------
@@ -1053,6 +1105,57 @@ class TestShareArticleNetPriceDestroyGuard:
 
         assert resp.status_code == status.HTTP_204_NO_CONTENT
         assert not ShareArticleNetPrice.objects.filter(pk=price.pk).exists()
+
+    @staticmethod
+    def _ended_price() -> ShareArticleNetPrice:
+        return ShareArticleNetPriceFactory(
+            valid_from=datetime.date(2026, 1, 5),
+            valid_until=datetime.date(2026, 3, 1),  # Sunday, before today
+        )
+
+    def test_ended_price_of_article_in_use_stays_as_it_was(self, api_client, tenant):
+        price = self._ended_price()
+        ShareContentFactory(share_article=price.share_article)
+
+        shown = api_client.get(self._url(price))
+        changed = api_client.patch(
+            self._url(price), {"tax_rate": "19.00"}, format="json"
+        )
+        deleted = api_client.delete(self._url(price))
+
+        assert shown.data["can_be_edited"] is False
+        assert shown.data["can_be_deleted"] is False
+        assert changed.status_code == status.HTTP_409_CONFLICT
+        assert changed.data["code"] == "share_article.net_price_ended"
+        assert deleted.status_code == status.HTTP_409_CONFLICT
+        price.refresh_from_db()
+        assert price.tax_rate == Decimal("7.00")
+
+    def test_ended_price_of_unused_article_can_be_changed_and_deleted(
+        self, api_client, tenant
+    ):
+        price = self._ended_price()
+
+        changed = api_client.patch(
+            self._url(price), {"tax_rate": "19.00"}, format="json"
+        )
+        deleted = api_client.delete(self._url(price))
+
+        assert changed.status_code == status.HTTP_200_OK
+        assert deleted.status_code == status.HTTP_204_NO_CONTENT
+
+    def test_active_price_of_article_in_use_can_still_be_corrected(
+        self, api_client, tenant
+    ):
+        price = ShareArticleNetPriceFactory()
+        ShareContentFactory(share_article=price.share_article)
+
+        resp = api_client.patch(self._url(price), {"tax_rate": "19.00"}, format="json")
+
+        assert resp.status_code == status.HTTP_200_OK
+        assert resp.data["can_be_edited"] is True
+        price.refresh_from_db()
+        assert price.tax_rate == Decimal("19.00")
 
     @time_machine.travel(datetime.datetime(2026, 6, 1, 12, 0), tick=False)
     def test_future_price_of_article_in_use_is_deleted(self, api_client, tenant):

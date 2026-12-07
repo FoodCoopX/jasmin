@@ -722,15 +722,9 @@ class ShareContentFrontendData(ShareContentStock):
         """Return kg_per_piece from share_content or fall back to share_article."""
         if share_content.kg_per_piece is not None:
             return share_content.kg_per_piece
-        if share_content.unit == UnitOptions.PCS and share_content.size:
-            # ``size`` is enum-constrained (S/M/L) and ShareArticle has
-            # a matching ``kg_per_piece_<size>`` for each — no default
-            # needed. A typo or unexpected size value should crash here
-            # rather than silently return None and feed wrong weights
-            # into theoretical-harvest / pricing math.
-            field_name = f"kg_per_piece_{share_content.size}"
-            return getattr(share_content.share_article, field_name)
-        return None
+        return share_content.share_article.kg_per_unit(
+            share_content.unit, share_content.size
+        )
 
     @staticmethod
     def _get_price_per_unit_with_fallback(

@@ -10,7 +10,7 @@ import pytest
 import time_machine
 
 from apps.commissioning.errors import ShareContentAlreadyPlanned
-from apps.commissioning.models import ShareContent
+from apps.commissioning.models import ShareArticle, ShareContent
 from apps.commissioning.services.planning_slots import PlanningSlot
 from apps.commissioning.services.share_content_service import ShareContentService
 from apps.commissioning.tests.factories import (
@@ -911,15 +911,25 @@ class TestGetKgPerPieceWithFallback:
         sc.kg_per_piece = None
         sc.unit = "PCS"
         sc.size = "M"
-        sc.share_article.kg_per_piece_M = Decimal("0.3")
+        sc.share_article = ShareArticle(kg_per_piece_M=Decimal("0.3"))
         result = ShareContentService._get_kg_per_piece_with_fallback(sc)
         assert result == Decimal("0.3")
+
+    def test_fallback_to_the_articles_bunch_weight(self):
+        sc = MagicMock()
+        sc.kg_per_piece = None
+        sc.unit = "BUNCH"
+        sc.size = "S"
+        sc.share_article = ShareArticle(kg_per_bunch_S=Decimal("0.2"))
+        result = ShareContentService._get_kg_per_piece_with_fallback(sc)
+        assert result == Decimal("0.2")
 
     def test_none_for_kg_unit(self):
         sc = MagicMock()
         sc.kg_per_piece = None
         sc.unit = "KG"
         sc.size = "M"
+        sc.share_article = ShareArticle(kg_per_piece_M=Decimal("0.3"))
         assert ShareContentService._get_kg_per_piece_with_fallback(sc) is None
 
 

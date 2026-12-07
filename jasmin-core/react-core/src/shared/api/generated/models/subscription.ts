@@ -33,6 +33,7 @@ export interface Subscription {
   readonly member_cancelled_at: string | null;
   readonly share_type_variation_string: string;
   readonly share_type_name: string;
+  readonly share_type_id: string;
   readonly share_type_variation_size: string;
   /** @nullable */
   readonly delivery_cycle: string | null;
@@ -42,6 +43,8 @@ export interface Subscription {
   readonly delivery_day_number: number | null;
   /** @nullable */
   readonly delivery_station_name: string | null;
+  /** @nullable */
+  readonly delivery_station_id: string | null;
   /** @nullable */
   readonly cancellation_reason: string | null;
   is_trial: boolean;
