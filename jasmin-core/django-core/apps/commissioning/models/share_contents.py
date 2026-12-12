@@ -7,6 +7,7 @@ from django.core.validators import MaxValueValidator
 from django.db import models, transaction
 
 from .base import JasminModel
+from .choices import UnitOptions
 from .fields import delivery_week_field, size_vegetable_field, unit_field
 from .mixin import ArchivableMixin, CreatedMixin, FinalizableMixin
 
@@ -43,7 +44,9 @@ class ShareContent(CreatedMixin, FinalizableMixin, ArchivableMixin, JasminModel)
         blank=True,
         null=True,
     )
-    backup_unit = unit_field(blank=True, null=True)
+    backup_unit = models.CharField(
+        max_length=10, choices=UnitOptions.choices, blank=True, null=True
+    )
     backup_size = size_vegetable_field()
     backup_amount = models.DecimalField(
         max_digits=5, decimal_places=3, blank=True, null=True

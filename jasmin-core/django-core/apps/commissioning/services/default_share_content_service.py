@@ -43,7 +43,7 @@ from .planning_subscriber_counts import (
 )
 
 # Share lookup key: (year, delivery_week, delivery_day_id, share_type_variation_id)
-_ShareKey = tuple[int, int, int, str]
+_ShareKey = tuple[int, int, str, str]
 
 
 class DefaultShareContentService:

@@ -64,7 +64,10 @@ def build_week_grid(year: int, week: int) -> dict[str, Any]:
     for row in WeeklyPlan.objects.filter(year=year, week=week).values(
         "weekly_plan_category_id", "row_index", "day", "employee_id"
     ):
-        placed[(row["weekly_plan_category_id"], row["row_index"], row["day"])] = row[
+        row_index = row["row_index"]
+        if row_index is None:  # a row without a grid position shows nowhere
+            continue
+        placed[(row["weekly_plan_category_id"], row_index, row["day"])] = row[
             "employee_id"
         ]
 
@@ -428,7 +431,7 @@ def _restore_returning_employees(
     not_restored: list[dict[str, Any]] = []
     moved_aside = []
     for row in wanted:
-        cell = {
+        cell: dict[str, Any] = {
             "employee_id": row["employee_id"],
             "day": row["day"],
             "category_id": row["weekly_plan_category_id"],

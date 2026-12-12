@@ -751,7 +751,7 @@ class ShareContentFrontendData(ShareContentStock):
             pricing = share_content.share_article.get_pricing_on_date(tuesday)
         if pricing is None:
             return None
-        unit_price_map = {
+        unit_price_map: dict[str, Decimal | None] = {
             UnitOptions.KG: pricing.net_price_for_boxes_kg,
             UnitOptions.PCS: pricing.net_price_for_boxes_pieces,
             UnitOptions.BUNCH: pricing.net_price_for_boxes_bunch,

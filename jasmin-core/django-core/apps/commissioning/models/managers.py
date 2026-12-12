@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import TypeVar
 
 from django.db import models
 from django.db.models import Q, QuerySet
@@ -64,7 +65,10 @@ class CurrentActiveManager(CurrentActiveManagerMixin, models.Manager):
     pass
 
 
-class _ArchiveCutoffManager(models.Manager):
+_ModelT = TypeVar("_ModelT", bound=models.Model)
+
+
+class _ArchiveCutoffManager(models.Manager[_ModelT]):
     """Base for managers that hide records older than ``archive_months``.
 
     Subclasses say what "older" means in ``_recent_q``.
@@ -77,7 +81,7 @@ class _ArchiveCutoffManager(models.Manager):
     def _recent_q(self) -> Q:
         raise NotImplementedError
 
-    def get_queryset(self) -> QuerySet:
+    def get_queryset(self) -> QuerySet[_ModelT]:
         return super().get_queryset().filter(self._recent_q())
 
     def for_period(self, is_past: bool = False) -> QuerySet:

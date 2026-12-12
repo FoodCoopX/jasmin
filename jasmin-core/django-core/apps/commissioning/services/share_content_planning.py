@@ -12,6 +12,7 @@ from django.db.models import QuerySet
 
 from ..errors import (
     CommissioningError,
+    RequiredFieldMissing,
     ShareArticleNotFound,
     ShareContentAlreadyPlanned,
     ShareContentError,
@@ -106,6 +107,14 @@ def _merge_stored_slot_fields(
     return merged
 
 
+def _required_slot_unit(data: dict[str, Any]) -> str:
+    """The slot's unit. Every planned row needs one: the column has no default."""
+    unit = data.get("unit")
+    if not unit:
+        raise RequiredFieldMissing("Missing required field: unit", field="unit")
+    return unit
+
+
 class ShareContentPlanning(ShareContentStock):
     """Create, replace, recompute, delete and back up planned share contents."""
 
@@ -134,8 +143,8 @@ class ShareContentPlanning(ShareContentStock):
         year: int = data.get("year")
         delivery_week: int = data.get("delivery_week")
         share_article_id = data.get("share_article")
-        unit: str | None = data.get("unit")
-        size: str | None = data.get("size")
+        # The column can't be NULL, so a missing size takes its default.
+        size: str = data.get("size") or VegetableSizeOptions.M
         note: str | None = data.get("note")
         seller_id = data.get("seller")
         cleaning: bool = data.get("cleaning", False)
@@ -148,6 +157,7 @@ class ShareContentPlanning(ShareContentStock):
                 "Missing required fields: year, delivery_week, or share_article",
                 code="share_content.missing_required",
             )
+        unit = _required_slot_unit(data)
 
         active_at_date = saturday_of_iso_week(year, delivery_week)
 

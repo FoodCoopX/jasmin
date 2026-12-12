@@ -108,7 +108,7 @@ class PackingListService:
         if packing_station is not None:
             share_contents = share_contents.filter(packing_station=packing_station)
 
-        share_contents = share_contents.values(
+        content_rows = share_contents.values(
             "share_article__id",
             "share_article__name",
             "unit",
@@ -148,7 +148,7 @@ class PackingListService:
         # NOT trip this. (Skipped when a concrete station scopes the request:
         # there's one row per cell then, so no collapse.)
         seen_amounts: dict[tuple[str, str, str], Any] = {}
-        for content in share_contents:
+        for content in content_rows:
             composite_key = (
                 f"{content['share_article__id']}_{content['unit']}_{content['size']}"
             )

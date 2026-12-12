@@ -784,8 +784,8 @@ class OfferService:
             lambda: defaultdict(lambda: Decimal("0"))
         )
         for r in rows:
-            key = (r["day_id"], r["variation_id"])
-            bucket[key][r["station_id"]] += Decimal(str(r["count"]))
+            bucket_key = (r["day_id"], r["variation_id"])
+            bucket[bucket_key][r["station_id"]] += Decimal(str(r["count"]))
 
         # Map back to per-share station quantities. Share is uniquely
         # identified within a (year, week) by (delivery_day, variation).

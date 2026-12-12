@@ -23,23 +23,16 @@ def size_vegetable_field() -> models.CharField:
     )
 
 
-def unit_field(
-    *, max_length: int = 10, blank: bool = False, null: bool = False
-) -> models.CharField:
-    """The produce ``unit`` CharField (``UnitOptions``).
+def unit_field(*, max_length: int = 10) -> models.CharField:
+    """The required produce ``unit`` CharField (``UnitOptions``).
 
     ``max_length`` is a parameter ONLY because the per-column widths differ: the
     ``DocumentationMixin`` column is 20 while every other unit column is 10.
     Normalising that width would require a migration, so that one site passes
-    ``max_length=20``. ``blank`` / ``null`` default
-    to the required-column case; pass both ``True`` for the nullable variant.
+    ``max_length=20``. The return annotation types the column as non-null, so a
+    nullable unit column is declared directly on its model instead.
     """
-    return models.CharField(
-        max_length=max_length,
-        choices=UnitOptions.choices,
-        blank=blank,
-        null=null,
-    )
+    return models.CharField(max_length=max_length, choices=UnitOptions.choices)
 
 
 def delivery_week_field(**kwargs) -> models.PositiveSmallIntegerField:

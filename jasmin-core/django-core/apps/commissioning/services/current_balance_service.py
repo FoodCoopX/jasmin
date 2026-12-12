@@ -297,8 +297,8 @@ class CurrentBalanceService:
     @transaction.atomic
     def repair_snapshots_for_entity(
         share_article_id: str,
-        unit: str | None,
-        size: str | None,
+        unit: str,
+        size: str,
         storage_id: str | None,
     ) -> None:
         """Rebuild an entity's snapshots from the ledger.
