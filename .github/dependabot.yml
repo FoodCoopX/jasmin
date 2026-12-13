@@ -101,10 +101,6 @@ updates:
       # same major.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # The React Compiler rules of the 6+ plugin report 98 findings here;
-      # they get fixed in their own pass before the bump.
-      - dependency-name: "eslint-plugin-react-hooks"
-        update-types: ["version-update:semver-major"]
       # The UI library the whole app is built on; a major needs its own
       # migration with a visual check of every page.
       - dependency-name: "antd"

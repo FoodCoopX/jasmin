@@ -84,6 +84,12 @@ refactors, tests and tooling stay in the commit log.
 
 ### Behaviour changes
 
+- Several pages and dialogs no longer flash default values for a moment while
+  they open: the settings pages, the weekly staff plan, the order and day
+  pickers and the language and theme on sign-in show the right values from the
+  start. The rich-text editor keeps unsaved edits when the interface language
+  changes while it is open, and the two-factor setup never shows the QR code of
+  an earlier setup attempt.
 - Erasing a person under the GDPR also removes their two-factor
   authenticator and recovery codes.
 - An admin can reset another user's two-factor authentication on the users

@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { Checkbox } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getCommissioningShareDeliveryDetailsMatrixRetrieveQueryOptions,
@@ -45,6 +45,7 @@ import {
   useStationPickupWeeksPages,
   useStationSheetLabels,
   useWeekStationSlots,
+  useListedDeliveryDay,
 } from "@features/commissioning/hooks";
 import { PICKUP_WEEKS_PER_SHEET } from "@features/commissioning/utils/pickupWeeksSheet";
 import { stationRecipient } from "@features/commissioning/utils/stationDeliveryNote";
@@ -80,9 +81,6 @@ function buildStationPages(
 export default function DeliveryStationsDetails() {
   const { selectedYear, setSelectedYear, selectedWeek, setSelectedWeek } =
     useYearWeekState();
-  const [selectedDeliveryDay, setSelectedDeliveryDay] = useState<number | null>(
-    null,
-  );
 
   const { t } = useTranslation();
   const { tenantName, logoUrl, tenant, getSetting } = useTenant();
@@ -102,15 +100,8 @@ export default function DeliveryStationsDetails() {
   const { shareDeliveryDays, dayNumbers, shareDeliveryDayOf } =
     useShareDeliveryDays(shareDeliveryDaysFilters);
 
-  // Select the first delivery day when the selected day isn't one of them
-  useEffect(() => {
-    if (
-      dayNumbers.length > 0 &&
-      !dayNumbers.some((day) => day === selectedDeliveryDay)
-    ) {
-      setSelectedDeliveryDay(dayNumbers[0]);
-    }
-  }, [dayNumbers, selectedDeliveryDay]);
+  const [selectedDeliveryDay, setSelectedDeliveryDay] =
+    useListedDeliveryDay(dayNumbers);
 
   const selectedDeliveryDayId =
     shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;

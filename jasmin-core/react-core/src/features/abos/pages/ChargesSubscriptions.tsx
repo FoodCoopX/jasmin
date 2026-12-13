@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button, Pagination, Popconfirm, Space } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   getPaymentsChargeSchedulesListQueryKey,
@@ -69,9 +69,17 @@ export default function ChargesSubscriptions() {
   // from their name cell and subtotal.
   const [page, setPage] = useState(1);
   const [membersPerPage, setMembersPerPage] = useState(50);
-  useEffect(() => {
+  const filterKey = JSON.stringify([
+    selectedYear,
+    selectedMonth,
+    selectedMember,
+    selectedStatus,
+  ]);
+  const [pagedFilterKey, setPagedFilterKey] = useState(filterKey);
+  if (filterKey !== pagedFilterKey) {
+    setPagedFilterKey(filterKey);
     setPage(1);
-  }, [selectedYear, selectedMonth, selectedMember, selectedStatus]);
+  }
 
   // Status is filtered CLIENT-side (see ``filteredRows``) — NOT sent to the API —
   // so a single load carries every status and the per-status totals below stay

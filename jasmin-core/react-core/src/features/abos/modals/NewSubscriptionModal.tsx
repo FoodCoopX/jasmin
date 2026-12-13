@@ -104,6 +104,15 @@ interface NewSubscriptionModalProps {
   forceTrial?: boolean;
 }
 
+/** The weekday filter, back on "all" once its day is no longer available. */
+function useDayFilter(availableDays: number[]) {
+  const [dayFilter, setDayFilter] = useState<number | "all">("all");
+  if (dayFilter !== "all" && !availableDays.includes(dayFilter)) {
+    setDayFilter("all");
+  }
+  return [dayFilter, setDayFilter] as const;
+}
+
 const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
   visible,
   memberId,
@@ -477,16 +486,7 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
     }
     return [...set].sort((a, b) => a - b);
   }, [deliveryStationDays]);
-
-  const [dayFilter, setDayFilter] = useState<number | "all">("all");
-
-  // Keep the filter valid if the set of available days changes (e.g. the
-  // valid_from move loads a different week's station-days).
-  useEffect(() => {
-    if (dayFilter !== "all" && !availableDays.includes(dayFilter)) {
-      setDayFilter("all");
-    }
-  }, [availableDays, dayFilter]);
+  const [dayFilter, setDayFilter] = useDayFilter(availableDays);
 
   // Currently-picked station-day (shared with the Select via the same form
   // field), used to highlight the matching map marker.

@@ -10,7 +10,7 @@ import {
 } from "antd";
 import type { Dayjs } from "dayjs";
 import type { FC } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -77,13 +77,16 @@ export const CancelMembershipModal: FC<CancelMembershipModalProps> = ({
 
   // Start empty every open — picking a date is friction that guards against an
   // accidental cancellation from a stray click on the per-row button.
-  useEffect(() => {
+  const resetKey = JSON.stringify([isOpen, memberId, self]);
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+  if (resetKey !== previousResetKey) {
+    setPreviousResetKey(resetKey);
     if (isOpen) {
       setEffectiveAt(null);
       setReason("");
       setForce(false);
     }
-  }, [isOpen, memberId, self]);
+  }
 
   const handleSubmit = async () => {
     if (!effectiveAt) {

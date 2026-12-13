@@ -10,6 +10,7 @@ import {
   useDeliveryStations,
   useShareArticleColumn,
   useShareDeliveryDays,
+  useListedDeliveryDay,
 } from "@features/commissioning/hooks";
 import { PackingListBulkPDFGenerator } from "@features/commissioning/pdfs";
 import type { PackingListBulkPage } from "@features/commissioning/pdfs/exports/PackingListBulkPDF";
@@ -65,7 +66,7 @@ import {
 } from "@shared/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 const shareArticleFilters = {
@@ -117,10 +118,6 @@ export default function PackingListBulk() {
     selectedWeek,
     setSelectedWeek,
   } = useYearWeekState();
-  // Backend day numbers run 0 = Monday … 6 = Sunday.
-  const [selectedDeliveryDay, setSelectedDeliveryDay] = useState<number | null>(
-    () => dayjs().isoWeekday() - 1,
-  );
   const isPast = useMemo(
     () => isWeekInPast(selectedYear, selectedWeek),
     [selectedYear, selectedWeek],
@@ -152,17 +149,12 @@ export default function PackingListBulk() {
     [shareDeliveryDays],
   );
 
-  // Keep the selection on a real delivery day.
-  useEffect(() => {
-    if (deliveryDayOptions.length === 0) return;
-    if (
-      selectedDeliveryDay !== null &&
-      deliveryDayOptions.includes(selectedDeliveryDay)
-    ) {
-      return;
-    }
-    setSelectedDeliveryDay(deliveryDayOptions[0]);
-  }, [deliveryDayOptions, selectedDeliveryDay]);
+  // Backend day numbers run 0 = Monday … 6 = Sunday; the page opens on
+  // today's weekday when it is a delivery day.
+  const [selectedDeliveryDay, setSelectedDeliveryDay] = useListedDeliveryDay(
+    deliveryDayOptions,
+    dayjs().isoWeekday() - 1,
+  );
 
   const selectedDeliveryDayId =
     shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;

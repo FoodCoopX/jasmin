@@ -1,7 +1,14 @@
 import { Alert } from "antd";
 import dayjs from "dayjs";
 import isoWeek from "dayjs/plugin/isoWeek";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -102,17 +109,22 @@ export default function WeeklyStaffPlan() {
   const [cells, setCells] = useState<Record<string, string>>({});
   // Freshest cells for the DnD handlers (they run on DOM events, not in render).
   const cellsRef = useRef(cells);
-  cellsRef.current = cells;
+  useLayoutEffect(() => {
+    cellsRef.current = cells;
+  }, [cells]);
 
-  // Only a genuine user edit (place / remove / move) should POST — NOT the load
-  // effect that seeds `cells` from a freshly-fetched week. A ref the edit
-  // handlers set flags real edits (mirrors the DeliveryTours pattern).
+  // Only a genuine user edit (place / remove / move) should POST — NOT the
+  // seeding of `cells` from a freshly-fetched week. A ref the edit handlers set
+  // flags real edits (mirrors the DeliveryTours pattern).
   const userEditedRef = useRef(false);
 
-  // Seed local state whenever a new week's grid arrives.
-  useEffect(() => {
+  // Seed local state whenever a new week's grid arrives. Starts empty, so a
+  // grid already cached on mount seeds too.
+  const [seededGrid, setSeededGrid] = useState<WeeklyPlanGrid>();
+  if (grid !== seededGrid) {
+    setSeededGrid(grid);
     if (grid) setCells(cellsFromGrid(grid));
-  }, [grid]);
+  }
 
   // The grid lists a deactivated employee only while they hold a shift this
   // week, so the shift shows; the palette offers the active ones alone, and
@@ -183,8 +195,10 @@ export default function WeeklyStaffPlan() {
     });
     return rows;
   }, [grid]);
-  const flatRowsRef = useRef<FlatRow[]>([]);
-  flatRowsRef.current = flatRows;
+  const flatRowsRef = useRef(flatRows);
+  useLayoutEffect(() => {
+    flatRowsRef.current = flatRows;
+  }, [flatRows]);
   const flatIndexByCell = useMemo(() => {
     const map = new Map<string, number>();
     flatRows.forEach((r, index) =>
@@ -234,7 +248,7 @@ export default function WeeklyStaffPlan() {
         // Only the latest save's refusal lands here. Put the week back as the
         // server stores it, unless a newer save has started meanwhile. The
         // refetch alone wouldn't: when the server kept the week unchanged, the
-        // refetched grid is the same object, and its seeding effect stays put.
+        // refetched grid is the same object, and the seeding stays put.
         onError: () => {
           void refetchGrid().then(({ data }) => {
             if (data && saveNumber === saveCountRef.current) {

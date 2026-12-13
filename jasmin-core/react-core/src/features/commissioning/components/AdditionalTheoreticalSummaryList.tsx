@@ -14,7 +14,7 @@
 import type { FormInstance } from "antd";
 import { Button, Space } from "antd";
 import type { TFunction } from "i18next";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningDocumentationSummaryAddAdditionalTheoreticalAmountCreate,
@@ -138,11 +138,12 @@ export default function AdditionalTheoreticalSummaryList(
 
   const { t } = useTranslation();
   const isMobile = useIsMobile();
-  const [isGardenerView, setIsGardenerView] = useState(false);
-
-  useEffect(() => {
+  const [isGardenerView, setIsGardenerView] = useState(isMobile);
+  const [wasMobile, setWasMobile] = useState(isMobile);
+  if (isMobile !== wasMobile) {
+    setWasMobile(isMobile);
     if (isMobile) setIsGardenerView(true);
-  }, [isMobile]);
+  }
 
   const {
     selectedYear,

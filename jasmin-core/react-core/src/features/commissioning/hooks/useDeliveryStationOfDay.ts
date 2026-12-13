@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { useDeliveryStations } from "./useDeliveryStations";
 
@@ -34,24 +34,18 @@ export function useDeliveryStationOfDay(
     active_at_date: activeAtDate,
   });
 
-  useEffect(() => {
-    if (deliveryDayId === null || loading) return;
-    if (selectedDeliveryStation === null) {
-      if (selectFirst && deliveryStations.length > 0) {
-        setSelectedDeliveryStation(deliveryStations[0].value);
-      }
-      return;
-    }
-    const stillValid = deliveryStations.some(
-      (station) => station.value === selectedDeliveryStation,
-    );
-    if (!stillValid) setSelectedDeliveryStation(null);
-  }, [deliveryDayId, loading, deliveryStations, selectedDeliveryStation, selectFirst]);
-
   const isStationOfDay =
     deliveryDayId !== null &&
     !loading &&
     deliveryStations.some((station) => station.value === selectedDeliveryStation);
+
+  if (deliveryDayId !== null && !loading && !isStationOfDay) {
+    if (selectedDeliveryStation !== null) {
+      setSelectedDeliveryStation(null);
+    } else if (selectFirst && deliveryStations.length > 0) {
+      setSelectedDeliveryStation(deliveryStations[0].value);
+    }
+  }
 
   return [selectedDeliveryStation, setSelectedDeliveryStation, isStationOfDay] as const;
 }

@@ -125,11 +125,17 @@ export function useAuth() {
   return context;
 }
 
-function readStoredMeta(): AuthMetadata | null {
+/** The stored metadata; with ``dropUnreadable`` an unreadable entry is
+ *  logged and removed. */
+function readStoredMeta(dropUnreadable = false): AuthMetadata | null {
   try {
     const stored = localStorage.getItem("auth");
     return stored ? (JSON.parse(stored) as AuthMetadata) : null;
-  } catch {
+  } catch (err) {
+    if (dropUnreadable) {
+      console.error("Failed to parse stored auth metadata:", err);
+      localStorage.removeItem("auth");
+    }
     return null;
   }
 }
@@ -155,7 +161,9 @@ function getEndpoints(): AuthEndpoints {
 
 // ---- Provider ------------------------------------------------------------
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [meta, setMeta] = useState<AuthMetadata | null>(null);
+  const [meta, setMeta] = useState<AuthMetadata | null>(() =>
+    readStoredMeta(true),
+  );
   // Mirror tokenStore into React state so consumers re-render on token change.
   const [accessToken, setAccessTokenState] = useState<string | null>(
     getStoredAccessToken(),
@@ -227,20 +235,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Hydrate user metadata from localStorage and attempt silent refresh on boot.
+  // Attempt a silent refresh on boot.
   useEffect(() => {
-    let hadSession = false;
-    try {
-      const storedMeta = localStorage.getItem("auth");
-      if (storedMeta) {
-        const parsed = JSON.parse(storedMeta) as AuthMetadata;
-        setMeta(parsed);
-        hadSession = true;
-      }
-    } catch (err) {
-      console.error("Failed to parse stored auth metadata:", err);
-      localStorage.removeItem("auth");
-    }
+    // The ``meta`` initialiser has dropped an unreadable entry by now.
+    const hadSession = !!localStorage.getItem("auth");
 
     // Best-effort silent refresh. If the HttpOnly refresh cookie is still
     // valid, we recover an access token without prompting login. Failure is

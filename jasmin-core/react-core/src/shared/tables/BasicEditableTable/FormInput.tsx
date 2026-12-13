@@ -44,13 +44,18 @@ export interface FormInputRef {
   input?: HTMLInputElement | null;
 }
 
+function setForwardedRef(
+  ref: ForwardedRef<FormInputRef>,
+  instance: FormInputRef | null,
+) {
+  if (typeof ref === "function") ref(instance);
+  else if (ref) ref.current = instance;
+}
+
 /** One callback ref for every widget: each widget's instance is a ``FormInputRef``. */
 function useFormInputRef(ref: ForwardedRef<FormInputRef>) {
   return useCallback(
-    (instance: FormInputRef | null) => {
-      if (typeof ref === "function") ref(instance);
-      else if (ref) ref.current = instance;
-    },
+    (instance: FormInputRef | null) => setForwardedRef(ref, instance),
     [ref],
   );
 }

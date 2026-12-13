@@ -11,7 +11,7 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
@@ -132,20 +132,24 @@ export default function EmailTemplateEditorModal({ slug, onClose }: Props) {
     [detail?.default_body_html, labelByName],
   );
 
-  useEffect(() => {
-    // Reset all local state whenever the slug changes (or modal closes)
-    // so a freshly opened modal never shows the previous template's content.
+  // Reset all local state whenever the slug changes (or modal closes)
+  // so a freshly opened modal never shows the previous template's content.
+  const [syncedSlug, setSyncedSlug] = useState(slug);
+  if (slug !== syncedSlug) {
+    setSyncedSlug(slug);
     setSubjectHtml("");
     setBodyHtml("");
     setTestRecipient("");
-  }, [slug]);
+  }
 
-  useEffect(() => {
+  const [syncedDetail, setSyncedDetail] = useState<typeof detail>(undefined);
+  if (detail !== syncedDetail) {
+    setSyncedDetail(detail);
     if (detail) {
       setSubjectHtml(plainTextToChips(detail.subject, labelByName));
       setBodyHtml(placeholdersToChips(detail.body_html, labelByName));
     }
-  }, [detail, labelByName]);
+  }
 
   const buildPayload = (): PatchedEmailTemplateUpdateRequest => ({
     subject: chipsToPlainText(subjectHtml),

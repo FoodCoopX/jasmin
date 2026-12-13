@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Col, Form, Input, Row, Switch, Typography } from "antd";
 import type { FC } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -71,7 +71,19 @@ export const DeliveryStationInfoModal: FC<DeliveryStationInfoModalProps> = ({
   const { saving, run } = useModalMutation();
   // The uploaded picture is handled outside the form (multipart), so track its
   // current URL locally so the preview updates immediately after upload/delete.
-  const [pictureUrl, setPictureUrl] = useState<string | null>(null);
+  const [pictureUrl, setPictureUrl] = useState<string | null>(() =>
+    open && deliveryStation ? (deliveryStation.picture ?? null) : null,
+  );
+  // Re-read the station's picture whenever the modal opens or gets a new
+  // station.
+  const [pictureSource, setPictureSource] = useState({ open, deliveryStation });
+  if (
+    pictureSource.open !== open ||
+    pictureSource.deliveryStation !== deliveryStation
+  ) {
+    setPictureSource({ open, deliveryStation });
+    if (open && deliveryStation) setPictureUrl(deliveryStation.picture ?? null);
+  }
 
   const invalidateStations = useCallback(
     () =>
@@ -90,12 +102,6 @@ export const DeliveryStationInfoModal: FC<DeliveryStationInfoModalProps> = ({
       setPictureUrl((data as DeliveryStation)?.picture ?? null),
     onDeleted: () => setPictureUrl(null),
   });
-
-  useEffect(() => {
-    if (open && deliveryStation) {
-      setPictureUrl(deliveryStation.picture ?? null);
-    }
-  }, [open, deliveryStation]);
 
   const initialValues = useMemo<Record<string, unknown> | null>(
     () =>

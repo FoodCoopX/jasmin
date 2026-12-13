@@ -1,6 +1,6 @@
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Button, Card, Flex, Typography } from "antd";
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCurrency, useDateFormat, useTenant } from "@hooks/index";
@@ -15,7 +15,6 @@ import InvoicePDF, {
 import OfferPDF, {
   type OfferPDFData,
 } from "@features/commissioning/pdfs/forResellers/OfferPDF";
-import { pdfImageDataUrl } from "@features/commissioning/pdfs/pdfImage";
 import {
   buildTenantSettings,
   type FooterSettings,
@@ -24,7 +23,10 @@ import {
   type TaxBreakdownItem,
   type Totals,
 } from "@features/commissioning/pdfs/forResellers/pdfBase";
-import { buildResellerLineSettings } from "@features/commissioning/pdfs/forResellers/resellerPdfContext";
+import {
+  buildResellerLineSettings,
+  usePdfImageDataUrl,
+} from "@features/commissioning/pdfs/forResellers/resellerPdfContext";
 
 const { Text } = Typography;
 
@@ -72,24 +74,8 @@ export default function ResellerDocPreviewButtons({
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
   const { currencySymbol } = useCurrency();
   const { dateFormat } = useDateFormat();
-  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
-  const [bioLogoDataUrl, setBioLogoDataUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!logoUrl) {
-      setLogoDataUrl(null);
-      return;
-    }
-    pdfImageDataUrl(logoUrl).then(setLogoDataUrl);
-  }, [logoUrl]);
-
-  useEffect(() => {
-    if (!bioLogoUrl) {
-      setBioLogoDataUrl(null);
-      return;
-    }
-    pdfImageDataUrl(bioLogoUrl).then(setBioLogoDataUrl);
-  }, [bioLogoUrl]);
+  const logoDataUrl = usePdfImageDataUrl(logoUrl);
+  const bioLogoDataUrl = usePdfImageDataUrl(bioLogoUrl);
 
   // ---- Shared sample data ----
   const sampleReseller: ResellerInfo = useMemo(

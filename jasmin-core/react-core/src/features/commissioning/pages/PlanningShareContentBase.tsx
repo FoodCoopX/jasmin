@@ -84,7 +84,7 @@ import { hasPurchasedSuffix, isWeekInPast, mondayOfIsoWeek, toApiDate } from "@s
 import { useQueryClient } from "@tanstack/react-query";
 import type { FormInstance } from "antd";
 import type { Key } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -735,10 +735,12 @@ export default function PlanningShareContentBase({
   // query data — which re-syncs on week changes / delete-refetch / the
   // save-time cache patch — and let the table's ``onDataChange`` keep it
   // current through in-place edits, so the figure recalculates per keystroke.
-  const [liveData, setLiveData] = useState<TableRecord[]>([]);
-  useEffect(() => {
+  const [liveData, setLiveData] = useState<TableRecord[]>(data);
+  const [liveDataSource, setLiveDataSource] = useState(data);
+  if (liveDataSource !== data) {
+    setLiveDataSource(data);
     setLiveData(data);
-  }, [data]);
+  }
 
   const invalidateData = useCallback(() => {
     queryClient.invalidateQueries({

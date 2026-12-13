@@ -1,5 +1,5 @@
 import { Alert, Descriptions, Modal, Typography } from "antd";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Subscription } from "@shared/api/generated/models";
 import {
@@ -35,9 +35,13 @@ export default function SubscriptionDetailModal({
   // ``subscription`` prop toggles), so the nested station-day modal's state
   // would otherwise survive an outer close / a switch to another subscription
   // and re-open stale. Reset it whenever the shown subscription changes.
-  useEffect(() => {
+  const [shownSubscriptionId, setShownSubscriptionId] = useState(
+    subscription?.id,
+  );
+  if (subscription?.id !== shownSubscriptionId) {
+    setShownSubscriptionId(subscription?.id);
     setStationDayId(null);
-  }, [subscription?.id]);
+  }
 
   const statusTag = (sub: Subscription) => {
     if (sub.cancelled_at)

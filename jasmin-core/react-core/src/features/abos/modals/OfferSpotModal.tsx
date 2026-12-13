@@ -1,5 +1,5 @@
 import { Descriptions, Modal, Typography } from "antd";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useCurrency,
@@ -49,14 +49,26 @@ export function OfferSpotModal({
 
   // Re-seed the price each time the modal opens for a row: prefer the current
   // active price, else the row's stored (possibly stale) price.
-  useEffect(() => {
-    if (!open || !record) return;
-    const stored =
-      record.price_per_delivery != null
-        ? Number(record.price_per_delivery)
-        : null;
-    setPrice(suggestedPrice ?? stored);
-  }, [open, record, suggestedPrice]);
+  const [seededFor, setSeededFor] = useState<{
+    open: boolean;
+    record: SubscriptionRecord | null;
+    suggestedPrice: number | null;
+  } | null>(null);
+  if (
+    seededFor === null ||
+    seededFor.open !== open ||
+    seededFor.record !== record ||
+    !Object.is(seededFor.suggestedPrice, suggestedPrice)
+  ) {
+    setSeededFor({ open, record, suggestedPrice });
+    if (open && record) {
+      const stored =
+        record.price_per_delivery != null
+          ? Number(record.price_per_delivery)
+          : null;
+      setPrice(suggestedPrice ?? stored);
+    }
+  }
 
   const term =
     record?.valid_from && record.valid_until

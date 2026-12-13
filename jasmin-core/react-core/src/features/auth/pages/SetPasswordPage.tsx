@@ -29,11 +29,12 @@ export default function SetPasswordPage() {
   const navigate = useNavigate();
   const [form] = Form.useForm<SetPasswordValues>();
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(Boolean(token));
   const [submitting, setSubmitting] = useState(false);
   const [invitation, setInvitation] =
     useState<InvitationVerifyResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const shownError = token ? error : t("auth.set_password.missing_token");
   const [success, setSuccess] = useState(false);
   const [password, setPassword] = useState("");
 
@@ -46,11 +47,7 @@ export default function SetPasswordPage() {
   }, [params.token]);
 
   useEffect(() => {
-    if (!token) {
-      setError(t("auth.set_password.missing_token"));
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
     authInvitationsRetrieve(token)
       .then(setInvitation)
       .catch(() => setError(t("auth.set_password.invalid_link")))
@@ -113,7 +110,7 @@ export default function SetPasswordPage() {
             )}
           </div>
 
-          {error && <Alert type="error" message={error} showIcon />}
+          {shownError && <Alert type="error" message={shownError} showIcon />}
 
           {success ? (
             <Alert

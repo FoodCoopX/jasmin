@@ -24,7 +24,7 @@ import type { TFunction } from "i18next";
 import {
   Fragment,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -68,6 +68,43 @@ const addressFields = (t: TFunction): SettingsCategory["settings"] => [
   { key: "city", label: t("tenant.address.city"), type: "input", defaultValue: "" },
   { key: "country", label: t("tenant.address.country"), type: "input", defaultValue: "" },
 ];
+
+/**
+ * The draft as the stored tenant row fills it. ``is_active`` is deliberately
+ * NOT seeded: it's a read-only column and must not ride along on the PATCH
+ * payload.
+ */
+const tenantFormState = (
+  tenant: Partial<Omit<Tenant, "settings" | "current_settings">>,
+): TenantFormState => ({
+  name: tenant.name || "",
+  address: tenant.address || "",
+  zip_code: tenant.zip_code || "",
+  city: tenant.city || "",
+  country: tenant.country || "",
+  fiscal_year_start_month: tenant.fiscal_year_start_month || 1,
+  iban: tenant.iban || "",
+  sepa_creditor_id: tenant.sepa_creditor_id || "",
+  sepa_creditor_name: tenant.sepa_creditor_name || "",
+  sepa_creditor_bic: tenant.sepa_creditor_bic || "",
+  sepa_remittance_template: tenant.sepa_remittance_template || "",
+  phone_number: tenant.phone_number || "",
+  email: tenant.email || "",
+  website: tenant.website || "",
+  // Public legal-notice ("Impressum") identity block
+  legal_form: tenant.legal_form || "",
+  register_type: tenant.register_type || "",
+  register_number: tenant.register_number || "",
+  register_court: tenant.register_court || "",
+  legal_representatives: tenant.legal_representatives || "",
+  supervisory_board: tenant.supervisory_board || "",
+  content_responsible: tenant.content_responsible || "",
+  participates_in_dispute_resolution:
+    tenant.participates_in_dispute_resolution ?? false,
+  auditing_association: tenant.auditing_association || "",
+  professional_association: tenant.professional_association || "",
+  legal_notice_extra_html: tenant.legal_notice_extra_html || "",
+});
 
 export default function ConfigurationGeneral() {
   const [tenantData, setTenantData] = useState<TenantFormState>({});
@@ -255,70 +292,15 @@ export default function ConfigurationGeneral() {
     ? tenantFieldsConfig
     : tenantFieldsConfig.filter((c) => c.category !== "legal_notice");
 
-  // Sync state from tenant data
-  const tenantIdRef = useRef(tenant?.id);
-  tenantIdRef.current = tenant?.id;
-
-  useEffect(() => {
-    if (!tenant?.id) {
-      setLoading(false);
-      return;
-    }
-
-    // Don't overwrite local changes
-    if (hasChanges || saving) return;
-
-    const currentSettings: Record<string, unknown> = {};
-    // ``is_active`` is deliberately NOT seeded: it's a read-only column
-    // and must not ride along on the PATCH payload.
-    const currentTenantData: TenantFormState = {
-      name: tenant.name || "",
-      address: tenant.address || "",
-      zip_code: tenant.zip_code || "",
-      city: tenant.city || "",
-      country: tenant.country || "",
-      fiscal_year_start_month: tenant.fiscal_year_start_month || 1,
-      iban: tenant.iban || "",
-      sepa_creditor_id: tenant.sepa_creditor_id || "",
-      sepa_creditor_name: tenant.sepa_creditor_name || "",
-      sepa_creditor_bic: tenant.sepa_creditor_bic || "",
-      sepa_remittance_template: tenant.sepa_remittance_template || "",
-      phone_number: tenant.phone_number || "",
-      email: tenant.email || "",
-      website: tenant.website || "",
-      // Public legal-notice ("Impressum") identity block
-      legal_form: tenant.legal_form || "",
-      register_type: tenant.register_type || "",
-      register_number: tenant.register_number || "",
-      register_court: tenant.register_court || "",
-      legal_representatives: tenant.legal_representatives || "",
-      supervisory_board: tenant.supervisory_board || "",
-      content_responsible: tenant.content_responsible || "",
-      participates_in_dispute_resolution:
-        tenant.participates_in_dispute_resolution ?? false,
-      auditing_association: tenant.auditing_association || "",
-      professional_association: tenant.professional_association || "",
-      legal_notice_extra_html: tenant.legal_notice_extra_html || "",
-    };
-
-    setSettings(currentSettings);
-    setTenantData(currentTenantData);
-    setLoading(false);
-    // Re-seed whenever the tenant OBJECT changes — not just on a different
-    // id — so fields that arrive via ``refreshTenantFull`` (auth-gated block)
-    // or a sibling-tab save for the SAME tenant are picked up. The
-    // ``hasChanges || saving`` guard above still protects in-progress edits.
-    // (TenantContext memoizes the value, so this only re-fires on a real data
-    // change.) ``hasChanges``/``saving`` are intentionally omitted so merely
-    // toggling them never re-seeds over a fresh draft.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-seeds on tenant data, not on draft state
-  }, [tenant]);
-
   // Stable refs for save handler
+  const tenantIdRef = useRef(tenant?.id);
   const tenantDataRef = useRef(tenantData);
-  tenantDataRef.current = tenantData;
   const settingsStateRef = useRef(settings);
-  settingsStateRef.current = settings;
+  useLayoutEffect(() => {
+    tenantIdRef.current = tenant?.id;
+    tenantDataRef.current = tenantData;
+    settingsStateRef.current = settings;
+  });
 
   // Save handler — uses refs to avoid depending on tenantData/settings.
   // ``useAutoSave`` owns the ``saving`` / ``hasChanges`` flags so this
@@ -389,6 +371,24 @@ export default function ConfigurationGeneral() {
     enabled: !loading && Boolean(tenant?.id),
     save: handleSave,
   });
+
+  // Re-seed the draft whenever the tenant OBJECT changes — not just on a
+  // different id — so fields that arrive via ``refreshTenantFull`` (auth-gated
+  // block) or a sibling-tab save for the SAME tenant are picked up, but never
+  // over in-progress edits. (TenantContext memoizes the value, so this only
+  // re-seeds on a real data change.) Merely toggling ``hasChanges``/``saving``
+  // never re-seeds over a fresh draft.
+  const [seededTenant, setSeededTenant] = useState<typeof tenant>();
+  if (tenant !== seededTenant) {
+    setSeededTenant(tenant);
+    if (!tenant?.id) {
+      setLoading(false);
+    } else if (!hasChanges && !saving) {
+      setSettings({});
+      setTenantData(tenantFormState(tenant));
+      setLoading(false);
+    }
+  }
 
   // SettingsRenderer drives fields by string key, so this single write
   // path bridges the stringly-keyed plumbing back into the typed state.

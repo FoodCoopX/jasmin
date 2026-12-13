@@ -1,5 +1,5 @@
 import { Input, Modal, Space, Typography } from "antd";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CancelIcon } from "@shared/icons";
@@ -32,9 +32,11 @@ export default function StornoInvoiceModal({
   const [reason, setReason] = useState("");
 
   // Reset the reason every time the dialog opens.
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setReason("");
-  }, [open]);
+  }
 
   return (
     <Modal

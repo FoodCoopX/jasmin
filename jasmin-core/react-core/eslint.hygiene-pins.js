@@ -24,7 +24,7 @@ export const complexityPins = {
   "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 31,
   "src/features/commissioning/pdfs/forResellers/InvoicePDF.tsx": 27,
   "src/features/commissioning/pdfs/zugferd.ts": 32,
-  "src/features/configuration/pages/ConfigurationGeneral.tsx": 30,
+  "src/features/configuration/pages/ConfigurationGeneral.tsx": 26,
   "src/features/members/modals/AdminConfirmationModalMembers.tsx": 29,
   "src/features/members/modals/CoopSharesModal.tsx": 33,
   "src/features/members/modals/DeliveryStationMemberModal.tsx": 42,
@@ -42,28 +42,28 @@ export const complexityPins = {
 // Longest function per file, blank lines and comments excluded.
 export const functionLengthPins = {
   "src/features/abos/hooks/columns/useSubscriptionListColumns.tsx": 574,
-  "src/features/abos/modals/NewSubscriptionModal.tsx": 890,
+  "src/features/abos/modals/NewSubscriptionModal.tsx": 885,
   "src/features/abos/pages/WaitingListSubscriptions.tsx": 454,
-  "src/features/commissioning/hooks/useOrdersData.ts": 609,
+  "src/features/commissioning/hooks/useOrdersData.ts": 546,
   "src/features/commissioning/modals/DeliveryStationDetailModal.tsx": 406,
   "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 429,
   "src/features/commissioning/pages/Forecast.tsx": 427,
   "src/features/commissioning/pages/Invoices.tsx": 602,
   "src/features/commissioning/pages/LoggingStorage.tsx": 451,
   "src/features/commissioning/pages/Orders.tsx": 449,
-  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 808,
+  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 810,
   "src/features/commissioning/pages/PlanningShareContentLongTermBase.tsx": 484,
   "src/features/commissioning/pages/PurchaseList.tsx": 463,
   "src/features/members/modals/CoopSharesModal.tsx": 439,
   "src/features/members/pages/Members.tsx": 749,
   "src/shared/tables/BasicEditableTable/EditableTable.tsx": 696,
   "src/shared/tables/BasicEditableTable/FormInput.tsx": 413,
-  "src/shared/tables/BasicEditableTable/useEditableTable.ts": 476,
+  "src/shared/tables/BasicEditableTable/useEditableTable.ts": 473,
 };
 
 // Total file length, blank lines and comments INCLUDED — a file you have to
 // scroll is a file you have to scroll.
 export const fileLengthPins = {
   "src/features/abos/modals/NewSubscriptionModal.tsx": 1271,
-  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 1181,
+  "src/features/commissioning/pages/PlanningShareContentBase.tsx": 1183,
 };

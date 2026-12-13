@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notify, todayApiDate } from "@shared/utils";
 
@@ -28,11 +28,13 @@ export function usePaperReceivedToggle({
   onPatched,
 }: UsePaperReceivedToggleOptions) {
   const { t } = useTranslation();
-  const [paperReceived, setPaperReceived] = useState(false);
-
-  useEffect(() => {
+  const [paperReceived, setPaperReceived] = useState(initialValue);
+  // A new stored value replaces the optimistic one.
+  const [storedValue, setStoredValue] = useState(initialValue);
+  if (initialValue !== storedValue) {
+    setStoredValue(initialValue);
     setPaperReceived(initialValue);
-  }, [initialValue]);
+  }
 
   const handlePaperToggle = async (checked: boolean) => {
     if (!id) return;

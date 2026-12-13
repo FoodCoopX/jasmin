@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Checkbox, Modal, Space, Typography } from "antd";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
@@ -94,27 +94,27 @@ export default function VirtualComponentModal({
   }, [variationsData, existingComponents, share_type_variation, share_type_variation_size]);
 
   // Seed selectedVariations ONCE per open, when the components data first
-  // arrives. The ref guard stops a background refetch (existingComponents getting
-  // a new reference) from re-seeding and clobbering the user's in-progress
-  // checkbox / quantity edits. Reset on close so the next open re-seeds.
-  const seededRef = useRef(false);
-  useEffect(() => {
-    if (!visible || seededRef.current || !existingComponents) return;
+  // arrives. The ``seeded`` guard stops a background refetch (existingComponents
+  // getting a new reference) from re-seeding and clobbering the user's
+  // in-progress checkbox / quantity edits. Reset on close so the next open
+  // re-seeds.
+  const [seeded, setSeeded] = useState(false);
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (!visible) {
+      setSelectedVariations({});
+      setSeeded(false);
+    }
+  }
+  if (visible && !seeded && existingComponents) {
     const selections: Record<string, number> = {};
     existingComponents.forEach((component) => {
       selections[component.physical_variation] = component.quantity || 1;
     });
     setSelectedVariations(selections);
-    seededRef.current = true;
-  }, [visible, existingComponents]);
-
-  // Reset state when modal closes
-  useEffect(() => {
-    if (!visible) {
-      setSelectedVariations({});
-      seededRef.current = false;
-    }
-  }, [visible]);
+    setSeeded(true);
+  }
 
   const handleCheckboxChange = useCallback(
     (variationId: string | number, checked: boolean) => {

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Modal } from "antd";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningCrateContentsInvoiceCreate,
@@ -99,7 +99,11 @@ export default function InvoiceModal({
   // The crate table's rows come from ``useDocumentCrateTable`` below.
   const [liveLineItems, setLiveLineItems] =
     useState<InvoiceContentRecord[]>(lineItems);
-  useEffect(() => setLiveLineItems(lineItems), [lineItems]);
+  const [seededLineItems, setSeededLineItems] = useState(lineItems);
+  if (lineItems !== seededLineItems) {
+    setSeededLineItems(lineItems);
+    setLiveLineItems(lineItems);
+  }
   const permissions = useMemo(
     () => gatedByPermission(!isFinalized && isOffice),
     [isFinalized, isOffice],

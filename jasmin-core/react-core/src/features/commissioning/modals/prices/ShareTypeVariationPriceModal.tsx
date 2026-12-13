@@ -20,7 +20,7 @@ import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import type { ValidityWindow } from "@shared/utils/validityRange";
 import { Checkbox } from "antd";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import TimeBoundEditorModal, { type TimeBoundModalApi } from "../TimeBoundEditorModal";
 import { buildCurrencyPriceColumn, buildTaxRateColumn } from "./priceColumns";
@@ -82,7 +82,9 @@ export default function ShareTypeVariationPriceModal({
   // value set elsewhere is reflected. While the modal is open the local state
   // stays authoritative: ``getSetting``'s identity only changes once the
   // refetched tenant lands, so an optimistic toggle isn't clobbered mid-save.
-  useEffect(() => {
+  const [seededFrom, setSeededFrom] = useState({ visible, getSetting });
+  if (seededFrom.visible !== visible || seededFrom.getSetting !== getSetting) {
+    setSeededFrom({ visible, getSetting });
     if (visible) {
       setAllowsSolidarity(
         Boolean(getSetting("allows_solidarity_pricing", false)),
@@ -91,7 +93,7 @@ export default function ShareTypeVariationPriceModal({
         Boolean(getSetting("trial_subscriptions_have_different_prices", false)),
       );
     }
-  }, [visible, getSetting]);
+  }
 
   const updateSettings = useTenantsSettingsUpdateCurrentSettingsUpdate({
     mutation: { meta: { silent: true } },

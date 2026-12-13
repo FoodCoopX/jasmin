@@ -10,6 +10,7 @@ export { useStorageDocumentationPage } from './useStorageDocumentationPage';
 export { useHarvestingListData } from './useHarvestingListData';
 export { useTargetWeightShareTypeVariationAverages } from './useTargetWeightShareTypeVariationAverages';
 export { useLabelFarm } from './useLabelFarm';
+export { useListedDeliveryDay } from './useListedDeliveryDay';
 export { useOfferGroups } from './useOfferGroups';
 export { useMarketProductGroups } from './useMarketProductGroups';
 export { useScaleTaxCodes } from './useScaleTaxCodes';

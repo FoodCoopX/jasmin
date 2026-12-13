@@ -3,7 +3,7 @@ import { Modal } from "antd";
 import { SendIcon } from "@shared/icons";
 import { ModalCancelSaveFooter } from "@shared/modals/shared";
 import { CheckboxMultiSelectList } from "@shared/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -43,15 +43,14 @@ export default function SendOffersModal({
   // Reset to "all unsent selected" each time the modal OPENS — not on
   // every ``resellers`` array-identity change. The parent passes a new array
   // every render, so keying on ``resellers`` would wipe the office's manual
-  // de-selections mid-session (and setState-in-useMemo is a render-phase
-  // anti-pattern). ``resellers`` is intentionally captured as of the open, so
-  // it is omitted from the deps.
-  useEffect(() => {
+  // de-selections mid-session. ``resellers`` is read as of the open.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setSelectedIds(resellers.filter((r) => !r.sent).map((r) => r.id));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- resellers read as of the open
-  }, [open]);
+  }
 
   const notSentResellers = useMemo(
     () => resellers.filter((r) => !r.sent),

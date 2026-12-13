@@ -100,6 +100,32 @@ function memberMandateLock(
 }
 
 /**
+ * Calls ``reset`` during render whenever the modal opens, and while it is open
+ * whenever the profile or the mode changes.
+ */
+function useResetWhileOpen(
+  open: boolean,
+  existing: BillingProfile | undefined,
+  officeMode: boolean,
+  reset: () => void,
+) {
+  const [resetFor, setResetFor] = useState<{
+    open: boolean;
+    existing: BillingProfile | undefined;
+    officeMode: boolean;
+  } | null>(null);
+  if (
+    resetFor === null ||
+    resetFor.open !== open ||
+    resetFor.existing !== existing ||
+    resetFor.officeMode !== officeMode
+  ) {
+    setResetFor({ open, existing, officeMode });
+    if (open) reset();
+  }
+}
+
+/**
  * One-shot SEPA mandate setup for a member.
  *
  * Member self-service:
@@ -154,18 +180,12 @@ export default function SepaSetupModal({
     return profiles?.[0];
   }, [profiles]);
 
-  useEffect(() => {
-    // Reset EVERYTHING each time the modal opens (and re-seed when the profile
-    // loads). The modal is a PERSISTENT instance in some callers (e.g. the Subscriptions
-    // SEPA square), so without this a prior member's ticked consent, stale
-    // error, or office-field edits would carry over — and the affirmative
-    // click-consent gate could be silently pre-satisfied for the next member.
-    if (!open) return;
-    // The API doesn't return the decrypted iban / account_holder
-    // (they're masked on read). Re-signing a mandate means entering the IBAN
-    // again anyway, so the form always starts empty; the current value is shown
-    // masked in the existing-profile notice below.
-    form.resetFields();
+  // Reset EVERYTHING each time the modal opens (and re-seed when the profile
+  // loads). The modal is a PERSISTENT instance in some callers (e.g. the Subscriptions
+  // SEPA square), so without this a prior member's ticked consent, stale
+  // error, or office-field edits would carry over — and the affirmative
+  // click-consent gate could be silently pre-satisfied for the next member.
+  useResetWhileOpen(open, existing, officeMode, () => {
     setSepaAccepted(false);
     setSepaDocId(undefined);
     setSubmitError(null);
@@ -179,6 +199,14 @@ export default function SepaSetupModal({
     );
     setPaperReceived(Boolean(existing?.sepa_mandate_paper_received_at));
     setReplacingMandate(false);
+  });
+  useEffect(() => {
+    if (!open) return;
+    // The API doesn't return the decrypted iban / account_holder
+    // (they're masked on read). Re-signing a mandate means entering the IBAN
+    // again anyway, so the form always starts empty; the current value is shown
+    // masked in the existing-profile notice below.
+    form.resetFields();
     if (officeMode) {
       form.setFieldsValue({
         sepa_mandate_reference: existing?.sepa_mandate_reference ?? undefined,

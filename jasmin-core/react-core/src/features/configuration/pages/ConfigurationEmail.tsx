@@ -10,7 +10,7 @@ import {
   Space,
   Typography,
 } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   TenantEmailConfig,
@@ -169,16 +169,16 @@ export default function ConfigurationEmail() {
   // Sync query data into local state — but never clobber an in-progress edit.
   // With the global staleTime:0 + refetchOnWindowFocus, a focus-refetch
   // returning changed server data would otherwise overwrite unsaved fields.
-  // ``hasChanges``/``saving`` are intentionally omitted from the deps so merely
-  // toggling them never re-seeds over a fresh draft (matches the
+  // Only a change of ``configData`` re-seeds, so merely toggling
+  // ``hasChanges``/``saving`` never re-seeds over a fresh draft (matches the
   // ConfigurationGeneral sibling).
-  useEffect(() => {
-    if (hasChanges || saving) return;
-    if (configData) {
-      setConfig(configData);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hasChanges and saving only gate the re-seed
-  }, [configData]);
+  const [seededConfigData, setSeededConfigData] = useState<TenantEmailConfig>();
+  if (configData !== seededConfigData) {
+    setSeededConfigData(configData);
+    setConfig((prev) =>
+      configData && !hasChanges && !saving ? configData : prev,
+    );
+  }
 
   // Track changes → mark the form dirty (fieldType tunes the debounce window).
   const updateField = useCallback(

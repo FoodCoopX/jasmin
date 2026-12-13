@@ -1,6 +1,6 @@
 import { Alert, Button } from "antd";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -41,6 +41,7 @@ import {
   usePackingStationCount,
   useShareContentGranularity,
   useShareDeliveryDays,
+  useListedDeliveryDay,
 } from "@features/commissioning/hooks";
 import type { ShareDeliveryDayOption } from "@features/commissioning/hooks/useShareDeliveryDays";
 import {
@@ -237,9 +238,6 @@ export default function PackingListBoxes() {
     selectedWeek,
     setSelectedWeek,
   } = useYearWeekState();
-  const [selectedDeliveryDay, setSelectedDeliveryDay] = useState<number | null>(
-    () => dayjs().isoWeekday() - 1,
-  );
 
   const isPast = useMemo(
     () => isWeekInPast(selectedYear, selectedWeek),
@@ -266,17 +264,11 @@ export default function PackingListBoxes() {
     [shareDeliveryDays],
   );
 
-  // Keep the pick on a real delivery day, snapping to the first available.
-  useEffect(() => {
-    if (deliveryDayOptions.length === 0) return;
-    if (
-      selectedDeliveryDay !== null &&
-      deliveryDayOptions.includes(selectedDeliveryDay)
-    ) {
-      return;
-    }
-    setSelectedDeliveryDay(deliveryDayOptions[0]);
-  }, [deliveryDayOptions, selectedDeliveryDay]);
+  // Opens on today's weekday when it is a delivery day.
+  const [selectedDeliveryDay, setSelectedDeliveryDay] = useListedDeliveryDay(
+    deliveryDayOptions,
+    dayjs().isoWeekday() - 1,
+  );
 
   const selectedDayRecord = shareDeliveryDayOf(selectedDeliveryDay);
   const selectedDeliveryDayId = selectedDayRecord?.id ?? null;

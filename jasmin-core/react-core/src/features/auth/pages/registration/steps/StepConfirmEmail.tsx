@@ -31,7 +31,9 @@ export default function StepConfirmEmail({ data, update, next, back }: StepProps
   const [captchaSolution, setCaptchaSolution] = useState("");
   const captchaRef = useRef<FriendlyCaptchaHandle>(null);
 
-  const sendCode = useAuthRegisterSendCodeCreate();
+  const sendCode = useAuthRegisterSendCodeCreate({
+    mutation: { onMutate: () => setError("") },
+  });
   const verifyCode = useAuthRegisterVerifyCodeCreate();
   const register = useAuthRegisterCreate();
 
@@ -49,7 +51,6 @@ export default function StepConfirmEmail({ data, update, next, back }: StepProps
   const captchaEnabled = Boolean(tenant?.friendly_captcha_sitekey);
 
   const doSend = () => {
-    setError("");
     sendCode.mutate(
       {
         data: {

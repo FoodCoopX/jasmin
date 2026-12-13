@@ -8,7 +8,7 @@
 
 import type { FormInstance } from "antd";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningDocumentationSummaryAddAdditionalTheoreticalAmountCreate,
@@ -95,9 +95,11 @@ export default function HarvestingList() {
     useTenantSettingToggle("round_up_to_full_pu_harvesting", false);
 
   // Force gardener view on mobile
-  useEffect(() => {
+  const [wasMobile, setWasMobile] = useState(isMobile);
+  if (isMobile !== wasMobile) {
+    setWasMobile(isMobile);
     if (isMobile) setIsGardenerView(true);
-  }, [isMobile]);
+  }
 
   const {
     loading,

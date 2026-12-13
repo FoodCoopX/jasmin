@@ -2,7 +2,7 @@ import { Form } from "antd";
 import dayjs from "dayjs";
 import { toApiDate } from "@shared/utils/apiDate";
 import type { Key } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDateFormat } from "@hooks/configuration/useDateFormat";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -28,12 +28,27 @@ import type {
 const readOptionField = (option: SelectOption, field: string): unknown =>
   (option as SelectOption & Record<string, unknown>)[field];
 
+// The rows re-resolve whenever the columns change identity, so a fresh `[]`
+// default would re-render without end.
+const NO_COLUMNS: EditableColumnConfig[] = [];
+
 const sameFields = (a: TableRecord, b: TableRecord): boolean => {
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&
     keys.every((key) => Object.is(a[key], b[key]))
   );
+};
+
+/** `rows` run through `resolve` again, the very array when nothing changed. */
+const resolvedAgain = <T extends TableRecord>(
+  rows: T[],
+  resolve: (rows: T[]) => T[],
+): T[] => {
+  const resolved = resolve(rows);
+  return resolved.every((row, index) => sameFields(row, rows[index]))
+    ? rows
+    : resolved;
 };
 
 /**
@@ -72,7 +87,7 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
   apiFunctions,
   onDataChange,
   focusIndex,
-  columns = [],
+  columns = NO_COLUMNS as EditableColumnConfig<T>[],
   customSave,
   customEdit,
   customDelete,
@@ -263,14 +278,11 @@ export const useEditableTable = <T extends TableRecord = TableRecord>({
   // Select labels resolve through the columns' options, which can arrive after
   // the rows. A new column set re-resolves the rows held here instead of
   // reloading them, so the values saved since they were loaded stay.
-  useEffect(() => {
-    setData((rows) => {
-      const resolved = transformRowsFromApi(rows);
-      return resolved.every((row, index) => sameFields(row, rows[index]))
-        ? rows
-        : resolved;
-    });
-  }, [transformRowsFromApi]);
+  const [resolvedWith, setResolvedWith] = useState(() => transformRowsFromApi);
+  if (resolvedWith !== transformRowsFromApi) {
+    setResolvedWith(() => transformRowsFromApi);
+    setData((rows) => resolvedAgain(rows, transformRowsFromApi));
+  }
 
   const isEditing = useCallback(
     (record: T): boolean => {

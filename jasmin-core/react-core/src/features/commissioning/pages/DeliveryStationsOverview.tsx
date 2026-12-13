@@ -40,12 +40,16 @@ import {
 } from "@shared/utils";
 import type { ColumnsType } from "antd/es/table";
 import type { TFunction } from "i18next";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /** A station's count under one column key; the generated type leaves those keys out. */
 const countAt = (station: StationOverview, key: string) =>
   Number((station as unknown as Record<string, unknown>)[key]);
+
+/** The day itself when listed, else the first listed day, else none. */
+const listedDayOf = (day: number | null, dayNumbers: number[]) =>
+  dayNumbers.some((listed) => listed === day) ? day : (dayNumbers[0] ?? null);
 
 // Flat per-variation columns (grouped by share type) for import-shares tenants:
 // they have no box combinations, so the tour table shows one column per active
@@ -212,16 +216,10 @@ export default function DeliveryStationsOverview() {
 
   // Once the week's days are in, the pick is one of them: a listed pick stays,
   // anything else becomes the first day, and a week without days leaves none.
-  useEffect(() => {
-    if (daysPending) return;
-    if (dayNumbers.length === 0) {
-      if (selectedDeliveryDay !== null) setSelectedDeliveryDay(null);
-      return;
-    }
-    if (!dayNumbers.some((day) => day === selectedDeliveryDay)) {
-      setSelectedDeliveryDay(dayNumbers[0]);
-    }
-  }, [dayNumbers, daysPending, selectedDeliveryDay]);
+  const listedDay = listedDayOf(selectedDeliveryDay, dayNumbers);
+  if (!daysPending && listedDay !== selectedDeliveryDay) {
+    setSelectedDeliveryDay(listedDay);
+  }
 
   // A day picked in another week stays picked until this week's days arrive
   // and may not be one of them, so the tours are asked for only once it is.
