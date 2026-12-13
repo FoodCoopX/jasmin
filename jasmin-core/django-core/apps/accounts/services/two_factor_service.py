@@ -36,6 +36,7 @@ from typing import Any
 from urllib.parse import quote
 
 from django.conf import settings
+from django.utils import timezone
 from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework_simplejwt.exceptions import TokenError
@@ -195,11 +196,39 @@ def confirm_enrollment(*, user: JasminUser, code: str) -> EnrolmentResult:
     codes = _replace_recovery_codes(user)
     logger.info(
         "2fa.enrolled user=%s device_id=%s recovery_codes=%s",
-        user.email,
+        user.pk,
         device.pk,
         len(codes),
     )
+    _send_enrolment_email(user)
     return EnrolmentResult(recovery_codes=codes)
+
+
+def _send_enrolment_email(user: JasminUser) -> None:
+    """Tell the account's owner that a device was enrolled, so an enrolment
+    made with a stolen password doesn't go unnoticed. The worker sends it: the
+    device is confirmed by now, and a slow or failing SMTP server mustn't keep
+    the recovery codes from the response."""
+    from apps.accounts.tasks import send_sign_in_email
+    from apps.shared.display_formats import DisplayFormats
+    from apps.shared.tenant_urls import tenant_name
+    from core.tenant_db import connection
+
+    send_sign_in_email(
+        schema_name=connection.schema_name,
+        log_event="2fa.enrolled_email",
+        slug="accounts.two_factor_enrolled",
+        to_emails=[user.email],
+        context={
+            "tenant_name": tenant_name(),
+            "user": {"first_name": user.first_name},
+            "enrolled_at": DisplayFormats.current().format_datetime(timezone.now()),
+        },
+        related_object_type="user",
+        related_object_id=str(user.id),
+        language=user.user_language,
+        log_ref=f"user={user.pk}",
+    )
 
 
 def _replace_recovery_codes(user: JasminUser) -> list[str]:

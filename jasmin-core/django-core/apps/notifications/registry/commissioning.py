@@ -1,108 +1,22 @@
-"""Email template registry — single source of truth for tenant-editable
-email templates.
-
-Each entry maps a stable ``slug`` (used by code, by the API, and by the
-React editor) to:
-
-    label             Human-readable name shown in the admin UI.
-    description       One-line explanation of when this email is sent.
-    default_template  Path of the on-disk Django template used as the
-                      shipped default. Rendered with the full Django
-                      template engine.
-    default_subject   Default subject line; tenants may override.
-    variables         List of EmailVariable entries describing each
-                      placeholder available to this template.
-    sample            Sample context used to render a realistic test-send /
-                      i18n snapshot (every {{var}} placeholder populated).
-
-Slugs are namespaced by app: ``accounts.invitation``, ``commissioning.offer``.
-
-NOTE: defaults are rendered via Django's template engine (full power, since
-they are authored by us). Tenant overrides are rendered via the safe
-Mustache-style renderer in ``apps.notifications.template_renderer`` —
-``{{var.path}}`` substitutions only, no logic, no filters.
-"""
+"""The member, subscription and reseller emails."""
 
 from __future__ import annotations
 
-from apps.notifications.template_spec import (
-    CATEGORY_ORDER,
-    EmailTemplateSpec,
-    EmailVariable,
-)
+from apps.notifications.template_spec import EmailTemplateSpec, EmailVariable
 
-# Reusable variable definitions
-_TENANT_NAME = EmailVariable(
-    name="tenant_name",
-    label="Name der Genossenschaft",
-    description="Der angezeigte Name eurer Solawi.",
+from .variables import (
+    INVOICE_NUMBER,
+    INVOICE_TOTAL,
+    MEMBER_FIRST,
+    RESELLER_NAME,
+    TENANT_BANK,
+    TENANT_NAME,
 )
-_USER_FIRST = EmailVariable(
-    name="user.first_name",
-    label="Vorname Empfänger:in",
-    description="Vorname der Person, die die E-Mail erhält.",
-)
-_USER_EMAIL = EmailVariable(
-    name="user.email",
-    label="E-Mail Empfänger:in",
-    description="E-Mail-Adresse der Person, die die E-Mail erhält.",
-)
-_APPLICANT_FIRST = EmailVariable(
-    name="applicant.first_name",
-    label="Vorname Antragsteller:in",
-    description="Vorname der Person, die den Antrag gestellt hat.",
-)
-# The member-application lifecycle templates (received / approved / rejected)
-# are rendered with a ``member.*`` context built by the registration and
-# member services — the shipped default templates reference these directly.
-# They must be declared so a tenant override that copies the default isn't
-# rejected as referencing an undeclared placeholder.
-_MEMBER_FIRST = EmailVariable(
-    name="member.first_name",
-    label="Vorname Mitglied",
-    description="Vorname der antragstellenden Person.",
-)
-_MEMBER_EMAIL = EmailVariable(
-    name="member.email",
-    label="E-Mail Mitglied",
-    description="E-Mail-Adresse der antragstellenden Person.",
-)
-_MEMBER_NUMBER = EmailVariable(
-    name="member.member_number",
-    label="Mitgliedsnummer",
-    description="Mitgliedsnummer der antragstellenden Person (falls vergeben).",
-)
-_MEMBER_REJECTION_REASON = EmailVariable(
-    name="member.admin_rejection_reason",
-    label="Ablehnungsgrund",
-    description="Vom Büro hinterlegte Begründung einer Ablehnung (falls vorhanden).",
-)
-_RESELLER_NAME = EmailVariable(
-    name="reseller.name",
-    label="Name Wiederverkäufer",
-    description="Geschäftsname des Wiederverkäufers.",
-)
-_INVOICE_NUMBER = EmailVariable(
-    name="invoice.number",
-    label="Rechnungsnummer",
-    description="Eindeutige Rechnungsnummer.",
-)
-_INVOICE_TOTAL = EmailVariable(
-    name="invoice.total",
-    label="Rechnungsbetrag",
-    description="Gesamtbetrag inklusive Währung.",
-)
-_TENANT_BANK = EmailVariable(
-    name="tenant.bank_details",
-    label="Bankverbindung",
-    description="Bankverbindung der Solawi für die Überweisung.",
-)
-
 
 # What both trial-subscription emails can print.
 _TRIAL_SUBSCRIPTION_VARIABLES = (
-    _TENANT_NAME,
-    _MEMBER_FIRST,
+    TENANT_NAME,
+    MEMBER_FIRST,
     EmailVariable(
         name="share_type_name",
         label="Anteil",
@@ -133,205 +47,7 @@ _TRIAL_SUBSCRIPTION_SAMPLE: dict[str, object] = {
     "portal_url": "https://app.example.org",
 }
 
-REGISTRY: dict[str, EmailTemplateSpec] = {
-    "accounts.invitation": EmailTemplateSpec(
-        slug="accounts.invitation",
-        label="Einladung",
-        description="Wird gesendet, wenn ein Admin eine neue Person einlädt, ein Passwort zu setzen.",
-        default_template="accounts/emails/invitation",
-        default_subject="Du wurdest zu {{ tenant_name }} eingeladen",
-        default_subject_en="You've been invited to {{ tenant_name }}",
-        category="users",
-        variables=[
-            _TENANT_NAME,
-            _USER_FIRST,
-            _USER_EMAIL,
-            EmailVariable(
-                name="accept_url",
-                label="Einladungslink",
-                description="Einmaliger Link, um das Passwort zu setzen.",
-            ),
-            EmailVariable(
-                name="expires_at",
-                label="Gültig bis",
-                description="Zeitpunkt, zu dem der Einladungslink abläuft.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "user": {"first_name": "Maria", "email": "maria@example.org"},
-            "accept_url": "https://app.example.org/invite/abc123",
-            "expires_at": "31.12.2026, 23:59",
-        },
-    ),
-    "accounts.email_verification_code": EmailTemplateSpec(
-        slug="accounts.email_verification_code",
-        label="Registrierung: E-Mail-Code",
-        description=(
-            "Wird während der öffentlichen Registrierung gesendet, um die "
-            "E-Mail-Adresse der antragstellenden Person zu bestätigen."
-        ),
-        default_template="accounts/emails/email_verification_code",
-        default_subject="Dein Bestätigungscode — {{ tenant_name }}",
-        default_subject_en="Your verification code — {{ tenant_name }}",
-        category="members",
-        variables=[
-            _TENANT_NAME,
-            EmailVariable(
-                name="first_name",
-                label="Vorname",
-                description="Vorname aus dem Registrierungsformular (kann leer sein).",
-            ),
-            EmailVariable(
-                name="code",
-                label="Bestätigungscode",
-                description="Der sechsstellige Code, den die Person eingeben muss.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "first_name": "Lukas",
-            "code": "428913",
-        },
-    ),
-    "accounts.password_reset": EmailTemplateSpec(
-        slug="accounts.password_reset",
-        label="Passwort zurücksetzen",
-        description="Wird gesendet, wenn jemand auf 'Passwort vergessen?' klickt.",
-        default_template="accounts/emails/password_reset",
-        default_subject="Setze dein Passwort für {{ tenant_name }} zurück",
-        default_subject_en="Reset your password for {{ tenant_name }}",
-        category="users",
-        variables=[
-            _TENANT_NAME,
-            _USER_FIRST,
-            EmailVariable(
-                name="reset_url",
-                label="Reset-Link",
-                description="Einmaliger Link zum Setzen eines neuen Passworts.",
-            ),
-            EmailVariable(
-                name="expires_minutes",
-                label="Gültigkeit (Minuten)",
-                description="Wie lange der Link gültig ist (in Minuten).",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "user": {"first_name": "Maria"},
-            "reset_url": "https://app.example.org/reset/xyz789",
-            "expires_minutes": "60",
-        },
-    ),
-    "accounts.application_received": EmailTemplateSpec(
-        slug="accounts.application_received",
-        label="Mitgliedsantrag eingegangen",
-        description="Automatische Bestätigung nach Absenden des öffentlichen Beitrittsformulars.",
-        default_template="accounts/emails/application_received",
-        default_subject="Wir haben deinen Antrag erhalten — {{ tenant_name }}",
-        default_subject_en="We've received your application — {{ tenant_name }}",
-        category="members",
-        variables=[
-            _TENANT_NAME,
-            _MEMBER_FIRST,
-            _MEMBER_EMAIL,
-            _APPLICANT_FIRST,
-            EmailVariable(
-                name="applicant.email",
-                label="E-Mail Antragsteller:in",
-                description="E-Mail-Adresse aus dem Antragsformular.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "member": {"first_name": "Lukas", "email": "lukas@example.org"},
-            "applicant": {"first_name": "Lukas", "email": "lukas@example.org"},
-        },
-    ),
-    "accounts.application_approved": EmailTemplateSpec(
-        slug="accounts.application_approved",
-        label="Mitgliedsantrag angenommen",
-        description="Wird versendet, nachdem das Büro einen offenen Antrag bestätigt.",
-        default_template="accounts/emails/application_approved",
-        default_subject="Willkommen als Mitglied bei {{ tenant_name }}!",
-        default_subject_en="Welcome as a member of {{ tenant_name }}!",
-        category="members",
-        variables=[
-            _TENANT_NAME,
-            _MEMBER_FIRST,
-            _MEMBER_NUMBER,
-            _APPLICANT_FIRST,
-            EmailVariable(
-                name="next_steps_url",
-                label="Onboarding-Link",
-                description="Link zur Onboarding-Seite mit nächsten Schritten.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "member": {"first_name": "Lukas", "member_number": "204"},
-            "applicant": {"first_name": "Lukas"},
-            "next_steps_url": "https://app.example.org/onboarding",
-        },
-    ),
-    "accounts.application_rejected": EmailTemplateSpec(
-        slug="accounts.application_rejected",
-        label="Mitgliedsantrag abgelehnt",
-        description="Wird versendet, wenn das Büro einen Antrag nicht annehmen kann.",
-        default_template="accounts/emails/application_rejected",
-        default_subject="Zu deinem Antrag bei {{ tenant_name }}",
-        default_subject_en="About your application to {{ tenant_name }}",
-        category="members",
-        variables=[
-            _TENANT_NAME,
-            _MEMBER_FIRST,
-            _MEMBER_NUMBER,
-            _MEMBER_REJECTION_REASON,
-            _APPLICANT_FIRST,
-            EmailVariable(
-                name="reason",
-                label="Begründung",
-                description="Optionaler Freitext mit der Begründung der Ablehnung.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "member": {
-                "first_name": "Lukas",
-                "member_number": "204",
-                "admin_rejection_reason": "Für diese Saison sind alle Anteile vergeben.",
-            },
-            "applicant": {"first_name": "Lukas"},
-            "reason": "Für diese Saison sind alle Anteile vergeben.",
-        },
-    ),
-    "accounts.welcome_user": EmailTemplateSpec(
-        slug="accounts.welcome_user",
-        label="Konto aktiviert",
-        description=(
-            "Wird gesendet, sobald ein Benutzerkonto aktiv geschaltet "
-            "wurde (z. B. nach Annahme einer Einladung). Trifft jedes "
-            "neue Konto — Mitglied, Büro, Admin — nicht nur Mitglieder."
-        ),
-        default_template="accounts/emails/welcome_user",
-        default_subject="Dein Konto bei {{ tenant_name }} ist aktiv",
-        default_subject_en="Your account at {{ tenant_name }} is active",
-        category="users",
-        variables=[
-            _TENANT_NAME,
-            _USER_FIRST,
-            EmailVariable(
-                name="portal_url",
-                label="Portal-Link",
-                description="Login-Adresse des Mitgliederportals.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "user": {"first_name": "Maria"},
-            "portal_url": "https://app.example.org",
-        },
-    ),
+COMMISSIONING_SPECS: dict[str, EmailTemplateSpec] = {
     "commissioning.waiting_list_offer": EmailTemplateSpec(
         slug="commissioning.waiting_list_offer",
         label="Warteliste: Platz frei",
@@ -345,8 +61,8 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="A spot has opened up at {{ tenant_name }}",
         category="members",
         variables=[
-            _TENANT_NAME,
-            _MEMBER_FIRST,
+            TENANT_NAME,
+            MEMBER_FIRST,
             EmailVariable(
                 name="variation_name",
                 label="Anteil",
@@ -424,7 +140,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="You're now a member of {{ tenant_name }}",
         category="members",
         variables=[
-            _TENANT_NAME,
+            TENANT_NAME,
             EmailVariable(
                 name="member.first_name",
                 label="Vorname Mitglied",
@@ -475,7 +191,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="Confirmation of your withdrawal from {{ tenant_name }}",
         category="members",
         variables=[
-            _TENANT_NAME,
+            TENANT_NAME,
             EmailVariable(
                 name="shares_transferred",
                 label="Anteile übertragen",
@@ -536,7 +252,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         ),
         category="office",
         variables=[
-            _TENANT_NAME,
+            TENANT_NAME,
             EmailVariable(
                 name="member.first_name",
                 label="Vorname Mitglied",
@@ -595,7 +311,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="Consent withdrawn — {{ tenant_name }}",
         category="office",
         variables=[
-            _TENANT_NAME,
+            TENANT_NAME,
             EmailVariable(
                 name="consent_kind",
                 label="Art der Einwilligung",
@@ -636,7 +352,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         ),
         category="office",
         variables=[
-            _TENANT_NAME,
+            TENANT_NAME,
             EmailVariable(
                 name="failure_count",
                 label="Anzahl fehlgeschlagener Abos",
@@ -698,8 +414,8 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="{{ tenant_name }}: Your offer for {{ offer.period }}",
         category="resellers",
         variables=[
-            _TENANT_NAME,
-            _RESELLER_NAME,
+            TENANT_NAME,
+            RESELLER_NAME,
             EmailVariable(
                 name="offer.period",
                 label="Angebotszeitraum",
@@ -733,8 +449,8 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="Delivery note {{ delivery_note.number }} — {{ tenant_name }}",
         category="resellers",
         variables=[
-            _TENANT_NAME,
-            _RESELLER_NAME,
+            TENANT_NAME,
+            RESELLER_NAME,
             EmailVariable(
                 name="delivery_note.number",
                 label="Lieferschein-Nummer",
@@ -770,21 +486,21 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="Invoice {{ invoice.number }} — {{ tenant_name }}",
         category="resellers",
         variables=[
-            _TENANT_NAME,
-            _RESELLER_NAME,
-            _INVOICE_NUMBER,
+            TENANT_NAME,
+            RESELLER_NAME,
+            INVOICE_NUMBER,
             EmailVariable(
                 name="invoice.period",
                 label="Abrechnungszeitraum",
                 description="Zeitraum, der mit dieser Rechnung abgerechnet wird.",
             ),
-            _INVOICE_TOTAL,
+            INVOICE_TOTAL,
             EmailVariable(
                 name="invoice.due_date",
                 label="Fälligkeitsdatum",
                 description="Bis zu diesem Datum ist die Rechnung zu begleichen.",
             ),
-            _TENANT_BANK,
+            TENANT_BANK,
         ],
         sample={
             "tenant_name": "Beispiel-Solawi",
@@ -796,127 +512,6 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
                 "due_date": "30.06.2026",
             },
             "tenant": {"bank_details": "DE12 3456 7890 1234 5678 90 — GENODEF1XXX"},
-        },
-    ),
-    "gdpr.deletion_confirm": EmailTemplateSpec(
-        slug="gdpr.deletion_confirm",
-        label="Löschung bestätigen (DSGVO Art. 17)",
-        description=(
-            "Wird gesendet, nachdem jemand seine Daten löschen möchte. "
-            "Enthält den 24-h-Bestätigungslink, der die Löschung dann "
-            "tatsächlich auslöst."
-        ),
-        default_template="gdpr/emails/deletion_confirm",
-        default_subject="Bitte bestätige die Löschung deiner Daten bei {{ tenant_name }}",
-        default_subject_en="Please confirm the deletion of your data at {{ tenant_name }}",
-        category="office",
-        variables=[
-            _TENANT_NAME,
-            _USER_FIRST,
-            EmailVariable(
-                name="confirm_url",
-                label="Bestätigungslink",
-                description="Einmaliger 24-h-Link, der die Löschung auslöst.",
-            ),
-            EmailVariable(
-                name="requires_admin_approval",
-                label="Admin-Freigabe nötig?",
-                description=(
-                    "True, wenn das Büro nach der E-Mail-Bestätigung "
-                    "die Löschung noch manuell freigeben muss."
-                ),
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "user": {"first_name": "Maria"},
-            "confirm_url": "https://app.example.org/gdpr/confirm-deletion/abc123",
-            "requires_admin_approval": True,
-        },
-    ),
-    "gdpr.deletion_pending_admin_office": EmailTemplateSpec(
-        slug="gdpr.deletion_pending_admin_office",
-        label="Löschanfrage wartet auf Freigabe (Büro)",
-        description=(
-            "Push-Benachrichtigung an das Büro, wenn jemand seine "
-            "DSGVO-Löschanfrage per E-Mail-Link bestätigt hat und die "
-            "Anfrage damit in den Status ``PENDING_ADMIN`` übergeht. "
-            "Geht an die allgemeine Büro-Mailbox (``Tenant.email``); "
-            "ohne diese Mail würde das Büro die Anfrage erst sehen, "
-            "wenn jemand unter Mitglieder die Seite „DSGVO-Löschanträge“ "
-            "öffnet. Die Antwort ist binnen eines Monats fällig "
-            "(Art. 12 Abs. 3 DSGVO)."
-            "\n\n"
-            "**Bewusst PII-arm**: Die Mail enthält weder Namen noch "
-            "E-Mail noch Mitgliedsnummer der antragstellenden Person — "
-            "nur einen Link auf die Übersichts-Seite. Die Büro-Mailbox "
-            "ist oft eine geteilte Inbox; jede zusätzliche PII dort "
-            "wäre eine zweite Datenschutz-Fläche, die wir verwalten "
-            "müssten."
-        ),
-        default_template="gdpr/emails/deletion_pending_admin_office",
-        default_subject=("Neue Löschanfrage wartet auf Freigabe — {{ tenant_name }}"),
-        default_subject_en="New deletion request awaiting approval — {{ tenant_name }}",
-        category="office",
-        variables=[
-            _TENANT_NAME,
-            EmailVariable(
-                name="review_url",
-                label="Link zur Freigabe-Seite",
-                description=(
-                    "Direkter Link auf ``/members/data-protection`` "
-                    "(Mitglieder → DSGVO-Löschanträge), wo die wartenden "
-                    "Anfragen aufgelistet sind."
-                ),
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "review_url": "https://app.example.org/members/data-protection",
-        },
-    ),
-    "gdpr.deletion_approved": EmailTemplateSpec(
-        slug="gdpr.deletion_approved",
-        label="Löschung abgeschlossen (DSGVO Art. 17)",
-        description=(
-            "Wird gesendet, nachdem das Büro die Löschanfrage freigegeben "
-            "und die Anonymisierung ausgeführt wurde."
-        ),
-        default_template="gdpr/emails/deletion_approved",
-        default_subject="Deine Daten wurden bei {{ tenant_name }} gelöscht",
-        default_subject_en="Your data at {{ tenant_name }} has been deleted",
-        category="office",
-        variables=[_TENANT_NAME, _USER_FIRST],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "user": {"first_name": "Maria"},
-        },
-    ),
-    "gdpr.deletion_rejected": EmailTemplateSpec(
-        slug="gdpr.deletion_rejected",
-        label="Löschung abgelehnt (DSGVO Art. 17)",
-        description=(
-            "Wird gesendet, wenn das Büro die Löschanfrage ablehnt — z. B. "
-            "wegen offener gesetzlicher Pflichten. Enthält die vom Büro "
-            "angegebene Begründung."
-        ),
-        default_template="gdpr/emails/deletion_rejected",
-        default_subject="Deine Löschanfrage bei {{ tenant_name }} wurde abgelehnt",
-        default_subject_en="Your deletion request at {{ tenant_name }} was rejected",
-        category="office",
-        variables=[
-            _TENANT_NAME,
-            _USER_FIRST,
-            EmailVariable(
-                name="reason",
-                label="Ablehnungsgrund",
-                description="Vom Büro eingegebene Begründung, warum der Antrag jetzt nicht ausgeführt werden kann.",
-            ),
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-            "user": {"first_name": "Maria"},
-            "reason": "Es gibt noch 3 offene Genossenschaftsanteile, die zuerst gekündigt werden müssen.",
         },
     ),
     "commissioning.invoice_reminder": EmailTemplateSpec(
@@ -934,8 +529,8 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
         default_subject_en="Payment reminder — {{ tenant_name }}",
         category="resellers",
         variables=[
-            _TENANT_NAME,
-            _RESELLER_NAME,
+            TENANT_NAME,
+            RESELLER_NAME,
             EmailVariable(
                 name="invoices_table",
                 label="Tabelle offener Rechnungen",
@@ -956,7 +551,7 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
                     "``{{ invoices_text }}`` einfügen."
                 ),
             ),
-            _TENANT_BANK,
+            TENANT_BANK,
         ],
         sample={
             "tenant_name": "Beispiel-Solawi",
@@ -976,39 +571,4 @@ REGISTRY: dict[str, EmailTemplateSpec] = {
             "tenant": {"bank_details": "DE12 3456 7890 1234 5678 90 — GENODEF1XXX"},
         },
     ),
-    "tenants.smtp_test": EmailTemplateSpec(
-        slug="tenants.smtp_test",
-        label="SMTP-Test (interne Konfiguration)",
-        description=(
-            "Wird bei 'Test-Versand' aus der E-Mail-Konfiguration "
-            "(Einstellungen → SMTP) gesendet. Inhaltlich nur eine "
-            "Bestätigung, dass die SMTP-Anbindung funktioniert. "
-            "Wenn ihr den Text anpasst, gilt das nur für eure "
-            "eigenen Test-Mails — er erscheint nirgendwo sonst."
-        ),
-        default_template="tenants/emails/smtp_test",
-        default_subject="Jasmin – Test-E-Mail von {{ tenant_name }}",
-        default_subject_en="Jasmin – test email from {{ tenant_name }}",
-        category="office",
-        variables=[
-            _TENANT_NAME,
-        ],
-        sample={
-            "tenant_name": "Beispiel-Solawi",
-        },
-    ),
 }
-
-
-def get_spec(slug: str) -> EmailTemplateSpec:
-    """Look up a template spec by slug. Raises KeyError if unknown."""
-    return REGISTRY[slug]
-
-
-def all_specs() -> list[EmailTemplateSpec]:
-    """Every spec, by category, then in ``REGISTRY`` order: the order they go out."""
-    order = {c: i for i, c in enumerate(CATEGORY_ORDER)}
-    return sorted(
-        REGISTRY.values(),
-        key=lambda s: order.get(s.category, len(CATEGORY_ORDER)),
-    )

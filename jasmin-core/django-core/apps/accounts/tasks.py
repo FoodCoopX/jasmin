@@ -4,7 +4,8 @@
     django-axes (cross-tenant aggregation).
   - ``clear_expired_sessions`` — daily housekeeping; drops rows from
     ``django_session``.
-  - ``send_sign_in_email`` — the password-reset and registration-code mails.
+  - ``send_sign_in_email`` — the password-reset, registration-code and
+    two-factor-enrolled mails.
 
 Bootstrap reminder: nothing in this file runs until a Huey worker process
 starts. Decorators register tasks at import time but the scheduler
@@ -157,13 +158,16 @@ def clear_expired_sessions() -> None:
 
 @db_task(retries=0)
 def send_sign_in_email(*, schema_name: str, log_event: str, **send_kwargs: Any) -> None:
-    """Send a password-reset link or a registration code from the worker.
+    """Send a sign-in email from the worker: a password-reset link, a
+    registration code, or the notice that two-factor sign-in was set up.
 
     Sent here rather than in the request, so the request answers as fast
     whether or not the address has an account: an SMTP round trip in the
-    request alone would tell the two apart. ``send_kwargs`` are the keywords of
-    ``send_email_best_effort``; its failures log as ``<log_event>_failed`` and
-    ``<log_event>_not_sent``.
+    request alone would tell the two apart. The two-factor notice comes here so
+    its SMTP round trip doesn't hold up the enrolment response.
+
+    ``send_kwargs`` are the keywords of ``send_email_best_effort``; its failures
+    log as ``<log_event>_failed`` and ``<log_event>_not_sent``.
     """
     from django_tenants.utils import schema_context
 

@@ -24,6 +24,7 @@ from unittest.mock import patch
 import pytest
 import time_machine
 from django.conf import settings
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django_otp.oath import totp
 from django_otp.plugins.otp_static.models import StaticDevice
@@ -45,11 +46,20 @@ from apps.accounts.services import (
     two_factor_service,
 )
 from apps.accounts.services.step_up_service import verify_and_issue_step_up_token
+from apps.accounts.tasks import send_sign_in_email
 from apps.commissioning.tests.conftest import make_step_up_token
 from apps.commissioning.tests.factories import JasminUserFactory
+from apps.notifications.registry import get_spec
 from apps.shared.auth_cookies import TENANT_REFRESH_COOKIE
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def queued_emails():
+    """The enrolment notice is handed to the Huey worker; capture it there."""
+    with patch("apps.accounts.tasks.send_sign_in_email") as queued:
+        yield queued
 
 
 # --------------------------------------------------------------------------- #
@@ -149,16 +159,69 @@ class TestEnrolment:
         assert device.confirmed is True
         assert StaticDevice.objects.filter(user=user, confirmed=True).exists()
 
-    def test_confirm_with_wrong_code_rejected(self, tenant):
+    def test_confirm_with_wrong_code_rejected(self, tenant, queued_emails):
         user = JasminUserFactory()
         two_factor_service.start_enrollment(user=user, issuer="Jasmin")
         with pytest.raises(TwoFactorInvalidCode):
             two_factor_service.confirm_enrollment(user=user, code="000000")
+        assert not queued_emails.called
 
-    def test_confirm_without_enrolment_raises_not_enrolled(self, tenant):
+    def test_confirm_without_enrolment_raises_not_enrolled(self, tenant, queued_emails):
         user = JasminUserFactory()
         with pytest.raises(TwoFactorNotEnrolled):
             two_factor_service.confirm_enrollment(user=user, code="123456")
+        assert not queued_emails.called
+
+
+class TestEnrolmentNotice:
+    """Whoever enrols a device, the account's owner hears of it by email."""
+
+    def test_confirming_queues_one_notice_to_the_owner(self, tenant, queued_emails):
+        user = JasminUserFactory(
+            email="notice@example.com", first_name="Maria", user_language="en"
+        )
+        _enrol(user)
+
+        assert queued_emails.call_count == 1
+        sent = queued_emails.call_args.kwargs
+        assert sent["schema_name"] == tenant.schema_name
+        assert sent["slug"] == "accounts.two_factor_enrolled"
+        assert sent["to_emails"] == ["notice@example.com"]
+        assert sent["language"] == "en"
+        assert sent["related_object_id"] == str(user.id)
+        assert sent["context"]["user"] == {"first_name": "Maria"}
+        assert sent["context"]["enrolled_at"]
+
+    def test_the_worker_hands_it_to_the_best_effort_sender(self, tenant, queued_emails):
+        user = JasminUserFactory(email="worker@example.com")
+        _enrol(user)
+
+        with patch(
+            "apps.shared.deferred_email.send_email_best_effort", autospec=True
+        ) as send_mock:
+            send_sign_in_email.call_local(**queued_emails.call_args.kwargs)
+
+        assert send_mock.call_args.kwargs["slug"] == "accounts.two_factor_enrolled"
+        assert send_mock.call_args.kwargs["log_error_event"] == (
+            "2fa.enrolled_email_failed"
+        )
+
+    @pytest.mark.parametrize("language", ["de", "en"])
+    def test_the_body_names_the_time_of_the_enrolment(self, tenant, language):
+        context = get_spec("accounts.two_factor_enrolled").sample
+        body = render_to_string(
+            f"accounts/emails/two_factor_enrolled.{language}.txt", context
+        )
+        assert "13.12.2026, 14:05" in body
+        assert "Beispiel-Solawi" in body
+
+    def test_a_reenrolment_after_disabling_notifies_again(self, tenant, queued_emails):
+        user = JasminUserFactory()
+        device = _enrol(user)
+        two_factor_service.disable(user=user, code=_current_totp(device))
+        _enrol(user)
+
+        assert queued_emails.call_count == 2
 
 
 # --------------------------------------------------------------------------- #
@@ -559,7 +622,9 @@ class TestEnrolmentDeadlockFix:
         assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.data
         assert resp.data["code"] == "auth.two_factor.challenge_invalid"
 
-    def test_the_enrolment_token_path_ends_the_password_only_sessions(self, tenant):
+    def test_the_enrolment_token_path_ends_the_password_only_sessions(
+        self, tenant, queued_emails
+    ):
         user = JasminUserFactory(roles=["admin"], email="gated-ends@example.com")
         earlier = issue_post_two_factor_tokens(user=user, tenant=tenant).refresh
         token = two_factor_service.issue_enrolment_token(
@@ -579,6 +644,7 @@ class TestEnrolmentDeadlockFix:
         )
 
         assert confirm.status_code == status.HTTP_200_OK
+        assert queued_emails.call_args.kwargs["to_emails"] == ["gated-ends@example.com"]
         assert TENANT_REFRESH_COOKIE not in confirm.cookies
         with pytest.raises(InvalidToken):
             refresh_access_token(
@@ -601,7 +667,9 @@ class TestEnrolmentFromASession:
         assert resp.data["code"] == "auth.step_up_required"
         assert not TOTPDevice.objects.filter(user=user).exists()
 
-    def test_confirming_keeps_this_browser_and_ends_the_other_sessions(self, tenant):
+    def test_confirming_keeps_this_browser_and_ends_the_other_sessions(
+        self, tenant, queued_emails
+    ):
         user = JasminUserFactory(email="voluntary@example.com")
         other_device = issue_post_two_factor_tokens(user=user, tenant=tenant).refresh
         client = APIClient()
@@ -621,6 +689,7 @@ class TestEnrolmentFromASession:
 
         assert confirm.status_code == status.HTTP_200_OK
         assert confirm.data["recovery_codes"]
+        assert queued_emails.call_args.kwargs["to_emails"] == ["voluntary@example.com"]
         with pytest.raises(InvalidToken):
             refresh_access_token(
                 refresh_token=other_device, tenant_schema=tenant.schema_name

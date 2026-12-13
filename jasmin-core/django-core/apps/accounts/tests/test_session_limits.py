@@ -346,7 +346,10 @@ class TestLogoutAndSignInEndTheSignIn:
         browser = APIClient()
         browser.cookies[TENANT_REFRESH_COOKIE] = owners
 
-        with time_machine.travel(SIGNED_IN + timedelta(minutes=2), tick=False):
+        with (
+            time_machine.travel(SIGNED_IN + timedelta(minutes=2), tick=False),
+            patch("apps.accounts.tasks.send_sign_in_email"),
+        ):
             two_factor_service.confirm_enrollment(user=user, code=_code(device))
             device.refresh_from_db()
             device.last_t = -1

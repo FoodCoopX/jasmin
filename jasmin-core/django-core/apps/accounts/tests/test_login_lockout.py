@@ -148,7 +148,8 @@ def _wrong_code(device: TOTPDevice) -> str:
 def _enrol(user) -> TOTPDevice:
     two_factor_service.start_enrollment(user=user, issuer="Test")
     pending = TOTPDevice.objects.get(user=user, confirmed=False)
-    two_factor_service.confirm_enrollment(user=user, code=_current_code(pending))
+    with patch("apps.accounts.tasks.send_sign_in_email"):
+        two_factor_service.confirm_enrollment(user=user, code=_current_code(pending))
     device = TOTPDevice.objects.get(user=user, confirmed=True)
     # The confirmation spent this window's code; the tests sign in with it.
     device.last_t = -1

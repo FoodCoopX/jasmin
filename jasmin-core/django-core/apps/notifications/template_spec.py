@@ -97,7 +97,7 @@ class EmailTemplateSpec:
 
 
 # Display order for the admin UI. Templates are grouped and sorted by
-# this order; within a group they are ordered by slug.
+# this order; within a group they keep their order in ``REGISTRY``.
 CATEGORY_ORDER: tuple[str, ...] = ("members", "resellers", "users", "office")
 CATEGORY_LABELS: dict[str, str] = {
     "members": "Mitglieder",

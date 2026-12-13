@@ -73,6 +73,11 @@ refactors, tests and tooling stay in the commit log.
   authenticator code too while `STEP_UP_REQUIRES_TOTP` is on), and it is not
   offered for the admin's own account. Each reset writes a
   `2fa.reset_by_admin` line with both users' ids to the backend log.
+- Setting up two-factor authentication now sends the account's owner an email
+  in their language, so a setup made by someone with a stolen password doesn't
+  go unnoticed. It also goes out while onboarding mode is on, and an admin can
+  adjust its text under "Email templates – General" ("Two-factor sign-in set
+  up"). A tenant without its own SMTP server sends none.
 - An active share article or extra article with the name, unit and
   "purchased" flag of another active one is refused, now regardless of upper
   or lower case, and also in the CSV import: the row is reported and the
