@@ -40,14 +40,23 @@ import datetime
 from io import StringIO
 
 import pytest
+from django.apps import apps
 from django.core.management import call_command
 from django.db import connection
+from encrypted_model_fields.fields import EncryptedMixin
 
+from apps.accounts.models import RecoveryCode, TwoFactorDevice
 from apps.commissioning.models import ContactEntity, Member
+from apps.commissioning.tests.factories import JasminUserFactory
 from apps.commissioning.tests.factories.basics import ContactEntityFactory
 from apps.commissioning.tests.factories.members import MemberFactory
 from apps.payments.constants import PaymentMethodOptions
 from apps.payments.models import BillingProfile
+from apps.shared.super_admin.management.commands import rotate_field_encryption
+from apps.shared.super_admin.management.commands.rotate_field_encryption import (
+    PUBLIC_SCHEMA_TARGETS,
+    TENANT_SCHEMA_TARGETS,
+)
 from apps.shared.tenants.models import Tenant
 
 # Valid German IBAN from the SEPA spec's worked example — synthetic,
@@ -166,6 +175,78 @@ class TestReEncryptsTenantToken:
         raw_after = _raw("public.tenants_tenant", "hr_system_api_token", tenant.pk)
         assert raw_after != raw_before
         assert Tenant.objects.get(pk=tenant.pk).hr_system_api_token == "hr-secret"
+
+
+@pytest.mark.django_db
+class TestReEncryptsTwoFactorSecrets:
+    def test_the_totp_secret_and_the_recovery_codes_are_re_encrypted(self, tenant):
+        device = TwoFactorDevice.objects.create(
+            user=JasminUserFactory(), name="default", confirmed=True, key="ab" * 20
+        )
+        code = RecoveryCode.objects.create(device=device, code="abcdefgh")
+        key_before = _raw("accounts_twofactordevice", "key", device.pk)
+        code_before = _raw("accounts_recoverycode", "code", code.pk)
+
+        _run_command()
+
+        assert _raw("accounts_twofactordevice", "key", device.pk) != key_before
+        assert _raw("accounts_recoverycode", "code", code.pk) != code_before
+        device.refresh_from_db()
+        code.refresh_from_db()
+        assert device.key == "ab" * 20
+        assert code.code == "abcdefgh"
+
+    def test_a_code_used_during_the_run_makes_no_other_row_skipped(
+        self, tenant, monkeypatch
+    ):
+        monkeypatch.setattr(rotate_field_encryption, "CHUNK_SIZE", 2)
+        device = TwoFactorDevice.objects.create(
+            user=JasminUserFactory(), name="default", confirmed=True, key="ab" * 20
+        )
+        codes = sorted(
+            (
+                RecoveryCode.objects.create(device=device, code=f"code{n:04d}")
+                for n in range(5)
+            ),
+            key=lambda code: code.pk,
+        )
+        before = {
+            code.pk: _raw("accounts_recoverycode", "code", code.pk) for code in codes
+        }
+        save = RecoveryCode.save
+
+        def save_then_use_the_first_code(self, *args, **kwargs):
+            save(self, *args, **kwargs)
+            if self.pk == codes[1].pk:
+                # The first chunk ends here, as a sign-in uses its first code.
+                RecoveryCode.objects.filter(pk=codes[0].pk).delete()
+
+        monkeypatch.setattr(RecoveryCode, "save", save_then_use_the_first_code)
+
+        _run_command()
+
+        for code in codes[1:]:
+            assert _raw("accounts_recoverycode", "code", code.pk) != before[code.pk]
+
+
+def test_every_encrypted_field_is_rotated():
+    """A field the command leaves out stays on the old key and becomes
+    unreadable once the rotation drops it."""
+    rotated = {
+        (app_label, model_name, field_name)
+        for app_label, model_name, field_names in [
+            *PUBLIC_SCHEMA_TARGETS,
+            *TENANT_SCHEMA_TARGETS,
+        ]
+        for field_name in field_names
+    }
+    encrypted = {
+        (model._meta.app_label, model.__name__, field.name)
+        for model in apps.get_models()
+        for field in model._meta.concrete_fields
+        if isinstance(field, EncryptedMixin)
+    }
+    assert encrypted - rotated == set()
 
 
 @pytest.mark.django_db

@@ -64,9 +64,28 @@ refactors, tests and tooling stay in the commit log.
 - GlitchTip's web UI is published on `127.0.0.1:8004` as well, and deploy
   starts it once its `glitchtip` database exists (the steps are in the
   GlitchTip comment in `docker-compose.yml`). Until then it stays stopped.
+- A migration moves the two-factor secrets and recovery codes into encrypted
+  columns and empties django-otp's plaintext tables; every authenticator and
+  every unused recovery code keeps working. It empties them with `TRUNCATE`,
+  so while `APP_DB_USER` is set, check before deploying that this role owns
+  them in every tenant schema:
+  `PGOPTIONS='-c search_path=pg_catalog' psql -c "SELECT schemaname, tablename, tableowner FROM pg_tables WHERE tablename LIKE 'otp\_%';"`
+  Keep `FIELD_ENCRYPTION_KEY` backed up: without it, every user with
+  two-factor sign-in needs an admin reset. `rotate_field_encryption` covers
+  the new columns. Rolling back past this release switches two-factor sign-in
+  off until it is deployed again: users sign in with the password alone, and
+  roles in `TWO_FACTOR_REQUIRED_ROLES` are made to set up an authenticator,
+  which the old release stores in clear. Deployed forward again, the
+  authenticators from before the rollback work again, and those set up or
+  reset while rolled back don't: such a setup or admin reset has to be done
+  again. Then empty the old tables, so that no secret stays in clear, for
+  each tenant schema:
+  `PGOPTIONS='-c search_path=pg_catalog' psql -c 'TRUNCATE "<schema>".otp_static_statictoken, "<schema>".otp_static_staticdevice, "<schema>".otp_totp_totpdevice;'`
 
 ### Behaviour changes
 
+- Erasing a person under the GDPR also removes their two-factor
+  authenticator and recovery codes.
 - An admin can reset another user's two-factor authentication on the users
   page ("Reset 2FA"), for someone who lost both the authenticator app and the
   recovery codes. It asks for the admin's password first (and the

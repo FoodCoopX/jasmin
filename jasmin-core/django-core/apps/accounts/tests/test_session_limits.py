@@ -14,12 +14,12 @@ import pytest
 import time_machine
 from django.conf import settings
 from django_otp.oath import totp
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from redis.exceptions import ConnectionError as RedisConnectionError
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.errors import InvalidToken
+from apps.accounts.models import TwoFactorDevice
 from apps.accounts.services import (
     blacklist_refresh,
     end_replaced_sign_in,
@@ -341,7 +341,7 @@ class TestLogoutAndSignInEndTheSignIn:
         user.set_password("Relog!Pass42xyz")
         user.save(update_fields=["password"])
         two_factor_service.start_enrollment(user=user, issuer="Test")
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         owners, copy = self._rotated_away(user, tenant)
         browser = APIClient()
         browser.cookies[TENANT_REFRESH_COOKIE] = owners
@@ -391,7 +391,7 @@ class TestLogoutAndSignInEndTheSignIn:
                 _refresh(token, tenant)
 
 
-def _code(device: TOTPDevice) -> str:
+def _code(device: TwoFactorDevice) -> str:
     return format(totp(device.bin_key, step=device.step, digits=device.digits), "06d")
 
 
@@ -408,7 +408,7 @@ class TestTwoFactorMandateOnRefresh:
 
     def test_a_session_of_a_user_with_a_device_goes_on(self, tenant, settings):
         user = JasminUserFactory(roles=["admin"])
-        TOTPDevice.objects.create(user=user, name="default", confirmed=True)
+        TwoFactorDevice.objects.create(user=user, name="default", confirmed=True)
         token = _sign_in(user, tenant)
         settings.TWO_FACTOR_REQUIRED_ROLES = ["admin"]
 

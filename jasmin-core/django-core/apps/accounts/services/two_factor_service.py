@@ -1,9 +1,10 @@
 """Two-factor auth (TOTP) service.
 
-All 2FA state lives in ``django_otp``'s ``TOTPDevice`` (the 30-second
-RFC 6238 codes) and ``StaticDevice`` (one-shot recovery codes). This
-module is the only place the rest of the codebase should touch those
-models — keep the views thin and route every flow through here.
+All 2FA state lives in ``TwoFactorDevice`` (the secret behind the
+30-second RFC 6238 codes) and its ``RecoveryCode`` rows (one-shot codes),
+both encrypted at rest. This module is the only place the rest of the
+codebase should touch those models — keep the views thin and route every
+flow through here.
 
 Glossary:
     * **Enrolment** — user adds a TOTP device. Two-step: ``start`` creates
@@ -36,9 +37,8 @@ from typing import Any
 from urllib.parse import quote
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
-from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import Token
 
@@ -48,7 +48,7 @@ from ..errors import (
     TwoFactorInvalidCode,
     TwoFactorNotEnrolled,
 )
-from ..models import JasminUser
+from ..models import JasminUser, RecoveryCode, TwoFactorDevice
 
 logger = logging.getLogger("authentication")
 
@@ -62,12 +62,16 @@ _RECOVERY_CODE_BYTES = 5  # 8 base32 chars per code, 10 codes = 80 chars
 # --------------------------------------------------------------------------- #
 
 
-def _active_totp(user: JasminUser) -> TOTPDevice | None:
-    return TOTPDevice.objects.filter(user=user, confirmed=True).first()
+def _active_totp(user: JasminUser, *, lock: bool = False) -> TwoFactorDevice | None:
+    devices = TwoFactorDevice.objects.filter(user=user, confirmed=True)
+    return (devices.select_for_update() if lock else devices).first()
 
 
-def _unconfirmed_totp(user: JasminUser) -> TOTPDevice | None:
-    return TOTPDevice.objects.filter(user=user, confirmed=False).first()
+def _unconfirmed_totp(
+    user: JasminUser, *, lock: bool = False
+) -> TwoFactorDevice | None:
+    devices = TwoFactorDevice.objects.filter(user=user, confirmed=False)
+    return (devices.select_for_update() if lock else devices).first()
 
 
 def has_two_factor(user: JasminUser) -> bool:
@@ -78,7 +82,7 @@ def has_two_factor(user: JasminUser) -> bool:
 def user_ids_with_two_factor() -> set[str]:
     """The ids of every user with an active TOTP device, in one query."""
     return set(
-        TOTPDevice.objects.filter(confirmed=True).values_list("user_id", flat=True)
+        TwoFactorDevice.objects.filter(confirmed=True).values_list("user_id", flat=True)
     )
 
 
@@ -95,14 +99,12 @@ def status_for_user(user: JasminUser) -> TwoFactorStatus:
         return TwoFactorStatus(
             enrolled=False, enrolled_at=None, recovery_codes_remaining=0
         )
-    static = StaticDevice.objects.filter(user=user, confirmed=True).first()
-    remaining = static.token_set.count() if static else 0
     return TwoFactorStatus(
         enrolled=True,
         # The device's last verified code (None until its first use), not the
         # enrolment time the field name suggests.
         enrolled_at=device.last_used_at,
-        recovery_codes_remaining=remaining,
+        recovery_codes_remaining=device.recovery_codes.count(),
     )
 
 
@@ -118,7 +120,7 @@ class EnrolmentStart:
 
 
 def start_enrollment(*, user: JasminUser, issuer: str) -> EnrolmentStart:
-    """Create an unconfirmed ``TOTPDevice`` and return its provisioning URI.
+    """Create an unconfirmed ``TwoFactorDevice`` and return its provisioning URI.
 
     ``issuer`` is shown next to the account name in the authenticator app
     — pass the tenant display name (e.g. "Jasmin — Marillenhof"). The
@@ -143,7 +145,7 @@ def start_enrollment(*, user: JasminUser, issuer: str) -> EnrolmentStart:
         pending.save(update_fields=["key"])
         device = pending
     else:
-        device = TOTPDevice.objects.create(
+        device = TwoFactorDevice.objects.create(
             user=user,
             name="default",
             confirmed=False,
@@ -175,25 +177,26 @@ class EnrolmentResult:
 def confirm_enrollment(*, user: JasminUser, code: str) -> EnrolmentResult:
     """Verify the user can read the 6-digit code and finish enrolment.
 
-    Marks the pending device confirmed, replaces the existing
-    ``StaticDevice`` (if any) with a fresh batch of single-use recovery
-    codes, and returns those codes as plain strings — caller is
+    Marks the pending device confirmed, replaces its recovery codes with a
+    fresh batch, and returns those codes as plain strings — caller is
     responsible for showing them to the user exactly once.
     """
-    device = _unconfirmed_totp(user)
-    if device is None:
-        if _active_totp(user) is not None:
-            raise TwoFactorAlreadyEnrolled("Two-factor auth is already active.")
-        raise TwoFactorNotEnrolled("No pending enrolment for this user.")
-
-    if not device.verify_token(code):
+    codes: list[str] | None = None
+    with transaction.atomic():
+        device = _unconfirmed_totp(user, lock=True)
+        if device is None:
+            if _active_totp(user) is not None:
+                raise TwoFactorAlreadyEnrolled("Two-factor auth is already active.")
+            raise TwoFactorNotEnrolled("No pending enrolment for this user.")
+        if device.verify(code.replace(" ", "").strip(), allow_recovery_code=False):
+            device.confirmed = True
+            device.save(update_fields=["confirmed"])
+            codes = _replace_recovery_codes(device)
+    # Raised outside the block, so the failed attempt's throttle step commits.
+    if codes is None:
         logger.warning("2fa.enrolment_code_invalid user=%s", user.pk)
         raise TwoFactorInvalidCode("Code did not verify. Try the next one.")
 
-    device.confirmed = True
-    device.save(update_fields=["confirmed"])
-
-    codes = _replace_recovery_codes(user)
     logger.info(
         "2fa.enrolled user=%s device_id=%s recovery_codes=%s",
         user.pk,
@@ -231,21 +234,20 @@ def _send_enrolment_email(user: JasminUser) -> None:
     )
 
 
-def _replace_recovery_codes(user: JasminUser) -> list[str]:
-    """Drop any existing recovery codes and mint a fresh batch."""
-    StaticDevice.objects.filter(user=user).delete()
-    device = StaticDevice.objects.create(user=user, name="recovery", confirmed=True)
-    plain_codes: list[str] = []
-    for _ in range(_RECOVERY_CODE_COUNT):
-        # 8 base32 chars (no padding) — easy to type, no confusing 0/O/1/I.
-        token = (
-            b32encode(secrets.token_bytes(_RECOVERY_CODE_BYTES))
-            .decode("ascii")
-            .rstrip("=")
-            .lower()
-        )
-        StaticToken.objects.create(device=device, token=token)
-        plain_codes.append(token)
+def _replace_recovery_codes(device: TwoFactorDevice) -> list[str]:
+    """Drop the device's recovery codes and mint a fresh batch."""
+    device.recovery_codes.all().delete()
+    # 8 base32 chars (no padding) — easy to type, no confusing 0/O/1/I.
+    plain_codes = [
+        b32encode(secrets.token_bytes(_RECOVERY_CODE_BYTES))
+        .decode("ascii")
+        .rstrip("=")
+        .lower()
+        for _ in range(_RECOVERY_CODE_COUNT)
+    ]
+    RecoveryCode.objects.bulk_create(
+        RecoveryCode(device=device, code=code) for code in plain_codes
+    )
     return plain_codes
 
 
@@ -267,15 +269,13 @@ def verify_code(*, user: JasminUser, code: str) -> bool:
     if not cleaned:
         raise TwoFactorInvalidCode("Code is empty.")
 
-    # Try TOTP first (most common path).
-    totp = _active_totp(user)
-    if totp is not None and totp.verify_token(cleaned):
+    with transaction.atomic():
+        device = _active_totp(user, lock=True)
+        method = device.verify(cleaned, allow_recovery_code=True) if device else None
+    if method == "totp":
         logger.info("2fa.verified user=%s method=totp", user.pk)
         return True
-
-    # Recovery codes are stored lowercase — see ``_replace_recovery_codes``.
-    static = StaticDevice.objects.filter(user=user, confirmed=True).first()
-    if static is not None and static.verify_token(cleaned.lower()):
+    if method == "recovery":
         logger.info("2fa.recovery_used user=%s", user.pk)
         return True
 
@@ -289,10 +289,10 @@ def verify_code(*, user: JasminUser, code: str) -> bool:
 
 
 def _delete_devices(user: JasminUser) -> int:
-    """Delete the user's TOTP and recovery-code devices; return how many went."""
-    removed_totp, _ = TOTPDevice.objects.filter(user=user).delete()
-    removed_static, _ = StaticDevice.objects.filter(user=user).delete()
-    return removed_totp + removed_static
+    """Delete the user's devices, their recovery codes with them; return how
+    many devices went."""
+    _total, removed = TwoFactorDevice.objects.filter(user=user).delete()
+    return removed.get(TwoFactorDevice._meta.label, 0)
 
 
 def disable(*, user: JasminUser, code: str) -> None:
@@ -317,10 +317,11 @@ def reset_by_admin(*, user: JasminUser, actor: JasminUser) -> None:
 
 
 def remove_all_devices(*, user: JasminUser) -> None:
-    """Remove every TOTP and recovery-code device without asking for a code.
+    """Remove the user's devices and recovery codes without asking for a code.
 
-    For the dev seeders, which reset fixed persona logins to a known state; the
-    user-facing paths are ``disable`` and ``reset_by_admin``.
+    For GDPR erasure, which anonymises the user row rather than deleting it,
+    and for the dev seeders, which reset fixed persona logins to a known state;
+    the user-facing paths are ``disable`` and ``reset_by_admin``.
     """
     if _delete_devices(user):
         logger.info("2fa.devices_removed user=%s", user.pk)
@@ -330,14 +331,19 @@ def regenerate_recovery_codes(*, user: JasminUser, code: str) -> list[str]:
     """Mint a fresh batch of recovery codes. Requires a valid TOTP code."""
     if not has_two_factor(user):
         raise TwoFactorNotEnrolled("Two-factor auth is not active for this user.")
-    totp = _active_totp(user)
-    if totp is None or not totp.verify_token(code.replace(" ", "").strip()):
+    codes: list[str] | None = None
+    with transaction.atomic():
+        device = _active_totp(user, lock=True)
         # Recovery codes shouldn't be usable here — we're trying to PROVE
         # the user still holds the TOTP device. Anyone with just a
         # recovery code shouldn't be able to lock the real owner out.
+        if device is not None and device.verify(
+            code.replace(" ", "").strip(), allow_recovery_code=False
+        ):
+            codes = _replace_recovery_codes(device)
+    if codes is None:
         logger.warning("2fa.recovery_regenerate_failed user=%s", user.pk)
         raise TwoFactorInvalidCode("TOTP code required.")
-    codes = _replace_recovery_codes(user)
     logger.info("2fa.recovery_codes_regenerated user=%s count=%s", user.pk, len(codes))
     return codes
 

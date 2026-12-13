@@ -62,10 +62,10 @@ sqlparse = ">=0.6.0"
 # so the e-invoice upload path can't lose it if that transitive edge changes.
 defusedxml = "^0.7.1"
 sentry-sdk = "^2.20.0"
-# Two-factor auth (TOTP + recovery codes). The base ``django-otp``
-# pulls in the ORM models; ``django-otp-totp`` adds the RFC 6238
-# 30-second TOTP plugin used by Google Authenticator, 1Password,
-# Bitwarden, etc. See ``apps/accounts/services/two_factor_service.py``.
+# Two-factor auth (TOTP + recovery codes). ``django-otp`` supplies the
+# device base classes and the RFC 6238 30-second TOTP algorithm used by
+# Google Authenticator, 1Password, Bitwarden, etc. See
+# ``apps/accounts/services/two_factor_service.py``.
 django-otp = "^1.5"
 # SEPA Direct Debit XML (pain.008.001.02) generator. Used by
 # ``apps/payments/services.py::BillingRunService._build_pain008_xml``

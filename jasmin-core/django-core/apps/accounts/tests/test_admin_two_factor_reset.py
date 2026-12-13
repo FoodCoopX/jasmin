@@ -4,10 +4,9 @@ recovery codes, behind a fresh password, never for their own account."""
 from __future__ import annotations
 
 import pytest
-from django_otp.plugins.otp_static.models import StaticDevice
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework.test import APIClient
 
+from apps.accounts.models import RecoveryCode, TwoFactorDevice
 from apps.authz.roles import Role
 from apps.commissioning.tests.conftest import make_step_up_token
 from apps.commissioning.tests.factories import JasminUserFactory
@@ -33,15 +32,15 @@ def _url(user) -> str:
 
 def _enrolled(**kwargs):
     user = JasminUserFactory(**kwargs)
-    TOTPDevice.objects.create(user=user, name="phone", confirmed=True)
-    StaticDevice.objects.create(user=user, name="recovery", confirmed=True)
+    device = TwoFactorDevice.objects.create(user=user, name="phone", confirmed=True)
+    RecoveryCode.objects.create(device=device, code="abcdefgh")
     return user
 
 
 def _device_count(user) -> int:
     return (
-        TOTPDevice.objects.filter(user=user).count()
-        + StaticDevice.objects.filter(user=user).count()
+        TwoFactorDevice.objects.filter(user=user).count()
+        + RecoveryCode.objects.filter(device__user=user).count()
     )
 
 
@@ -119,7 +118,7 @@ class TestUserListShowsTwoFactor:
         plain = JasminUserFactory(roles=[Role.OFFICE])
         # An enrolment never confirmed is no second factor yet.
         unconfirmed = JasminUserFactory(roles=[Role.OFFICE])
-        TOTPDevice.objects.create(user=unconfirmed, name="phone", confirmed=False)
+        TwoFactorDevice.objects.create(user=unconfirmed, name="phone", confirmed=False)
         admin = JasminUserFactory(roles=[Role.ADMIN])
 
         response = _client(admin).get(LIST_URL)

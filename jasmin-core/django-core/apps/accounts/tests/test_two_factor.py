@@ -3,7 +3,7 @@
 Two layers:
 
   * **Service tests** — drive ``two_factor_service`` directly with a real
-    TOTPDevice. The 6-digit code is generated locally from the device's
+    TwoFactorDevice. The 6-digit code is generated locally from the device's
     own secret using ``django_otp.oath.totp`` so the tests don't depend
     on the system clock matching anything in particular.
   * **HTTP tests** — POST against the live URL routes to confirm wiring
@@ -18,17 +18,19 @@ typos, middleware, decorators, serializer drift).
 from __future__ import annotations
 
 import datetime
+import logging
 from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
 import time_machine
+from cryptography.fernet import Fernet
 from django.conf import settings
+from django.db import connection
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils.timezone import now
 from django_otp.oath import totp
-from django_otp.plugins.otp_static.models import StaticDevice
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -40,6 +42,7 @@ from apps.accounts.errors import (
     TwoFactorInvalidCode,
     TwoFactorNotEnrolled,
 )
+from apps.accounts.models import RecoveryCode, TwoFactorDevice
 from apps.accounts.services import (
     issue_post_two_factor_tokens,
     refresh_access_token,
@@ -67,27 +70,27 @@ def queued_emails():
 # --------------------------------------------------------------------------- #
 
 
-def _current_totp(device: TOTPDevice) -> str:
+def _current_totp(device: TwoFactorDevice) -> str:
     """Generate the current valid TOTP code for the device."""
     return format(totp(device.bin_key, step=device.step, digits=device.digits), "06d")
 
 
-def _enrol(user) -> TOTPDevice:
-    """Run start + confirm; return the active TOTPDevice.
+def _enrol(user) -> TwoFactorDevice:
+    """Run start + confirm; return the active TwoFactorDevice.
 
     Test-only: resets the device's ``last_t`` after confirm so the next
     operation in this test (typically ``verify_code``) can re-use the
     current 30-second window's token. ``confirm_enrollment`` internally
-    calls ``device.verify_token(...)``, which django-otp persists as
-    ``last_t = t`` so the same token can't be replayed. In production
+    calls ``device.verify(...)``, which persists ``last_t = t`` so the
+    same token can't be replayed. In production
     that's exactly what we want; in tests we treat each call as a
     distinct user action and don't want to span clock ticks.
     """
     two_factor_service.start_enrollment(user=user, issuer="Test")
-    device = TOTPDevice.objects.get(user=user, confirmed=False)
+    device = TwoFactorDevice.objects.get(user=user, confirmed=False)
     code = _current_totp(device)
     two_factor_service.confirm_enrollment(user=user, code=code)
-    confirmed = TOTPDevice.objects.get(user=user, confirmed=True)
+    confirmed = TwoFactorDevice.objects.get(user=user, confirmed=True)
     confirmed.last_t = -1
     confirmed.save(update_fields=["last_t"])
     return confirmed
@@ -131,14 +134,14 @@ class TestEnrolment:
         assert start.provisioning_uri.startswith("otpauth://totp/")
         assert "secret=" in start.provisioning_uri
         assert "issuer=Jasmin" in start.provisioning_uri
-        assert TOTPDevice.objects.filter(user=user, confirmed=False).count() == 1
+        assert TwoFactorDevice.objects.filter(user=user, confirmed=False).count() == 1
 
     def test_start_rotates_secret_if_pending_exists(self, tenant):
         user = JasminUserFactory()
         first = two_factor_service.start_enrollment(user=user, issuer="Jasmin")
         second = two_factor_service.start_enrollment(user=user, issuer="Jasmin")
         # Same row, different secret — half-finished QR codes can't survive.
-        assert TOTPDevice.objects.filter(user=user, confirmed=False).count() == 1
+        assert TwoFactorDevice.objects.filter(user=user, confirmed=False).count() == 1
         assert first.secret != second.secret
 
     def test_start_refuses_when_already_enrolled(self, tenant):
@@ -150,14 +153,14 @@ class TestEnrolment:
     def test_confirm_with_right_code_activates_device_and_mints_codes(self, tenant):
         user = JasminUserFactory()
         two_factor_service.start_enrollment(user=user, issuer="Jasmin")
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         result = two_factor_service.confirm_enrollment(
             user=user, code=_current_totp(device)
         )
         assert len(result.recovery_codes) == 10
         device.refresh_from_db()
         assert device.confirmed is True
-        assert StaticDevice.objects.filter(user=user, confirmed=True).exists()
+        assert RecoveryCode.objects.filter(device=device).count() == 10
 
     def test_confirm_with_wrong_code_rejected(self, tenant, queued_emails):
         user = JasminUserFactory()
@@ -238,7 +241,7 @@ class TestVerify:
     def test_recovery_code_accepted_and_consumed(self, tenant):
         user = JasminUserFactory()
         two_factor_service.start_enrollment(user=user, issuer="Jasmin")
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         result = two_factor_service.confirm_enrollment(
             user=user, code=_current_totp(device)
         )
@@ -268,6 +271,152 @@ class TestVerify:
         with pytest.raises(TwoFactorNotEnrolled):
             two_factor_service.verify_code(user=user, code="123456")
 
+    def test_a_used_recovery_code_leaves_nine(self, tenant):
+        user = JasminUserFactory()
+        two_factor_service.start_enrollment(user=user, issuer="Jasmin")
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
+        codes = two_factor_service.confirm_enrollment(
+            user=user, code=_current_totp(device)
+        ).recovery_codes
+
+        assert two_factor_service.verify_code(user=user, code=codes[3].upper())
+        assert two_factor_service.status_for_user(user).recovery_codes_remaining == 9
+
+    @pytest.mark.parametrize("code", ["+123456", "１２３４５６", "12345٦", "abcdéfgh"])
+    def test_a_malformed_code_is_refused_without_an_error(self, tenant, code):
+        user = JasminUserFactory()
+        _enrol(user)
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.verify_code(user=user, code=code)
+
+    def test_a_secret_no_key_decrypts_is_refused_and_logged(
+        self, tenant, monkeypatch, caplog
+    ):
+        user = JasminUserFactory()
+        device = _enrol(user)
+        foreign = Fernet(Fernet.generate_key()).encrypt(device.key.encode()).decode()
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE accounts_twofactordevice SET key = %s WHERE id = %s",
+                [foreign, device.pk],
+            )
+        monkeypatch.setattr(logging.getLogger("authentication"), "propagate", True)
+
+        with (
+            caplog.at_level("ERROR", logger="authentication"),
+            pytest.raises(TwoFactorInvalidCode),
+        ):
+            two_factor_service.verify_code(user=user, code=_current_totp(device))
+        assert "2fa.secret_undecryptable" in caplog.text
+        # The failed attempt mustn't encrypt the ciphertext a second time.
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT key FROM accounts_twofactordevice WHERE id = %s", [device.pk]
+            )
+            assert cursor.fetchone()[0] == foreign
+
+
+class TestThrottle:
+    """Each wrong code makes the next attempt wait longer, whichever factor
+    and whichever flow it came through."""
+
+    def test_a_wrong_code_is_counted(self, tenant):
+        user = JasminUserFactory()
+        device = _enrol(user)
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.verify_code(user=user, code="000000")
+
+        device.refresh_from_db()
+        assert device.throttling_failure_count == 1
+        assert device.throttling_failure_timestamp is not None
+
+    def test_a_wrong_recovery_code_feeds_the_same_throttle(self, tenant):
+        user = JasminUserFactory()
+        device = _enrol(user)
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.verify_code(user=user, code="zzzzzzzz")
+
+        device.refresh_from_db()
+        assert device.throttling_failure_count == 1
+
+    def test_a_throttled_device_refuses_even_the_right_codes(self, tenant):
+        user = JasminUserFactory()
+        two_factor_service.start_enrollment(user=user, issuer="Jasmin")
+        pending = TwoFactorDevice.objects.get(user=user, confirmed=False)
+        codes = two_factor_service.confirm_enrollment(
+            user=user, code=_current_totp(pending)
+        ).recovery_codes
+        TwoFactorDevice.objects.filter(user=user).update(
+            last_t=-1, throttling_failure_count=5, throttling_failure_timestamp=now()
+        )
+        device = TwoFactorDevice.objects.get(user=user)
+
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.verify_code(user=user, code=_current_totp(device))
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.verify_code(user=user, code=codes[0])
+        assert two_factor_service.status_for_user(user).recovery_codes_remaining == 10
+
+    def test_the_right_code_clears_the_count_and_stamps_the_use(self, tenant):
+        user = JasminUserFactory()
+        device = _enrol(user)
+        TwoFactorDevice.objects.filter(pk=device.pk).update(
+            last_used_at=None,
+            throttling_failure_count=1,
+            throttling_failure_timestamp=now() - timedelta(minutes=5),
+        )
+
+        assert two_factor_service.verify_code(user=user, code=_current_totp(device))
+
+        device.refresh_from_db()
+        assert device.throttling_failure_count == 0
+        assert device.last_used_at is not None
+        assert two_factor_service.status_for_user(user).enrolled_at is not None
+
+    def test_a_wrong_code_at_enrolment_is_counted(self, tenant):
+        user = JasminUserFactory()
+        two_factor_service.start_enrollment(user=user, issuer="Jasmin")
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.confirm_enrollment(user=user, code="000000")
+
+        pending = TwoFactorDevice.objects.get(user=user, confirmed=False)
+        assert pending.throttling_failure_count == 1
+
+    def test_a_wrong_code_when_regenerating_is_counted(self, tenant):
+        user = JasminUserFactory()
+        device = _enrol(user)
+        with pytest.raises(TwoFactorInvalidCode):
+            two_factor_service.regenerate_recovery_codes(user=user, code="000000")
+
+        device.refresh_from_db()
+        assert device.throttling_failure_count == 1
+
+
+class TestSecretsAtRest:
+    def test_the_secret_and_the_recovery_codes_are_stored_as_ciphertext(self, tenant):
+        user = JasminUserFactory()
+        two_factor_service.start_enrollment(user=user, issuer="Jasmin")
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
+        codes = two_factor_service.confirm_enrollment(
+            user=user, code=_current_totp(device)
+        ).recovery_codes
+
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT key FROM accounts_twofactordevice WHERE id = %s", [device.pk]
+            )
+            stored = [cursor.fetchone()[0]]
+            cursor.execute(
+                "SELECT code FROM accounts_recoverycode WHERE device_id = %s",
+                [device.pk],
+            )
+            stored += [row[0] for row in cursor.fetchall()]
+
+        assert len(stored) == 11
+        # A Fernet token starts with its version byte, base64-encoded.
+        assert all(value.startswith("gAAAAA") for value in stored)
+        assert not {device.key, *codes} & set(stored)
+
 
 # --------------------------------------------------------------------------- #
 # Service: disable + regenerate                                                #
@@ -279,8 +428,8 @@ class TestDisable:
         user = JasminUserFactory()
         device = _enrol(user)
         two_factor_service.disable(user=user, code=_current_totp(device))
-        assert not TOTPDevice.objects.filter(user=user).exists()
-        assert not StaticDevice.objects.filter(user=user).exists()
+        assert not TwoFactorDevice.objects.filter(user=user).exists()
+        assert not RecoveryCode.objects.filter(device=device).exists()
 
     def test_disable_rejects_wrong_code(self, tenant):
         user = JasminUserFactory()
@@ -293,12 +442,12 @@ class TestRegenerateRecoveryCodes:
     def test_regenerate_returns_fresh_batch_with_valid_totp(self, tenant):
         user = JasminUserFactory()
         two_factor_service.start_enrollment(user=user, issuer="Jasmin")
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         first = two_factor_service.confirm_enrollment(
             user=user, code=_current_totp(device)
         )
         device.refresh_from_db()
-        # ``confirm_enrollment`` burned this window's token (django-otp
+        # ``confirm_enrollment`` burned this window's token (the device
         # persists ``last_t``); reset it so ``regenerate`` can verify in
         # the same window. Same rationale as ``_enrol``.
         device.last_t = -1
@@ -314,7 +463,7 @@ class TestRegenerateRecoveryCodes:
         would let a thief lock out the real owner."""
         user = JasminUserFactory()
         two_factor_service.start_enrollment(user=user, issuer="Jasmin")
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         result = two_factor_service.confirm_enrollment(
             user=user, code=_current_totp(device)
         )
@@ -582,7 +731,7 @@ class TestEnrolmentDeadlockFix:
             assert start.data["provisioning_uri"]
 
             # enroll-confirm with the token + the new device's current code.
-            device = TOTPDevice.objects.get(user=u, confirmed=False)
+            device = TwoFactorDevice.objects.get(user=u, confirmed=False)
             confirm = APIClient().post(
                 "/api/auth/two-factor/enroll-confirm/",
                 data={"enrolment_token": token, "code": _current_totp(device)},
@@ -590,7 +739,7 @@ class TestEnrolmentDeadlockFix:
             )
             assert confirm.status_code == status.HTTP_200_OK
             assert confirm.data["recovery_codes"]
-            assert TOTPDevice.objects.filter(user=u, confirmed=True).exists()
+            assert TwoFactorDevice.objects.filter(user=u, confirmed=True).exists()
 
     def test_enroll_start_without_token_or_session_is_rejected(self, tenant):
         resp = APIClient().post(
@@ -635,7 +784,7 @@ class TestEnrolmentDeadlockFix:
             data={"enrolment_token": token},
             format="json",
         )
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
 
         confirm = APIClient().post(
             "/api/auth/two-factor/enroll-confirm/",
@@ -665,7 +814,7 @@ class TestEnrolmentFromASession:
 
         assert resp.status_code == status.HTTP_403_FORBIDDEN
         assert resp.data["code"] == "auth.step_up_required"
-        assert not TOTPDevice.objects.filter(user=user).exists()
+        assert not TwoFactorDevice.objects.filter(user=user).exists()
 
     def test_confirming_keeps_this_browser_and_ends_the_other_sessions(
         self, tenant, queued_emails
@@ -680,7 +829,7 @@ class TestEnrolmentFromASession:
         )
         assert start.status_code == status.HTTP_200_OK
         assert start.data["provisioning_uri"]
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         confirm = client.post(
             "/api/auth/two-factor/enroll-confirm/",
             data={"code": _current_totp(device)},

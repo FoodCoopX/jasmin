@@ -551,13 +551,13 @@ TENANT_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "axes",
     "auditlog",
-    # Two-factor auth. ``django_otp`` is in TENANT_APPS because the OTP
-    # device tables have a FK to AUTH_USER_MODEL (JasminUser) which is
-    # tenant-scoped. Super-admin users (public schema) are NOT covered
-    # by TOTP — instead the super-admin host is locked down by an IP
-    # allowlist enforced AT THE NGINX GATEWAY (a dedicated server block
-    # in nginx/nginx.conf.template that includes
-    # nginx/super_admin_allowed_ips.conf, terminating in ``deny all;``).
+    # Two-factor auth: ``django_otp`` supplies the base classes and TOTP of the
+    # tenant-scoped ``accounts.TwoFactorDevice``; the plugins' tables stay,
+    # emptied by accounts 0008, for an older release after a rollback.
+    # Super-admin users (public schema) are NOT covered by TOTP — instead the
+    # super-admin host is locked down by an IP allowlist enforced AT THE NGINX
+    # GATEWAY (a dedicated server block in nginx/nginx.conf.template that
+    # includes nginx/super_admin_allowed_ips.conf, terminating in ``deny all;``).
     # The ``gateway`` CI job (scripts/verify_super_admin_allowlist.sh)
     # asserts the block + allowlist stay wired so this exemption can't
     # silently become single-factor-password-only. As app-layer
