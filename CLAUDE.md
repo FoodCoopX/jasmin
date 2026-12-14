@@ -433,6 +433,13 @@ otherwise is worse than declaring it gone. See
 `apps/commissioning/migrations/0011_backfill_over_default_variation_capacity.py`
 for the shape.
 
+**A new NOT NULL column on an existing table gets `db_default=`** (or
+`null=True`), not only a Python `default=`. `scripts/rollback.sh` switches
+back to a release that doesn't know the column, and every insert it makes
+into that table would fail on the constraint.
+`apps/shared/tests/test_new_columns_have_database_defaults.py` holds every
+migration after its app's cut-off to it.
+
 #### FinalizedProtectedMixin: keep Python + Postgres allowlists in sync
 
 `Offer`, `Order`, `DeliveryNoteReseller`, `InvoiceReseller`, and the 6 content

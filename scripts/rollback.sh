@@ -17,8 +17,10 @@
 # is now. A release with a migration the database hasn't applied is refused:
 # its migrations have to be a prefix of the applied ones. The migrations the
 # database has that the release doesn't know are listed for you to confirm —
-# additive ones are fine, a dropped or renamed column the earlier code still
-# uses is not.
+# a new table, or a column that is nullable or has a database default, is fine;
+# a NOT NULL column with its default only in Python (default= without
+# db_default=) fails the earlier code's inserts, and a new constraint its writes
+# may break, or a dropped or renamed column it still uses, breaks it too.
 #
 # After the switch it probes https://<domain>/health/ready/, which answers 200
 # only while the backend reaches the database and Redis takes writes. A failed
@@ -169,8 +171,10 @@ echo ""
 if [ -n "$unknown" ]; then
     echo "The database has $(wc -l <<< "$unknown" | tr -d ' ') migration(s) ${RELEASE} doesn't know; its code will run against them:"
     echo "$unknown" | sed 's/^/    /'
-    echo "Additive ones (a new table, a nullable or defaulted column) are fine; a dropped or"
-    echo "renamed column that ${RELEASE} still uses is not."
+    echo "Fine: a new table, or a column that is nullable or has db_default=."
+    echo "Not fine: a NOT NULL column with only a Python default= (every insert ${RELEASE}"
+    echo "makes into its table fails), a new constraint its writes may break, or a dropped"
+    echo "or renamed column it still uses."
 else
     echo "${RELEASE} knows every migration the database has applied."
 fi
