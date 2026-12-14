@@ -96,6 +96,19 @@ def test_permission_boundary_exact_ttl_still_passes():
             perm.has_permission(_make_request(payload=payload_bad), view=None)
 
 
+def test_permission_passes_without_claim_inside_tapir(settings):
+    """Tapir's users have no password jasmin could confirm."""
+    settings.JASMIN_HOST = "tapir"
+    perm = RequiresStepUp()
+    assert perm.has_permission(_make_request(payload={}), view=None) is True
+
+
+def test_permission_anonymous_returns_false_inside_tapir(settings):
+    settings.JASMIN_HOST = "tapir"
+    perm = RequiresStepUp()
+    assert perm.has_permission(_make_request(authenticated=False), view=None) is False
+
+
 # --------------------------------------------------------------------- #
 # /api/auth/step-up/ endpoint                                           #
 # --------------------------------------------------------------------- #

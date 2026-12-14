@@ -125,6 +125,13 @@ def host_capabilities() -> dict[str, bool]:
     }
 
 
+def step_up_is_required() -> bool:
+    """Whether sensitive changes need a fresh password confirmation (step-up).
+    Not inside Tapir: its users sign in through its identity provider and have
+    no password jasmin could check, so the role checks alone guard them."""
+    return jasmin_host() != TAPIR
+
+
 def share_demand_is_imported(stored_setting: bool) -> bool:
     """Whether the weekly share demand comes from imported amounts rather than
     from subscriptions: the tenant's ``uploads_weekly_share_amount``, and always

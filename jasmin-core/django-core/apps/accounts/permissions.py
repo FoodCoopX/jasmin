@@ -17,6 +17,7 @@ from django.conf import settings
 from rest_framework.permissions import BasePermission
 
 from apps.accounts.errors import SelfRegistrationDisabled, StepUpRequired
+from apps.shared.host_capabilities import step_up_is_required
 
 logger = logging.getLogger("authentication")
 
@@ -60,7 +61,8 @@ class RequiresStepUp(BasePermission):
     ``StepUpRequired``. The frontend axios interceptor catches the
     error code (``auth.step_up_required``), pops a password modal,
     re-validates, and retries the original request with the rotated
-    access token.
+    access token. Passes without a claim where the host has no step-up
+    (``step_up_is_required``).
 
     Compose with role permissions, not in place of them. The canonical
     shape on a function-based view::
@@ -88,6 +90,9 @@ class RequiresStepUp(BasePermission):
         # wins and clients don't confuse "log in" with "step up".
         if not request.user.is_authenticated:
             return False
+
+        if not step_up_is_required():
+            return True
 
         # ``request.auth is None`` means the caller is authenticated but
         # not via a token we can decorate (session auth, force_authenticate
