@@ -99,6 +99,13 @@ replay on every drill. A subject whose retention obligation came back with the
 restore is listed instead of erased, for the office to re-enter what the
 restore undid (a share paid back, an invoice settled) and then erase.
 
+A restore leaves full copies of the database that no later erasure reaches:
+the database it replaced (`<db>_pre_restore_<UTC time>`), a restored copy a
+run left unswapped (`<db>_restore`), and the restored copy a swap back sets
+aside (`<db>_restored_<UTC time>`). Each is kept only until the restored data
+has proven good, and `scripts/deploy.sh` lists them with their size on every
+deploy that finds the database running, until they are dropped.
+
 ---
 
 ## Open work

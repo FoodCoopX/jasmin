@@ -81,6 +81,25 @@ refactors, tests and tooling stay in the commit log.
   again. Then empty the old tables, so that no secret stays in clear, for
   each tenant schema:
   `PGOPTIONS='-c search_path=pg_catalog' psql -c 'TRUNCATE "<schema>".otp_static_statictoken, "<schema>".otp_static_staticdevice, "<schema>".otp_totp_totpdevice;'`
+- `scripts/deploy.sh` now lists the databases a restore left behind
+  (`<db>_pre_restore_<time>`, `<db>_restore`, `<db>_restored_<time>`) with
+  their size. They hold personal data no erasure reaches: drop each
+  once it is no longer needed. `backups/restore.sh` now refuses a second run
+  while one is running, a dump made with `pg_dump --create` or `pg_dumpall`, a
+  disk with less room free than the live database and the dump together
+  (`-e ALLOW_LOW_DISK=1` overrides it), and a restored copy without tables.
+  The ledger refresh right before the swap refuses it when it reaches less
+  than the refresh at the start: a tenant whose deletion log could be read
+  then and no longer can, or a refresh that fails after one that worked
+  (`backup.sh ledger --strict`, which exits 3 when it merged all tenants but
+  those it could not read, and names them). A backup image from before this
+  release, such as the one a rollback starts, can't name them: the restore
+  warns that it then can't tell. The `restore.sh` header now
+  starts with rolling the release back when the restore undoes a deploy, and
+  the swap back it prints keeps the restored copy under a name no later
+  restore drops.
+  The GDPR ledger export runs one at a time, and retries an encryption or
+  off-host push that failed, even when the ledger hasn't changed since.
 
 ### Behaviour changes
 

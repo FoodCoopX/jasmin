@@ -228,6 +228,24 @@ if [ -n "$PG_CID" ] && \
     log "trying the new migrations on a copy of the database"
     ./scripts/migration_trial.sh "jasmin/backend:${RELEASE}" "$PG_CID" \
         || die "migration trial FAILED — not deploying. The running containers are untouched, but the image tag compose starts now points at this build: before you start a container by hand, switch back with ./scripts/rollback.sh. Then fix the migration forward and push."
+    # backups/restore.sh keeps the database a restore replaced
+    # (<db>_pre_restore_<UTC time>), a copy no one confirmed (<db>_restore) and
+    # the copy a swap back set aside (<db>_restored_<UTC time>) until someone
+    # drops them: full copies with personal data no erasure reaches. The time
+    # in a name says when the restore made it.
+    if ! restore_copies="$(docker compose exec -T -e PGOPTIONS="-c search_path=pg_catalog" postgres sh -c \
+        'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -At -F "  "' 2>/dev/null <<'SQL'
+SELECT datname, pg_size_pretty(pg_database_size(oid))
+FROM pg_database
+WHERE datname ~ '_(restore|restored_[0-9_]+|pre_restore_[0-9_]+)$'
+ORDER BY datname;
+SQL
+)"; then
+        log "WARN: could not list the databases a restore may have left (docker compose exec -e PGOPTIONS='-c search_path=pg_catalog' postgres psql -U <POSTGRES_USER> -l shows them)"
+    elif [ -n "$restore_copies" ]; then
+        log "WARN: databases a restore left, with personal data no erasure reaches — drop each once it is no longer needed (docker compose exec postgres dropdb -U <POSTGRES_USER> <name>):"
+        echo "$restore_copies" | sed 's/^/    /'
+    fi
 else
     log "postgres not running — no pre-deploy snapshot (first deploy?)"
 fi
