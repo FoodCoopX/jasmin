@@ -84,6 +84,10 @@ refactors, tests and tooling stay in the commit log.
 
 ### Behaviour changes
 
+- A Redis that stops answering without closing its connections no longer hangs
+  the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
+  connect), so requests fail with an error and the readiness check reports the
+  cache, instead of every request thread waiting until Redis comes back.
 - Several pages and dialogs no longer flash default values for a moment while
   they open: the settings pages, the weekly staff plan, the order and day
   pickers and the language and theme on sign-in show the right values from the
