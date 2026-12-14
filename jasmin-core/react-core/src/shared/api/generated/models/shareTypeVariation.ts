@@ -29,6 +29,11 @@ export interface ShareTypeVariation {
    * @nullable
    * @pattern ^-?\d{0,6}(?:\.\d{0,2})?$
    */
+  readonly active_net_price_per_delivery: string | null;
+  /**
+   * @nullable
+   * @pattern ^-?\d{0,6}(?:\.\d{0,2})?$
+   */
   readonly active_price_sum_articles: string | null;
   /**
    * @nullable

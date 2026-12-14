@@ -103,6 +103,15 @@ refactors, tests and tooling stay in the commit log.
 
 ### Behaviour changes
 
+- The share planning's "sum € per share" row compares a size without a sum of
+  article prices with its net price per delivery, worked out from the gross
+  price and its tax rate, so the comparison stays net like the articles it
+  sums.
+- When jasmin runs inside a host application that syncs the share types, the
+  sizes table shows the prices button again. The prices dialog there shows the
+  host's price net of tax and lets the office set only the sum of article
+  prices of the rows the host brought; the solidarity and trial prices, their
+  switches and the dialog's introduction are left out.
 - A Redis that stops answering without closing its connections no longer hangs
   the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
   connect), so requests fail with an error and the readiness check reports the

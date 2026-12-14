@@ -538,6 +538,14 @@ describe("ShareTypeVariationModal loading", () => {
     ).not.toHaveLength(0);
   });
 
+  it("keeps the prices where a host brings the sizes and their weekly amounts", async () => {
+    tenantSettings.values = { uploads_weekly_share_amount: true };
+    capabilities.withheld = { share_types: true };
+    renderModal();
+    const prices = await screen.findAllByRole("button", { name: "commissioning.configure_prices" });
+    expect(prices).toHaveLength(serverRows.length);
+  });
+
   it("leaves the crate out where a host runs the delivery stations", async () => {
     capabilities.withheld = { delivery_stations: true };
     renderModal();

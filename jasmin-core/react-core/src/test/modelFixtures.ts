@@ -86,6 +86,7 @@ export function makeShareTypeVariation(
 ): ShareTypeVariation {
   return {
     active_price_per_delivery: null,
+    active_net_price_per_delivery: null,
     active_price_sum_articles: null,
     active_solidarity_min_price_per_delivery: null,
     active_price_per_delivery_if_trial: null,

@@ -125,6 +125,9 @@ class ShareTypeVariationSerializer(
     active_price_per_delivery = serializers.DecimalField(
         max_digits=8, decimal_places=2, read_only=True, allow_null=True
     )
+    active_net_price_per_delivery = serializers.DecimalField(
+        max_digits=8, decimal_places=2, read_only=True, allow_null=True
+    )
     active_price_sum_articles = serializers.DecimalField(
         max_digits=8, decimal_places=2, read_only=True, allow_null=True
     )

@@ -20,7 +20,7 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Concat
+from django.db.models.functions import Concat, NullIf, Round
 from django.http import StreamingHttpResponse
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
@@ -441,12 +441,22 @@ class ShareTypeVariationViewSet(
         # Newest-effective-wins is the caller's job (see ``active_on_date_q``):
         # without the explicit ordering the ``[:1]`` pick is non-deterministic
         # when validity windows overlap on the reference date.
-        active_price_subquery = (
+        active_prices = (
             ShareTypeVariationGrossPrice.current.active_at_date(lookup_date)
             .filter(share_type_variation=OuterRef("pk"))
             .order_by("-valid_from")
-            .values("price_per_delivery")[:1]
         )
+        active_price_subquery = active_prices.values("price_per_delivery")[:1]
+
+        # The gross price net of its tax rate, to the cent and rounded half up
+        # as the money helpers round: the planning compares it with the net
+        # article prices of a share where the size has no sum of them.
+        active_net_price_subquery = active_prices.annotate(
+            net_price_per_delivery=Round(
+                F("price_per_delivery") * 100 / NullIf(100 + F("tax_rate"), Decimal(0)),
+                2,
+            )
+        ).values("net_price_per_delivery")[:1]
 
         active_price_sum_articles_subquery = (
             ShareTypeVariationGrossPrice.current.active_at_date(lookup_date)
@@ -485,6 +495,7 @@ class ShareTypeVariationViewSet(
 
         queryset = queryset.annotate(
             active_price_per_delivery=Subquery(active_price_subquery),
+            active_net_price_per_delivery=Subquery(active_net_price_subquery),
             active_price_sum_articles=Subquery(active_price_sum_articles_subquery),
             active_solidarity_min_price_per_delivery=Subquery(
                 active_solidarity_min_subquery

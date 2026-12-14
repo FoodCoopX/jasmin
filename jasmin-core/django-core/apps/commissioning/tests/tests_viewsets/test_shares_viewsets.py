@@ -335,6 +335,56 @@ class TestShareTypeVariationViewSet:
         assert item["active_price_per_delivery_if_trial"] == "6.00"
         assert item["active_solidarity_min_price_per_delivery_if_trial"] == "5.00"
 
+    @pytest.mark.parametrize(
+        ("gross", "tax_rate", "net"),
+        [
+            ("21.40", "7.00", "20.00"),
+            # 22.00 / 1.07 = 20.5607..., to the cent.
+            ("22.00", "7.00", "20.56"),
+            # 10.30 / 1.20 = 8.58333..., down; 10.31 / 1.20 = 8.591666..., up.
+            ("10.30", "20.00", "8.58"),
+            ("10.31", "20.00", "8.59"),
+            # 2.01 / 2 = 1.005: half a cent rounds up.
+            ("2.01", "100.00", "1.01"),
+            ("12.00", "0.00", "12.00"),
+            # A rate of -100 % leaves nothing to divide by, not a failed list.
+            ("12.00", "-100.00", None),
+        ],
+    )
+    def test_list_exposes_active_net_price(
+        self, api_client, tenant, gross, tax_rate, net
+    ):
+        price = ShareTypeVariationGrossPriceFactory(
+            price_per_delivery=Decimal(gross), tax_rate=Decimal(tax_rate)
+        )
+        resp = api_client.get(
+            self.URL,
+            {
+                "share_type_variation": str(price.share_type_variation.id),
+                "active_at_date": "2026-06-01",
+            },
+        )
+        item = next(
+            d for d in resp.data if d["id"] == str(price.share_type_variation.id)
+        )
+        assert item["active_net_price_per_delivery"] == net
+
+    def test_list_leaves_the_net_price_empty_without_a_gross_one(
+        self, api_client, tenant
+    ):
+        price = ShareTypeVariationGrossPriceFactory(price_per_delivery=None)
+        resp = api_client.get(
+            self.URL,
+            {
+                "share_type_variation": str(price.share_type_variation.id),
+                "active_at_date": "2026-06-01",
+            },
+        )
+        item = next(
+            d for d in resp.data if d["id"] == str(price.share_type_variation.id)
+        )
+        assert item["active_net_price_per_delivery"] is None
+
     def test_list_exposes_subscription_valid_until_bounds(self, api_client, tenant):
         # The datepicker floor: a variation can't end before its LATEST
         # subscription. (Subscriptions are never open-ended — the model forbids

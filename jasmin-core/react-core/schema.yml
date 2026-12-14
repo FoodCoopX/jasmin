@@ -50703,6 +50703,12 @@ components:
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           readOnly: true
           nullable: true
+        active_net_price_per_delivery:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
         active_price_sum_articles:
           type: string
           format: decimal
@@ -50802,6 +50808,7 @@ components:
           type: string
           readOnly: true
       required:
+      - active_net_price_per_delivery
       - active_price_per_delivery
       - active_price_per_delivery_if_trial
       - active_price_sum_articles

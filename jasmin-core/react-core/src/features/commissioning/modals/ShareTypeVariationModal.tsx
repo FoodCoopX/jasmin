@@ -218,8 +218,8 @@ interface SubscriptionColumnActions {
  * The columns only subscriptions use: the capacity, the description and
  * picture shown where a subscription's variation is picked, whether a trial
  * subscription may take the variation, and the button to its prices. A tenant
- * that uploads its weekly share amounts, as every tenant inside Tapir does,
- * runs no subscriptions, so it gets none of them.
+ * that uploads its weekly share amounts runs no subscriptions, so it gets none
+ * of them, except the prices where a host such as Tapir brings the sizes.
  */
 function useSubscriptionColumns({
   onOpenPrices,
@@ -243,13 +243,40 @@ function useSubscriptionColumns({
     "allows_trial_subscriptions",
     false,
   ) as boolean;
+  const offersShareTypes = useCapability("share_types");
   return useMemo(() => {
+    const priceColumns: EditableColumnConfig<ShareTypeVariationRecord>[] = [
+      {
+        title: "",
+        dataIndex: "action",
+        key: "action",
+        inputType: "select",
+        required: false,
+        disabled: true,
+        readOnly: true,
+        render: (_: unknown, record: ShareTypeVariationRecord) => (
+          <>
+            {record.key !== -1 && (
+              <Button
+                type="primary"
+                size="small"
+                onClick={() => onOpenPrices(record)}
+              >
+                {t("commissioning.configure_prices")}
+              </Button>
+            )}
+          </>
+        ),
+      },
+    ];
     if (weeklyUpload) {
       return {
         capacityColumns: [],
         pickerColumns: [],
         trialColumns: [],
-        priceColumns: [],
+        // A host brings the prices along; the office still sets the sum of
+        // article prices the planning compares with.
+        priceColumns: offersShareTypes ? [] : priceColumns,
         modalWidth: 1200,
       };
     }
@@ -352,33 +379,11 @@ function useSubscriptionColumns({
             },
           ] satisfies EditableColumnConfig<ShareTypeVariationRecord>[])
         : [],
-      priceColumns: [
-        {
-          title: "",
-          dataIndex: "action",
-          key: "action",
-          inputType: "select",
-          required: false,
-          disabled: true,
-          readOnly: true,
-          render: (_: unknown, record: ShareTypeVariationRecord) => (
-            <>
-              {record.key !== -1 && (
-                <Button
-                  type="primary"
-                  size="small"
-                  onClick={() => onOpenPrices(record)}
-                >
-                  {t("commissioning.configure_prices")}
-                </Button>
-              )}
-            </>
-          ),
-        },
-      ] satisfies EditableColumnConfig<ShareTypeVariationRecord>[],
+      priceColumns,
     };
   }, [
     weeklyUpload,
+    offersShareTypes,
     allowsTrialSubscriptions,
     onOpenPrices,
     onOpenDescription,

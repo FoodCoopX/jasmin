@@ -1,5 +1,6 @@
 import {
   useActiveStatusColumn,
+  useCapability,
   useCurrency,
   useDefaultTaxRates,
   useTenant,
@@ -18,6 +19,7 @@ import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEdit
 import { ToolTipIcon } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
+import { roundHalfUp } from "@shared/utils/lineNetto";
 import type { ValidityWindow } from "@shared/utils/validityRange";
 import { Checkbox } from "antd";
 import { useMemo, useState } from "react";
@@ -58,6 +60,9 @@ export default function ShareTypeVariationPriceModal({
   const { currencySymbol } = useCurrency();
   const { getSetting, refreshTenant } = useTenant();
   const { shares: defaultTaxRateShares } = useDefaultTaxRates();
+  // A host syncs the prices along with the sizes; only the sum of article
+  // prices, which the planning compares with, stays the office's to set.
+  const pricesFromHost = !useCapability("share_types");
   const newRowDefaults = useMemo(
     () => ({ tax_rate: defaultTaxRateShares }),
     [defaultTaxRateShares],
@@ -139,158 +144,194 @@ export default function ShareTypeVariationPriceModal({
     withinPeriod: sizeValidity,
   });
 
-  const columns = useMemo<EditableColumnConfig<TableRecord>[]>(
-    () =>
-      [
+  const columns = useMemo<EditableColumnConfig<TableRecord>[]>(() => {
+    const taxRateColumn = buildTaxRateColumn(t, {
+      title: t("commissioning.tax_rate"),
+      inputType: "positive_integer",
+      renderDecimals: 0,
+      width: "5em",
+    });
+    const priceSumArticlesColumn: EditableColumnConfig<TableRecord> = {
+      title: (
+        <>
+          {t("commissioning.price_sum_articles")}
+          <ToolTipIcon title={t("tooltip.price_sum_articles")} />
+        </>
+      ),
+      dataIndex: "price_sum_articles",
+      key: "price_sum_articles",
+      inputType: "positive_decimal2",
+      required: false,
+      width: "9em",
+      align: "center",
+      render: buildCurrencyPriceColumn({
+        title: "",
+        dataIndex: "price_sum_articles",
+        currencySymbol,
+      }).render,
+    };
+
+    if (pricesFromHost) {
+      // The host's prices are gross; the farm plans with net prices, so the
+      // net price is shown, worked out from the gross one and its tax rate.
+      const netPriceColumn = buildCurrencyPriceColumn({
+        title: t("commissioning.price_netto"),
+        dataIndex: "price_per_delivery",
+        currencySymbol,
+      });
+      const formatPrice = netPriceColumn.render;
+      return [
         activeStatusColumn,
         validFromColumn,
         validUntilColumn,
-        buildCurrencyPriceColumn({
-          // The brutto price is only a *reference* ("Richtpreis") when
-          // solidarity pricing is on — members then choose their own price
-          // around it. With solidarity off it is the fixed price, so the
-          // hint would be misleading; only show it when solidarity is on.
-          title: (
-            <>
-              {t("commissioning.price_brutto")}
-              {allowsSolidarity && (
-                <ToolTipIcon
-                  title={t("tooltip.share_type_variation_price_brutto")}
-                />
-              )}
-            </>
-          ),
-          dataIndex: "price_per_delivery",
-          currencySymbol,
-          width: "6em",
-          required: true,
-        }),
-        // Solidarity floor — only when the tenant enables solidarity pricing.
-        // Optional (null = no explicit floor; the reference price is the floor).
-        ...(allowsSolidarity
-          ? [
-              buildCurrencyPriceColumn({
-                title: (
-                  <>
-                    {t("commissioning.solidarity_min_price")}
-                    <ToolTipIcon title={t("tooltip.solidarity_min_price")} />
-                  </>
-                ),
-                dataIndex: "solidarity_min_price_per_delivery",
-                currencySymbol,
-                width: "7em",
-                required: false,
-              }),
-            ]
-          : []),
-        // Trial prices — only when the tenant charges trial subscriptions
-        // differently (``trial_subscriptions_have_different_prices``).
-        ...(trialSubscriptionsHaveDifferentPrices
-          ? [
-              buildCurrencyPriceColumn({
-                title: t("commissioning.price_brutto_if_trial"),
-                dataIndex: "price_per_delivery_if_trial",
-                currencySymbol,
-                width: "7em",
-                required: false,
-              }),
-            ]
-          : []),
-        // Trial solidarity floor — needs BOTH trial prices AND solidarity on
-        // (a floor only means something when members set their own price).
-        ...(trialSubscriptionsHaveDifferentPrices && allowsSolidarity
-          ? [
-              buildCurrencyPriceColumn({
-                title: (
-                  <>
-                    {t("commissioning.solidarity_min_price_if_trial")}
-                    <ToolTipIcon title={t("tooltip.solidarity_min_price")} />
-                  </>
-                ),
-                dataIndex: "solidarity_min_price_per_delivery_if_trial",
-                currencySymbol,
-                width: "8em",
-                required: false,
-              }),
-            ]
-          : []),
-        buildTaxRateColumn(t, {
-          title: t("commissioning.tax_rate"),
-          inputType: "positive_integer",
-          renderDecimals: 0,
-          width: "5em",
-        }),
         {
-          title: (
-            <>
-              {t("commissioning.price_sum_articles")}
-              <ToolTipIcon title={t("tooltip.price_sum_articles")} />
-            </>
-          ),
-          dataIndex: "price_sum_articles",
-          key: "price_sum_articles",
-          inputType: "positive_decimal2",
-          required: false,
-          width: "9em",
-          align: "center",
-          render: buildCurrencyPriceColumn({
-            title: "",
-            dataIndex: "price_sum_articles",
-            currencySymbol,
-          }).render,
+          ...netPriceColumn,
+          render: (value: unknown, record: TableRecord, index: number) => {
+            const gross = parseFloat(String(value ?? ""));
+            if (Number.isNaN(gross)) return null;
+            const taxRate = parseFloat(String(record.tax_rate ?? "")) || 0;
+            const net = roundHalfUp((gross * 100) / (100 + taxRate)).toFixed(2);
+            return formatPrice?.(net, record, index);
+          },
         },
-      ],
-    [
-      t,
-      currencySymbol,
+        priceSumArticlesColumn,
+        taxRateColumn,
+      ].map((column) =>
+        column === priceSumArticlesColumn
+          ? column
+          : { ...column, disabled: true },
+      );
+    }
+
+    return [
       activeStatusColumn,
       validFromColumn,
       validUntilColumn,
-      allowsSolidarity,
-      trialSubscriptionsHaveDifferentPrices,
-    ],
-  );
+      buildCurrencyPriceColumn({
+        // The brutto price is only a *reference* ("Richtpreis") when
+        // solidarity pricing is on — members then choose their own price
+        // around it. With solidarity off it is the fixed price, so the
+        // hint would be misleading; only show it when solidarity is on.
+        title: (
+          <>
+            {t("commissioning.price_brutto")}
+            {allowsSolidarity && (
+              <ToolTipIcon
+                title={t("tooltip.share_type_variation_price_brutto")}
+              />
+            )}
+          </>
+        ),
+        dataIndex: "price_per_delivery",
+        currencySymbol,
+        width: "6em",
+        required: true,
+      }),
+      // Solidarity floor — only when the tenant enables solidarity pricing.
+      // Optional (null = no explicit floor; the reference price is the floor).
+      ...(allowsSolidarity
+        ? [
+            buildCurrencyPriceColumn({
+              title: (
+                <>
+                  {t("commissioning.solidarity_min_price")}
+                  <ToolTipIcon title={t("tooltip.solidarity_min_price")} />
+                </>
+              ),
+              dataIndex: "solidarity_min_price_per_delivery",
+              currencySymbol,
+              width: "7em",
+              required: false,
+            }),
+          ]
+        : []),
+      // Trial prices — only when the tenant charges trial subscriptions
+      // differently (``trial_subscriptions_have_different_prices``).
+      ...(trialSubscriptionsHaveDifferentPrices
+        ? [
+            buildCurrencyPriceColumn({
+              title: t("commissioning.price_brutto_if_trial"),
+              dataIndex: "price_per_delivery_if_trial",
+              currencySymbol,
+              width: "7em",
+              required: false,
+            }),
+          ]
+        : []),
+      // Trial solidarity floor — needs BOTH trial prices AND solidarity on
+      // (a floor only means something when members set their own price).
+      ...(trialSubscriptionsHaveDifferentPrices && allowsSolidarity
+        ? [
+            buildCurrencyPriceColumn({
+              title: (
+                <>
+                  {t("commissioning.solidarity_min_price_if_trial")}
+                  <ToolTipIcon title={t("tooltip.solidarity_min_price")} />
+                </>
+              ),
+              dataIndex: "solidarity_min_price_per_delivery_if_trial",
+              currencySymbol,
+              width: "8em",
+              required: false,
+            }),
+          ]
+        : []),
+      taxRateColumn,
+      priceSumArticlesColumn,
+    ];
+  }, [
+    t,
+    currencySymbol,
+    activeStatusColumn,
+    validFromColumn,
+    validUntilColumn,
+    allowsSolidarity,
+    trialSubscriptionsHaveDifferentPrices,
+    pricesFromHost,
+  ]);
 
   return (
     <TimeBoundEditorModal<ShareTypeVariationGrossPrice>
       visible={visible}
       onClose={onClose}
       intro={
-        <div className="mb-1em">
-          <p className="modal-intro">{t("commissioning.prices_intro")}</p>
-          <div>
-            <Checkbox
-              checked={allowsSolidarity}
-              disabled={updateSettings.isPending}
-              onChange={(e) => handleToggleSolidarity(e.target.checked)}
-              aria-label={t("settings.payments.allows_solidarity_pricing")}
-            >
-              {t("settings.payments.allows_solidarity_pricing")}
-            </Checkbox>
-            <ToolTipIcon
-              title={t("settings.payments.allows_solidarity_pricing_desc")}
-            />
+        pricesFromHost ? undefined : (
+          <div className="mb-1em">
+            <p className="modal-intro">{t("commissioning.prices_intro")}</p>
+            <div>
+              <Checkbox
+                checked={allowsSolidarity}
+                disabled={updateSettings.isPending}
+                onChange={(e) => handleToggleSolidarity(e.target.checked)}
+                aria-label={t("settings.payments.allows_solidarity_pricing")}
+              >
+                {t("settings.payments.allows_solidarity_pricing")}
+              </Checkbox>
+              <ToolTipIcon
+                title={t("settings.payments.allows_solidarity_pricing_desc")}
+              />
+            </div>
+            <div>
+              <Checkbox
+                checked={trialSubscriptionsHaveDifferentPrices}
+                disabled={updateSettings.isPending}
+                onChange={(e) => handleToggleTrialPrices(e.target.checked)}
+                aria-label={t(
+                  "settings.subscriptions.trial_subscriptions_have_different_prices",
+                )}
+              >
+                {t(
+                  "settings.subscriptions.trial_subscriptions_have_different_prices",
+                )}
+              </Checkbox>
+              <ToolTipIcon
+                title={t(
+                  "settings.subscriptions.trial_subscriptions_have_different_prices_desc",
+                )}
+              />
+            </div>
           </div>
-          <div>
-            <Checkbox
-              checked={trialSubscriptionsHaveDifferentPrices}
-              disabled={updateSettings.isPending}
-              onChange={(e) => handleToggleTrialPrices(e.target.checked)}
-              aria-label={t(
-                "settings.subscriptions.trial_subscriptions_have_different_prices",
-              )}
-            >
-              {t(
-                "settings.subscriptions.trial_subscriptions_have_different_prices",
-              )}
-            </Checkbox>
-            <ToolTipIcon
-              title={t(
-                "settings.subscriptions.trial_subscriptions_have_different_prices_desc",
-              )}
-            />
-          </div>
-        </div>
+        )
       }
       title={
         <div>
@@ -302,6 +343,7 @@ export default function ShareTypeVariationPriceModal({
       fkValue={share_type_variation}
       newRowDefaults={newRowDefaults}
       columns={columns}
+      editOnly={pricesFromHost}
       listHook={useCommissioningShareTypeVariationPriceList}
       getListQueryKey={getCommissioningShareTypeVariationPriceListQueryKey}
       api={SHARE_TYPE_VARIATION_PRICE_API}

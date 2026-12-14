@@ -95,10 +95,12 @@ def host_capabilities() -> dict[str, bool]:
       (``Tenant.navigation``); a host that installs only some of them fixes the
       choice, see ``navigation_in_effect``.
     * ``share_types`` — adding and deleting share types and their sizes,
-      renaming a share type, and the share options without any. Tapir syncs
-      its product types and products into jasmin as share types and sizes,
-      recognises a share type by its name, and ends every one it doesn't have,
-      so one added or renamed in jasmin wouldn't last.
+      renaming a share type, and the share options without any; in a size's
+      prices, adding and deleting a price, every field of one but the sum of
+      article prices, and the solidarity and trial prices. Tapir syncs its
+      product types and products into jasmin as share types and sizes, with
+      their prices, recognises a share type by its name, and ends every one it
+      doesn't have, so one added or renamed in jasmin wouldn't last.
     * ``commissioning_data_group`` — commissioning's data lists (articles,
       crates, storages, plots, delivery stations, resellers, suppliers) as a
       group of the commissioning sidebar. Inside Tapir only commissioning runs,

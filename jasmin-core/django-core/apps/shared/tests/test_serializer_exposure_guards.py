@@ -163,6 +163,7 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
     # are masked for anonymous callers.
     "ShareTypeVariationViewSet": frozenset(
         {
+            "active_net_price_per_delivery",
             "active_price_per_delivery",
             "active_price_per_delivery_if_trial",
             "active_price_sum_articles",
