@@ -417,6 +417,46 @@ class TestSecretsAtRest:
         assert all(value.startswith("gAAAAA") for value in stored)
         assert not {device.key, *codes} & set(stored)
 
+    def test_status_and_an_admin_reset_never_decrypt_the_secret(
+        self, tenant, monkeypatch
+    ):
+        """A secret and recovery codes no configured key decrypts still let the
+        status be read and the admin reset remove the device."""
+        user = JasminUserFactory()
+        _enrol(user)
+
+        def undecryptable(*args):
+            raise RuntimeError("undecryptable")
+
+        for model, name in ((TwoFactorDevice, "key"), (RecoveryCode, "code")):
+            field = model._meta.get_field(name)
+            monkeypatch.setattr(field, "from_db_value", undecryptable)
+
+        assert two_factor_service.has_two_factor(user)
+        assert two_factor_service.status_for_user(user).recovery_codes_remaining == 10
+        two_factor_service.reset_by_admin(user=user, actor=JasminUserFactory())
+
+        assert not TwoFactorDevice.objects.filter(user=user).exists()
+        assert not RecoveryCode.objects.filter(device__user=user).exists()
+
+    def test_a_restarted_enrolment_never_decrypts_the_pending_secret(
+        self, tenant, monkeypatch
+    ):
+        """A pending secret no configured key decrypts is overwritten, not read."""
+        user = JasminUserFactory()
+        first = two_factor_service.start_enrollment(user=user, issuer="Jasmin")
+
+        def undecryptable(*args):
+            raise RuntimeError("undecryptable")
+
+        field = TwoFactorDevice._meta.get_field("key")
+        monkeypatch.setattr(field, "from_db_value", undecryptable)
+        second = two_factor_service.start_enrollment(user=user, issuer="Jasmin")
+        monkeypatch.undo()
+
+        assert second.secret != first.secret
+        assert TwoFactorDevice.objects.filter(user=user, confirmed=False).count() == 1
+
 
 # --------------------------------------------------------------------------- #
 # Service: disable + regenerate                                                #

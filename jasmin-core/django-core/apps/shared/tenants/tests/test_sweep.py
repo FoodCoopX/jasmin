@@ -105,6 +105,21 @@ def test_the_alert_throttle_is_keyed_on_the_failed_tenants(tenant):
 
 
 @pytest.mark.django_db
+def test_the_sweep_never_decrypts_the_hr_token(tenant, monkeypatch):
+    """An HR token no configured key decrypts stops no tenant's sweep."""
+
+    def undecryptable(*args):
+        raise RuntimeError("undecryptable")
+
+    field = Tenant._meta.get_field("hr_system_api_token")
+    monkeypatch.setattr(field, "from_db_value", undecryptable)
+
+    visited: list[str] = []
+    assert for_each_tenant(lambda t: visited.append(t.schema_name)) == 0
+    assert tenant.schema_name in visited
+
+
+@pytest.mark.django_db
 def test_a_clean_sweep_alerts_nobody(tenant):
     with mock.patch("apps.shared.tenants.sweep.alert_operator") as alert:
         assert for_each_tenant(lambda _tenant: None, label="test.sweep") == 0

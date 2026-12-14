@@ -62,21 +62,27 @@ _RECOVERY_CODE_BYTES = 5  # 8 base32 chars per code, 10 codes = 80 chars
 # --------------------------------------------------------------------------- #
 
 
+# The encrypted ``key`` is loaded only where a code is checked against it, so a
+# secret no configured key decrypts can't break the paths that never read it:
+# the status, the existence checks, a restarted enrolment and deleting devices
+# (the admin reset, GDPR erasure).
+
+
 def _active_totp(user: JasminUser, *, lock: bool = False) -> TwoFactorDevice | None:
-    devices = TwoFactorDevice.objects.filter(user=user, confirmed=True)
+    devices = TwoFactorDevice.objects.filter(user=user, confirmed=True).defer("key")
     return (devices.select_for_update() if lock else devices).first()
 
 
 def _unconfirmed_totp(
     user: JasminUser, *, lock: bool = False
 ) -> TwoFactorDevice | None:
-    devices = TwoFactorDevice.objects.filter(user=user, confirmed=False)
+    devices = TwoFactorDevice.objects.filter(user=user, confirmed=False).defer("key")
     return (devices.select_for_update() if lock else devices).first()
 
 
 def has_two_factor(user: JasminUser) -> bool:
     """Quick yes/no for the login flow and the profile UI."""
-    return _active_totp(user) is not None
+    return TwoFactorDevice.objects.filter(user=user, confirmed=True).exists()
 
 
 def user_ids_with_two_factor() -> set[str]:
@@ -132,7 +138,7 @@ def start_enrollment(*, user: JasminUser, issuer: str) -> EnrolmentStart:
     rotated — the old secret is overwritten so a half-finished QR code
     can't be reused.
     """
-    if _active_totp(user) is not None:
+    if has_two_factor(user):
         raise TwoFactorAlreadyEnrolled("Two-factor auth is already active.")
 
     # 20 bytes = 160 bits, RFC 4226's recommendation for HOTP/TOTP secrets.
@@ -185,7 +191,7 @@ def confirm_enrollment(*, user: JasminUser, code: str) -> EnrolmentResult:
     with transaction.atomic():
         device = _unconfirmed_totp(user, lock=True)
         if device is None:
-            if _active_totp(user) is not None:
+            if has_two_factor(user):
                 raise TwoFactorAlreadyEnrolled("Two-factor auth is already active.")
             raise TwoFactorNotEnrolled("No pending enrolment for this user.")
         if device.verify(code.replace(" ", "").strip(), allow_recovery_code=False):
@@ -236,7 +242,7 @@ def _send_enrolment_email(user: JasminUser) -> None:
 
 def _replace_recovery_codes(device: TwoFactorDevice) -> list[str]:
     """Drop the device's recovery codes and mint a fresh batch."""
-    device.recovery_codes.all().delete()
+    device.recovery_codes.only("pk").delete()
     # 8 base32 chars (no padding) — easy to type, no confusing 0/O/1/I.
     plain_codes = [
         b32encode(secrets.token_bytes(_RECOVERY_CODE_BYTES))
@@ -291,7 +297,13 @@ def verify_code(*, user: JasminUser, code: str) -> bool:
 def _delete_devices(user: JasminUser) -> int:
     """Delete the user's devices, their recovery codes with them; return how
     many devices went."""
-    _total, removed = TwoFactorDevice.objects.filter(user=user).delete()
+    # Deleted by pk only, the codes first: django-tenants' delete receivers
+    # listen to every model, so the collector loads every row it deletes,
+    # cascaded codes included, and their encrypted columns needn't be
+    # decrypted for that.
+    with transaction.atomic():
+        RecoveryCode.objects.filter(device__user=user).only("pk").delete()
+        _total, removed = TwoFactorDevice.objects.filter(user=user).only("pk").delete()
     return removed.get(TwoFactorDevice._meta.label, 0)
 
 

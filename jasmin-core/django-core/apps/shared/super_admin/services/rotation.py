@@ -212,17 +212,20 @@ def _rotate_email_creds(*, dry_run: bool) -> RotationResult:
     re-enter prompt; we'd rather over-rotate than have a stale
     credential survive past an annual review.
     """
-    configs = TenantEmailConfig.objects.filter(smtp_password__gt="")
+    # Selected and cleared without decrypting a row, so a password that no
+    # configured key decrypts is cleared too. ``""`` is stored encrypted like
+    # any other value, so every non-NULL row counts, a cleared one included.
+    # Clearing writes ``""``, not ``None``: on the platform's own SMTP host a
+    # config storing neither username nor password sends with the platform's
+    # account (see ``EmailService``).
+    configs = TenantEmailConfig.objects.filter(smtp_password__isnull=False)
     affected = list(configs.values_list("tenant_id", flat=True))
     count = len(affected)
 
     if not dry_run and count:
-        for config in TenantEmailConfig.objects.filter(
-            tenant_id__in=affected,
-        ):
-            config.smtp_password = ""
-            config.is_verified = False
-            config.save(update_fields=["smtp_password", "is_verified"])
+        TenantEmailConfig.objects.filter(tenant_id__in=affected).update(
+            smtp_password="", is_verified=False
+        )
 
     instructions_lines = [
         f"{'DRY RUN — would clear' if dry_run else 'Cleared'} {count} "

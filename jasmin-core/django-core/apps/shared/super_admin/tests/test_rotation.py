@@ -213,6 +213,26 @@ class TestRotateEmailCredsSideEffects:
         assert config.smtp_password == ""
         assert config.is_verified is False
 
+    def test_clears_a_password_no_key_decrypts(self, _tenant_schema, monkeypatch):
+        """Nothing is decrypted, so a password no configured key decrypts is
+        cleared like any other."""
+        _tenant, config = self._make_tenant_with_smtp(
+            "rotation_test_undecryptable", "original-pw"
+        )
+
+        def undecryptable(*args):
+            raise RuntimeError("undecryptable")
+
+        field = TenantEmailConfig._meta.get_field("smtp_password")
+        monkeypatch.setattr(field, "from_db_value", undecryptable)
+        result = rotate("rotate_email_creds", dry_run=False)
+        monkeypatch.undo()
+
+        assert str(config.tenant_id) in result.extras["affected_tenant_ids"].split(",")
+        config.refresh_from_db()
+        assert config.smtp_password == ""
+        assert config.is_verified is False
+
 
 # ---------------------------------------------------------------------------
 # Viewset action: POST /ops-checklist/<pk>/run-rotation/
