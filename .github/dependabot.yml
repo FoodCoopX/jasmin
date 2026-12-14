@@ -23,6 +23,15 @@ updates:
       # the Django 6 upgrade is scheduled deliberately.
       - dependency-name: "django"
         update-types: ["version-update:semver-major"]
+      # sentry-sdk 3 removed send_default_pii, include_local_variables and
+      # before_send_transaction (init raises TypeError on them as soon as a DSN
+      # is set), collects user details, frame variables, task arguments and
+      # forwarded-IP headers by default, and makes LoggingIntegration's `level`
+      # the level for Sentry Logs, which bypass our scrubbers. Remove this entry
+      # in the change that moves core/sentry_setup.py and core/sentry_scrub.py to
+      # data_collection, before_send_span and before_send_log.
+      - dependency-name: "sentry-sdk"
+        update-types: ["version-update:semver-major"]
 
   # Frontend npm deps
   - package-ecosystem: "npm"

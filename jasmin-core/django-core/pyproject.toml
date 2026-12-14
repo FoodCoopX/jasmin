@@ -243,7 +243,7 @@ extend-exclude = ["migrations", "venv", "staticfiles", "media"]
 # ratchet, as mypy.
 # N       = pep8-naming (see the N818 note in `ignore`)
 # C901    = mccabe cyclomatic complexity
-# PLR0913 = too many arguments — the signature that should be a dataclass
+# PLR0913 = too many parameters — the signature that should be a dataclass
 # PLR0915 = too many statements — the function that should be several
 select = [
     "E", "F", "B", "BLE", "UP", "I",
