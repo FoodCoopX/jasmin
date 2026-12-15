@@ -10,10 +10,13 @@
  * mounting a table. Every hook the modal reads is mocked at the ``@hooks/index``
  * boundary; ``useTenant().getSetting`` is the toggle under test.
  */
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import type { EditableColumnConfig } from "@shared/tables/BasicEditableTable/types";
+import type {
+  EditableColumnConfig,
+  TableRecord,
+} from "@shared/tables/BasicEditableTable/types";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -33,6 +36,7 @@ vi.mock("@hooks/index", () => ({
   useTenant: () => ({ getSetting: getSettingMock, refreshTenant: vi.fn() }),
   useCapability: () => offersShareTypes,
   useCurrency: () => ({ currencySymbol: "€" }),
+  useDateFormat: () => ({ dateFormat: "DD.MM.YYYY" }),
   // Only its `shares` rate is read, and only to forward as a prop to the
   // stubbed editor shell — the value is irrelevant to the column assertions.
   useDefaultTaxRates: () => ({ shares: 7 }),
@@ -190,7 +194,7 @@ describe("ShareTypeVariationPriceModal — prices from a host", () => {
     renderModal();
 
     expect(capturedProps.at(-1)?.editOnly).toBe(true);
-    expect(disabledOf("price_sum_articles")).toBeFalsy();
+    expect(disabledOf("price_sum_articles")).toBeTypeOf("function");
     expect(disabledOf("price_per_delivery")).toBe(true);
     expect(disabledOf("valid_from")).toBe(true);
     expect(disabledOf("tax_rate")).toBe(true);
@@ -248,4 +252,49 @@ describe("ShareTypeVariationPriceModal — prices from a host", () => {
     expect(capturedProps.at(-1)?.editOnly).toBe(false);
     expect(disabledOf("price_per_delivery")).not.toBe(true);
   });
+});
+
+describe("ShareTypeVariationPriceModal — sum of article prices", () => {
+  beforeEach(() => {
+    // Wednesday 13 May 2026; the week runs from the 11th to the 17th.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 4, 13, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // A saved row holds ISO dates; a row in edit holds the display format, where
+  // a day of 21 or later must not pass by comparing characters.
+  it.each([
+    [false, "2026-05-10", true],
+    [false, "2026-05-17", false],
+    [false, "2026-08-30", false],
+    [false, null, false],
+    [false, "10.05.2026", true],
+    [false, "17.05.2026", false],
+    [false, "26.04.2026", true],
+    [false, "24.05.2026", false],
+    [true, "2026-05-10", true],
+    [true, "2026-05-17", false],
+    [true, "03.01.2027", false],
+  ])(
+    "prices from a host %s: a row until %s is locked: %s",
+    (fromHost, validUntil, locked) => {
+      offersShareTypes = !fromHost;
+
+      renderModal();
+      const disabled = capturedColumns.find(
+        (column) => column.dataIndex === "price_sum_articles",
+      )?.disabled;
+
+      expect(typeof disabled).toBe("function");
+      expect(
+        (disabled as (record: TableRecord) => boolean)({
+          key: "p1",
+          valid_until: validUntil,
+        }),
+      ).toBe(locked);
+    },
+  );
 });

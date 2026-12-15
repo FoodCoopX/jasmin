@@ -112,6 +112,8 @@ refactors, tests and tooling stay in the commit log.
   host's price net of tax and lets the office set only the sum of article
   prices of the rows the host brought; the solidarity and trial prices, their
   switches and the dialog's introduction are left out.
+- In a size's prices dialog the sum of article prices can be changed only on a
+  current or future row; a row that ended before today keeps its sum.
 - A Redis that stops answering without closing its connections no longer hangs
   the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
   connect), so requests fail with an error and the readiness check reports the

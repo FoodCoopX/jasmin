@@ -2,6 +2,7 @@ import {
   useActiveStatusColumn,
   useCapability,
   useCurrency,
+  useDateFormat,
   useDefaultTaxRates,
   useTenant,
   useTimeBoundColumns,
@@ -17,11 +18,12 @@ import type { ShareTypeVariationGrossPrice } from "@shared/api/generated/models/
 import { useTenantsSettingsUpdateCurrentSettingsUpdate } from "@shared/api/generated/tenants/tenants";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { ToolTipIcon } from "@shared/ui";
-import { notify } from "@shared/utils";
+import { formatApiDate, notify, todayApiDate } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { roundHalfUp } from "@shared/utils/lineNetto";
 import type { ValidityWindow } from "@shared/utils/validityRange";
 import { Checkbox } from "antd";
+import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import TimeBoundEditorModal, { type TimeBoundModalApi } from "../TimeBoundEditorModal";
@@ -58,6 +60,7 @@ export default function ShareTypeVariationPriceModal({
 }: ShareTypeVariationPriceModalProps) {
   const { t } = useTranslation();
   const { currencySymbol } = useCurrency();
+  const { dateFormat } = useDateFormat();
   const { getSetting, refreshTenant } = useTenant();
   const { shares: defaultTaxRateShares } = useDefaultTaxRates();
   // A host syncs the prices along with the sizes; only the sum of article
@@ -162,6 +165,13 @@ export default function ShareTypeVariationPriceModal({
       key: "price_sum_articles",
       inputType: "positive_decimal2",
       required: false,
+      // A row that ended before today stays as it was planned. A row in edit
+      // holds its dates in the tenant's display format, a saved one in ISO.
+      disabled: (record) => {
+        if (typeof record.valid_until !== "string") return false;
+        const until = dayjs(record.valid_until, [dateFormat, "YYYY-MM-DD"], true);
+        return until.isValid() && formatApiDate(until) < todayApiDate();
+      },
       width: "9em",
       align: "center",
       render: buildCurrencyPriceColumn({
@@ -282,6 +292,7 @@ export default function ShareTypeVariationPriceModal({
   }, [
     t,
     currencySymbol,
+    dateFormat,
     activeStatusColumn,
     validFromColumn,
     validUntilColumn,
