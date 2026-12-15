@@ -11,10 +11,10 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
-from django.contrib.auth import authenticate
+from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.models import update_last_login
 from django.core.cache import cache
 from django.utils import timezone
@@ -32,8 +32,12 @@ from ..errors import (
     TenantMismatch,
     TwoFactorEnrolmentRequired,
 )
-from ..models import JasminUser
 from . import login_lockout, two_factor_service
+
+if TYPE_CHECKING:
+    # Type-only: the runtime path goes through ``get_user_model()``, so this
+    # module works under a host whose ``AUTH_USER_MODEL`` is something else.
+    from ..models import JasminUser
 
 logger = logging.getLogger("authentication")
 
@@ -260,7 +264,7 @@ def refresh_access_token(
 def _user_whose_session_continues(refresh: RefreshToken) -> JasminUser:
     """The refresh token's user, or ``InvalidToken`` when the session may not
     go on. Stamps the sign-in time on a token minted before it was carried."""
-    user = JasminUser.objects.filter(pk=refresh.get("user_id")).first()
+    user = get_user_model().objects.filter(pk=refresh.get("user_id")).first()
     # Session cut-off: reject any refresh from a session the user has since
     # revoked (password reset / logout-everywhere / leaving ``active``).
     # Checked on the token's own claims — NOT OutstandingToken membership — so

@@ -39,6 +39,7 @@ import {
   useYearWeekState,
 } from "@hooks/index";
 import { useResellerDocumentColumns } from "@features/commissioning/hooks/columns/useResellerDocumentColumns";
+import { useBulkEmailSend } from "@features/commissioning/hooks/useBulkEmailSend";
 
 type CombinedOrderOverviewRow = CombinedOrderOverview & TableRecord;
 
@@ -51,9 +52,6 @@ export default function PaymentsResellers() {
     [selectedYear, selectedWeek],
   );
   const [showOnlyNotPaid, setShowOnlyNotPaid] = useState(false);
-  // Active Huey-backed reminder-send job, polled by the
-  // JobProgressDrawer below. ``null`` when no send is in flight.
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const { t } = useTranslation();
@@ -85,6 +83,16 @@ export default function PaymentsResellers() {
   }, [queryClient, listParams]);
   const { onSaveSuccess, onDeleteSuccess } =
     useInvalidateAfterTableMutation(invalidateData);
+  // No field on the rows changes with a reminder today; refreshing the table
+  // keeps the cache honest if one ever shows the last reminder.
+  const { send: sendReminders, drawer: reminderDrawer } = useBulkEmailSend(
+    (ids) =>
+      commissioningBulkSendInvoiceRemindersViaEmailCreate({
+        ids,
+        model: "invoice",
+      }),
+    invalidateData,
+  );
 
   const {
     selectedRowKeys,
@@ -237,9 +245,7 @@ export default function PaymentsResellers() {
           />
           <BulkActionButton
             selectedIds={selectedRowKeys}
-            apiFunction={(payload) =>
-              commissioningBulkSendInvoiceRemindersViaEmailCreate(payload)
-            }
+            apiFunction={(payload) => sendReminders(payload.ids)}
             buttonText={t("commissioning.send_reminders_bulk_via_email")}
             buttonProps={{ type: "primary" }}
             disabled={
@@ -249,14 +255,6 @@ export default function PaymentsResellers() {
                   selectedRowKeys.includes(item.id) && item.has_been_paid,
               )
             }
-            onSuccess={(responseData) => {
-              // The endpoint returns 202 + ``{job_id, kind,
-              // status}``. Open the JobProgressDrawer to poll until
-              // the Huey worker finishes the per-reseller dispatch.
-              const jobId = responseData.job_id;
-              if (jobId) setActiveJobId(jobId);
-            }}
-            payload={{ model: "invoice" }}
           />
         </div>
       )}
@@ -283,15 +281,7 @@ export default function PaymentsResellers() {
       </ExplainerText>
 
       <JobProgressDrawer
-        jobId={activeJobId}
-        onClose={() => {
-          // Closing refreshes the payments table — the per-reseller
-          // emails just went out; no field on the rows changes today,
-          // but invalidating keeps the cache honest if a future
-          // change stamps a ``last_reminder_sent_at``.
-          invalidateData();
-          setActiveJobId(null);
-        }}
+        {...reminderDrawer}
         title={t("commissioning.send_reminders_bulk_via_email")}
       />
     </div>

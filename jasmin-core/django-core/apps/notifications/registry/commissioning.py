@@ -433,6 +433,9 @@ COMMISSIONING_SPECS: dict[str, EmailTemplateSpec] = {
             "offer": {"period": "KW 24 / 2026"},
             "offer_url": "https://app.example.org/offer/2026-24",
         },
+        # Resellers have no login inside a host, so no order form to open:
+        # their email holds the offers.
+        hosted_template="commissioning/emails/offer_with_list",
     ),
     "commissioning.delivery_note": EmailTemplateSpec(
         slug="commissioning.delivery_note",

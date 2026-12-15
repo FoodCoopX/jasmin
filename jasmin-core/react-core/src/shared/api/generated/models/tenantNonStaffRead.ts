@@ -105,7 +105,7 @@ export interface TenantNonStaffRead {
   /** @nullable */
   email?: TenantNonStaffReadEmail;
   /**
-   * @maxLength 20
+   * @maxLength 50
    * @nullable
    */
   phone_number?: string | null;

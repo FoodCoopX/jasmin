@@ -5,6 +5,7 @@
   "done": "Done",
   "failed": "Failed",
   "counters": "{{processed}} of {{total}} processed · {{successful}} successful · {{failed}} failed",
+  "keep_open": "Please keep this open: closing it stops the sending.",
   "per_item_results": "Results per entry",
   "col_target": "Recipient",
   "col_outcome": "Status",

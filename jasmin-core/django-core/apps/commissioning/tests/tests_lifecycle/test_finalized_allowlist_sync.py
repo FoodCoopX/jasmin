@@ -25,6 +25,7 @@ from __future__ import annotations
 import re
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import connection
 
 from apps.commissioning.models import (
@@ -93,6 +94,19 @@ def _trigger_allowlist(table: str) -> set[str]:
     return cols
 
 
+# ``clearable`` is the separate array of the columns that may become NULL on a
+# finalized row, and nothing else (migration
+# ``0055_finalized_rows_release_deleted_users``).
+_CLEARABLE_ARRAY_RE = re.compile(
+    r"clearable\s+text\[\]\s*:=\s*ARRAY\[(.*?)\]::text\[\]", re.DOTALL
+)
+
+
+def _trigger_clearable_columns(table: str) -> set[str]:
+    match = _CLEARABLE_ARRAY_RE.search(_trigger_function_def(table))
+    return set(re.findall(r"'([^']*)'", match.group(1))) if match else set()
+
+
 def _trigger_is_one_way(table: str) -> bool:
     """True iff the live trigger body carries the one-way unfinalize guard.
 
@@ -154,6 +168,20 @@ class TestFinalizedAllowlistSync:
             "(see _build_function_sql in migration 0002_finalized_protection_and_reference_data and the "
             "FinalizedProtectedMixin note in CLAUDE.md)."
         )
+
+    @pytest.mark.parametrize(
+        "model", PROTECTED_MODELS, ids=[m.__name__ for m in PROTECTED_MODELS]
+    )
+    def test_trigger_lets_a_deleted_users_columns_become_null(self, tenant, model):
+        """A rebuild copied from 0002 or 0024 would drop the exception, and
+        deleting a user who finalized a document would fail again."""
+        user_columns = {
+            field.column
+            for field in model._meta.concrete_fields
+            if field.related_model is get_user_model()
+        }
+        assert "finalized_by_id" in user_columns
+        assert user_columns <= _trigger_clearable_columns(model._meta.db_table)
 
 
 @pytest.mark.django_db

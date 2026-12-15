@@ -34,6 +34,7 @@ import type {
   BulkDeleteResponse,
   BulkDocumentRequest,
   BulkDocumentWithDateRequest,
+  BulkEmailSendResult,
   BulkFinalizeRequest,
   BulkFinalizeResponse,
   BulkFinalizeShareContentResponse,
@@ -1717,7 +1718,7 @@ export const useCommissioningBulkFinalizeShareContentCreate = <TError = ErrorRes
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Enqueues a Huey background job that emails each selected order's finalized invoice or delivery note (``model``) as a PDF to the reseller's invoice address. A document already sent is skipped; one that can't be sent (not finalized, no PDF, no address, invoices on paper only) is reported in the job result. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``.
+ * Enqueues a Huey background job that emails each selected order's finalized invoice or delivery note (``model``) as a PDF to the reseller's invoice address. A document already sent is skipped; one that can't be sent (not finalized, no PDF, no address, invoices on paper only) is reported in the job result. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``. Inside a host application without background jobs the emails go out within the request instead: it answers 200 with the results and the ``remaining_ids`` it had no time for, to be sent with another request.
  * @summary Enqueue a bulk send of invoices or delivery notes
  */
 export const commissioningBulkSendDocumentsViaEmailCreate = (
@@ -1726,7 +1727,7 @@ export const commissioningBulkSendDocumentsViaEmailCreate = (
 ) => {
       
       
-      return axiosService<BackgroundJobEnqueueResponse>(
+      return axiosService<BulkEmailSendResult | BackgroundJobEnqueueResponse>(
       {url: `/api/commissioning/bulk_send_documents_via_email/`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: bulkDocumentRequest, signal
@@ -1782,7 +1783,7 @@ export const useCommissioningBulkSendDocumentsViaEmailCreate = <TError = ErrorRe
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Enqueues a Huey background job that sends consolidated payment-reminder emails (one per reseller, covering all of their ticked overdue invoices). Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``.
+ * Enqueues a Huey background job that sends consolidated payment-reminder emails (one per reseller, covering all of their ticked overdue invoices). Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``. Inside a host application without background jobs the emails go out within the request instead: it answers 200 with the results and the ``remaining_ids`` it had no time for, to be sent with another request.
  * @summary Enqueue bulk invoice-reminder job
  */
 export const commissioningBulkSendInvoiceRemindersViaEmailCreate = (
@@ -1791,7 +1792,7 @@ export const commissioningBulkSendInvoiceRemindersViaEmailCreate = (
 ) => {
       
       
-      return axiosService<BackgroundJobEnqueueResponse>(
+      return axiosService<BulkEmailSendResult | BackgroundJobEnqueueResponse>(
       {url: `/api/commissioning/bulk_send_invoice_reminders_via_email/`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: bulkDocumentRequest, signal
@@ -1847,7 +1848,7 @@ export const useCommissioningBulkSendInvoiceRemindersViaEmailCreate = <TError = 
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Enqueues a Huey background job that sends offer emails to the selected resellers. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``. The job's ``result`` holds ``total_processed``, ``successful``, ``failed`` and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``, ``success`` and, where it applies, ``error`` or ``already_sent``.
+ * Enqueues a Huey background job that sends offer emails to the selected resellers. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``. The job's ``result`` holds ``total_processed``, ``successful``, ``failed`` and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``, ``success`` and, where it applies, ``error`` or ``already_sent``. Inside a host application without background jobs the emails go out within the request instead: it answers 200 with the results and the ``remaining_ids`` it had no time for, to be sent with another request.
  * @summary Enqueue bulk offer-send job
  */
 export const commissioningBulkSendOffersViaEmailCreate = (
@@ -1856,7 +1857,7 @@ export const commissioningBulkSendOffersViaEmailCreate = (
 ) => {
       
       
-      return axiosService<BackgroundJobEnqueueResponse>(
+      return axiosService<BulkEmailSendResult | BackgroundJobEnqueueResponse>(
       {url: `/api/commissioning/bulk_send_offers_via_email/`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: bulkSendOffersRequest, signal

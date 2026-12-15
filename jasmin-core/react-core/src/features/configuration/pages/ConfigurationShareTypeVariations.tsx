@@ -317,17 +317,17 @@ export default function ConfigurationShareTypeVariations() {
     "uploads_weekly_share_amount",
     false,
   ) as boolean;
-  // Where a host syncs the share types in, it recognises them by their names
-  // and adds none here: the names stay as synced, and a share option without
-  // any has nothing to show.
+  // Where a host syncs the share types in, it recognises them by their names,
+  // sets their validity and adds none here: names and dates stay as synced, and
+  // a share option without any has nothing to show.
   const offersShareTypes = useCapability("share_types");
 
   const shareTypeColumns = useMemo(
     () =>
       [
         activeStatusColumn,
-        validFromColumn,
-        validUntilColumn,
+        offersShareTypes ? validFromColumn : { ...validFromColumn, disabled: true },
+        offersShareTypes ? validUntilColumn : { ...validUntilColumn, disabled: true },
         {
           title: (
             <>

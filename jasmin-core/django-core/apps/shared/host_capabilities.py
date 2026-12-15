@@ -95,12 +95,13 @@ def host_capabilities() -> dict[str, bool]:
       (``Tenant.navigation``); a host that installs only some of them fixes the
       choice, see ``navigation_in_effect``.
     * ``share_types`` — adding and deleting share types and their sizes,
-      renaming a share type, and the share options without any; in a size's
-      prices, adding and deleting a price, every field of one but the sum of
-      article prices, and the solidarity and trial prices. Tapir syncs its
-      product types and products into jasmin as share types and sizes, with
-      their prices, recognises a share type by its name, and ends every one it
-      doesn't have, so one added or renamed in jasmin wouldn't last.
+      renaming a share type and setting their validity, and the share options
+      without any; in a size's prices, adding and deleting a price, every field
+      of one but the sum of article prices, and the solidarity and trial
+      prices. Tapir syncs its product types and products into jasmin as share
+      types and sizes, with their validity and prices, recognises a share type
+      by its name, and ends every one it doesn't have, so one added, renamed or
+      ended in jasmin wouldn't last.
     * ``commissioning_data_group`` — commissioning's data lists (articles,
       crates, storages, plots, delivery stations, resellers, suppliers) as a
       group of the commissioning sidebar. Inside Tapir only commissioning runs,
@@ -108,6 +109,9 @@ def host_capabilities() -> dict[str, bool]:
     * ``general_configuration`` — the configuration's "General" page with the
       farm's own details: name, contact, address, fiscal year and logo. Tapir
       syncs them into jasmin, so one edited in jasmin wouldn't last.
+    * ``email_templates`` — the email template editor, the email log and the
+      tenant's hourly email limit, see ``has_email_records``. Emails go out
+      either way.
     """
     standalone = jasmin_host() == STANDALONE
     return {
@@ -124,7 +128,16 @@ def host_capabilities() -> dict[str, bool]:
         "share_types": standalone,
         "commissioning_data_group": standalone,
         "general_configuration": standalone,
+        "email_templates": has_email_records(),
     }
+
+
+def has_email_records() -> bool:
+    """Whether this deployment keeps the records of ``apps.notifications``: the
+    tenant's own email templates, the email log and background jobs. Tapir
+    doesn't install that app, so inside it emails go out from the shipped
+    templates and unlogged, and a bulk send runs within its request."""
+    return jasmin_host() == STANDALONE
 
 
 def share_demand_is_imported(stored_setting: bool) -> bool:

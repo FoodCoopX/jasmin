@@ -123,7 +123,7 @@ EXEMPTIONS = [
         ),
     ),
     Exemption(
-        module="apps/commissioning/views/reseller_views.py",
+        module="apps/commissioning/views/bulk_email_views.py",
         imports="apps.notifications.jobs",
         reason=(
             "enqueue_job for the reseller bulk-send endpoints. Same unwind as "

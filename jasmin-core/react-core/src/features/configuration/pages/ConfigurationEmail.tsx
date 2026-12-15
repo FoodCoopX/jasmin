@@ -38,7 +38,7 @@ import {
   LoadingState,
 } from "@shared/ui";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { useAutoSave, useTenant } from "@hooks/index";
+import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import {
@@ -80,6 +80,9 @@ export default function ConfigurationEmail() {
 
   const { t } = useTranslation();
   const { tenant } = useTenant();
+  // The hourly limit counts the logged emails, so without a log it limits
+  // nothing.
+  const countsEmails = useCapability("email_templates");
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -500,7 +503,7 @@ export default function ConfigurationEmail() {
         </Card>
 
         {/* Rate Limiting (declarative) */}
-        {renderDeclarativeCategory(settingsConfig[1])}
+        {countsEmails && renderDeclarativeCategory(settingsConfig[1])}
 
         {/* Invoice Settings (declarative) */}
         {renderDeclarativeCategory(settingsConfig[2])}

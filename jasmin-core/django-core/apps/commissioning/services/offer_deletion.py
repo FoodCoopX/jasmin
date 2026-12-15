@@ -7,9 +7,10 @@ An offer may go, finalized or not, while nobody can have acted on it:
 * a finalized offer hasn't gone out by email yet: no send of its offer group's
   week reached any reseller — every reseller of the group sees all of the
   group's finalized offers, whatever ``Offer.reseller`` says. A send is recorded
-  per offer group and week, not per offer (``OfferSending``), and its email
-  links to the live offer page, so an offer added to a week that has been sent
-  counts as sent too.
+  per offer group and week, not per offer (``OfferSending``), so an offer
+  added to a week that has been sent counts as sent too: the email links to the
+  live offer page, except inside a host that keeps the logins, where it lists
+  the offers of the moment.
 
 A draft is never in front of a reseller to order from, so only its lines stop
 it.

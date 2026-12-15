@@ -52,8 +52,8 @@ class ShareImportRowErrorSerializer(serializers.Serializer):
 
 class ShareImportBatchSerializer(serializers.ModelSerializer):
     """``validation_report`` and ``validation_errors`` hold the same row
-    errors, keyed by the row number (``file`` for a file that can't be read):
-    the first as English text, the second coded."""
+    errors, keyed by the row number (``file`` for a file that can't be read or
+    lacks columns): the first as English text, the second coded."""
 
     validation_report = serializers.SerializerMethodField()
     validation_errors = serializers.SerializerMethodField()

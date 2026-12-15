@@ -18,7 +18,7 @@ from .mixin import (
 
 class DeliveryStation(JasminModel):
     is_active = models.BooleanField(default=True, db_index=True)
-    short_name = models.CharField(max_length=100, blank=True, null=True)
+    short_name = models.CharField(max_length=200, blank=True, null=True)
     contact = models.ForeignKey(
         "ContactEntity", on_delete=models.SET_NULL, blank=True, null=True
     )

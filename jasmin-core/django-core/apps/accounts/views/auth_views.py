@@ -13,6 +13,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from drf_spectacular.utils import (
     OpenApiResponse,
     PolymorphicProxySerializer,
@@ -49,7 +50,6 @@ from ..errors import (
     RegistrationError,
     TwoFactorInvalidCode,
 )
-from ..models import JasminUser
 from ..serializers import (
     InvitationAcceptRequestSerializer,
     InvitationVerifyResponseSerializer,
@@ -89,6 +89,10 @@ from ..tasks import send_sign_in_email
 
 if TYPE_CHECKING:
     from apps.shared.tenants.models import Tenant
+
+    # Type-only: the runtime path goes through ``get_user_model()``, so this
+    # module works under a host whose ``AUTH_USER_MODEL`` is something else.
+    from ..models import JasminUser
 
 logger = logging.getLogger("authentication")
 
@@ -642,7 +646,7 @@ def register_send_code_view(request):
     # worker so the timing is identical too. Skip the send when the address
     # already has an account (an existing user shouldn't get a "verify your new
     # registration" code they never asked for).
-    if not JasminUser.objects.filter(email__iexact=email).exists():
+    if not get_user_model().objects.filter(email__iexact=email).exists():
         code = email_verification_service.generate_and_store_code(email)
         send_sign_in_email(
             schema_name=tenant.schema_name,

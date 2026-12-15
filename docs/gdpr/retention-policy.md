@@ -53,7 +53,10 @@ the serializers, and a Postgres `BEFORE UPDATE OR DELETE` trigger
 installed per table (see `PROTECTED_TABLES` in
 `apps/commissioning/migrations/0002_finalized_protection_and_reference_data.py`),
 which raises `check_violation` on any attempt to alter or delete a
-finalized row — including via raw SQL.
+finalized row — including via raw SQL. The one exception: when a user
+account is deleted, the two columns naming who created and who finalized
+the row become empty. They can't be changed to another person, and they
+aren't part of the document hash.
 
 ## Action items
 

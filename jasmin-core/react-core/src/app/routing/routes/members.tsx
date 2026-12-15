@@ -83,9 +83,11 @@ export const membersRoutes: AppRoute[] = [
     // import-shares mode doesn't close it.
     path: "/members/email-log",
     element: (
-      <RequireRole flag="isOffice">
-        <EmailLog />
-      </RequireRole>
+      <RequireCapability name="email_templates">
+        <RequireRole flag="isOffice">
+          <EmailLog />
+        </RequireRole>
+      </RequireCapability>
     ),
   },
   {

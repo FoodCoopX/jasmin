@@ -51,11 +51,13 @@ import {
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
+  useCapability,
   useTableRowSelection,
   useTenantSettingToggle,
   useYearWeekState,
 } from "@hooks/index";
 import { useOffersColumns, useOffersData } from "@features/commissioning/hooks";
+import { useBulkEmailSend } from "@features/commissioning/hooks/useBulkEmailSend";
 import { isWeekInPast, notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import OfferSendingStatusTable from "@features/commissioning/components/OfferSendingStatusTable";
@@ -89,9 +91,9 @@ export default function Offers() {
     [isOffice, isPast, selectedOfferGroup],
   );
   const [isSendOffersModalOpen, setIsSendOffersModalOpen] = useState(false);
-  // ID of the active Huey-backed offer-send job; ``null`` when no
-  // send is in flight. Drives the JobProgressDrawer below.
-  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  // Without email records the email holds the offers instead of a link to the
+  // order page, see ``has_email_records`` in the backend.
+  const offersAreLinked = useCapability("email_templates");
 
   const { t } = useTranslation();
 
@@ -195,28 +197,22 @@ export default function Offers() {
     setIsSendOffersModalOpen(true);
   };
 
-  const handleSendOffersToResellers = useCallback(
-    async (resellerIds: string[]) => {
-      if (!selectedOfferGroup) return;
-
-      // The bulk-send endpoint enqueues a Huey job and returns
-      // 202 with ``{job_id, kind, status}``. Open the progress
-      // drawer; ``useJob`` (inside the drawer) polls until the job
-      // lands in a terminal state, at which point we refresh the
-      // sending-status table so the office sees the freshly-stamped
-      // OfferSending rows.
-      const resp = await commissioningBulkSendOffersViaEmailCreate({
+  const { send: sendOffers, drawer: sendDrawer } = useBulkEmailSend(
+    (resellerIds) =>
+      commissioningBulkSendOffersViaEmailCreate({
         reseller_ids: resellerIds,
         year: selectedYear,
         delivery_week: selectedWeek,
-        offer_group: selectedOfferGroup,
-      });
-
-      if (resp.job_id) {
-        setActiveJobId(resp.job_id);
-      }
+        // The send modal opens only with a group picked.
+        offer_group: selectedOfferGroup ?? "",
+      }),
+    () => {
+      // Closing the drawer refreshes the sending-status table and the offers:
+      // the office expects to see the "Sent ✓" markers immediately, and an
+      // offer that went out may no longer be deleted.
+      invalidateSendingStatus();
+      invalidateData();
     },
-    [selectedOfferGroup, selectedYear, selectedWeek],
   );
 
   const handleCreateOffer = async () => {
@@ -353,25 +349,14 @@ export default function Offers() {
           sent: Boolean(s.sent),
           sent_at: s.sent_at ? String(s.sent_at) : null,
         }))}
-        onSend={handleSendOffersToResellers}
+        onSend={sendOffers}
         year={selectedYear}
         week={selectedWeek}
         offerGroupName={currentOfferGroup?.name ?? undefined}
       />
 
       <JobProgressDrawer
-        jobId={activeJobId}
-        onClose={() => {
-          // Closing the drawer refreshes the sending-status table and
-          // the offers — when the job is done, OfferSending rows just
-          // got written: the office expects to see the "Sent ✓" markers
-          // immediately, and an offer that went out may no longer be
-          // deleted. Cheap if no rows changed; covers both the happy
-          // and failure paths.
-          invalidateSendingStatus();
-          invalidateData();
-          setActiveJobId(null);
-        }}
+        {...sendDrawer}
         title={t("commissioning.send_offers")}
       />
       <AddShareArticleEntry
@@ -428,7 +413,13 @@ export default function Offers() {
         >
           {t("commissioning.send_offers_via_email")}
         </Button>
-        <ToolTipIcon title={t("tooltip.send_offers_button")} />
+        <ToolTipIcon
+          title={t(
+            offersAreLinked
+              ? "tooltip.send_offers_button"
+              : "tooltip.send_offers_button_with_list",
+          )}
+        />
       </div>
       <OfferSendingStatusTable
         sendingStatus={sendingStatus}

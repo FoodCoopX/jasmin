@@ -472,23 +472,27 @@ allowlist until a follow-up migration explicitly rewrites the function body.
 **Rule:** any change to `ALLOWED_FINALIZED_UPDATES` on a
 `FinalizedProtectedMixin` model — adding a field, renaming it, dropping it —
 needs a follow-up migration that rebuilds the trigger function with the matching
-`PROTECTED_TABLES[<table>]["allowed"]` list. Mirror the `_build_function_sql` /
-`_build_forward_sql` helpers from migration
-`0002_finalized_protection_and_reference_data`, which is self-contained. Give
+`PROTECTED_TABLES[<table>]["allowed"]` list. Copy the builder of migration
+`0055_finalized_rows_release_deleted_users`, which is self-contained. Give
 the rebuild a real `reverse_sql` that restores the previous function body — a
 trigger-body swap touches no data, so it is genuinely reversible, and 0002,
-0015 and 0024 each declare one. (The `noop` reverses in 0002 belong to its
+0015, 0024 and 0055 each declare one. (The `noop` reverses in 0002 belong to its
 reference-data seeds, which are a different case.) Same column names on both
 sides.
 
-**The six content tables: copy 0024, not 0002.**
-`apps/commissioning/migrations/0024_content_parent_move_protection.py` rebuilt
-their trigger functions with a parent-move block (an UPDATE that changes a
-parent FK is refused when the old or the new parent is finalized). A future
-rebuild of those functions must copy 0024's builder (`_function_sql` /
-`_parent_move_block` / `_build`), not 0002's, and keep that block —
-`apps/commissioning/tests/tests_lifecycle/test_finalized_parent_move.py` checks
-the live trigger.
+**Any of the ten functions: copy 0055, not 0002 or 0024.**
+`apps/commissioning/migrations/0055_finalized_rows_release_deleted_users.py`
+holds the current bodies of all ten. A rebuild has to keep two parts of them
+that the allowlists don't show:
+
+- the parent-move block of the six content tables: an UPDATE that changes a
+  parent FK is refused when the old or the new parent is finalized
+  (`apps/commissioning/tests/tests_lifecycle/test_finalized_parent_move.py`
+  checks the live trigger);
+- the `clearable` exception: `created_by_id` and `finalized_by_id` may become
+  NULL, because deleting a user empties them. They are deliberately not in
+  `ALLOWED_FINALIZED_UPDATES`, which would let them be changed to another person
+  (`test_finalized_allowlist_sync.py` and `test_user_deletion.py` beside it).
 
 Symptoms to grep for if you suspect drift:
 
@@ -583,7 +587,7 @@ at extraction):
 
 - The background-job infra `apps.notifications.jobs` (`enqueue_job` + progress
   helpers) and `apps.notifications.models.BackgroundJob`, used by
-  `reseller_views`/`tasks` for bulk-send jobs. The clean fix is relocating that
+  `bulk_email_views`/`tasks` for bulk-send jobs. The clean fix is relocating that
   infra (incl. the `BackgroundJob` model, a migration) into `apps/shared/`.
 - A read-only `apps.notifications.models.EmailLog` query in `members_viewsets`
   (the "Sent emails" modal), which needs a shared read interface.
@@ -1429,7 +1433,7 @@ their schemas themselves. In production, run them in the backend container
 | `reconcile_current_stock` | prod | Compares one tenant's stock balances and snapshots with the movement ledger; `--fix` rebuilds the rows that drifted. Run when stock figures look wrong. |
 | `normalize_ibans` | prod, once after its deploy | Rewrites every billing profile's IBAN into the canonical form the SEPA export needs (no spaces, upper-case), in all active tenants or in `--tenant <schema>`; preview with `--dry-run`. Idempotent. An IBAN that is invalid even then is left unchanged and listed by member number for the office to correct. Run it once after the deploy that brought it; afterwards only when stored IBANs look wrong. |
 | `regenerate_charge_schedules` | prod | Re-plans every billable subscription's charges, in all active tenants or in `--tenant <schema>`. A subscription change re-plans its own charges and the office can regenerate its tenant's; run this when every tenant needs it, e.g. after a billing change. |
-| `recompute_virtual_size_shares` | prod | Recomputes the writable-week shares of every physical size a virtual size packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand on the member running each week. Run it when a virtual size's demand shows on a succeeded size. Idempotent; `--tenant <schema>` for one tenant. |
+| `recompute_virtual_size_shares` | prod | Recomputes the writable-week shares of every virtual size and of every physical size it packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand once, on the member running each week. Run it once after the deploy that brought the recompute of the virtual size itself; afterwards only when a virtual size's demand is counted twice or shows on a succeeded size. Idempotent; `--tenant <schema>` for one tenant. |
 | `clear_legacy_crate_notes` | prod, one-shot | Clears the "+N" / "-N" notes the crate amount adjustment used to write on order, delivery-note and invoice crate rows, which the crate summaries would now show as the office's own. Only a note that is exactly a sign and a number goes; a finalized row, or one of a finalized document, keeps its note and is counted. Idempotent; `--dry-run`, `--tenant <schema>` for one tenant. |
 | `prune_orphan_support_tickets` | prod | Deletes the support tickets of tenants that no longer exist. Huey runs it nightly at 04:45; run it by hand right after a tenant teardown. |
 | `replay_gdpr_deletions` | prod, after a restore | Re-applies the GDPR erasures a backup restore undid, from the deletion ledger kept outside the database (`--ledger`, `--dry-run`). Run it after the restore and before the app serves requests again; the module docstring has the command line. |

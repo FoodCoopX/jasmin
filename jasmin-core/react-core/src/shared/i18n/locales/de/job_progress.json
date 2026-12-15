@@ -5,6 +5,7 @@
   "done": "Fertig",
   "failed": "Fehlgeschlagen",
   "counters": "{{processed}} von {{total}} verarbeitet · {{successful}} erfolgreich · {{failed}} fehlgeschlagen",
+  "keep_open": "Bitte geöffnet lassen: Beim Schließen hält der Versand an.",
   "per_item_results": "Ergebnisse pro Eintrag",
   "col_target": "Empfänger:in",
   "col_outcome": "Status",

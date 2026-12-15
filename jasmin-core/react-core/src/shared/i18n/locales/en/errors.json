@@ -630,7 +630,7 @@
   "share_import": {
     "apply_failed": "The import could not be applied.",
     "batch_in_terminal_status": "This import has already been applied, or replaced by a newer one, and cannot be validated or applied again. Upload a new file instead.",
-    "file_already_used": "This file has already been imported for this week (status: {{status}}) and cannot be applied again. Upload a changed or newly exported file to correct the week.",
+    "file_already_used": "This file is already in force for this week. Upload a changed or newly exported file to correct the week.",
     "invalid_status": "The import batch is in a status that cannot be applied (needs preview_ready or validated).",
     "mapping_target_missing": "The internal id belongs to no object of the chosen kind. Check the id of the delivery station, size or delivery day.",
     "validation_failed": "Some rows in the file are invalid, so the import was not applied. The per-row report shows which rows are affected and what to fix."

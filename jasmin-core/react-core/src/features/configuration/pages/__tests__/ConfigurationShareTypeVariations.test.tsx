@@ -373,6 +373,17 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
     );
   });
 
+  it("lets the office set a share type's start and end", async () => {
+    renderPage();
+    const row = await openVegetables();
+
+    await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+
+    const editing = screen.getByRole("button", { name: "table.save" }).closest("tr")!;
+    expect(within(editing).getByLabelText("configuration.valid_from")).toBeInTheDocument();
+    expect(within(editing).getByLabelText("configuration.valid_until")).toBeInTheDocument();
+  });
+
   it.each([
     [false, true],
     [true, false],
@@ -463,5 +474,37 @@ describe("ConfigurationShareTypeVariations where a host syncs the share types in
       within(editing).queryByLabelText("commissioning.name"),
     ).not.toBeInTheDocument();
     expect(within(editing).getByText("Vegetables")).toBeInTheDocument();
+  });
+
+  it("keeps the synced start and end while the rest is edited", async () => {
+    api.listShareTypes.mockResolvedValue([{ ...EGGS, valid_until: "2026-12-27" }]);
+    api.updateShareType.mockReset().mockImplementation(async (_id, changes) => changes);
+    renderPage();
+    // Name and short name both read "Eggs".
+    const row = (await screen.findAllByText("Eggs"))[0].closest("tr")!;
+
+    await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+    const editing = screen.getByRole("button", { name: "table.save" }).closest("tr")!;
+    expect(
+      within(editing).queryByLabelText("configuration.valid_from"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(editing).queryByLabelText("configuration.valid_until"),
+    ).not.toBeInTheDocument();
+    const shortName = within(editing).getByLabelText("commissioning.short_name");
+    await userEvent.clear(shortName);
+    await userEvent.type(shortName, "Egg");
+    await userEvent.click(screen.getByRole("button", { name: "table.save" }));
+
+    await waitFor(() =>
+      expect(api.updateShareType).toHaveBeenCalledWith(
+        "st-eggs",
+        expect.objectContaining({
+          short_name: "Egg",
+          valid_from: "2026-01-05",
+          valid_until: "2026-12-27",
+        }),
+      ),
+    );
   });
 });

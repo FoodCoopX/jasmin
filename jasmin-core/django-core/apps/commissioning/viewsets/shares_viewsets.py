@@ -2150,16 +2150,15 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
             error_cls=ShareTypeVariationNotFound,
         )
 
-        # Capture the OLD components' physical variations BEFORE the rewrite —
-        # changing this virtual variation's component config re-weights how its
-        # demand fans into its physical variations, so the materialised Shares
-        # of BOTH the old and the new physical variations go stale (demand input
-        # via batch_get_physical_variation_totals) and must be recomputed.
-        affected_physical_ids: set = set(
-            VirtualVariationComponent.objects.filter(
+        # The sizes whose demand this moves, and whose materialised Shares go
+        # stale with it: the composed size itself, its components so far (read
+        # BEFORE the rewrite) and the new ones.
+        affected_variation_ids: set[str] = {
+            virtual_variation.pk,
+            *VirtualVariationComponent.objects.filter(
                 virtual_variation_id=virtual_variation_id
-            ).values_list("physical_variation_id", flat=True)
-        )
+            ).values_list("physical_variation_id", flat=True),
+        }
 
         VirtualVariationComponent.objects.filter(
             virtual_variation_id=virtual_variation_id
@@ -2168,7 +2167,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
         if not components:
             virtual_variation.variation_type = ShareTypeVariation.VariationType.PHYSICAL
             virtual_variation.save()
-            recompute_chain_shares(affected_physical_ids)
+            recompute_chain_shares(affected_variation_ids)
             return Response(
                 {
                     "virtual_variation": virtual_variation_id,
@@ -2212,7 +2211,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 physical_variation=physical_variation,
                 quantity=quantity,
             )
-            affected_physical_ids.add(physical_variation.id)
+            affected_variation_ids.add(physical_variation.id)
             created_components.append(
                 {
                     "id": component.id,
@@ -2222,7 +2221,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 }
             )
 
-        recompute_chain_shares(affected_physical_ids)
+        recompute_chain_shares(affected_variation_ids)
         return Response(
             {
                 "virtual_variation": virtual_variation_id,

@@ -105,7 +105,7 @@ class Tenant(TenantMixin, JasminModel):
     country = models.CharField(max_length=100, blank=True, null=True)
     organic_control_number = models.CharField(max_length=100, blank=True, null=True)
     tenant_language = models.CharField(max_length=8, blank=True, default="en")
-    phone_number = models.CharField(max_length=20, blank=True, null=True)
+    phone_number = models.CharField(max_length=50, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
     email_for_orders = models.EmailField(blank=True, null=True)
     website = models.URLField(blank=True, null=True)

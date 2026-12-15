@@ -8,7 +8,8 @@ views raise, they don't build ``Response`` objects by hand.
 
 from __future__ import annotations
 
-from core.errors import BadRequestError, ConflictError, JasminError, NotFoundError
+from apps.shared.errors import JobAlreadyRunning
+from core.errors import BadRequestError, JasminError, NotFoundError
 
 
 class EmailTemplateNotFound(NotFoundError):
@@ -49,13 +50,6 @@ class EmailDispatchFailed(JasminError):
 
     code = "email_template.dispatch_failed"
     http_status = 502
-
-
-class JobAlreadyRunning(ConflictError):
-    """A job of this kind is still queued or running; a second one would send
-    again what the first hasn't recorded as sent yet."""
-
-    code = "background_job.already_running"
 
 
 __all__ = [

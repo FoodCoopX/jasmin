@@ -26,6 +26,7 @@ from ..models import (
 )
 from ..models.choices import UnitOptions
 from .bulk_email_job import create_send_record_idempotent, emit_progress
+from .offer_email_list import offer_list_context, offer_list_is_empty
 from .share_demand_service import ShareDemandService
 
 logger = logging.getLogger(__name__)
@@ -955,13 +956,16 @@ class OfferService:
         for reseller in resellers:
             reseller_name = reseller.contact.name or "Unknown"
 
-            if not reseller.contact.email:
+            email = reseller.contact.email
+            if not email or offer_list_is_empty(reseller, offers):
                 results.append(
                     {
                         "reseller_id": str(reseller.id),
                         "reseller_name": reseller_name,
                         "success": False,
-                        "error": "No email address found for reseller",
+                        "error": "No finalized offer with a price for this reseller"
+                        if email
+                        else "No email address found for reseller",
                     }
                 )
                 _emit_progress(results)
@@ -986,7 +990,7 @@ class OfferService:
             try:
                 success = email_service.send_email(
                     slug="commissioning.offer",
-                    to_emails=[reseller.contact.email],
+                    to_emails=[email],
                     # Only the registry-declared scalar variables — never hand a
                     # live Offer queryset or OfferGroup instance to the
                     # tenant-editable renderer (info-leakage / accidental
@@ -1006,6 +1010,7 @@ class OfferService:
                             )
                         },
                         "offer_url": offer_url,
+                        **offer_list_context(reseller, offers, ctx["tenant_language"]),
                     },
                     language=ctx["tenant_language"] or None,
                     related_object_type="reseller",

@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ reseller.name }},
+
+Here is the offer for {{ offer.period }}:
+
+{{ offer_list_text }}
+
+{{ order_instructions_text }}
+
+— The {{ tenant_name }} team
+{% endautoescape %}

@@ -146,18 +146,25 @@ class DisplayFormats:
             time_of_day = _render(DisplayFormats().time_format, tokens)
         return f"{self.format_date(moment)}, {time_of_day}"
 
-    def format_money(self, amount: Decimal | float | int | str | None) -> str:
-        """``amount`` in whole cents with the tenant's separators and currency,
-        e.g. ``1.234,56 €`` or ``$1,234.56``."""
-        if amount is None or amount == "":
+    def format_number(self, value: Decimal | float | int | str | None) -> str:
+        """``value`` with two decimals and the tenant's separators, e.g.
+        ``1.234,56``."""
+        if value is None or value == "":
             return ""
         language = self.number_locale.split("-")[0]
         grouping, decimal_mark = _SEPARATORS.get(
             self.number_locale, _SEPARATORS.get(language, _SEPARATORS["de"])
         )
-        number = f"{round_money(amount):,.2f}".translate(
+        return f"{round_money(value):,.2f}".translate(
             {ord(","): grouping, ord("."): decimal_mark}
         )
+
+    def format_money(self, amount: Decimal | float | int | str | None) -> str:
+        """``amount`` in whole cents with the tenant's separators and currency,
+        e.g. ``1.234,56 €`` or ``$1,234.56``."""
+        number = self.format_number(amount)
+        if not number:
+            return ""
         symbol = _CURRENCY_SYMBOLS.get(self.currency, self.currency)
         if symbol in _PREFIX_SYMBOLS:
             return f"{symbol}{number}"

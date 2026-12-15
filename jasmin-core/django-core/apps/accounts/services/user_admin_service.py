@@ -18,8 +18,9 @@ Business rules enforced here:
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Prefetch
@@ -28,7 +29,11 @@ from apps.authz.roles import VALID_ROLES, Role, validate_role_combination
 from core.db_locks import acquire_advisory_xact_lock
 
 from ..errors import AdminUserError, AdminUserRolesRequired
-from ..models import JasminUser
+
+if TYPE_CHECKING:
+    # Type-only: the runtime path goes through ``get_user_model()``, so this
+    # module works under a host whose ``AUTH_USER_MODEL`` is something else.
+    from ..models import JasminUser
 
 logger = logging.getLogger("authentication")
 
@@ -88,7 +93,8 @@ def list_active_users() -> list[dict]:
         status=InvitationStatus.SENT
     ).order_by("-created_at")
     qs = (
-        JasminUser.objects.all()
+        get_user_model()
+        .objects.all()
         .select_related("linked_reseller")
         .prefetch_related(
             Prefetch(
@@ -225,7 +231,8 @@ def _refuse_if_last_active_admin(*, user: JasminUser, attempted: str) -> None:
     """
     acquire_advisory_xact_lock("admin_role:mutation")
     another_active_admin_exists = (
-        JasminUser.objects.filter(roles__contains=[Role.ADMIN], is_active=True)
+        get_user_model()
+        .objects.filter(roles__contains=[Role.ADMIN], is_active=True)
         .exclude(pk=user.pk)
         .exists()
     )

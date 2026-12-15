@@ -4,7 +4,7 @@
  * inside ``result.results``, and both have to show up with their reason.
  */
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
@@ -115,5 +115,76 @@ describe("JobProgressDrawer", () => {
 
     expect(screen.getByText("Hofladen")).toBeInTheDocument();
     expect(screen.getByText("No email address")).toBeInTheDocument();
+  });
+
+  it("asks to keep nothing open while it polls a background job", () => {
+    useJobMock.mockReturnValue({
+      data: { id: "job-1", status: "running", progress: {}, result: {} },
+      isLoading: false,
+    });
+
+    render(<JobProgressDrawer jobId="job-1" onClose={vi.fn()} />);
+
+    expect(screen.getByText("job_progress.running")).toBeInTheDocument();
+    expect(screen.queryByText("job_progress.keep_open")).not.toBeInTheDocument();
+  });
+});
+
+describe("JobProgressDrawer with a job of the page's own", () => {
+  const ownJob = (status: string, error = "") => ({
+    status,
+    error,
+    progress: { processed: 1, successful: 1, failed: 0, total: 2 },
+    result: {
+      results: [{ reseller_id: "res-1", reseller_name: "Hofladen", success: true }],
+      errors: [],
+    },
+  });
+
+  beforeEach(() => {
+    useJobMock.mockReturnValue({ data: undefined, isLoading: false });
+  });
+
+  it("opens without a job to poll and lists what is done while the rest runs", () => {
+    render(
+      <JobProgressDrawer jobId={null} job={ownJob("running")} onClose={vi.fn()} />,
+    );
+
+    expect(useJobMock).toHaveBeenCalledWith(null);
+    expect(screen.getByText("job_progress.running")).toBeInTheDocument();
+    expect(screen.getByText("job_progress.keep_open")).toBeInTheDocument();
+    expect(screen.getByText("Hofladen")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["running", 0],
+    ["done", 1],
+  ])("closes on a click beside it only once nothing is sent: %s", (status, closed) => {
+    const onClose = vi.fn();
+    render(<JobProgressDrawer jobId={null} job={ownJob(status)} onClose={onClose} />);
+
+    fireEvent.click(document.querySelector(".ant-drawer-mask")!);
+
+    expect(onClose).toHaveBeenCalledTimes(closed);
+  });
+
+  it("keeps the rows next to the reason it stopped for", () => {
+    render(
+      <JobProgressDrawer
+        jobId={null}
+        job={ownJob("failed", "Still running.")}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Still running.")).toBeInTheDocument();
+    expect(screen.getByText("Hofladen")).toBeInTheDocument();
+    expect(screen.queryByText("job_progress.keep_open")).not.toBeInTheDocument();
+  });
+
+  it("stays closed without either", () => {
+    render(<JobProgressDrawer jobId={null} job={null} onClose={vi.fn()} />);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

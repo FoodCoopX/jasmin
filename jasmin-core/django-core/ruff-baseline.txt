@@ -2,7 +2,7 @@
 # Managed by scripts/ruff_baseline.py; do not hand-edit.
 # Regenerate after fixing findings:
 #     poetry run python scripts/ruff_baseline.py freeze
-# 172 finding(s).
+# 171 finding(s).
 
 apps/accounts/backends.py: N806 Variable `UserModel` in function should be lowercase
 apps/accounts/models.py: N806 Variable `CHUNK_SIZE` in function should be lowercase
@@ -43,7 +43,6 @@ apps/commissioning/services/crate_order_content_service.py: PLR0913 Too many par
 apps/commissioning/services/crate_summary.py: PLR0913 Too many parameters in function definition (8 > 5)
 apps/commissioning/services/data_import.py: C901 `import_rows_from_csv` is too complex (11 > 10)
 apps/commissioning/services/default_share_content_service.py: C901 `delete_default_share_content_bulk` is too complex (11 > 10)
-apps/commissioning/services/default_share_content_service.py: C901 `materialize_for_new_station_day` is too complex (14 > 10)
 apps/commissioning/services/documentation_service.py: PLR0913 Too many parameters in function definition (6 > 5)
 apps/commissioning/services/documentation_summary_service.py: C901 `get_summary` is too complex (11 > 10)
 apps/commissioning/services/documentation_summary_service.py: PLR0913 Too many parameters in function definition (15 > 5)
@@ -96,7 +95,7 @@ apps/commissioning/services/share_demand_service.py: PLR0913 Too many parameters
 apps/commissioning/services/share_demand_service.py: PLR0913 Too many parameters in function definition (11 > 5)
 apps/commissioning/services/share_demand_service.py: PLR0913 Too many parameters in function definition (11 > 5)
 apps/commissioning/services/share_import_service.py: C901 `parse_and_validate` is too complex (15 > 10)
-apps/commissioning/services/share_import_service.py: PLR0915 Too many statements (55 > 50)
+apps/commissioning/services/share_import_service.py: PLR0915 Too many statements (54 > 50)
 apps/commissioning/services/shares_day_change_service.py: C901 `apply` is too complex (16 > 10)
 apps/commissioning/services/shares_delivery_day_service.py: C901 `update_share_deliveries_for_delivery_day` is too complex (12 > 10)
 apps/commissioning/services/snapshot_service.py: PLR0913 Too many parameters in function definition (6 > 5)

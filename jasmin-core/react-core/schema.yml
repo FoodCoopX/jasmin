@@ -2256,12 +2256,15 @@ paths:
   /api/commissioning/bulk_send_documents_via_email/:
     post:
       operationId: commissioning_bulk_send_documents_via_email_create
-      description: Enqueues a Huey background job that emails each selected order's
-        finalized invoice or delivery note (``model``) as a PDF to the reseller's
-        invoice address. A document already sent is skipped; one that can't be sent
+      description: 'Enqueues a Huey background job that emails each selected order''s
+        finalized invoice or delivery note (``model``) as a PDF to the reseller''s
+        invoice address. A document already sent is skipped; one that can''t be sent
         (not finalized, no PDF, no address, invoices on paper only) is reported in
         the job result. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/``
-        until status is ``done`` or ``failed``.
+        until status is ``done`` or ``failed``. Inside a host application without
+        background jobs the emails go out within the request instead: it answers 200
+        with the results and the ``remaining_ids`` it had no time for, to be sent
+        with another request.'
       summary: Enqueue a bulk send of invoices or delivery notes
       tags:
       - commissioning
@@ -2280,6 +2283,12 @@ paths:
       security:
       - tenantBoundJwtAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEmailSendResult'
+          description: ''
         '202':
           content:
             application/json:
@@ -2313,10 +2322,13 @@ paths:
   /api/commissioning/bulk_send_invoice_reminders_via_email/:
     post:
       operationId: commissioning_bulk_send_invoice_reminders_via_email_create
-      description: Enqueues a Huey background job that sends consolidated payment-reminder
+      description: 'Enqueues a Huey background job that sends consolidated payment-reminder
         emails (one per reseller, covering all of their ticked overdue invoices).
         Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/``
-        until status is ``done`` or ``failed``.
+        until status is ``done`` or ``failed``. Inside a host application without
+        background jobs the emails go out within the request instead: it answers 200
+        with the results and the ``remaining_ids`` it had no time for, to be sent
+        with another request.'
       summary: Enqueue bulk invoice-reminder job
       tags:
       - commissioning
@@ -2335,6 +2347,12 @@ paths:
       security:
       - tenantBoundJwtAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEmailSendResult'
+          description: ''
         '202':
           content:
             application/json:
@@ -2373,7 +2391,10 @@ paths:
         /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``.
         The job''s ``result`` holds ``total_processed``, ``successful``, ``failed``
         and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``,
-        ``success`` and, where it applies, ``error`` or ``already_sent``.'
+        ``success`` and, where it applies, ``error`` or ``already_sent``. Inside a
+        host application without background jobs the emails go out within the request
+        instead: it answers 200 with the results and the ``remaining_ids`` it had
+        no time for, to be sent with another request.'
       summary: Enqueue bulk offer-send job
       tags:
       - commissioning
@@ -2392,6 +2413,12 @@ paths:
       security:
       - tenantBoundJwtAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEmailSendResult'
+          description: ''
         '202':
           content:
             application/json:
@@ -32749,6 +32776,43 @@ components:
       required:
       - ids
       - model
+    BulkEmailSendResult:
+      type: object
+      description: |-
+        What a bulk email endpoint sent within the request, where the deployment
+        runs no background jobs. The counts cover this request only; the client
+        sends another one with ``remaining_ids`` until none are left.
+
+        ``results`` and ``errors`` hold the rows a background job's ``result`` has:
+        one per reseller for offers, per order for documents and reminders.
+      properties:
+        total_processed:
+          type: integer
+        successful:
+          type: integer
+        failed:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        remaining_ids:
+          type: array
+          items:
+            type: string
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - errors
+      - failed
+      - remaining_ids
+      - results
+      - successful
+      - total_processed
     BulkFinalizeRequest:
       type: object
       properties:
@@ -35301,7 +35365,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         website:
           nullable: true
           oneOf:
@@ -36472,7 +36536,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 100
+          maxLength: 200
         number:
           type: integer
           maximum: 2147483647
@@ -36905,7 +36969,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 100
+          maxLength: 200
         number:
           type: integer
           maximum: 2147483647
@@ -37695,7 +37759,7 @@ components:
           $ref: '#/components/schemas/ExternalCodeMappingKindEnum'
         external_code:
           type: string
-          maxLength: 128
+          maxLength: 300
         internal_id:
           type: string
           maxLength: 12
@@ -37726,7 +37790,7 @@ components:
         external_code:
           type: string
           minLength: 1
-          maxLength: 128
+          maxLength: 300
         internal_id:
           type: string
           minLength: 1
@@ -38655,10 +38719,14 @@ components:
         general_configuration:
           type: boolean
           readOnly: true
+        email_templates:
+          type: boolean
+          readOnly: true
       required:
       - about
       - commissioning_data_group
       - delivery_stations
+      - email_templates
       - gdpr
       - general_configuration
       - legal_notice
@@ -43378,7 +43446,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 100
+          maxLength: 200
         number:
           type: integer
           maximum: 2147483647
@@ -43595,7 +43663,7 @@ components:
         external_code:
           type: string
           minLength: 1
-          maxLength: 128
+          maxLength: 300
         internal_id:
           type: string
           minLength: 1
@@ -45452,7 +45520,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 50
+          maxLength: 128
         description:
           type: string
           nullable: true
@@ -45837,7 +45905,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         email:
           nullable: true
           oneOf:
@@ -50390,8 +50458,8 @@ components:
       type: object
       description: |-
         ``validation_report`` and ``validation_errors`` hold the same row
-        errors, keyed by the row number (``file`` for a file that can't be read):
-        the first as English text, the second coded.
+        errors, keyed by the row number (``file`` for a file that can't be read or
+        lacks columns): the first as English text, the second coded.
       properties:
         id:
           type: string
@@ -50415,6 +50483,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/ShareImportBatchStatusEnum'
           readOnly: true
+          default: uploaded
         row_count:
           type: integer
           readOnly: true
@@ -50642,7 +50711,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 50
+          maxLength: 128
         description:
           type: string
           nullable: true
@@ -50718,7 +50787,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 50
+          maxLength: 128
         description:
           type: string
           nullable: true
@@ -52858,7 +52927,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         email:
           nullable: true
           oneOf:
@@ -53306,7 +53375,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         website:
           nullable: true
           oneOf:
@@ -53438,7 +53507,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         email:
           nullable: true
           oneOf:

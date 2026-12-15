@@ -82,6 +82,7 @@ _EXPECTED_VIEW_MODULES = frozenset(
         "apps.accounts.views.two_factor_views",
         "apps.accounts.viewsets",
         "apps.commissioning.views",
+        "apps.commissioning.views.bulk_email_views",
         "apps.commissioning.views.data_import_views",
         "apps.commissioning.views.delivery_views",
         "apps.commissioning.views.documentation_views",

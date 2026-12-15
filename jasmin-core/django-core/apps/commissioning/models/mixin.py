@@ -317,8 +317,7 @@ class TimeBoundMixin(models.Model):
             from apps.commissioning.errors import SuccessionStartBeforePredecessor
 
             raise SuccessionStartBeforePredecessor(
-                new_valid_from=new_valid_from,
-                existing_valid_from=existing.valid_from,
+                new_valid_from=new_valid_from, existing=existing
             )
 
         existing.valid_until = new_valid_from - timedelta(days=1)
@@ -581,7 +580,7 @@ class CreatedMixin(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         blank=True,
         null=True,
         related_name="%(app_label)s_%(class)s_created_by",
@@ -598,7 +597,7 @@ class CancellableMixin(models.Model):
     cancelled_effective_at = models.DateField(blank=True, null=True)
     cancelled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         blank=True,
         null=True,
         related_name="%(app_label)s_%(class)s_cancelled_by",
@@ -671,7 +670,7 @@ class FinalizableMixin(models.Model):
     finalized_at = models.DateTimeField(blank=True, null=True)
     finalized_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         blank=True,
         null=True,
     )
@@ -835,8 +834,9 @@ class FinalizedProtectedMixin:
         class Order(... FinalizedProtectedMixin, JasminModel):
             objects = FinalizedProtectedQuerySet.as_manager()
 
-    Raw SQL still bypasses both layers — for absolute safety, add a
-    Postgres trigger.
+    The per-table Postgres trigger refuses raw SQL too. Deleting a user empties
+    ``created_by`` / ``finalized_by`` through the plain ``_base_manager``, which
+    only the trigger sees and allows: don't give the model a ``base_manager_name``.
 
     Insert-into-finalized-parent protection
     ---------------------------------------

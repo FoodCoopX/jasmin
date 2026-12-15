@@ -23,7 +23,7 @@
     "fiscal_year_start_month": "Beginn Geschäftsjahr",
     "fiscal_year_start_month_desc": "In welchem Monat beginnt das Geschäftsjahr? Dashboards und Statistiken zeigen zuerst das laufende Geschäftsjahr.",
     "tenant_language": "Sprache",
-    "tenant_language_desc": "In welcher Sprache arbeitet der Hof? Sie ist die Vorgabe für E-Mails und neue Benutzerkonten; angepasste E-Mail-Vorlagen und Einwilligungsdokumente gelten für diese Sprache und müssen nach einem Wechsel neu angelegt werden.",
+    "tenant_language_desc": "In welcher Sprache arbeitet der Hof? Sie ist die Vorgabe für E-Mails und neue Benutzerkonten. Gibt es angepasste E-Mail-Vorlagen oder Einwilligungsdokumente, gelten sie für diese Sprache und müssen nach einem Wechsel neu angelegt werden.",
     "iban": "IBAN",
     "iban_desc": "Auf welches Konto zahlen Mitglieder und Wiederverkäufer? Hier die IBAN des Hofs eintragen. Die Lastschriften der Mitglieder gehen auf dieses Konto (SEPA-Datei pain.008), und sie steht auf den Rechnungen an Wiederverkäufer, mit QR-Code zum Bezahlen, und in deren Rechnungs-E-Mails.",
     "sepa_creditor_id": "SEPA-Gläubiger-ID",

@@ -123,6 +123,7 @@ class HostCapabilitiesSerializer(serializers.Serializer):
     share_types = serializers.BooleanField(read_only=True)
     commissioning_data_group = serializers.BooleanField(read_only=True)
     general_configuration = serializers.BooleanField(read_only=True)
+    email_templates = serializers.BooleanField(read_only=True)
 
 
 class HostCapabilitiesMixin:

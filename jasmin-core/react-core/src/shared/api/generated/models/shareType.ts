@@ -37,7 +37,7 @@ export interface ShareType {
    */
   name?: string | null;
   /**
-   * @maxLength 50
+   * @maxLength 128
    * @nullable
    */
   short_name?: string | null;

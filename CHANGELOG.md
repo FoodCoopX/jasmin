@@ -102,6 +102,17 @@ refactors, tests and tooling stay in the commit log.
   off-host push that failed, even when the ledger hasn't changed since.
 - A migration adds an empty name column to the share type sizes, with a
   database default, so nothing needs doing around the deploy (see below).
+- Where a share size is composed of others, run
+  `docker compose exec backend python manage.py recompute_virtual_size_shares`
+  once after the deploy, at a quiet time and not while an import runs. It
+  corrects harvest and stock from last week on, where such a size could be
+  counted twice (see below).
+- The connection to a farm's mail server is now built differently: after the
+  deploy, send a test email from Configuration → Email.
+- Five more migrations change no stored rows and need nothing around the
+  deploy: they let a user be deleted who created or finalized something, widen
+  four text columns, and let a replaced import file be uploaded again (see
+  below).
 
 ### Behaviour changes
 
@@ -145,8 +156,60 @@ refactors, tests and tooling stay in the commit log.
 - After an upload of weekly share amounts, the estimate copied into the
   following week no longer includes share types with no delivery in that week,
   such as a share every other week.
+- With the weekly share amounts imported, a week whose import is empty because
+  nothing is delivered then stays empty when the week before is imported
+  again, instead of getting that week's amounts back as an estimate. Amounts
+  wrongly estimated into such a week are removed with the next upload, or the
+  next visit inside a host application, from last week on.
+- A file for the weekly share amounts that a later one replaced can be uploaded
+  and applied again, for example to undo a correction. A file whose header row
+  lacks required columns is refused even without other rows, and the missing
+  columns are named once for the file instead of on every row.
+- A delivery station added to weeks already planned now gets their planned
+  amounts. If its pickup day moved, it keeps its own amounts from the day it
+  left; otherwise it gets those of the day's other stations where they all
+  have the same, else the long-term plan. The same goes for a station day that
+  starts earlier, ends later or is reopened. Amounts the station already has
+  are never changed, and weeks before the current one stay as they are. Weeks
+  already missing a station's amounts aren't filled in: save their planning
+  once.
+- A new validity period for a station day that is still running, for a new
+  capacity say, no longer brings back articles the office had removed from the
+  planning of its weeks.
+- Composing a share size of others after its contents were planned no longer
+  counts its shares twice in harvest and stock, and dissolving it counts them
+  under the size itself again.
+- Emails go out correctly when the sender name contains a dot, a comma or
+  similar characters, such as "Hof e.V.".
+- The farm's phone number may have up to 50 characters, a delivery station's
+  short name 200, a share type's short name 128 and an external code of the
+  share import 300.
 - When jasmin runs inside a host application, the delivery days page explains
   how a pickup location's delivery day follows from its pickup times there.
+- jasmin starts inside a host application that brings its own user accounts
+  without changes to its code. Sensitive actions there don't ask for the
+  password again; the user's role decides.
+- Inside a host application, emails to resellers work: single invoices and
+  delivery notes, the copy to accounting, the test email, and the bulk sends
+  of offers, documents and payment reminders. They use the shipped texts. The
+  offer email lists the finalized offers with amounts and prices instead of a
+  link to the order page, and ends with the order instructions from the
+  settings or, without any, asks for a reply; check that text, as it was
+  written for the offer PDF. A bulk send shows its progress in a window that
+  has to stay open: closing it stops after the emails under way, and what
+  already went out is skipped the next time, a payment reminder only on the
+  same day. The email templates, the email log and the hourly limit don't
+  exist there and are no longer shown.
+- Inside a host application, a person who imported share amounts, or who
+  created, cancelled or finalized something in jasmin, can be deleted there.
+  The records stay, also finalized documents; only the name of who did it
+  becomes empty.
+- Inside a host application, a change that was taken back no longer imports
+  that week again on every visit, and a week that becomes empty several times
+  no longer ends in a server error.
+- Inside a host application, the validity dates of the synced share types and
+  sizes are still shown but can't be edited any more, as the host sets them,
+  and the reseller list shows no login status and offers no invitation.
 - A Redis that stops answering without closing its connections no longer hangs
   the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
   connect), so requests fail with an error and the readiness check reports the

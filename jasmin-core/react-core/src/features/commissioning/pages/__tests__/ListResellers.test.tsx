@@ -128,13 +128,16 @@ type InvoiceSettingsStubProps = {
 
 // The props each stubbed child got on its last render.
 const stubs = vi.hoisted(() => ({
+  userInfo: null as UserInfoModalStubProps | null,
   invite: null as InviteUserModalStubProps | null,
   exportCsv: null as ExportCsvStubProps | null,
   csvImport: null as CsvImportButtonStubProps | null,
 }));
 
 vi.mock("@shared/modals", () => ({
-  UserInfoModal: ({ isOpen, onClose, record, extra, ...actions }: UserInfoModalStubProps) => {
+  UserInfoModal: (props: UserInfoModalStubProps) => {
+    stubs.userInfo = props;
+    const { isOpen, onClose, record, extra, ...actions } = props;
     if (!isOpen || !record) return null;
     const login = record.linked_user_info as LoginInfo | null;
     const expiry = login?.is_invitation_expired ? ", expired" : "";
@@ -251,7 +254,7 @@ beforeEach(() => {
   tenantSettings.values = {};
   deployment.capabilities = {};
   invoiceSettings.changes = {};
-  Object.assign(stubs, { invite: null, exportCsv: null, csvImport: null });
+  Object.assign(stubs, { userInfo: null, invite: null, exportCsv: null, csvImport: null });
   serverResellers = [HOFLADEN, BIOMARKT, CAFE, KANTINE];
   serverOfferGroups = [STANDARD, WHOLESALE];
   notify.success.mockReset();
@@ -505,6 +508,18 @@ describe("ListResellers columns", () => {
     const exported = stubs.exportCsv?.columns.map((column) => column.dataIndex);
     expect(exported).not.toContain("is_also_delivery_station");
     expect(exported).toContain("is_seller");
+  });
+
+  it("shows no login status and mounts no login dialog where a host keeps the logins", async () => {
+    deployment.capabilities = { user_accounts: false };
+    const { user } = await renderLoaded();
+
+    expect(columnTitles()).not.toContain("members.user_status");
+    expect(stubs).toMatchObject({ userInfo: null, invite: null });
+    expect(screen.getByText("explainers.list_resellers_without_logins")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /commissioning\.csv_export_resellers/ }));
+    expect(stubs.exportCsv?.columns.map((column) => column.dataIndex)).not.toContain("user_status");
   });
 
   it("hides the supplier flag on a farm that buys nothing in", async () => {

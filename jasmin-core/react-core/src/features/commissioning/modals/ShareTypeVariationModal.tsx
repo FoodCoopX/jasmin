@@ -445,7 +445,7 @@ export default function ShareTypeVariationModal({
   const showOptinColumns =
     allows_share_type_variation_optin && !shareTypeHasJokers;
   // Where a host syncs the share types in, the office edits their sizes but
-  // adds and deletes none.
+  // adds and deletes none, and the host sets their validity.
   const offersShareTypes = useCapability("share_types");
   const offersDeliveryStations = useCapability("delivery_stations");
   const permissions = useMemo(
@@ -668,8 +668,8 @@ export default function ShareTypeVariationModal({
   const columns = useMemo<EditableColumnConfig<ShareTypeVariationRecord>[]>(
     () => [
       activeStatusColumn,
-      validFromColumn,
-      validUntilColumn,
+      offersShareTypes ? validFromColumn : { ...validFromColumn, disabled: true },
+      offersShareTypes ? validUntilColumn : { ...validUntilColumn, disabled: true },
       ...sizeColumns,
       {
         title: (
@@ -757,6 +757,7 @@ export default function ShareTypeVariationModal({
       pickerColumns,
       trialColumns,
       offersDeliveryStations,
+      offersShareTypes,
     ],
   );
 

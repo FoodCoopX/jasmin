@@ -955,6 +955,30 @@ describe("ShareTypeVariationModal deleting and roles", () => {
     ).not.toHaveLength(0);
   });
 
+  it.each([
+    ["locks both dates of a size", true, 0],
+    ["leaves both dates of a size open", false, 1],
+  ])("%s (synced in by a host: %s)", async (_, synced, dateInputs) => {
+    capabilities.withheld = { share_types: synced };
+    renderModal();
+    await loaded();
+
+    await userEvent.click(
+      within(rowWithCapacity(40)).getByRole("button", { name: "table.edit" }),
+    );
+    expect(within(editingRow()).queryAllByLabelText(VALID_FROM)).toHaveLength(dateInputs);
+    expect(within(editingRow()).queryAllByLabelText(VALID_UNTIL)).toHaveLength(dateInputs);
+    await typeInto(CAPACITY, "45");
+    await save();
+
+    await waitFor(() =>
+      expect(api.update).toHaveBeenCalledWith(
+        "v-l-2025",
+        expect.objectContaining({ valid_from: "2025-01-06", valid_until: "2025-12-28", capacity: "45" }),
+      ),
+    );
+  });
+
   it("shows the variations read-only to staff without the office role", async () => {
     auth.roles = ["staff"];
     renderModal();

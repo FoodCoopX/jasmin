@@ -36,14 +36,24 @@ from apps.commissioning.services.planning_subscriber_counts import (
 from apps.commissioning.services.recompute import (
     _expand_to_dependent_physical_shares,
     recompute_chain_shares,
+    recompute_shares,
+)
+from apps.commissioning.tests.demand_modes import (
+    DEMAND_MODES,
+    add_demand,
+    booked,
+    use_demand_mode,
 )
 from apps.commissioning.tests.factories import (
     DeliveryStationDayFactory,
     MemberFactory,
+    ShareArticleFactory,
+    ShareContentFactory,
     ShareDeliveryFactory,
     ShareFactory,
     SharesDeliveryDayFactory,
     ShareTypeVariationFactory,
+    StorageFactory,
     SubscriptionFactory,
 )
 from apps.commissioning.utils.share_type_variation_amounts import (
@@ -418,11 +428,17 @@ class TestVirtualDemandAfterASuccession:
         assert resp.status_code == status.HTTP_204_NO_CONTENT
         assert first_share.pk in recomputed
 
-    def test_the_one_shot_command_recomputes_the_successors_shares(
+    def test_the_command_recomputes_the_successors_and_the_composed_sizes_shares(
         self, season_change, tenant
     ):
-        _first, successor, _virtual = season_change
+        _first, successor, virtual = season_change
         successor_share = _share_in_summer(successor)
+        virtual_share = ShareFactory(
+            year=YEAR,
+            delivery_week=SUMMER_WEEK,
+            delivery_day=successor_share.delivery_day,
+            share_type_variation=virtual,
+        )
 
         with _recomputed_shares() as recomputed:
             call_command(
@@ -431,7 +447,7 @@ class TestVirtualDemandAfterASuccession:
                 stdout=StringIO(),
             )
 
-        assert successor_share.pk in recomputed
+        assert {successor_share.pk, virtual_share.pk} <= recomputed
 
     def test_the_overview_folds_a_virtual_size_onto_the_running_member(
         self, season_change
@@ -444,3 +460,100 @@ class TestVirtualDemandAfterASuccession:
         assert fold_virtual_ids_to_physical({virtual.pk}, YEAR, SPRING_WEEK) == {
             first.pk
         }
+
+
+@pytest.mark.django_db
+class TestTheStockOfASizeComposedAfterItsPlanning:
+    """One article is planned with 1 kg for the sizes S and L at one station,
+    which takes one share of each in week 10: 2 kg, and 3 kg once L packs as
+    two S."""
+
+    WEEK = 10
+
+    @pytest.fixture(autouse=True)
+    def _frozen_clock(self):
+        with time_machine.travel(datetime.datetime(2026, 2, 2, 12, 0), tick=False):
+            yield
+
+    @pytest.fixture(params=DEMAND_MODES)
+    def sizes(self, request, tenant, settings):
+        use_demand_mode(request.param, tenant, settings)
+        StorageFactory(is_short_term_harvest_storage=True)
+        day = SharesDeliveryDayFactory()
+        station_day = DeliveryStationDayFactory(delivery_day=day)
+        article = ShareArticleFactory()
+        small = ShareTypeVariationFactory(size="S")
+        large = ShareTypeVariationFactory(size="L", share_type=small.share_type)
+        shares = []
+        for size in (small, large):
+            share = ShareFactory(
+                year=YEAR,
+                delivery_week=self.WEEK,
+                delivery_day=day,
+                share_type_variation=size,
+            )
+            ShareContentFactory(
+                share=share,
+                share_article=article,
+                delivery_station=station_day.delivery_station,
+                amount=Decimal("1"),
+            )
+            add_demand(request.param, station_day, size, self.WEEK, 1)
+            shares.append(share.pk)
+        recompute_shares(shares)
+        assert self._booked(small, large) == (1, 1)
+        return small, large
+
+    @staticmethod
+    def _booked(*sizes):
+        return tuple(booked(share__share_type_variation=size) for size in sizes)
+
+    @staticmethod
+    def _compose(api_client, large, *parts):
+        resp = api_client.post(
+            reverse("virtual_variation_components-list"),
+            {
+                "virtual_variation": large.pk,
+                "components": [
+                    {"physical_variation": size.pk, "quantity": quantity}
+                    for size, quantity in parts
+                ],
+            },
+            format="json",
+        )
+        assert resp.status_code in (status.HTTP_200_OK, status.HTTP_201_CREATED)
+
+    def test_composing_moves_the_sizes_demand_to_its_components(
+        self, api_client, sizes
+    ):
+        small, large = sizes
+
+        self._compose(api_client, large, (small, 2))
+        assert self._booked(small, large) == (3, 0)
+
+        self._compose(api_client, large, (small, 3))
+        assert self._booked(small, large) == (4, 0)
+
+    def test_dissolving_brings_the_demand_back(self, api_client, sizes):
+        small, large = sizes
+        self._compose(api_client, large, (small, 2))
+
+        self._compose(api_client, large)
+
+        assert self._booked(small, large) == (1, 1)
+
+    def test_the_command_repairs_a_size_counted_twice(self, api_client, sizes, tenant):
+        small, large = sizes
+        with mock.patch(
+            "apps.commissioning.viewsets.shares_viewsets.recompute_chain_shares"
+        ):
+            self._compose(api_client, large, (small, 2))
+        assert self._booked(small, large) == (1, 1)
+
+        call_command(
+            "recompute_virtual_size_shares",
+            tenant=tenant.schema_name,
+            stdout=StringIO(),
+        )
+
+        assert self._booked(small, large) == (3, 0)

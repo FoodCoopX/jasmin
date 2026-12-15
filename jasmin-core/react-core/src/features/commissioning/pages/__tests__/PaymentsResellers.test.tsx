@@ -339,7 +339,7 @@ beforeEach(() => {
   });
   ordersOverviewListFnMock.mockReset().mockResolvedValue([]);
   bulkSetToPaidMock.mockReset().mockResolvedValue({ results: [] });
-  bulkSendRemindersMock.mockReset().mockResolvedValue({ results: [] });
+  bulkSendRemindersMock.mockReset().mockResolvedValue({ job_id: "job-1" });
   setInvoiceNotePatchMock.mockReset();
   notifyMock.success.mockReset();
   notifyMock.error.mockReset();

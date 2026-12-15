@@ -36,7 +36,7 @@ export const complexityPins = {
   "src/shared/tables/BasicEditableTable/EditableTable.tsx": 48,
   "src/shared/tables/BasicEditableTable/FormInput.tsx": 30,
   "src/shared/tables/BasicEditableTable/useEditableTable.ts": 33,
-  "src/shared/ui/JobProgressDrawer.tsx": 34,
+  "src/shared/ui/JobProgressDrawer.tsx": 29,
 };
 
 // Longest function per file, blank lines and comments excluded.
@@ -46,7 +46,7 @@ export const functionLengthPins = {
   "src/features/abos/pages/WaitingListSubscriptions.tsx": 456,
   "src/features/commissioning/hooks/useOrdersData.ts": 546,
   "src/features/commissioning/modals/DeliveryStationDetailModal.tsx": 406,
-  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 424,
+  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 425,
   "src/features/commissioning/pages/Forecast.tsx": 427,
   "src/features/commissioning/pages/Invoices.tsx": 602,
   "src/features/commissioning/pages/LoggingStorage.tsx": 451,

@@ -323,11 +323,10 @@ class ExternalCodeMappingTargetMissing(BadRequestError):
 
 
 class ShareImportFileAlreadyUsed(ConflictError):
-    """The uploaded bytes belong to a batch for that week whose status already
-    records what it did to the demand (``applied`` / ``superseded``). Ingest is
-    idempotent on (year, week, checksum), so handing that batch back would read
-    as a fresh upload while preview and apply both refuse it. ``details``
-    carries ``batch_id`` and ``status``."""
+    """The uploaded bytes are the file in force for that week: their batch is
+    ``applied``. Handing it back would read as a fresh upload while preview and
+    apply both refuse it. A superseded batch's file isn't refused, it starts a
+    new batch. ``details`` carries ``batch_id`` and ``status``."""
 
     code = "share_import.file_already_used"
 

@@ -33,10 +33,11 @@ import logging
 import secrets
 from base64 import b32encode
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 from rest_framework_simplejwt.exceptions import TokenError
@@ -48,7 +49,13 @@ from ..errors import (
     TwoFactorInvalidCode,
     TwoFactorNotEnrolled,
 )
-from ..models import JasminUser, RecoveryCode, TwoFactorDevice
+
+if TYPE_CHECKING:
+    # Type-only: these models can't be imported where the app isn't installed.
+    # The user goes through ``get_user_model()``, which is the host's own model
+    # there, and a host's sign-in never reaches the functions that query the
+    # devices and their codes.
+    from ..models import JasminUser, TwoFactorDevice
 
 logger = logging.getLogger("authentication")
 
@@ -69,6 +76,8 @@ _RECOVERY_CODE_BYTES = 5  # 8 base32 chars per code, 10 codes = 80 chars
 
 
 def _active_totp(user: JasminUser, *, lock: bool = False) -> TwoFactorDevice | None:
+    from ..models import TwoFactorDevice
+
     devices = TwoFactorDevice.objects.filter(user=user, confirmed=True).defer("key")
     return (devices.select_for_update() if lock else devices).first()
 
@@ -76,17 +85,23 @@ def _active_totp(user: JasminUser, *, lock: bool = False) -> TwoFactorDevice | N
 def _unconfirmed_totp(
     user: JasminUser, *, lock: bool = False
 ) -> TwoFactorDevice | None:
+    from ..models import TwoFactorDevice
+
     devices = TwoFactorDevice.objects.filter(user=user, confirmed=False).defer("key")
     return (devices.select_for_update() if lock else devices).first()
 
 
 def has_two_factor(user: JasminUser) -> bool:
     """Quick yes/no for the login flow and the profile UI."""
+    from ..models import TwoFactorDevice
+
     return TwoFactorDevice.objects.filter(user=user, confirmed=True).exists()
 
 
 def user_ids_with_two_factor() -> set[str]:
     """The ids of every user with an active TOTP device, in one query."""
+    from ..models import TwoFactorDevice
+
     return set(
         TwoFactorDevice.objects.filter(confirmed=True).values_list("user_id", flat=True)
     )
@@ -138,6 +153,8 @@ def start_enrollment(*, user: JasminUser, issuer: str) -> EnrolmentStart:
     rotated — the old secret is overwritten so a half-finished QR code
     can't be reused.
     """
+    from ..models import TwoFactorDevice
+
     if has_two_factor(user):
         raise TwoFactorAlreadyEnrolled("Two-factor auth is already active.")
 
@@ -242,6 +259,8 @@ def _send_enrolment_email(user: JasminUser) -> None:
 
 def _replace_recovery_codes(device: TwoFactorDevice) -> list[str]:
     """Drop the device's recovery codes and mint a fresh batch."""
+    from ..models import RecoveryCode
+
     device.recovery_codes.only("pk").delete()
     # 8 base32 chars (no padding) — easy to type, no confusing 0/O/1/I.
     plain_codes = [
@@ -297,6 +316,8 @@ def verify_code(*, user: JasminUser, code: str) -> bool:
 def _delete_devices(user: JasminUser) -> int:
     """Delete the user's devices, their recovery codes with them; return how
     many devices went."""
+    from ..models import RecoveryCode, TwoFactorDevice
+
     # Deleted by pk only, the codes first: django-tenants' delete receivers
     # listen to every model, so the collector loads every row it deletes,
     # cascaded codes included, and their encrypted columns needn't be
@@ -405,7 +426,7 @@ def consume_challenge_token(*, challenge: str, tenant_schema: str) -> JasminUser
         raise TwoFactorChallengeInvalid("Token does not belong to this tenant.")
 
     user_id = token.get("user_id")
-    user = JasminUser.objects.filter(pk=user_id, is_active=True).first()
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
     if user is None:
         raise TwoFactorChallengeInvalid("Unknown or inactive user.")
     return user
@@ -454,7 +475,9 @@ def consume_enrolment_token(*, enrolment: str, tenant_schema: str) -> JasminUser
     if token.get("tenant_id") != tenant_schema:
         raise TwoFactorChallengeInvalid("Token does not belong to this tenant.")
 
-    user = JasminUser.objects.filter(pk=token.get("user_id"), is_active=True).first()
+    user = (
+        get_user_model().objects.filter(pk=token.get("user_id"), is_active=True).first()
+    )
     if user is None:
         raise TwoFactorChallengeInvalid("Unknown or inactive user.")
     return user

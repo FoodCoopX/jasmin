@@ -96,6 +96,32 @@ class TestEmailDispatch:
         full_body = msg.body + " ".join(b for b, _ in msg.alternatives)
         assert "https://app.example.org/reset/abc" in full_body
 
+    @pytest.mark.parametrize(
+        ("from_name", "sender"),
+        [
+            ("Test Tenant", "Test Tenant <noreply@example.org>"),
+            ("Hof Grünwald", "Hof Grünwald <noreply@example.org>"),
+            ("Hof e.V.", '"Hof e.V." <noreply@example.org>'),
+            ("Obst, Gemüse & mehr", '"Obst, Gemüse & mehr" <noreply@example.org>'),
+            ('"Hof e.V."', '"Hof e.V." <noreply@example.org>'),
+            ('Hof "Sonne"', r'"Hof \"Sonne\"" <noreply@example.org>'),
+        ],
+    )
+    def test_the_senders_name_is_quoted_where_it_has_to_be(
+        self, tenant, email_config, from_name, sender
+    ):
+        mail.outbox.clear()
+        TenantEmailConfig.objects.filter(pk=email_config.pk).update(from_name=from_name)
+
+        sent = EmailService(schema_name=tenant.schema_name).send_email(
+            slug="tenants.smtp_test",
+            to_emails=["maria@example.org"],
+            context={"tenant_name": "Test Tenant"},
+        )
+
+        assert sent is True
+        assert mail.outbox[0].from_email == sender
+
     def test_send_email_creates_email_log_with_sent_status(self, tenant, email_config):
         mail.outbox.clear()
         before = EmailLog.objects.count()

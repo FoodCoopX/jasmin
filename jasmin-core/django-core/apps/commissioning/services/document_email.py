@@ -10,6 +10,8 @@ from typing import Any
 
 from django.db import DatabaseError
 
+from apps.shared.host_capabilities import has_email_records
+
 from .bulk_email_job import emit_progress
 
 logger = logging.getLogger(__name__)
@@ -88,9 +90,14 @@ def bulk_send_documents(
                 results.append(_result(order, document))
                 successful += 1
             else:
+                where_to_look = (
+                    "see the email log"
+                    if has_email_records()
+                    else "check the mail server settings"
+                )
                 errors.append(
                     format_order_error(
-                        order, "The email could not be sent — see the email log."
+                        order, f"The email could not be sent — {where_to_look}."
                     )
                 )
         except (DatabaseError, ValueError, TypeError, AttributeError) as exc:

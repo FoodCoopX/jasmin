@@ -23,7 +23,7 @@
     "fiscal_year_start_month": "Start of fiscal year",
     "fiscal_year_start_month_desc": "In which month does the fiscal year start? Dashboards and statistics open on the current fiscal year.",
     "tenant_language": "Language",
-    "tenant_language_desc": "Which language does the farm work in? It is the default for emails and new user accounts; customized email templates and consent documents apply to this language and have to be set up again after a switch.",
+    "tenant_language_desc": "Which language does the farm work in? It is the default for emails and new user accounts. If there are customized email templates or consent documents, they apply to this language and have to be set up again after a switch.",
     "iban": "IBAN",
     "iban_desc": "Which account do members and resellers pay into? Enter the farm's IBAN here. Members' direct debits are collected into this account (the pain.008 SEPA file), and it is printed on the invoices to resellers, with a QR code for paying, and in their invoice emails.",
     "sepa_creditor_id": "SEPA creditor ID",

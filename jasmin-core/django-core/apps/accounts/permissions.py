@@ -13,6 +13,7 @@ import logging
 import time
 from collections.abc import Iterable
 
+from django.apps import apps as django_apps
 from django.conf import settings
 from rest_framework.permissions import BasePermission
 
@@ -88,6 +89,13 @@ class RequiresStepUp(BasePermission):
         # wins and clients don't confuse "log in" with "step up".
         if not request.user.is_authenticated:
             return False
+
+        # A host that keeps the logins doesn't install this app: its users have
+        # no password or token claim to confirm with, so the role checks alone
+        # decide. Asking for the app rather than for ``JASMIN_HOST`` keeps a
+        # stray environment variable from switching the check off standalone.
+        if not django_apps.is_installed("apps.accounts"):
+            return True
 
         # ``request.auth is None`` means the caller is authenticated but
         # not via a token we can decorate (session auth, force_authenticate

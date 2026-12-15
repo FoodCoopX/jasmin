@@ -23,6 +23,7 @@ from nanoid import generate
 from apps.authz.roles import VALID_ROLES, Role
 from apps.shared.languages import LanguageChoices
 
+from .choices import EditModeChoices, ThemeChoices
 from .constants import ID_LENGTH, JASMIN_ID_ALPHABET
 
 logger = logging.getLogger(__name__)
@@ -142,19 +143,6 @@ ACCOUNT_STATUS_CHOICES = [
     ("pending_invitation", "Pending Invitation"),
     ("inactive", "Inactive"),
 ]
-
-
-class ThemeChoices(models.TextChoices):
-    # Follow the device's light or dark setting — the default, until the user
-    # picks one of the other two.
-    SYSTEM = "system", "System"
-    LIGHT = "light", "Light"
-    DARK = "dark", "Dark"
-
-
-class EditModeChoices(models.TextChoices):
-    INLINE = "inline", "Inline Editing"
-    MODAL = "modal", "Modal Editing"
 
 
 class JasminUserManager(BaseUserManager):

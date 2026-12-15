@@ -11,13 +11,13 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 
 from apps.authz.roles import Role
 
 from ..errors import RegistrationEmailNotVerified, RegistrationError
-from ..models import JasminUser
 from . import email_verification_service
 
 logger = logging.getLogger("authentication")
@@ -107,7 +107,7 @@ def register_public_applicant(
         )
 
     # Generic message to avoid email enumeration on this public endpoint.
-    if JasminUser.objects.filter(email__iexact=email).exists():
+    if get_user_model().objects.filter(email__iexact=email).exists():
         raise RegistrationError("Could not register with the provided details.")
 
     # Server-side consent gate: a raw API caller must not be able to create a
