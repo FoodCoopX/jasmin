@@ -193,6 +193,7 @@
     "capacity_below_occupancy": "Die Kapazität kann nicht unter die bereits gebuchte Auslastung einer aktuellen oder kommenden Woche gesenkt werden.",
     "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese $t(terms.share_size) bereits Abos bestehen.",
     "in_use": "Diese $t(terms.share_size) wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten $t(terms.share_size)) und kann nicht gelöscht werden.",
+    "part_of_composed_size": "Diese $t(terms.share_size) ist Teil von „{{composed_sizes}}“ und kann deshalb nicht selbst zusammengesetzt sein. Dafür muss sie dort zuerst herausgenommen werden.",
     "size_unknown": "Der $t(terms.share_type) „{{share_type}}“ hat am {{date}} keine aktive $t(terms.share_size) „{{size}}“.",
     "size_ambiguous": "Der $t(terms.share_type) „{{share_type}}“ hat am {{date}} {{matches}} aktive $t(terms.share_sizes) „{{size}}“."
   },
@@ -584,6 +585,7 @@
   },
   "virtual_component": {
     "not_physical": "Diese $t(terms.share_size) ist selbst zusammengesetzt und kann nicht Teil einer anderen sein.",
+    "composed": "„{{component}}“ ist für einen Teil dieses Zeitraums selbst zusammengesetzt und kann deshalb nicht Teil einer anderen $t(terms.share_size) sein.",
     "physical_variation_not_found": "Die angegebene $t(terms.share_size) wurde nicht gefunden."
   },
   "bulk_copy_offers": {

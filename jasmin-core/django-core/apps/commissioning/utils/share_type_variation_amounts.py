@@ -270,7 +270,7 @@ def get_total_quantity_of_share_type_variations(
     if share_type is not None:
         variation_qs = variation_qs.filter(share_type=share_type)
 
-    variation_lookup = {v.id: v for v in variation_qs.only("id", "size")}
+    variation_lookup = {v.id: v for v in variation_qs.only("id", "size", "size_name")}
     if not variation_lookup:
         return []
 
@@ -295,6 +295,9 @@ def get_total_quantity_of_share_type_variations(
                 "share__share_type_variation__size": variation_lookup[
                     variation_id
                 ].size,
+                "share__share_type_variation__size_name": variation_lookup[
+                    variation_id
+                ].size_name,
                 "total_quantity": total,
             }
             for variation_id, total in totals.items()
@@ -369,7 +372,8 @@ def get_physical_share_type_variation_totals(
         {
             "share__share_type_variation_id": str(physical_variation.id),
             "share__share_type_variation__size": physical_variation.size,
-            # A variation has no name of its own; the key carries its size.
+            "share__share_type_variation__size_name": physical_variation.size_name,
+            # Carries the size code; the row's display name is ``__size_name``.
             "share__share_type_variation__name": physical_variation.size,
             "total_quantity": round(totals.get(physical_variation.id, Decimal(0))),
         }

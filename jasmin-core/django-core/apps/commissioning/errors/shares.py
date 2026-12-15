@@ -70,6 +70,36 @@ class VirtualComponentNotPhysical(BadRequestError):
     code = "virtual_component.not_physical"
 
 
+class VirtualComponentComposed(ConflictError):
+    """A size can't be part of a composed size while a row of its share type
+    and size is composed itself in weeks the composed size runs: its part would
+    be planned nowhere in those weeks."""
+
+    code = "virtual_component.composed"
+
+    def __init__(self, *, component: str) -> None:
+        super().__init__(
+            f"Size '{component}' is composed itself in weeks the composed size "
+            "runs, so it can't be part of it.",
+            details={"component": component},
+        )
+
+
+class ShareTypeVariationPartOfComposedSize(ConflictError):
+    """A size that is part of a composed size running at the same time can't
+    be composed itself: planning follows a composed size one level deep, so
+    its part would be planned nowhere. Take it out of the composed size
+    first."""
+
+    code = "share_type_variation.part_of_composed_size"
+
+    def __init__(self, *, composed_sizes: str) -> None:
+        super().__init__(
+            f"This size is part of {composed_sizes}, so it can't be composed itself.",
+            details={"composed_sizes": composed_sizes},
+        )
+
+
 class ShareContentError(BadRequestError):
     code = "share_content.invalid"
 

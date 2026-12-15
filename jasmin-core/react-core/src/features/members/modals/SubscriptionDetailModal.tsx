@@ -72,6 +72,7 @@ export default function SubscriptionDetailModal({
               {subscription.share_type_name}{" "}
               {getShareTypeVariationSizeLabel(
                 subscription.share_type_variation_size ?? "",
+                subscription.share_type_variation_size_name,
               )}
             </Descriptions.Item>
             <Descriptions.Item label={t("members.term")}>

@@ -18,6 +18,7 @@ export interface Share {
   readonly share_type_id: string;
   readonly share_type_name: string;
   readonly share_type_variation_size: string;
+  readonly share_type_variation_size_name: string;
   /**
    * @nullable
    * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$

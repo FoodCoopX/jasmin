@@ -106,7 +106,10 @@ const ActiveSubscriptionsCard = ({
         <span className="subscription-row__share">
           <Text strong>
             {sub.share_type_name}{" "}
-            {getShareTypeVariationSizeLabel(sub.share_type_variation_size ?? "")}
+            {getShareTypeVariationSizeLabel(
+              sub.share_type_variation_size ?? "",
+              sub.share_type_variation_size_name,
+            )}
           </Text>
           {sub.quantity > 1 && (
             <Text type="secondary"> · {sub.quantity}×</Text>

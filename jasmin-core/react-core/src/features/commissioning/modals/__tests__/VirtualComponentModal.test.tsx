@@ -100,7 +100,7 @@ function variation(id: string, size: ShareTypeVariation["size"]): ShareTypeVaria
 
 const SMALL = variation("var-small", "S");
 const LARGE = variation("var-large", "L");
-// The virtual variation itself; the backend may list it among the physical ones.
+// The variation the dialog is opened for, listed among the share type's others.
 const FAMILY = variation("var-family", "XL");
 
 function component(
@@ -142,6 +142,7 @@ interface RenderOptions {
   shareType?: string | null;
   variationId?: string | null;
   size?: string | null;
+  sizeName?: string;
 }
 
 function renderModal({
@@ -149,6 +150,7 @@ function renderModal({
   shareType = "st-veg",
   variationId = FAMILY.id!,
   size = FAMILY.size,
+  sizeName = "",
 }: RenderOptions = {}) {
   const onClose = vi.fn();
   const onSave = vi.fn();
@@ -169,6 +171,7 @@ function renderModal({
           share_type={shareType}
           share_type_variation={variationId}
           share_type_variation_size={size}
+          share_type_variation_size_name={sizeName}
           onSave={onSave}
         />,
       )}
@@ -207,7 +210,7 @@ describe("VirtualComponentModal contents", () => {
     renderModal();
     await loaded();
 
-    expect(api.listVariations).toHaveBeenCalledWith({ share_type: "st-veg", physical: true });
+    expect(api.listVariations).toHaveBeenCalledWith({ share_type: "st-veg" });
     expect(api.listComponents).toHaveBeenCalledWith({ virtual_variation: "var-family" });
     expect(within(dialog()).getByText(/commissioning\.virtual_components_for/)).toHaveTextContent(
       "commissioning.virtual_components_for commissioning.XL",
@@ -217,6 +220,21 @@ describe("VirtualComponentModal contents", () => {
     expect(checkbox(LARGE_LABEL)).not.toBeChecked();
     expect(within(dialog()).queryByText("commissioning.XL")).not.toBeInTheDocument();
     expect(within(dialog()).queryByRole("spinbutton")).not.toBeInTheDocument();
+  });
+
+  it("names the sizes by their rows' names where they have one", async () => {
+    api.listVariations.mockImplementation(async () => [
+      { ...SMALL, size_name: "Kleine Kiste" },
+      LARGE,
+      FAMILY,
+    ]);
+    renderModal({ sizeName: "Großfamilie" });
+    await screen.findByRole("checkbox", { name: "Kleine Kiste" });
+
+    expect(within(dialog()).getByText(/commissioning\.virtual_components_for/)).toHaveTextContent(
+      "commissioning.virtual_components_for Großfamilie",
+    );
+    expect(checkbox(LARGE_LABEL)).toBeInTheDocument();
   });
 
   it("checks the variations the virtual variation is already packed from, with their quantities", async () => {
@@ -230,31 +248,82 @@ describe("VirtualComponentModal contents", () => {
     expect(quantityOf(SMALL_LABEL)).toBeNull();
   });
 
-  it("offers only the sizes smaller than the one it packs", async () => {
+  it("offers every other size, larger ones too, but no other row of its own", async () => {
     const medium = variation("var-medium", "M");
-    api.listVariations.mockImplementation(async () => [SMALL, medium, LARGE]);
+    const mediumLastYear = {
+      ...medium,
+      id: "var-medium-2025",
+      valid_from: "2025-01-06",
+      valid_until: "2026-01-04",
+    };
+    api.listVariations.mockImplementation(async () => [SMALL, mediumLastYear, medium, LARGE]);
     renderModal({ variationId: medium.id, size: "M" });
+    await loaded();
+
+    expect(within(dialog()).getAllByRole("checkbox")).toHaveLength(2);
+    expect(checkbox(LARGE_LABEL)).toBeInTheDocument();
+  });
+
+  it("leaves out a size that is composed itself while the one it packs runs", async () => {
+    // L is composed this year, and was a size of its own before.
+    const largeLastYear = {
+      ...LARGE,
+      id: "var-large-2025",
+      valid_from: "2025-01-06",
+      valid_until: "2026-01-04",
+    };
+    api.listVariations.mockImplementation(async () => [
+      SMALL,
+      largeLastYear,
+      { ...LARGE, variation_type: "virtual" },
+      FAMILY,
+    ]);
+    renderModal();
     await loaded();
 
     expect(within(dialog()).getAllByRole("checkbox")).toHaveLength(1);
-    expect(within(dialog()).queryByText(LARGE_LABEL)).not.toBeInTheDocument();
   });
 
-  it("keeps listing a larger size it is already packed from, so it can be taken out", async () => {
-    const medium = variation("var-medium", "M");
-    api.listVariations.mockImplementation(async () => [SMALL, medium, LARGE]);
-    serverComponents = [component("var-large", 1)];
-    renderModal({ variationId: medium.id, size: "M" });
+  it("offers a size that was composed only before the one it packs runs", async () => {
+    api.listVariations.mockImplementation(async () => [
+      {
+        ...LARGE,
+        id: "var-large-2025",
+        variation_type: "virtual",
+        valid_from: "2025-01-06",
+        valid_until: "2026-01-04",
+      },
+      SMALL,
+      LARGE,
+      FAMILY,
+    ]);
+    renderModal();
     await loaded();
 
-    await waitFor(() => expect(checkbox(LARGE_LABEL)).toBeChecked());
+    expect(checkbox(LARGE_LABEL)).toBeInTheDocument();
   });
 
-  it("says so when the share type has no smaller size", async () => {
-    renderModal({ variationId: SMALL.id, size: "S" });
+  it("keeps listing a composed size it is already packed from, so it can be taken out", async () => {
+    const user = userEvent.setup();
+    api.listVariations.mockImplementation(async () => [
+      SMALL,
+      { ...LARGE, variation_type: "virtual" },
+      FAMILY,
+    ]);
+    serverComponents = [component("var-large", 1), component("var-small", 1)];
+    renderModal();
+    await loaded();
+    await waitFor(() => expect(checkbox(LARGE_LABEL)).toBeChecked());
 
-    expect(await screen.findByText("commissioning.no_other_variations")).toBeInTheDocument();
-    expect(within(dialog()).queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(checkbox(LARGE_LABEL));
+    await user.click(screen.getByRole("button", { name: SAVE }));
+
+    await waitFor(() =>
+      expect(api.saveComponents).toHaveBeenCalledWith({
+        virtual_variation: "var-family",
+        components: [{ physical_variation: "var-small", quantity: "1" }],
+      }),
+    );
   });
 
   it("says so when the share type has no other physical variation", async () => {

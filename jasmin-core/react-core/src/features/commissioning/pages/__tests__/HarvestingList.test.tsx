@@ -221,7 +221,7 @@ const SHARE_TYPES = [{ id: "st-veg", name: "Vegetables", share_option: "HARVEST_
   { id: "st-bread", name: "Bread", share_option: "BREAD_SHARE" }];
 const counts = (...rows: [string, string, number][]) =>
   rows.map(([id, size, total_quantity]) =>
-    ({ share__share_type_variation_id: id, share__share_type_variation__size: size, total_quantity }));
+    ({ share__share_type_variation_id: id, share__share_type_variation__size: size, share__share_type_variation__size_name: "", total_quantity }));
 /** The shares delivered on each delivery day, per variation. */
 const SHARE_COUNTS: Record<string, ReturnType<typeof counts>> = {
   "dd-wed": counts(["stv-veg-s", "S", 40], ["stv-veg-m", "M", 25]),
@@ -868,8 +868,8 @@ describe("download", () => {
     });
     // The same share totals as on screen, each with its share type.
     expect(props.variationsTotals).toEqual([
-      { id: "stv-veg-s", size: "S", shareTypeName: "Vegetables", totalQuantity: 50 },
-      { id: "stv-veg-m", size: "M", shareTypeName: "Vegetables", totalQuantity: 25 },
+      { id: "stv-veg-s", size: "S", sizeName: "", shareTypeName: "Vegetables", totalQuantity: 50 },
+      { id: "stv-veg-m", size: "M", sizeName: "", shareTypeName: "Vegetables", totalQuantity: 25 },
     ]);
     // Beetroot needs no harvest, so the office view's row isn't printed.
     expect(printedSheet(props.rows)).toEqual([

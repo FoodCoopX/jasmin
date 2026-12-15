@@ -6,8 +6,7 @@ import type {
   PackingBoxesMatrixColumn,
   PackingModeEnum,
 } from "@shared/api/generated/models";
-import { getShareTypeVariationSizeLabelPure } from "@hooks/useShareTypeVariationSizeOptions";
-import { getShareSizeLabelOrEmpty } from "@features/commissioning/utils/sizeLabel";
+import { getShareSizeLabelOrEmptyPure } from "@features/commissioning/utils/sizeLabel";
 import { marksPackingKind } from "@features/commissioning/utils/stationContents";
 import {
   combinationIsLoose,
@@ -16,6 +15,8 @@ import {
 } from "@features/commissioning/utils/stationDeliveryNote";
 
 import {
+  ComboAddOn,
+  ComboBaseSize,
   ComboGroupRow,
   comboColumnWidth,
   comboEdge,
@@ -174,11 +175,6 @@ export interface DeliveryStationDetailsPDFProps {
   t: TFunction;
 }
 
-const sizeLabel = (size: string, t: TFunction) =>
-  getShareSizeLabelOrEmpty(size, (code) =>
-    getShareTypeVariationSizeLabelPure(code, t),
-  );
-
 function ColumnHeader({
   column,
   loose,
@@ -195,13 +191,18 @@ function ColumnHeader({
   t: TFunction;
 }) {
   const marksKind = marksPackingKind(packingMode);
-  const baseSize = sizeLabel(column.base_size, t);
+  const baseSize = getShareSizeLabelOrEmptyPure(column.base_size, t, column.base_size_name);
   return (
     <View
       style={[styles.columnHeader, comboEdge(firstOfShareType), { width }]}
     >
       {baseSize ? (
-        <Text style={styles.size}>{baseSize}</Text>
+        <ComboBaseSize
+          column={column}
+          comboWidth={width}
+          style={styles.size}
+          t={t}
+        />
       ) : (
         <Text style={styles.oneSize}>
           {column.base_variation_id
@@ -211,17 +212,22 @@ function ColumnHeader({
       )}
       <View style={styles.addOns}>
         {column.add_ons.map((addOn) => {
-          const addOnSize = sizeLabel(addOn.size, t);
+          const addOnSize = getShareSizeLabelOrEmptyPure(addOn.size, t, addOn.size_name);
           // An add-on that lies loose beside a boxed base says so itself.
           const addOnLoose = marksKind && !loose && addOn.is_packed_bulk;
           return (
-            <Text key={addOn.variation_id} style={styles.addOn}>
-              {`+ ${addOn.share_type_short_name}${addOnSize ? ` ${addOnSize}` : ""}${
+            <ComboAddOn
+              key={addOn.variation_id}
+              addOn={addOn}
+              label={`+ ${addOn.share_type_short_name}${addOnSize ? ` ${addOnSize}` : ""}${
                 addOnLoose
                   ? ` · ${t("commissioning.pickup_sheet.loose_chip")}`
                   : ""
               }`}
-            </Text>
+              comboWidth={width}
+              style={styles.addOn}
+              t={t}
+            />
           );
         })}
       </View>

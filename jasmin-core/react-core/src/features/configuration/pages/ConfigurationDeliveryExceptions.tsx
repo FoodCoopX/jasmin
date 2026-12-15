@@ -26,6 +26,7 @@ import { DateRangeStatusLegend, ExplainerText, PageHeader } from "@shared/ui";
 import {
   useInvalidateAfterTableMutation,
   useNoteColumn,
+  useShareTypeVariationSizeOptions,
   useVariationLabel,
 } from "@hooks/index";
 import { useActiveStatusColumn } from "@hooks/columns/useActiveStatusColumn";
@@ -33,6 +34,7 @@ import { useTimeBoundColumns } from "@hooks/columns/useTimeBoundColumns";
 import OpenShareTypeVariationsButton from "@features/commissioning/components/OpenShareTypeVariationsButton";
 import { useShareTypeVariations } from "@features/commissioning/hooks";
 import { isoWeekRangeLabel } from "@shared/utils";
+import { widthForNames, withSizeName } from "@shared/utils/nameColumnWidth";
 
 /**
  * "Lieferpausen" — per-ShareTypeVariation delivery-exception periods. During a
@@ -47,6 +49,7 @@ import { isoWeekRangeLabel } from "@shared/utils";
 export default function ConfigurationDeliveryExceptions() {
   const { t } = useTranslation();
   const variationLabel = useVariationLabel();
+  const { getShareTypeVariationSizeLabel } = useShareTypeVariationSizeOptions();
   const { isOffice } = useRoles();
   // A started (active/past) pause is frozen — the backend rejects edit/delete
   // (is_locked), so grey out the row's edit + delete affordances here too.
@@ -86,9 +89,9 @@ export default function ConfigurationDeliveryExceptions() {
     () =>
       shareTypeVariations.map((variation) => ({
         value: String(variation.value),
-        label: `${variation.share_type_name ?? ""} – ${variation.size}`,
+        label: `${variation.share_type_name ?? ""} – ${getShareTypeVariationSizeLabel(variation.size, variation.size_name)}`,
       })),
-    [shareTypeVariations],
+    [shareTypeVariations, getShareTypeVariationSizeLabel],
   );
   const variationById = useMemo(
     () =>
@@ -107,6 +110,25 @@ export default function ConfigurationDeliveryExceptions() {
   const data = useMemo<TableRecord[]>(
     () => (periodsData ?? []) as unknown as TableRecord[],
     [periodsData],
+  );
+
+  // The names of the pauses' sizes and of those a new pause can pick, beside
+  // the button to the size or the select's arrow.
+  const variationColumnWidth = useMemo(
+    () =>
+      widthForNames(
+        "14em",
+        [
+          ...withSizeName(
+            (periodsData ?? []).map((period) => period.share_type_variation_string),
+          ),
+          ...variationOptions
+            .filter((option) => variationById.get(String(option.value))?.size_name)
+            .map((option) => String(option.label)),
+        ],
+        { besideName: 3 },
+      ),
+    [periodsData, variationOptions, variationById],
   );
 
   const invalidateData = useCallback(() => {
@@ -155,7 +177,7 @@ export default function ConfigurationDeliveryExceptions() {
         key: "share_type_variation_string",
         inputType: "select",
         required: true,
-        width: "14em",
+        width: variationColumnWidth,
         align: "left",
         options: variationOptions,
         foreignKey: {
@@ -188,6 +210,7 @@ export default function ConfigurationDeliveryExceptions() {
       validUntilColumn,
       variationOptions,
       variationById,
+      variationColumnWidth,
       noteColumn,
       variationLabel,
     ],

@@ -294,6 +294,7 @@ export default function Subscriptions() {
   }, []);
 
   const { columns } = useSubscriptionListColumns({
+    subscriptions: data,
     members,
     paymentCycles,
     allShareTypeVariations,

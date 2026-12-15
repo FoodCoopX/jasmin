@@ -22,6 +22,7 @@ export interface ShareWeightsByWeek {
   /** The share type's place among the response's share types: base share types first, then additional ones, each by its first variation's sort_order and size. */
   share_type_rank: number;
   size: string;
+  size_name: string;
   /** The variation's place among the response's variations: by share type rank, then sort_order, then size. */
   variation_rank: number;
   /**

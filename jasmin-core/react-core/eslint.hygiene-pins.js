@@ -21,7 +21,7 @@ export const complexityPins = {
   "src/features/auth/pages/LoginPage.tsx": 32,
   "src/features/commissioning/components/OrderInfoPanel.tsx": 32,
   "src/features/commissioning/hooks/columns/useOrderColumns.tsx": 31,
-  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 31,
+  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 26,
   "src/features/commissioning/pdfs/forResellers/InvoicePDF.tsx": 27,
   "src/features/commissioning/pdfs/zugferd.ts": 32,
   "src/features/configuration/pages/ConfigurationGeneral.tsx": 26,
@@ -41,12 +41,12 @@ export const complexityPins = {
 
 // Longest function per file, blank lines and comments excluded.
 export const functionLengthPins = {
-  "src/features/abos/hooks/columns/useSubscriptionListColumns.tsx": 574,
+  "src/features/abos/hooks/columns/useSubscriptionListColumns.tsx": 577,
   "src/features/abos/modals/NewSubscriptionModal.tsx": 885,
-  "src/features/abos/pages/WaitingListSubscriptions.tsx": 454,
+  "src/features/abos/pages/WaitingListSubscriptions.tsx": 456,
   "src/features/commissioning/hooks/useOrdersData.ts": 546,
   "src/features/commissioning/modals/DeliveryStationDetailModal.tsx": 406,
-  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 429,
+  "src/features/commissioning/modals/ShareTypeVariationModal.tsx": 424,
   "src/features/commissioning/pages/Forecast.tsx": 427,
   "src/features/commissioning/pages/Invoices.tsx": 602,
   "src/features/commissioning/pages/LoggingStorage.tsx": 451,

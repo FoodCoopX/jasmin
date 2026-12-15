@@ -5,6 +5,7 @@
  * CSA Management Platform API
  * OpenAPI spec version: 1.0.0
  */
+import type { ShareSizeComponent } from './shareSizeComponent';
 import type { ShareTypeVariationCapacityByWeek } from './shareTypeVariationCapacityByWeek';
 import type { VariationTypeEnum } from './variationTypeEnum';
 import type { ShareTypeVariationSizeEnum } from './shareTypeVariationSizeEnum';
@@ -20,6 +21,8 @@ queries (one per reverse relation) instead of N*R — see
  */
 export interface ShareTypeVariation {
   readonly id: string;
+  readonly is_component: boolean;
+  readonly components: readonly ShareSizeComponent[];
   /**
    * @nullable
    * @pattern ^-?\d{0,6}(?:\.\d{0,2})?$
@@ -65,6 +68,8 @@ export interface ShareTypeVariation {
   valid_until?: string | null;
   variation_type?: VariationTypeEnum;
   size: ShareTypeVariationSizeEnum;
+  /** @maxLength 128 */
+  size_name?: string;
   /** @nullable */
   picture?: string | null;
   /** @nullable */

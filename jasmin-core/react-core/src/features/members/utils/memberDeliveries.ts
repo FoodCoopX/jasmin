@@ -19,13 +19,19 @@ export const deliveryDate = (
  *  delivered as several physical shares that all carry the ordered one. */
 export const orderedShareName = (
   delivery: ShareDelivery,
-  sizeLabel: (size: string) => string,
+  sizeLabel: (size: string, sizeName?: string | null) => string,
 ) =>
   [
     delivery.ordered_share_type_name || delivery.share_type_name,
-    sizeLabel(
-      delivery.ordered_variation_name || delivery.share_type_variation_size,
-    ),
+    delivery.ordered_variation_name
+      ? sizeLabel(
+          delivery.ordered_variation_name,
+          delivery.ordered_variation_size_name,
+        )
+      : sizeLabel(
+          delivery.share_type_variation_size,
+          delivery.share_type_variation_size_name,
+        ),
   ]
     .filter(Boolean)
     .join(" ");

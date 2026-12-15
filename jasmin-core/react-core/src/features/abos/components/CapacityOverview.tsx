@@ -175,6 +175,9 @@ export function CapacityOverview({
         disabled: true,
         align: "left",
         sortable: true,
+        className: variations.some((variation) => variation.size_name)
+          ? "text-nowrap"
+          : undefined,
       },
       {
         title: <>{t("abos.capacity_col_capacity")}</>,
@@ -258,7 +261,7 @@ export function CapacityOverview({
         },
       },
     ],
-    [t],
+    [t, variations],
   );
 
   // Drop quick-range presets that fall entirely outside the fetched window

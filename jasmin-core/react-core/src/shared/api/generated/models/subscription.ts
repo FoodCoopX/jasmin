@@ -35,6 +35,7 @@ export interface Subscription {
   readonly share_type_name: string;
   readonly share_type_id: string;
   readonly share_type_variation_size: string;
+  readonly share_type_variation_size_name: string;
   /** @nullable */
   readonly delivery_cycle: string | null;
   readonly requires_optin: boolean;

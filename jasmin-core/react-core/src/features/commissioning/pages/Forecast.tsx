@@ -381,7 +381,7 @@ export default function Forecast() {
       title: (
         <>
           {t("commissioning.for_size", {
-            size: getShareTypeVariationSizeLabel(variation.size),
+            size: getShareTypeVariationSizeLabel(variation.size, variation.size_name),
           })}
         </>
       ),
@@ -403,7 +403,7 @@ export default function Forecast() {
       title: (
         <>
           {t("commissioning.for_size", {
-            size: getShareTypeVariationSizeLabel(variation.size),
+            size: getShareTypeVariationSizeLabel(variation.size, variation.size_name),
           })}
         </>
       ),

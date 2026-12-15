@@ -47,6 +47,7 @@ interface VariationOption {
   id?: string;
   share_type_name?: string | null;
   size?: string | null;
+  size_name?: string | null;
 }
 
 /** Per-status, per-variation summed quantity (a subscription can be >1 share). */
@@ -84,7 +85,7 @@ export function useSubscriptionVariationStats(
       const label =
         variationLabel(
           v.share_type_name,
-          getShareTypeVariationSizeLabel(v.size ?? ""),
+          getShareTypeVariationSizeLabel(v.size ?? "", v.size_name),
         ) || v.id;
       map.set(v.id, {
         id: v.id,

@@ -37,6 +37,7 @@ import type {
 } from "@shared/api/generated/models";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
+import { withSizeName } from "@shared/utils/nameColumnWidth";
 
 type ImportBatchStatus =
   | "uploaded"
@@ -232,10 +233,10 @@ export default function ImportShares() {
       {
         title: t("import_shares.columns.variation"),
         key: "variation",
+        className: withSizeName(rows.map((row) => row.variation_label)).length
+          ? "text-nowrap" : undefined,
         render: (_: unknown, row: DiffRow) =>
-          row.variation_label
-            ? variationLabel(row.variation_label)
-            : row.variation_id,
+          row.variation_label ? variationLabel(row.variation_label) : row.variation_id,
       },
       {
         title: t("import_shares.columns.station_day"),

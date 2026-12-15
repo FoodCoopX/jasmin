@@ -5,6 +5,7 @@
  * CSA Management Platform API
  * OpenAPI spec version: 1.0.0
  */
+import type { ShareSize } from './shareSize';
 import type { ShareTypeShareOption } from './shareTypeShareOption';
 import type { ShareTypeDeliveryCycle } from './shareTypeDeliveryCycle';
 
@@ -19,9 +20,10 @@ queries (one per reverse relation) instead of N*R — see
  */
 export interface ShareType {
   readonly id: string;
+  readonly active_sizes: readonly ShareSize[];
+  readonly share_type_variation_sizes_in_use: string;
   amount_of_jokers?: number;
   amount_of_donation_jokers?: number;
-  readonly share_type_variation_sizes_in_use: string;
   /** @nullable */
   readonly variations_valid_until_max: string | null;
   readonly has_open_ended_variation: boolean;

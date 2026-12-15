@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 // react-i18next required — the hook doesn't call useTranslation.
 vi.mock("@hooks/index", () => ({
   useShareTypeVariationSizeOptions: () => ({
-    getShareTypeVariationSizeLabel: (size: string) => size || "",
+    getShareTypeVariationSizeLabel: (size: string, sizeName?: string | null) =>
+      sizeName || size || "",
   }),
 }));
 const theme = { isDark: false };
@@ -72,6 +73,18 @@ describe("useSubscriptionVariationStats", () => {
     expect(forward.get("1")?.color).toBe(VARIATION_PALETTE[0]);
     expect(forward.get("2")?.color).toBe(VARIATION_PALETTE[1]);
     expect(forward.get("10")?.color).toBe(VARIATION_PALETTE[2]);
+  });
+
+  it("labels a variation by its share type and its size's name where it has one", () => {
+    const legend = renderHook(() =>
+      useSubscriptionVariationStats([], [
+        { id: "1", share_type_name: "Veg", size: "FULL", size_name: "Family box" },
+        { id: "2", share_type_name: "Veg", size: "HALF", size_name: "" },
+      ]),
+    ).result.current.variationLegendById;
+
+    expect(legend.get("1")?.label).toBe("Veg · Family box");
+    expect(legend.get("2")?.label).toBe("Veg · HALF");
   });
 
   it("draws the eighth variation white instead of black in the dark theme", () => {

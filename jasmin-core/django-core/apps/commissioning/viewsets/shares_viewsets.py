@@ -120,6 +120,7 @@ from ..utils.iso_week_utils import week_day_to_date
 from ..utils.lookup import get_or_404
 from ..utils.query_params import validate_query_params
 from ..utils.share_type_variation_amounts import succession_chains
+from ..utils.size_label import size_label_expression
 from ..utils.sort_order import size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight
 from .base_viewsets import BaseArchivableViewSet, CanBeDeletedDestroyMixin
@@ -204,7 +205,7 @@ class ShareTypeViewSet(
 
         # One query over the active variations instead of one per share type;
         # the serializer reads this map via context.
-        sizes_by_share_type: dict[str, list[str]] = {}
+        sizes_by_share_type: dict[str, list[dict[str, str]]] = {}
         seen_sizes_by_share_type: dict[str, set[str]] = {}
         # Ordered by the variations' ``sort_order`` (then id) so the sizes read
         # in the configured order, not an arbitrary DB order. Dedupe in Python
@@ -213,20 +214,18 @@ class ShareTypeViewSet(
         active_variation_rows = (
             ShareTypeVariation.current.active_at_date(today)
             .order_by("sort_order", "id")
-            .values_list("share_type_id", "size")
+            .values_list("share_type_id", "size", "size_name")
         )
-        for share_type_id, size in active_variation_rows:
+        for share_type_id, size, size_name in active_variation_rows:
             if not size:
                 continue
             seen = seen_sizes_by_share_type.setdefault(share_type_id, set())
             if size in seen:
                 continue
             seen.add(size)
-            sizes_by_share_type.setdefault(share_type_id, []).append(size)
-        sizes_in_use_by_share_type = {
-            share_type_id: ", ".join(sizes)
-            for share_type_id, sizes in sizes_by_share_type.items()
-        }
+            sizes_by_share_type.setdefault(share_type_id, []).append(
+                {"size": size, "size_name": size_name}
+            )
 
         # Per-share-type valid_until lower bound: the latest variation end + a
         # flag for any open-ended (never-ending) variation. One aggregate over
@@ -253,7 +252,7 @@ class ShareTypeViewSet(
             many=True,
             context={
                 **self.get_serializer_context(),
-                "sizes_in_use_by_share_type": sizes_in_use_by_share_type,
+                "active_sizes_by_share_type": sizes_by_share_type,
                 "variation_bounds_by_share_type": variation_bounds_by_share_type,
             },
         )
@@ -371,7 +370,9 @@ class ShareTypeVariationViewSet(
         return super().list(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[ShareTypeVariation]:
-        queryset = ShareTypeVariation.objects.select_related("share_type")
+        queryset = ShareTypeVariation.objects.select_related(
+            "share_type"
+        ).prefetch_related("physical_components")
 
         params = validate_query_params(
             self.request,
@@ -1326,6 +1327,7 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             share_type_id=F("share_type_variation__share_type"),
             share_type_name=F("share_type_variation__share_type__name"),
             share_type_variation_size=F("share_type_variation__size"),
+            share_type_variation_size_name=F("share_type_variation__size_name"),
             share_type_variation_target_weight=target_weight_in_row_week(
                 "share_type_variation", "year", "delivery_week"
             ),
@@ -1479,7 +1481,8 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             except ValueError:
                 continue
 
-        # Collect all unique variations (sorted). The "Soll" row shows a size's
+        # Collect all unique variations (sorted), keyed on the size, as two sizes
+        # may share a name. The header and the "Soll" row show a size's name and
         # target weight in the last week of the range it was delivered in:
         # ``filtered`` runs week by week, so the last share of a size wins.
         target_weights = target_weights_for(
@@ -1489,8 +1492,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         for share in filtered:
             variation = share.share_type_variation
             key = f"{variation.share_type.name} {variation.get_size_display()}"
+            size = variation.size_name or variation.get_size_display()
             variations[key] = {
-                "label": key,
+                "label": f"{variation.share_type.name} {size}",
                 # Kept as Decimal (it's a DecimalField) and quantized by the
                 # CSV formatter; a float cast would introduce binary
                 # floating-point drift.
@@ -1908,7 +1912,7 @@ class ShareDeliveryOverviewViewSet(
                 share_type_variation_string=Concat(
                     F("subscription__share_type_variation__share_type__name"),
                     Value(" - "),
-                    F("subscription__share_type_variation__size"),
+                    size_label_expression("subscription__share_type_variation"),
                     output_field=CharField(),
                 ),
                 quantity=F("subscription__quantity"),
@@ -2060,7 +2064,7 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             share_type_variation_string=Concat(
                 F("subscription__share_type_variation__share_type__name"),
                 Value(" - "),
-                F("subscription__share_type_variation__size"),
+                size_label_expression("subscription__share_type_variation"),
                 output_field=CharField(),
             ),
             quantity=F("subscription__quantity"),

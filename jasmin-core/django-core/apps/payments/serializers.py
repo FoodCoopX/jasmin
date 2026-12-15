@@ -296,7 +296,7 @@ class ChargeScheduleSerializer(serializers.ModelSerializer):
         """Clean label without the (physical/virtual) variation_type suffix."""
         share_type_variation = obj.subscription.share_type_variation
         share_type = share_type_variation.share_type
-        size = share_type_variation.get_size_display()
+        size = share_type_variation.size_name or share_type_variation.get_size_display()
         return f"{share_type} – {size}".strip(" –")
 
 

@@ -49,6 +49,13 @@
   border-radius: var(--table-border-radius) !important;
 }
 
+/* A table without a scroll width of its own, too wide for its place, scrolls
+   sideways instead of being cut off by the wrapper. */
+.custom-jasmin-table .ant-table-content {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 /* The wrapper above is min-height:0, but the inner container/body still inherit
    the global ~200px/150px reservation (styles/globals/antd.css) — contradictory
    dead space. Drop it so custom-forecast (EditableTable) lists hug their rows. */
@@ -428,6 +435,12 @@
   display: inline-block;
   min-width: 5.5em;
   text-align: right;
+}
+
+/* One part of a composed size, "2 × M": the composition breaks between its
+   parts, and within one only where its name is wider than the cell. */
+.size-composition-part {
+  display: inline-block;
 }
 
 /* A record's picture as a small square thumbnail in its table cell. */

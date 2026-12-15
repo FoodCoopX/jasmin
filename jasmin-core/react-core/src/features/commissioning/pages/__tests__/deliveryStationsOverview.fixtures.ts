@@ -46,12 +46,14 @@ export const shareColumn = (
   shareType: "veg" | "honey" | "bread",
   name: string,
   size: string,
+  sizeName = "",
 ): ShareTypeVariationMetadata => ({
   id: `var-${shareType}-${size}`,
   share_type_id: `st-${shareType}`,
   share_type_name: name,
   size,
-  display_name: `${name} - ${size}`,
+  size_name: sizeName,
+  display_name: `${name} - ${sizeName || size}`,
   key: `variation_var-${shareType}-${size}`,
 });
 
@@ -73,6 +75,7 @@ export const shares = (vegetablesS: number, vegetablesM: number, bread: number, 
 export const addOn = (shareType: string, shortName: string, size: string, sortIndex: number) => ({
   variation_id: `var-${shareType}-${size}`,
   size,
+  size_name: "",
   sort_order: 1,
   share_type_id: `st-${shareType}`,
   share_type_short_name: shortName,
@@ -109,6 +112,7 @@ export const box = (
     key: `combo_${baseId ?? "none"}|${addOns.map((item) => item.variation_id).join("-")}`,
     base_variation_id: baseId,
     base_size: base?.size ?? "",
+    base_size_name: "",
     base_sort_order: base?.sortOrder ?? 0,
     base_share_type_id: base ? `st-${base.shareType}` : null,
     base_share_type_name: base?.shortName ?? "",

@@ -629,6 +629,7 @@ class PackingListService:
                 "key": f"variation_{variation.id}",
                 "base_variation_id": variation.id,
                 "base_size": variation.size,
+                "base_size_name": variation.size_name,
                 "base_sort_order": variation.sort_order,
                 "base_share_type_id": share_type.id,
                 "base_share_type_name": share_type.name or "",

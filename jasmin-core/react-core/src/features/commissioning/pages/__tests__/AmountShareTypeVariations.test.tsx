@@ -143,6 +143,7 @@ const FRIDAY_ONE_TOUR = deliveryDay(FRIDAY, 1, [SCHOOL, { ...LIBRARY, tour: 1 }]
 const HONEY_SMALL: PackingBoxesMatrixAddOn = {
   variation_id: "var-honey-S",
   size: "S",
+  size_name: "",
   sort_order: 1,
   share_type_id: "st-honey",
   share_type_short_name: "Honey",
@@ -161,6 +162,7 @@ const box = (
     key: `combo_${baseId ?? "none"}|${addOns.map((addOn) => addOn.variation_id).join("-")}`,
     base_variation_id: baseId,
     base_size: base?.size ?? "",
+    base_size_name: "",
     base_sort_order: base?.sortOrder ?? 0,
     base_share_type_id: base ? "st-veg" : null,
     base_share_type_name: base ? "Vegetables" : "",

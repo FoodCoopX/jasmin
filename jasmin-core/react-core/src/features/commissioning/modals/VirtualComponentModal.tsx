@@ -13,11 +13,9 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import { notify } from '@shared/utils';
 import { getErrorMessage } from "@shared/utils/apiError";
-import {
-  getShareTypeVariationSizeLabelPure,
-  isSmallerShareSize,
-} from "@hooks/index";
+import { getShareTypeVariationSizeLabelPure } from "@hooks/index";
 import { LoadingState } from "@shared/ui";
+import { possibleComponents } from "@features/commissioning/utils/shareSizeComposition";
 
 import "./VirtualComponentModal.css";
 
@@ -28,9 +26,10 @@ interface VirtualComponentModalProps {
   onClose: () => void;
   share_type: string | number | null;
   share_type_variation: string | number | null;
-  /** The size it packs, which names it; only smaller sizes are offered as
-   *  its components. */
+  /** The size it packs, which names it. */
   share_type_variation_size?: string | null;
+  /** The size's own name, shown in its place where it has one. */
+  share_type_variation_size_name?: string | null;
   onSave?: (data: {
     share_type_variation: string | number | null;
     components: { physical_variation: string; quantity: number }[];
@@ -46,6 +45,7 @@ export default function VirtualComponentModal({
   share_type,
   share_type_variation,
   share_type_variation_size,
+  share_type_variation_size_name,
   onSave,
   zIndex = 1100,
 }: VirtualComponentModalProps) {
@@ -63,9 +63,7 @@ export default function VirtualComponentModal({
 
   const { data: variationsData, isLoading: variationsLoading } =
     useCommissioningShareTypeVariationsList(
-      queryEnabled
-        ? { share_type: String(share_type), physical: true }
-        : undefined,
+      queryEnabled ? { share_type: String(share_type) } : undefined,
       { query: { enabled: queryEnabled } },
     );
 
@@ -79,19 +77,23 @@ export default function VirtualComponentModal({
 
   const loading = variationsLoading || componentsLoading;
 
-  // A size is packed from smaller ones. A component it already has stays
-  // listed whatever its size, so it can be taken out.
+  // A component it already has stays listed even where it is composed itself,
+  // so it can be taken out.
   const availableVariations = useMemo(() => {
-    const components = new Set(
-      existingComponents?.map((component) => component.physical_variation),
+    const variations = variationsData ?? [];
+    const packed = variations.find(
+      (variation) => variation.id === String(share_type_variation),
     );
-    return (variationsData || []).filter(
-      (v) =>
-        String(v.id) !== String(share_type_variation) &&
-        (isSmallerShareSize(v.size, share_type_variation_size) ||
-          components.has(String(v.id))),
-    );
-  }, [variationsData, existingComponents, share_type_variation, share_type_variation_size]);
+    const listed = new Set([
+      ...(existingComponents ?? []).map(
+        (component) => component.physical_variation,
+      ),
+      ...(packed ? possibleComponents(variations, packed) : []).map(
+        (variation) => variation.id,
+      ),
+    ]);
+    return variations.filter((variation) => listed.has(variation.id));
+  }, [variationsData, existingComponents, share_type_variation]);
 
   // Seed selectedVariations ONCE per open, when the components data first
   // arrives. The ``seeded`` guard stops a background refetch (existingComponents
@@ -197,7 +199,11 @@ export default function VirtualComponentModal({
       title={
         <div>
           {t("commissioning.virtual_components_for")}{" "}
-          {getShareTypeVariationSizeLabelPure(share_type_variation_size ?? "", t)}
+          {getShareTypeVariationSizeLabelPure(
+            share_type_variation_size ?? "",
+            t,
+            share_type_variation_size_name,
+          )}
         </div>
       }
       open={visible}
@@ -239,7 +245,11 @@ export default function VirtualComponentModal({
                       }
                     >
                       <Text strong>
-                        {getShareTypeVariationSizeLabelPure(variation.size, t)}
+                        {getShareTypeVariationSizeLabelPure(
+                          variation.size,
+                          t,
+                          variation.size_name,
+                        )}
                       </Text>
                     </Checkbox>
 

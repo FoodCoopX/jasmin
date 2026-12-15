@@ -93,6 +93,7 @@ export {
   planningModeTier,
   dayCellTier,
   dayCellKeys,
+  amountColumnCount,
   spreadWeekAmounts,
   weekCellKey,
   WEEK_PLANNING_MODE,

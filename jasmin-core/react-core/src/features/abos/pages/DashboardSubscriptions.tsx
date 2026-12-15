@@ -27,6 +27,7 @@ import {
   useShareTypeVariationSizeOptions,
   useTenant,
 } from "@hooks/index";
+import { variationLabel } from "@shared/utils";
 
 const { RangePicker } = DatePicker;
 const { Text } = Typography;
@@ -138,9 +139,10 @@ export default function DashboardSubscriptions() {
                 date,
               ).regular,
             nameOf: (variation) =>
-              [variation.share_type_name, getShareTypeVariationSizeLabel(variation.size)]
-                .filter(Boolean)
-                .join(" · "),
+              variationLabel(
+                variation.share_type_name,
+                getShareTypeVariationSizeLabel(variation.size, variation.size_name),
+              ),
           })
         : [],
     [
@@ -156,7 +158,14 @@ export default function DashboardSubscriptions() {
 
   const priceColumns = useMemo(
     () => [
-      { title: t("statistics.col_variation"), dataIndex: "name", key: "name" },
+      {
+        title: t("statistics.col_variation"),
+        dataIndex: "name",
+        key: "name",
+        className: variations?.some((variation) => variation.size_name)
+          ? "text-nowrap"
+          : undefined,
+      },
       {
         title: t("statistics.col_reference_price"),
         dataIndex: "reference",
@@ -172,7 +181,7 @@ export default function DashboardSubscriptions() {
         render: (v: number | null) => (v == null ? "—" : formatCurrency(v)),
       },
     ],
-    [t, formatCurrency],
+    [t, formatCurrency, variations],
   );
 
   return (

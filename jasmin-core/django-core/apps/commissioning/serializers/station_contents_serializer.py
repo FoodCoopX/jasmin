@@ -28,6 +28,7 @@ class StationContentsShareSerializer(serializers.Serializer):
 
     variation_id = serializers.CharField()
     size = serializers.CharField(allow_blank=True)
+    size_name = serializers.CharField(allow_blank=True)
     share_type_id = serializers.CharField()
     share_type_name = serializers.CharField(allow_blank=True)
     is_packed_bulk = serializers.BooleanField(

@@ -38,6 +38,7 @@ import {
   generatePdfFilename,
   getDayName,
 } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import type { ColumnsType } from "antd/es/table";
 import type { TFunction } from "i18next";
 import { useMemo, useState } from "react";
@@ -79,12 +80,12 @@ function useVariationColumns(
       align: "center" as const,
       children: group.vars.map((variation) => ({
         title: variation.size
-          ? getShareTypeVariationSizeLabel(variation.size)
+          ? getShareTypeVariationSizeLabel(variation.size, variation.size_name)
           : variation.display_name,
         dataIndex: variation.key,
         key: variation.key,
         align: "center" as const,
-        width: "5em",
+        width: widthForNames("5em", [variation.size_name]),
         render: (value: unknown) => {
           const count = Number(value);
           return Number.isFinite(count) && count !== 0 ? format(count, 0) : "";

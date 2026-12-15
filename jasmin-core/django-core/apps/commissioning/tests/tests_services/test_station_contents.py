@@ -90,7 +90,11 @@ class TestGetStationContents:
         station = station_day.delivery_station
         vegetables = ShareTypeFactory(share_option="HARVEST_SHARE", name="Gemüse")
         small = ShareTypeVariationFactory(
-            share_type=vegetables, size="S", sort_order=1, is_packed_bulk=False
+            share_type=vegetables,
+            size="S",
+            size_name="Familienkiste",
+            sort_order=1,
+            is_packed_bulk=False,
         )
         large = ShareTypeVariationFactory(
             share_type=vegetables, size="L", sort_order=2, is_packed_bulk=True
@@ -110,7 +114,10 @@ class TestGetStationContents:
         assert [share["variation_id"] for share in shares] == [small.pk, large.pk]
         assert [share["is_packed_bulk"] for share in shares] == [False, True]
         assert shares[0]["share_type_name"] == "Gemüse"
-        assert shares[0]["size"] == "S"
+        assert [(share["size"], share["size_name"]) for share in shares] == [
+            ("S", "Familienkiste"),
+            ("L", ""),
+        ]
         assert [
             (item["share_article_name"], item["amount"], item["unit"])
             for item in shares[0]["items"]
@@ -308,7 +315,9 @@ class TestStationContentsEndpoint:
     def test_sends_the_amounts_as_decimal_strings(self, tenant, api_client):
         day = SharesDeliveryDayFactory(day_number=_DAY, default_packing_day=_DAY)
         station_day = DeliveryStationDayFactory(delivery_day=day)
-        variation = ShareTypeVariationFactory(size="M", sort_order=1)
+        variation = ShareTypeVariationFactory(
+            size="M", size_name="Familienkiste", sort_order=1
+        )
         share = _share(variation, day)
         _content(share, station_day.delivery_station, ShareArticleFactory(), "0.5")
         _collect(share, station_day, variation)
@@ -325,6 +334,7 @@ class TestStationContentsEndpoint:
 
         assert response.status_code == 200
         assert response.json()["shares"][0]["items"][0]["amount"] == "0.500"
+        assert response.json()["shares"][0]["size_name"] == "Familienkiste"
 
     def test_refuses_a_request_without_a_station(self, tenant, api_client):
         response = api_client.get(

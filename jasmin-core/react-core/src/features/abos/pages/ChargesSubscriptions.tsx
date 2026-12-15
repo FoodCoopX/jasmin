@@ -227,6 +227,7 @@ export default function ChargesSubscriptions() {
       {
         title: t("abos.charges_col_subscription"),
         key: "subscription_label",
+        className: "text-nowrap",
         onCell: (r: DisplayRow) =>
           r.type === "subtotal" ? { colSpan: 4 } : {},
         render: (_v: unknown, r: DisplayRow) => {

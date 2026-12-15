@@ -207,6 +207,7 @@ const CurrentWeekDelivery = ({
       }
       const physicalName = getShareTypeVariationSizeLabel(
         delivery.share_type_variation_size,
+        delivery.share_type_variation_size_name,
       );
       if (!group.physicalVariations.includes(physicalName)) {
         group.physicalVariations.push(physicalName);

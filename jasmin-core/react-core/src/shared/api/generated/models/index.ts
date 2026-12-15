@@ -784,6 +784,8 @@ export * from './shareImportUploadRequest';
 export * from './shareOptionItem';
 export * from './sharePackingDay';
 export * from './shareRequest';
+export * from './shareSize';
+export * from './shareSizeComponent';
 export * from './shareTermEnum';
 export * from './shareType';
 export * from './shareTypeDeliveryCycle';

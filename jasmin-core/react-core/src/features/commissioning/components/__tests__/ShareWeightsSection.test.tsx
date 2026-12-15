@@ -138,8 +138,9 @@ const deliveryDay = (id: string, dayNumber: number): SharesDeliveryDay => makeSh
 const TUESDAY = deliveryDay("day-tue", 1);
 const FRIDAY = deliveryDay("day-fri", 4);
 
-/** A share size: its share type, size and the weight a share of it should have. */
-type ShareSize = { shareType: string; size: string; target: string | null };
+/** A share size: its share type, size, the weight a share of it should have,
+ *  and the name the size may carry. */
+type ShareSize = { shareType: string; size: string; target: string | null; name?: string };
 const VEGETABLES_S: ShareSize = { shareType: "Vegetables", size: "S", target: "2.500" };
 const VEGETABLES_M: ShareSize = { shareType: "Vegetables", size: "M", target: "4.000" };
 // Fruit has no target weight.
@@ -164,6 +165,7 @@ const share = (
   share_type_id: `type-${of.shareType.toLowerCase()}`,
   share_type_name: of.shareType,
   share_type_variation_size: of.size,
+  share_type_variation_size_name: of.name ?? "",
   share_type_variation_target_weight: of.target,
   changed_day_number: null,
   harvesting_day: 0,
@@ -340,6 +342,18 @@ describe("ShareWeightsSection loading", () => {
     ]);
     expect(screen.getByText("explainers.share_weights")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: EXPORT })).toBeEnabled();
+  });
+
+  it("names a share by its size's name where the size has one, by its size otherwise", async () => {
+    farm.shares = [
+      share("share-family-tue", 41, TUESDAY, { ...VEGETABLES_M, name: "Family box" }),
+      SMALL_TUESDAY,
+    ];
+    renderSection();
+
+    expect(await screen.findByText("Vegetables Family box")).toBeInTheDocument();
+    expect(screen.getByText(SMALL)).toBeInTheDocument();
+    expect(screen.queryByText(MEDIUM)).not.toBeInTheDocument();
   });
 
   it("leaves out the sizes packed loose whatever the farm's mode, as the boxes list does", async () => {

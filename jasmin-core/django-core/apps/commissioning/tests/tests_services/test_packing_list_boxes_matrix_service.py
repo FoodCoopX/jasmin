@@ -184,16 +184,17 @@ _WEEK = 15
 _DAY = 2
 
 
-def _base_variation(size="M"):
+def _base_variation(size="M", size_name=""):
     return ShareTypeVariationFactory(
         share_type=ShareTypeFactory(
             share_option="HARVEST_SHARE", is_additional_share_type=False
         ),
         size=size,
+        size_name=size_name,
     )
 
 
-def _addon_variation(share_option, short_name, size="M"):
+def _addon_variation(share_option, short_name, size="M", size_name=""):
     return ShareTypeVariationFactory(
         share_type=ShareTypeFactory(
             share_option=share_option,
@@ -201,6 +202,7 @@ def _addon_variation(share_option, short_name, size="M"):
             short_name=short_name,
         ),
         size=size,
+        size_name=size_name,
     )
 
 
@@ -216,13 +218,18 @@ def _share(variation, delivery_day):
 @pytest.mark.django_db
 @pytest.mark.usefixtures("clock_in_factory_week")
 class TestGetBoxesMatrix:
-    def test_base_plus_addon_single_combination(self, tenant):
+    @pytest.mark.parametrize(
+        ("base_size_name", "addon_size_name"), [("", ""), ("Familienkiste", "Glas")]
+    )
+    def test_base_plus_addon_single_combination(
+        self, tenant, base_size_name, addon_size_name
+    ):
         delivery_day = SharesDeliveryDayFactory(day_number=_DAY)
         station_day = DeliveryStationDayFactory(delivery_day=delivery_day)
         member = MemberFactory()
 
-        base_var = _base_variation("M")
-        honey_var = _addon_variation("HONEY_SHARE", "HONIG")
+        base_var = _base_variation("M", size_name=base_size_name)
+        honey_var = _addon_variation("HONEY_SHARE", "HONIG", size_name=addon_size_name)
 
         base_share = _share(base_var, delivery_day)
         honey_share = _share(honey_var, delivery_day)
@@ -273,10 +280,13 @@ class TestGetBoxesMatrix:
         column = result["columns"][0]
         assert column["base_variation_id"] == base_var.id
         assert column["base_size"] == "M"
+        assert column["base_size_name"] == base_size_name
         assert column["count"] == 1
         assert [addon["share_type_short_name"] for addon in column["add_ons"]] == [
             "HONIG"
         ]
+        assert column["add_ons"][0]["size"] == "M"
+        assert column["add_ons"][0]["size_name"] == addon_size_name
 
         key = column["key"]
         rows_by_name = {row["share_article_name"]: row for row in result["rows"]}
@@ -468,6 +478,7 @@ class TestGetBoxesMatrix:
         assert len(result["columns"]) == 1
         column = result["columns"][0]
         assert column["base_variation_id"] is None
+        assert column["base_size_name"] == ""
         assert column["base_share_type_id"] is None
         assert [addon["share_type_short_name"] for addon in column["add_ons"]] == [
             "HONIG"

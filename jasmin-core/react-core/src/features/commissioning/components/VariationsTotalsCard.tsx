@@ -79,7 +79,12 @@ export default function VariationsTotalsCard({
                   {variation.shareTypeName}{" "}
                 </span>
               )}
-              {getShareTypeVariationSizeLabelPure(variation.size, t)}:{" "}
+              {getShareTypeVariationSizeLabelPure(
+                variation.size,
+                t,
+                variation.sizeName,
+              )}
+              :{" "}
               {variation.totalQuantity}
             </li>
           ))}

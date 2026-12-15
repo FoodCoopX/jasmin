@@ -652,6 +652,20 @@ describe("DeliveryStationsOverview for a farm that uploads its weekly share amou
     ]);
   });
 
+  it("names a share size by its name where it has one, a named one-size share too", async () => {
+    const variations = [
+      shareColumn("veg", "Vegetables", "S"),
+      shareColumn("veg", "Vegetables", "M", "Family box"),
+      shareColumn("honey", "Honey", "ONE_SIZE", "Jar"),
+    ];
+    const shop = stop("farm-shop", 1, "Farm shop", null, { [variations[0].key]: 3 });
+    farm.overviews[scope(TUESDAY)] = overview(TUESDAY, [tour(1, [], [shop])], { variations });
+    renderPage();
+    await screen.findByText("Farm shop");
+
+    expect(headerRowsOf(1)).toEqual([[STATION, "Vegetables", "Honey"], ["S", "Family box", "Jar"]]);
+  });
+
   it.each([
     ["de-DE", "1.250"],
     ["en-US", "1,250"],

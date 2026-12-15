@@ -20,7 +20,7 @@ const pageState = vi.hoisted(() => ({
   listEnabled: [] as unknown[],
   selectedRowKeys: [] as string[],
   // The sizes the selected week has, per share option.
-  sizesByOption: {} as Record<string, { id: string; size: string }[]>,
+  sizesByOption: {} as Record<string, { id: string; size: string; size_name?: string }[]>,
   // Whether the columns were last built with a separate fruit share.
   fruitSeparate: undefined as boolean | undefined,
 }));
@@ -104,7 +104,7 @@ vi.mock("@hooks/index", async () => {
     }),
     // Size-label getter for the per-variation column headers ("für GANZ").
     useShareTypeVariationSizeOptions: () => ({
-      getShareTypeVariationSizeLabel: (s: string) => s,
+      getShareTypeVariationSizeLabel: (s: string, n?: string | null) => n || s,
     }),
   };
 });
@@ -319,6 +319,19 @@ describe("Forecast fruit share", () => {
 
     await screen.findByTestId("editable-table");
     expect(pageState.fruitSeparate).toBe(false);
+  });
+
+  it("heads each size's column with its name, or its size where it has none", async () => {
+    pageState.sizesByOption = {
+      HARVEST_SHARE: [{ id: "var-m", size: "M", size_name: "Family box" }, { id: "var-l", size: "L", size_name: "" }],
+      HARVEST_SHARE_FRUIT: [{ id: "var-fruit", size: "M", size_name: "Fruit bowl" }],
+    };
+    renderForecast();
+
+    await screen.findByTestId("editable-table");
+    for (const size of ["Family box", "L", "Fruit bowl"]) {
+      expect(t).toHaveBeenCalledWith("commissioning.for_size", { size });
+    }
   });
 });
 

@@ -787,7 +787,7 @@ const NewSubscriptionModal: FC<NewSubscriptionModalProps> = ({
                 aria-label={t("common.back")}
               />
               {selectedVariation.share_type_name} –{" "}
-              {getShareTypeVariationSizeLabel(selectedVariation.size)}
+              {getShareTypeVariationSizeLabel(selectedVariation.size, selectedVariation.size_name)}
             </Space>
           ) : (
             t("members.additional_subscription")

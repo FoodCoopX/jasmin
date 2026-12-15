@@ -160,7 +160,8 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
     "PaymentCycleViewSet": frozenset({"choice", "id", "is_active"}),
     # WILDCARD over ShareTypeVariation. ``picture`` is a signed media URL the
     # public registration wizard renders; ``capacity`` / ``capacity_by_week``
-    # are masked for anonymous callers.
+    # are masked for anonymous callers, ``components`` / ``is_component`` (how
+    # the farm packs its sizes) left out.
     "ShareTypeVariationViewSet": frozenset(
         {
             "active_net_price_per_delivery",
@@ -174,10 +175,12 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
             "can_be_deleted",
             "capacity",
             "capacity_by_week",
+            "components",
             "default_optin_state",
             "description",
             "has_open_ended_subscription",
             "id",
+            "is_component",
             "is_packed_bulk",
             "optin_deadline_days_before_delivery",
             "physical_components",
@@ -186,6 +189,7 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
             "share_type",
             "share_type_name",
             "size",
+            "size_name",
             "sort_order",
             "subscriptions_valid_until_max",
             "used_crate",
@@ -197,6 +201,7 @@ _ANONYMOUS_SURFACE: dict[str, frozenset[str]] = {
     # WILDCARD over ShareType — catalogue text and joker counts.
     "ShareTypeViewSet": frozenset(
         {
+            "active_sizes",
             "amount_of_donation_jokers",
             "amount_of_jokers",
             "can_be_deleted",

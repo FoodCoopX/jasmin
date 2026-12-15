@@ -20,6 +20,7 @@ from apps.commissioning.tests.factories import (
     DeliveryStationFactory,
     JasminUserFactory,
     MemberFactory,
+    ShareTypeVariationFactory,
     SubscriptionFactory,
 )
 from apps.commissioning.views.waiting_list_offer_views import _offer_payload
@@ -86,6 +87,21 @@ class TestOfferStationName:
 
         assert email["context"]["delivery_station_name"] == "HM"
         assert _offer_payload(subscription)["delivery_station_name"] == "HM"
+
+
+@pytest.mark.django_db
+class TestOfferSize:
+    @pytest.mark.parametrize("size_name", ["", "Familienkiste"])
+    def test_the_accept_page_gets_the_size_and_its_name(self, tenant, size_name):
+        subscription = _offer(DeliveryStationFactory())
+        subscription.share_type_variation = ShareTypeVariationFactory(
+            size="M", size_name=size_name
+        )
+
+        payload = _offer_payload(subscription)
+
+        assert payload["variation_size"] == "M"
+        assert payload["variation_size_name"] == size_name
 
 
 @pytest.mark.django_db

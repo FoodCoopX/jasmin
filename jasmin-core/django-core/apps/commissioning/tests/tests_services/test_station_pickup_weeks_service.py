@@ -29,12 +29,13 @@ _DAY = 2
 _WEEKS = [(_YEAR, 15), (_YEAR, 16), (_YEAR, 17)]
 
 
-def _variation(size):
+def _variation(size, size_name=""):
     return ShareTypeVariationFactory(
         share_type=ShareTypeFactory(
             share_option="HARVEST_SHARE", is_additional_share_type=False
         ),
         size=size,
+        size_name=size_name,
     )
 
 
@@ -245,6 +246,30 @@ class TestStationPickupWeeksEndpoint:
             "columns": [],
             "rows": [],
         }
+
+    @pytest.mark.usefixtures("clock_in_factory_week")
+    @pytest.mark.parametrize("size_name", ["", "Familienkiste"])
+    def test_a_column_carries_its_size_name(self, tenant, api_client, size_name):
+        station_day = DeliveryStationDayFactory(
+            delivery_day=SharesDeliveryDayFactory(day_number=_DAY)
+        )
+        variation = _variation("M", size_name=size_name)
+        _deliver(_subscribe("Gina Gurke", variation, station_day), station_day, 15)
+
+        response = api_client.get(
+            self.URL,
+            {
+                "year": _YEAR,
+                "delivery_week": 15,
+                "num_weeks": 1,
+                "day_number": _DAY,
+                "delivery_station": station_day.delivery_station_id,
+            },
+        )
+
+        assert response.status_code == 200
+        [column] = response.json()["columns"]
+        assert (column["base_size"], column["base_size_name"]) == ("M", size_name)
 
     def test_refuses_a_request_without_a_number_of_weeks(self, tenant, api_client):
         station_day = DeliveryStationDayFactory(

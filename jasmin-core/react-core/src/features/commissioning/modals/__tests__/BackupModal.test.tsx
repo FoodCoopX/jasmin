@@ -517,6 +517,41 @@ describe("BackupModal contents", () => {
     expect(shownAmounts()).toEqual(CARROT_BACKUP);
   });
 
+  it("titles a size that has a name after its name", async () => {
+    api.variations.mockImplementation(async () =>
+      VARIATIONS.map((variation) =>
+        variation.id === "var-large" ? { ...variation, size_name: "Family box" } : { ...variation },
+      ),
+    );
+    await renderOpen();
+
+    expect(headerNesting()).toEqual([
+      `${TUE} › ${SMALL}`,
+      `${TUE} › Family box`,
+      `${THU} › ${SMALL}`,
+      `${THU} › Family box`,
+    ]);
+  });
+
+  it("widens only the columns of a size whose name needs the room", async () => {
+    api.variations.mockImplementation(async () =>
+      VARIATIONS.map((variation) =>
+        variation.id === "var-large"
+          ? { ...variation, size_name: "mittelmittelmittel" }
+          : { ...variation },
+      ),
+    );
+    await renderOpen();
+
+    const widths = amountColumns().map(
+      ({ cell }) => dialog().querySelectorAll<HTMLElement>("col")[cell.cellIndex].style.width,
+    );
+    const [small, large] = widths;
+    expect(widths).toEqual(["6em", large, "6em", large]);
+    expect(small).toBe("6em");
+    expect(parseFloat(large)).toBeGreaterThan(6);
+  });
+
   it("shows the amounts in the tenant's number format", async () => {
     tenantSettings.values = { number_locale: "en-US" };
     await renderOpen();

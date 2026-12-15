@@ -50,6 +50,8 @@ def _offer_payload(subscription) -> dict:
         # can't be re-localized downstream — hence name + size here.
         "variation_name": share_type.name or "",
         "variation_size": variation.size,
+        # Shown in place of the localized size when set.
+        "variation_size_name": variation.size_name,
         "delivery_station_name": offer_station_name(station_day),
         "delivery_station_address": _format_address(contact),
         "valid_from": subscription.valid_from.isoformat(),
@@ -80,6 +82,7 @@ _OFFER_RESPONSE = inline_serializer(
         "member_first_name": drf_serializers.CharField(allow_blank=True),
         "variation_name": drf_serializers.CharField(allow_blank=True),
         "variation_size": drf_serializers.CharField(allow_blank=True),
+        "variation_size_name": drf_serializers.CharField(allow_blank=True),
         "delivery_station_name": drf_serializers.CharField(allow_blank=True),
         "delivery_station_address": drf_serializers.CharField(allow_blank=True),
         "valid_from": drf_serializers.CharField(allow_null=True),

@@ -503,6 +503,16 @@ describe("DefaultShareArticlesInShare variations", () => {
     expect(screen.queryByText(/commissioning\.XL/)).not.toBeInTheDocument();
   });
 
+  it("heads a size that has a name with its name, and one without with its size", async () => {
+    serverVariations = VARIATIONS.map((each) =>
+      each.id === VEGETABLES_M_NEXT.id ? { ...each, size_name: "Family box" } : each,
+    );
+    await renderLoaded();
+
+    expect(columnTitles()).toContain(`${VEGETABLE_SHARE} Family box commissioning.valid_from 12.10.2026`);
+    expect(columnTitles()).toContain(VEGETABLES_M_COLUMN);
+  });
+
   it("enters the amounts of the M taking over next Monday beside those of the one it succeeds", async () => {
     const { user } = await renderLoaded();
 

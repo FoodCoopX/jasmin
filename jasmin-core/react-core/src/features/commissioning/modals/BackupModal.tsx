@@ -13,7 +13,9 @@ import {
   getShareTypeVariationSizeLabelPure,
 } from "@hooks/index";
 import { formatAmountForUnit } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import {
+  amountColumnCount,
   dayCellKeys,
   dayCellTier,
   dayVariationKey,
@@ -229,20 +231,25 @@ export default function BackupModal({
       const unit = (record.backup_unit as string | null | undefined) || data?.unit;
       return formatAmountForUnit(numValue, unit, format);
     };
-    // Match the base table's size label (the dynamic commissioning.<size> key).
+    // Match the base table's size label.
     const variationTitle = (variation: ShareTypeVariationOption): ReactNode =>
-      getShareTypeVariationSizeLabelPure(variation.size, t);
+      getShareTypeVariationSizeLabelPure(variation.size, t, variation.size_name);
 
+    // ``columnsPerSize`` is how many amount columns the size's header spans.
     const amountColumn = (
       key: string,
       title: ReactNode,
+      variation: ShareTypeVariationOption,
+      columnsPerSize = 1,
     ): EditableColumnConfig<TableRecord> => ({
       title,
       dataIndex: `backup_${key}`,
       key: `backup_${key}`,
       inputType: "positive_decimal2",
       align: "center",
-      width: "6em",
+      width: widthForNames("6em", [variation.size_name], {
+        columns: columnsPerSize,
+      }),
       render: renderBackupCell,
     });
 
@@ -256,8 +263,18 @@ export default function BackupModal({
       const dayId = deliveryDay.id!;
       const variationId = variation.id!;
       const tier = dayCellTier(deliveryDay, mode);
+      const columnsPerSize = amountColumnCount(
+        showDaysTogether ? shareDeliveryDays : [deliveryDay],
+        variationId,
+        mode,
+      );
       if (tier === "bare") {
-        return amountColumn(dayVariationKey({ dayId, variationId }), title);
+        return amountColumn(
+          dayVariationKey({ dayId, variationId }),
+          title,
+          variation,
+          columnsPerSize,
+        );
       }
       return {
         title,
@@ -267,12 +284,19 @@ export default function BackupModal({
         children:
           tier === "tour"
             ? (deliveryDay.used_tours ?? []).map((tour) =>
-                amountColumn(dayVariationKey({ dayId, variationId, tour }), `T${tour}`),
+                amountColumn(
+                  dayVariationKey({ dayId, variationId, tour }),
+                  `T${tour}`,
+                  variation,
+                  columnsPerSize,
+                ),
               )
             : (deliveryDay.delivery_stations ?? []).map((station) =>
                 amountColumn(
                   dayVariationKey({ dayId, variationId, station: station.id }),
                   station.short_name,
+                  variation,
+                  columnsPerSize,
                 ),
               ),
       };
@@ -285,7 +309,7 @@ export default function BackupModal({
     const amountColumns: EditableColumnConfig<TableRecord>[] = weekMode
       ? shareTypeVariations.flatMap((variation) => {
           const key = weekCellKey(shareDeliveryDays, variation.id!);
-          return key === null ? [] : [amountColumn(key, variationTitle(variation))];
+          return key === null ? [] : [amountColumn(key, variationTitle(variation), variation)];
         })
       : showDaysTogether
         ? shareTypeVariations.map(

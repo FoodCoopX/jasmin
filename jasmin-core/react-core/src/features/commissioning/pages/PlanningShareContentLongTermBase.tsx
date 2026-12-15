@@ -57,6 +57,7 @@ import {
   mondayOfIsoWeek,
   toApiDate,
 } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Space } from "antd";
 import type { FormInstance } from "antd";
@@ -243,7 +244,11 @@ function useSizeAmountColumns(
       ({ variation, weeksLabel }): EditableColumnConfig<TableRecord> => ({
         title: (
           <>
-            {getShareTypeVariationSizeLabelPure(variation.size, t)}
+            {getShareTypeVariationSizeLabelPure(
+              variation.size,
+              t,
+              variation.size_name,
+            )}
             {/* The space keeps the size and its weeks apart in the
                 column's accessible name and its inputs' labels. */}
             {weeksLabel && " "}
@@ -257,7 +262,7 @@ function useSizeAmountColumns(
         inputType: "positive_decimal2",
         key: variationAmountKey(variation.id!),
         align: "center",
-        width: "5em",
+        width: widthForNames("5em", [variation.size_name]),
         className: "column-group-start",
 
         render: (value: unknown, record: TableRecord) => {

@@ -491,7 +491,7 @@ class TestShareImportPipeline:
             delivery_station=station2,
             delivery_day=import_world["day"],
         )
-        variation2 = ShareTypeVariationFactory()
+        variation2 = ShareTypeVariationFactory(size_name="Familienkiste")
         ExternalCodeMapping.objects.bulk_create(
             [
                 ExternalCodeMapping(
@@ -579,7 +579,7 @@ class TestShareImportPipeline:
         assert diff.updated[0]["station_name"] == (station.short_name or str(station))
         assert diff.updated[0]["delivery_day_number"] == day_number
         assert diff.removed[0]["variation_label"] == (
-            f"{variation2.share_type.name} - {variation2.size}"
+            f"{variation2.share_type.name} - Familienkiste"
         )
         assert diff.removed[0]["station_name"] == (station2.short_name or str(station2))
         assert diff.removed[0]["delivery_day_number"] == day_number

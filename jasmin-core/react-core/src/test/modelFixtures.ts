@@ -71,6 +71,7 @@ export function makeShareType(
   fields: Pick<ShareType, "id" | "valid_from"> & Partial<ShareType>,
 ): ShareType {
   return {
+    active_sizes: [],
     share_type_variation_sizes_in_use: "",
     variations_valid_until_max: null,
     has_open_ended_variation: false,
@@ -96,8 +97,11 @@ export function makeShareTypeVariation(
     subscriptions_valid_until_max: null,
     has_open_ended_subscription: false,
     physical_components: [],
+    is_component: false,
+    components: [],
     can_be_deleted: true,
     share_type_name: "",
+    size_name: "",
     ...fields,
   };
 }
@@ -162,6 +166,7 @@ export function makeShare(
     share_type_id: "",
     share_type_name: "",
     share_type_variation_size: "",
+    share_type_variation_size_name: "",
     share_type_variation_target_weight: null,
     changed_day_number: null,
     harvesting_day: null,

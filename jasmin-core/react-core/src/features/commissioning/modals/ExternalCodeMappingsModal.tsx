@@ -26,6 +26,8 @@ import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { ExplainerText } from "@shared/ui";
+import { variationLabel } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import { DELIVERY_DAY_SHORT_KEYS } from "@shared/utils/weekdayNames";
 import { useNoteColumn } from "@hooks/index";
 
@@ -92,9 +94,9 @@ export default function ExternalCodeMappingsModal({
   const variationOptions = useMemo<SelectOption[]>(
     () =>
       (variationsData ?? []).map((v) => {
-        const sizeLabel = getShareTypeVariationSizeLabel(v.size);
+        const sizeLabel = getShareTypeVariationSizeLabel(v.size, v.size_name);
         const name =
-          [v.share_type_name, sizeLabel].filter(Boolean).join(" · ") ||
+          variationLabel(v.share_type_name, sizeLabel) ||
           t("import_shares.mappings.no_label");
         const validity = [formatDate(v.valid_from), formatDate(v.valid_until)]
           .filter(Boolean)
@@ -106,6 +108,18 @@ export default function ExternalCodeMappingsModal({
       }),
     [variationsData, getShareTypeVariationSizeLabel, t, formatDate],
   );
+
+  // The select's arrow stands beside the name.
+  const internalIdWidth = useMemo(() => {
+    const named = new Set(
+      (variationsData ?? []).filter((v) => v.size_name).map((v) => v.id),
+    );
+    return widthForNames(
+      "35em",
+      variationOptions.filter(({ value }) => named.has(value)).map(({ label }) => label),
+      { besideName: 2 },
+    );
+  }, [variationsData, variationOptions]);
 
   const stationOptions = useMemo<SelectOption[]>(
     () =>
@@ -225,7 +239,7 @@ export default function ExternalCodeMappingsModal({
         return [...variationOptions, ...stationOptions, ...dayOptions];
       },
       required: true,
-      width: "35em",
+      width: internalIdWidth,
       align: "left",
       render: (v, record) =>
         internalIdLabel(record.kind, String(v ?? "")),

@@ -509,7 +509,7 @@ class ShareImportService:
             pk__in={row["variation_id"] for row in rows}
         ).select_related("share_type")
         variation_labels = {
-            variation.pk: f"{variation.share_type.name} - {variation.size}"
+            variation.pk: f"{variation.share_type.name} - {variation.size_label}"
             for variation in variations
         }
         station_days = DeliveryStationDay.objects.filter(

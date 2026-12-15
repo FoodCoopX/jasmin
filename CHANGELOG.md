@@ -100,6 +100,8 @@ refactors, tests and tooling stay in the commit log.
   restore drops.
   The GDPR ledger export runs one at a time, and retries an encryption or
   off-host push that failed, even when the ledger hasn't changed since.
+- A migration adds an empty name column to the share type sizes, with a
+  database default, so nothing needs doing around the deploy (see below).
 
 ### Behaviour changes
 
@@ -114,6 +116,32 @@ refactors, tests and tooling stay in the commit log.
   switches and the dialog's introduction are left out.
 - In a size's prices dialog the sum of article prices can be changed only on a
   current or future row; a row that ended before today keeps its sum.
+- Each row of a share type's sizes can carry a name, such as "Familienkiste",
+  set in a new column of the sizes dialog. Wherever the size is shown — office
+  pages, member and public pages, printed lists, emails, CSV exports, the
+  payments texts — the name stands in its place ("Gemüse - Familienkiste"
+  instead of "Gemüse - S"); a size without a name looks as before. On screen a
+  table's columns grow with the longest name they show, in the lists of
+  subscriptions and deliveries up to a limit where a longer name wraps, and a
+  table that gets too wide scrolls sideways. Printed lists fit a name to its column: in smaller
+  type, broken between words, and inside a word only where it doesn't fit
+  otherwise. A new row of a size starts with the name of the row it follows.
+  The share weights CSV keeps one column per size and heads it with the name of
+  the size's last row in the range. When jasmin runs inside a host application,
+  the name comes with the synced sizes and can't be changed in jasmin, and the
+  sizes dialog shows the name instead of the size code.
+- The table of share types ends with the active sizes, one below the other, and
+  a green edit button beside them opens the sizes dialog. There, a size's target
+  weights open from a button of the same kind. Both replace the labelled
+  buttons.
+- A composite size can be made up of any other size of its share type, not only
+  smaller ones. The sizes dialog shows what it is made of in its row ("made of
+  2 × M + 1 × S"). A size that is part of a composite size can't be made
+  composite itself, nor can a later row of it while the composite size runs, and
+  a size that is composite in some of those weeks can't become a part; the
+  planning dropped such a part without a word.
+  Existing sizes nested like this keep working as before; take the part out of
+  the outer size to have it planned.
 - After an upload of weekly share amounts, the estimate copied into the
   following week no longer includes share types with no delivery in that week,
   such as a share every other week.

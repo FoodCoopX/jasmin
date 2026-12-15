@@ -42,7 +42,9 @@ import {
 } from "@shared/utils/validityRange";
 
 type SubscriptionsData = ReturnType<typeof useSubscriptionListData>;
-type AdminConfirmation = ReturnType<typeof useAdminConfirmationModalSubscriptions>;
+type AdminConfirmation = ReturnType<
+  typeof useAdminConfirmationModalSubscriptions
+>;
 /** The edit form of a row, as a field-change handler gets it. */
 type RowForm = {
   setFieldsValue: (values: Record<string, unknown>) => void;
@@ -87,7 +89,9 @@ function parsePriceLoose(value: unknown): number {
 function pricesEqual(a: unknown, b: unknown): boolean {
   const na = parsePriceLoose(a);
   const nb = parsePriceLoose(b);
-  return Number.isFinite(na) && Number.isFinite(nb) && Math.abs(na - nb) < 0.005;
+  return (
+    Number.isFinite(na) && Number.isFinite(nb) && Math.abs(na - nb) < 0.005
+  );
 }
 
 /**
@@ -118,7 +122,10 @@ function useVariationWindowRules(
   const windowById = useMemo(
     () =>
       new Map<string, ValidityWindow>(
-        allShareTypeVariations.map((variation) => [String(variation.value), variation]),
+        allShareTypeVariations.map((variation) => [
+          String(variation.value),
+          variation,
+        ]),
       ),
     [allShareTypeVariations],
   );
@@ -126,14 +133,18 @@ function useVariationWindowRules(
     (current: unknown, record?: SubscriptionRecord): boolean =>
       // Base rule (Monday + today + waiting period) first.
       disabledValidFromDate(current) ||
-      outsideWindow(current as dayjs.Dayjs, windowById.get(String(record?.share_type_variation))),
+      outsideWindow(
+        current as dayjs.Dayjs,
+        windowById.get(String(record?.share_type_variation)),
+      ),
     [disabledValidFromDate, windowById],
   );
   const disabledValidUntilForRow = useCallback(
     (current: unknown, record?: SubscriptionRecord): boolean =>
       Boolean(disabledValidUntilDate?.(current as dayjs.Dayjs, record)) ||
       outsideWindow(current as dayjs.Dayjs, {
-        valid_until: windowById.get(String(record?.share_type_variation))?.valid_until,
+        valid_until: windowById.get(String(record?.share_type_variation))
+          ?.valid_until,
       }),
     [disabledValidUntilDate, windowById],
   );
@@ -141,6 +152,7 @@ function useVariationWindowRules(
 }
 
 export function useSubscriptionListColumns({
+  subscriptions,
   members,
   paymentCycles,
   allShareTypeVariations,
@@ -156,6 +168,7 @@ export function useSubscriptionListColumns({
   getMandateForMember,
   onShowSepaDetails,
 }: {
+  subscriptions: SubscriptionsData["data"];
   members: SubscriptionsData["members"];
   paymentCycles: SubscriptionsData["paymentCycles"];
   allShareTypeVariations: SubscriptionsData["allShareTypeVariations"];
@@ -177,7 +190,9 @@ export function useSubscriptionListColumns({
   onCancel: (record: SubscriptionRecord) => void;
   onShowLog: (record: SubscriptionRecord) => void;
   /** Resolve a member's SEPA mandate status (from ``useSepaMandateStatus``). */
-  getMandateForMember: (memberId?: string | null) => SepaMandateStatus | undefined;
+  getMandateForMember: (
+    memberId?: string | null,
+  ) => SepaMandateStatus | undefined;
   /** Open the SEPA mandate-details modal for a clicked row. */
   onShowSepaDetails: (
     status: SepaMandateStatus | undefined,
@@ -189,7 +204,8 @@ export function useSubscriptionListColumns({
   const { currencySymbol } = useCurrency();
   const { format } = useNumberFormat();
   const { dateFormat, formatDate } = useDateFormat();
-  const { referencePricesOn, allReferencePrices } = useVariationReferencePrices();
+  const { referencePricesOn, allReferencePrices } =
+    useVariationReferencePrices();
 
   const subscriptions_are_auto_renewed = getSetting(
     "subscriptions_are_auto_renewed",
@@ -314,7 +330,10 @@ export function useSubscriptionListColumns({
       if (!validFromDate) return undefined;
 
       const validUntilDate = endWithinWindow(
-        computeValidUntil(validFromDate, { isTrial: isTrialNow === true, cycle }),
+        computeValidUntil(validFromDate, {
+          isTrial: isTrialNow === true,
+          cycle,
+        }),
         windowById.get(String(variationId)),
       );
       if (!validUntilDate) return undefined;
@@ -391,7 +410,9 @@ export function useSubscriptionListColumns({
       if (!variation) return undefined;
 
       const validFrom =
-        overrideValidFrom ?? form.getFieldValue?.("valid_from") ?? record.valid_from;
+        overrideValidFrom ??
+        form.getFieldValue?.("valid_from") ??
+        record.valid_from;
       const { regular, trial } = referencePricesOn(
         variation,
         toApiDate(parseDateLoose(validFrom, dateFormat)),
@@ -428,11 +449,7 @@ export function useSubscriptionListColumns({
   // Another start can fall into another price window, so the suggested
   // price follows it.
   const handleValidFromChange = useCallback(
-    (
-      value: unknown,
-      record: SubscriptionRecord,
-      form: RowForm,
-    ) => {
+    (value: unknown, record: SubscriptionRecord, form: RowForm) => {
       const patch = {
         ...recomputeValidUntil(value, record, form),
         ...applySuggestedPrice(record, form, undefined, undefined, value),
@@ -449,11 +466,7 @@ export function useSubscriptionListColumns({
   // hasn't flushed the checkbox change to ``getFieldValue("is_trial")`` yet
   // when this handler fires.
   const handleIsTrialChange = useCallback(
-    (
-      newValue: unknown,
-      record: SubscriptionRecord,
-      form: RowForm,
-    ) => {
+    (newValue: unknown, record: SubscriptionRecord, form: RowForm) => {
       const validFromValue =
         form.getFieldValue?.("valid_from") ?? record.valid_from;
       const patch: Record<string, unknown> = {};
@@ -477,11 +490,7 @@ export function useSubscriptionListColumns({
   );
 
   const handleShareTypeVariationChange = useCallback(
-    (
-      value: unknown,
-      record: SubscriptionRecord,
-      form: RowForm,
-    ) => {
+    (value: unknown, record: SubscriptionRecord, form: RowForm) => {
       if (!value) return undefined;
 
       const patch: Record<string, unknown> = {};
@@ -573,7 +582,9 @@ export function useSubscriptionListColumns({
     memberOptions,
     memberWidth: "16em",
     shareTypeVariationOptions: getShareTypeVariationsForRow,
-    shareTypeVariationWidth: "16em",
+    shareTypeVariationWidth: "20em",
+    subscriptions,
+    shareTypeVariations: allShareTypeVariations,
     onShareTypeVariationChange: handleShareTypeVariationChange,
     shareTypeVariationRender: renderShareTypeVariation,
     deliveryStationDayOptions: getDeliveryStationDaysForRow,
@@ -740,7 +751,10 @@ export function useSubscriptionListColumns({
           valueField: "payment_cycle",
           displayField: "payment_cycle_name",
         },
-        disabled: paymentCycleLock(subscriptionIsConfirmed, paymentCycles.length),
+        disabled: paymentCycleLock(
+          subscriptionIsConfirmed,
+          paymentCycles.length,
+        ),
         render: (value: unknown, record: SubscriptionRecord) => {
           // ``payment_cycle_name`` is ``payment_cycle.choice`` (a code like
           // MONTHLY) as loaded, but an inline edit overwrites it with the select

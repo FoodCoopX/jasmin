@@ -193,6 +193,7 @@
     "capacity_below_occupancy": "Capacity can't be lowered below what's already subscribed for a current or upcoming week.",
     "gross_price_in_use": "This price can't be deleted because the size already has subscriptions.",
     "in_use": "This size is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
+    "part_of_composed_size": "This size is part of \"{{composed_sizes}}\", so it can't be composite itself. Take it out there first.",
     "size_unknown": "Share type \"{{share_type}}\" has no size \"{{size}}\" active on {{date}}.",
     "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} sizes \"{{size}}\" active on {{date}}."
   },
@@ -584,6 +585,7 @@
   },
   "virtual_component": {
     "not_physical": "This size is itself composite and can't be part of another.",
+    "composed": "\"{{component}}\" is composite itself for part of this period, so it can't be part of another size.",
     "physical_variation_not_found": "The given size could not be found."
   },
   "bulk_copy_offers": {

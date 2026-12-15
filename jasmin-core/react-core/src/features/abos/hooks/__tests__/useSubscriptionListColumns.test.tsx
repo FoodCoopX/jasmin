@@ -113,6 +113,7 @@ function renderColumns(
 ) {
   return renderHook(() =>
     useSubscriptionListColumns({
+      subscriptions: [],
       members: [],
       paymentCycles,
       allShareTypeVariations,

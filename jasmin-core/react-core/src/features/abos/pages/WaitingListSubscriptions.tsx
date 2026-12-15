@@ -377,6 +377,8 @@ export default function WaitingListSubscriptions() {
     memberWidth: "18em",
     shareTypeVariationOptions: allShareTypeVariations,
     shareTypeVariationWidth: "14em",
+    subscriptions: data,
+    shareTypeVariations: allShareTypeVariations,
     onShareTypeVariationChange: handleShareTypeVariationChange,
     deliveryStationDayOptions: deliveryStationDays,
     deliveryStationDayAlign: "center",

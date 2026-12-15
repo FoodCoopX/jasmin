@@ -35951,6 +35951,8 @@ components:
           type: string
         share_type_variation_size:
           type: string
+        share_type_variation_size_name:
+          type: string
         note:
           type: string
       required:
@@ -35959,6 +35961,7 @@ components:
       - note
       - share_type_name
       - share_type_variation_size
+      - share_type_variation_size_name
       - year
     DeliveryExceptionPeriod:
       type: object
@@ -42380,6 +42383,8 @@ components:
           type: string
         size:
           type: string
+        size_name:
+          type: string
         sort_order:
           type: integer
         share_type_id:
@@ -42397,6 +42402,7 @@ components:
       - share_type_short_name
       - share_type_sort_index
       - size
+      - size_name
       - sort_order
       - variation_id
     PackingBoxesMatrixColumn:
@@ -42411,6 +42417,8 @@ components:
           type: string
           nullable: true
         base_size:
+          type: string
+        base_size_name:
           type: string
         base_sort_order:
           type: integer
@@ -42441,6 +42449,7 @@ components:
       - base_share_type_short_name
       - base_share_type_sort_index
       - base_size
+      - base_size_name
       - base_sort_order
       - base_variation_id
       - count
@@ -45532,6 +45541,9 @@ components:
           $ref: '#/components/schemas/VariationTypeEnum'
         size:
           $ref: '#/components/schemas/ShareTypeVariationSizeEnum'
+        size_name:
+          type: string
+          maxLength: 128
         picture:
           type: string
           format: binary
@@ -48834,6 +48846,9 @@ components:
         share_type_variation_size:
           type: string
           readOnly: true
+        share_type_variation_size_name:
+          type: string
+          readOnly: true
         share_type_variation_target_weight:
           type: string
           format: decimal
@@ -48916,6 +48931,7 @@ components:
       - share_type_name
       - share_type_variation
       - share_type_variation_size
+      - share_type_variation_size_name
       - share_type_variation_target_weight
       - washing_day
       - year
@@ -50123,6 +50139,9 @@ components:
         share_type_variation_size:
           type: string
           readOnly: true
+        share_type_variation_size_name:
+          type: string
+          readOnly: true
         share_type_variation_type:
           type: string
           readOnly: true
@@ -50130,6 +50149,9 @@ components:
           type: string
           readOnly: true
         ordered_variation_name:
+          type: string
+          readOnly: true
+        ordered_variation_size_name:
           type: string
           readOnly: true
         ordered_variation_type:
@@ -50191,12 +50213,14 @@ components:
       - optin_locked
       - ordered_share_type_name
       - ordered_variation_name
+      - ordered_variation_size_name
       - ordered_variation_type
       - requires_optin
       - share
       - share_content
       - share_type_name
       - share_type_variation_size
+      - share_type_variation_size_name
       - share_type_variation_type
       - year
     ShareDeliveryDetailsRow:
@@ -50534,6 +50558,30 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
+    ShareSize:
+      type: object
+      properties:
+        size:
+          type: string
+        size_name:
+          type: string
+      required:
+      - size
+      - size_name
+    ShareSizeComponent:
+      type: object
+      properties:
+        size:
+          type: string
+        size_name:
+          type: string
+        quantity:
+          type: number
+          format: double
+      required:
+      - quantity
+      - size
+      - size_name
     ShareTermEnum:
       enum:
       - share_type
@@ -50556,13 +50604,18 @@ components:
         id:
           type: string
           readOnly: true
+        active_sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareSize'
+          readOnly: true
+        share_type_variation_sizes_in_use:
+          type: string
+          readOnly: true
         amount_of_jokers:
           type: integer
         amount_of_donation_jokers:
           type: integer
-        share_type_variation_sizes_in_use:
-          type: string
-          readOnly: true
         variations_valid_until_max:
           type: string
           format: date
@@ -50610,6 +50663,7 @@ components:
           type: boolean
           readOnly: true
       required:
+      - active_sizes
       - can_be_deleted
       - has_open_ended_variation
       - has_subscriptions
@@ -50697,6 +50751,14 @@ components:
         id:
           type: string
           readOnly: true
+        is_component:
+          type: boolean
+          readOnly: true
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareSizeComponent'
+          readOnly: true
         active_price_per_delivery:
           type: string
           format: decimal
@@ -50764,6 +50826,9 @@ components:
           $ref: '#/components/schemas/VariationTypeEnum'
         size:
           $ref: '#/components/schemas/ShareTypeVariationSizeEnum'
+        size_name:
+          type: string
+          maxLength: 128
         picture:
           type: string
           format: uri
@@ -50817,8 +50882,10 @@ components:
       - active_target_weight
       - can_be_deleted
       - capacity_by_week
+      - components
       - has_open_ended_subscription
       - id
+      - is_component
       - physical_components
       - share_type
       - share_type_name
@@ -50957,6 +51024,8 @@ components:
         size:
           type: string
           description: Variation size (S, M, L, etc.)
+        size_name:
+          type: string
         display_name:
           type: string
         key:
@@ -50969,6 +51038,7 @@ components:
       - share_type_id
       - share_type_name
       - size
+      - size_name
     ShareTypeVariationRequest:
       type: object
       description: |-
@@ -50991,6 +51061,9 @@ components:
           $ref: '#/components/schemas/VariationTypeEnum'
         size:
           $ref: '#/components/schemas/ShareTypeVariationSizeEnum'
+        size_name:
+          type: string
+          maxLength: 128
         picture:
           type: string
           format: binary
@@ -51105,13 +51178,12 @@ components:
 
         * Logical path (``physical_share_type_variations`` falsy) →
           ``get_total_quantity_of_share_type_variations``: emits
-          ``share__share_type_variation_id``, ``share__share_type_variation__size``
-          and ``total_quantity``. It does NOT emit
-          ``share__share_type_variation__name``.
+          ``share__share_type_variation_id``, ``share__share_type_variation__size``,
+          ``share__share_type_variation__size_name`` and ``total_quantity``. It
+          does NOT emit ``share__share_type_variation__name``.
         * Physical path (``physical_share_type_variations`` truthy) →
-          ``get_physical_share_type_variation_totals``: emits the same three keys
-          PLUS ``share__share_type_variation__name`` (which falls back to the
-          variation's size — ``ShareTypeVariation`` has no ``name`` attribute).
+          ``get_physical_share_type_variation_totals``: emits the same four keys
+          PLUS ``share__share_type_variation__name`` (the size code again).
 
         ``share__share_type_variation__name`` is therefore the only path-specific
         key and is declared ``required=False`` + ``allow_null=True``.
@@ -51123,6 +51195,8 @@ components:
           type: string
         share__share_type_variation__size:
           type: string
+        share__share_type_variation__size_name:
+          type: string
         share__share_type_variation__name:
           type: string
           nullable: true
@@ -51130,6 +51204,7 @@ components:
           type: integer
       required:
       - share__share_type_variation__size
+      - share__share_type_variation__size_name
       - share__share_type_variation_id
       - total_quantity
     ShareTypeVariationsTotalsResponse:
@@ -51170,6 +51245,8 @@ components:
             sort_order and size.'
         size:
           type: string
+        size_name:
+          type: string
         variation_rank:
           type: integer
           description: 'The variation''s place among the response''s variations: by
@@ -51195,6 +51272,7 @@ components:
       - share_type_rank
       - share_type_variation
       - size
+      - size_name
       - target_weight
       - variation_rank
       - week
@@ -51218,6 +51296,8 @@ components:
         share_type_name:
           type: string
         size:
+          type: string
+        size_name:
           type: string
         target_weight:
           type: string
@@ -51251,6 +51331,7 @@ components:
       - share_type_name
       - share_type_variation
       - size
+      - size_name
       - standard_deviation
       - target_weight
       - total_difference_from_target
@@ -51570,6 +51651,8 @@ components:
           type: string
         size:
           type: string
+        size_name:
+          type: string
         share_type_id:
           type: string
         share_type_name:
@@ -51588,6 +51671,7 @@ components:
       - share_type_id
       - share_type_name
       - size
+      - size_name
       - variation_id
     StationMemberMatrix:
       type: object
@@ -52134,6 +52218,9 @@ components:
         share_type_variation_size:
           type: string
           readOnly: true
+        share_type_variation_size_name:
+          type: string
+          readOnly: true
         delivery_cycle:
           type: string
           readOnly: true
@@ -52383,6 +52470,7 @@ components:
       - share_type_name
       - share_type_variation
       - share_type_variation_size
+      - share_type_variation_size_name
       - share_type_variation_string
       - subscription_number
       - trial_end_reminder_sent_at
@@ -55134,6 +55222,8 @@ components:
           type: string
         variation_size:
           type: string
+        variation_size_name:
+          type: string
         delivery_station_name:
           type: string
         delivery_station_address:
@@ -55169,6 +55259,7 @@ components:
       - valid_until
       - variation_name
       - variation_size
+      - variation_size_name
     WaitingListReasonEnum:
       enum:
       - delivery_station_full

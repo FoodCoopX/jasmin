@@ -2574,11 +2574,12 @@ class TestShareDeliveryExceptionGaps:
             admin_confirmed=True,
         )
 
-    def test_returns_paused_weeks_as_gaps(self, api_client, tenant):
+    @pytest.mark.parametrize("size_name", ["", "Familienkiste"])
+    def test_returns_paused_weeks_as_gaps(self, api_client, tenant, size_name):
         from isoweek import Week
 
         member = MemberFactory()
-        variation = ShareTypeVariationFactory()
+        variation = ShareTypeVariationFactory(size_name=size_name)
         self._confirmed_subscription(member, variation)
         pause = Week(2026, 40)
         DeliveryExceptionPeriod.objects.create(
@@ -2596,6 +2597,8 @@ class TestShareDeliveryExceptionGaps:
         assert gap["delivery_week"] == 40
         assert gap["note"] == "Herbstpause"
         assert gap["share_type_name"] == variation.share_type.name
+        assert gap["share_type_variation_size"] == variation.size
+        assert gap["share_type_variation_size_name"] == size_name
         assert gap["delivery_day_number"] == 2
 
     def test_no_exceptions_returns_empty(self, api_client, tenant):

@@ -72,7 +72,11 @@ export function buildStationContentsCards(
   return shares.map((share) => ({
     key: share.variation_id,
     shareTypeName: share.share_type_name,
-    sizeLabel: getShareSizeLabelOrEmpty(share.size, labels.shareSizeLabel),
+    sizeLabel: getShareSizeLabelOrEmpty(
+      share.size,
+      labels.shareSizeLabel,
+      share.size_name,
+    ),
     loose: share.is_packed_bulk,
     lines: share.items.map((item) => {
       const { amount, unit } = formatMemberAmount(

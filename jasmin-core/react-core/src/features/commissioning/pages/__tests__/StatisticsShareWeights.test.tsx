@@ -127,6 +127,7 @@ const point = (
   variation: keyof typeof VARIATIONS,
   averageWeight: string | null,
   weighedShares = 1,
+  sizeName = "",
 ): ShareWeightsByWeek => {
   const of = VARIATIONS[variation];
   return {
@@ -137,6 +138,7 @@ const point = (
     share_type_name: of.name,
     share_type_rank: of.shareTypeRank,
     size: of.size,
+    size_name: sizeName,
     variation_rank: of.rank,
     target_weight: of.target,
     weighed_shares: averageWeight === null ? 0 : weighedShares,
@@ -342,6 +344,7 @@ describe("StatisticsShareWeights", () => {
       share_type_variation: VARIATIONS[variation].id,
       share_type_name: VARIATIONS[variation].name,
       size: VARIATIONS[variation].size,
+      size_name: "",
       target_weight: VARIATIONS[variation].target,
       weighed_boxes: 0,
       average_weight: null,
@@ -364,6 +367,8 @@ describe("StatisticsShareWeights", () => {
       }),
       // Delivered, never weighed: no figures.
       summaryRow("eggs", {}),
+      // A size with a name goes by it.
+      summaryRow("smallNextSeason", { size_name: "Family box", weighed_boxes: 2 }),
     ]);
     renderPage();
 
@@ -377,6 +382,21 @@ describe("StatisticsShareWeights", () => {
     expect(cellsOf(SMALL)).toEqual([SMALL, "4", "2,525 ± 0,299 kg", "2,500 kg", "+0,100 kg"]);
     expect(cellsOf(MEDIUM)).toEqual([MEDIUM, "1", "3,800 kg", "4,000 kg", "−0,200 kg"]);
     expect(cellsOf("Eggs · L")).toEqual(["Eggs · L", "0", "—", "—", "—"]);
+    expect(cellsOf("Vegetables · Family box")[1]).toBe("2");
+  });
+
+  it("names a size's series by the name of its last delivery where it has one", async () => {
+    api.shareWeightsByWeek.mockResolvedValue([
+      // The variation delivered last may rank first.
+      point(42, "small", "2.450", 1, "Big family box"),
+      point(40, "smallSuccessor", "2.550", 1, "Family box"),
+      point(41, "medium", "4.100"),
+    ]);
+    renderPage();
+    await screen.findByRole("table", { name: CHART });
+
+    const bars = chart.series.filter((series) => !series.reference);
+    expect(bars.map((bar) => bar.label)).toEqual(["Vegetables · Big family box", MEDIUM]);
   });
 
   it("gives each size in the figures its colour from the chart", async () => {

@@ -359,7 +359,6 @@ const SORT_ORDER = "commissioning.sort_order";
 const CAPACITY = "commissioning.capacity";
 // The components button names whether the size is virtual.
 const PHYSICAL_SIZE_COMPONENTS = "commissioning.virtual_components_button.physical";
-const VIRTUAL_SIZE_COMPONENTS = "commissioning.virtual_components_button.virtual";
 
 async function startNewVariation() {
   await userEvent.click(
@@ -846,30 +845,6 @@ describe("ShareTypeVariationModal details", () => {
 
     expect(screen.getByTestId("components-modal")).toHaveTextContent("v-m");
     expect(screen.getByTestId("components-modal")).toHaveAttribute("data-size", "M");
-  });
-
-  it("offers no components to a size with no smaller one beside it, unless it has some", async () => {
-    const composition = { name: /^commissioning\.virtual_components_button\./ };
-    serverRows = [
-      ...serverRows,
-      variation({ id: "v-xs", size: "XS", sort_order: 0, capacity: 20, variation_type: "virtual" }),
-    ];
-    renderModal();
-    await loaded();
-
-    // The small sizes have no physical size below them; the virtual XS keeps
-    // its button to take its components out.
-    for (const capacity of [60, 50]) {
-      expect(within(rowWithCapacity(capacity)).queryByRole("button", composition)).toBeNull();
-    }
-    for (const capacity of [100, 40]) {
-      expect(
-        within(rowWithCapacity(capacity)).getByRole("button", { name: PHYSICAL_SIZE_COMPONENTS }),
-      ).toBeInTheDocument();
-    }
-    expect(
-      within(rowWithCapacity(20)).getByRole("button", { name: VIRTUAL_SIZE_COMPONENTS }),
-    ).toBeInTheDocument();
   });
 
   it("reloads the packing mode once components turn a size virtual or physical", async () => {

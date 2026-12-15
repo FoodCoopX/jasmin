@@ -506,6 +506,9 @@ class SubscriptionSerializer(
     share_type_variation_size = serializers.CharField(
         source="share_type_variation.size", read_only=True
     )
+    share_type_variation_size_name = serializers.CharField(
+        source="share_type_variation.size_name", read_only=True
+    )
     # DeliveryCycleOptions code (WEEKLY/ODD_WEEKS/…) of the share type — the
     # frontend localizes it. Same select_related("share_type_variation__share_type")
     # chain as share_type_name, so no extra query.

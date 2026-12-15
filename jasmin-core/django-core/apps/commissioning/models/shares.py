@@ -237,6 +237,7 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
         max_length=8,
         choices=ShareTypeVariationSizeOptions.choices,
     )
+    size_name = models.CharField(max_length=128, blank=True, default="", db_default="")
 
     picture = models.FileField(
         blank=True, null=True, upload_to="pictures_share_type_variation"
@@ -322,7 +323,8 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
         ]
 
     def __str__(self) -> str:
-        return f"{self.share_type} - {self.get_size_display()} ({self.variation_type})"
+        size = self.size_name or self.get_size_display()
+        return f"{self.share_type} - {size} ({self.variation_type})"
 
     def clean(self) -> None:
         super().clean()
@@ -362,6 +364,9 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
         ):
             if self.physical_components.exists():
                 raise ValidationError("Physical variations cannot have components")
+        from apps.commissioning.services import composed_sizes
+
+        composed_sizes.refuse_nested_composition(self)
 
         # Tenant-wide kill switch for the on-off feature. When the
         # tenant hasn't opted into per-delivery opt-in semantics, a
@@ -476,6 +481,11 @@ class ShareTypeVariation(JasminModel, TimeBoundMixin):
                 )
         return super().handle_succession(new_data)
 
+    @property
+    def size_label(self) -> str:
+        """The size as people see it: the row's name, else the size code."""
+        return self.size_name or self.size
+
 
 class VirtualVariationComponent(JasminModel):
     virtual_variation = models.ForeignKey(
@@ -522,6 +532,9 @@ class VirtualVariationComponent(JasminModel):
             != ShareTypeVariation.VariationType.PHYSICAL
         ):
             raise ValidationError("Components must be physical variations")
+        from apps.commissioning.services import composed_sizes
+
+        composed_sizes.refuse_composed_component(self)
 
 
 class ShareTypeVariationGrossPrice(JasminModel, TimeBoundMixin):

@@ -820,6 +820,7 @@ class PackingListBoxesMatrixService:
                         "key": cls._column_key(None, addon_ids),
                         "base_variation_id": None,
                         "base_size": "",
+                        "base_size_name": "",
                         "base_sort_order": 0,
                         "base_share_type_id": None,
                         "base_share_type_name": "",
@@ -839,6 +840,7 @@ class PackingListBoxesMatrixService:
                     "key": cls._column_key(base_variation_id, addon_ids),
                     "base_variation_id": base_variation_id,
                     "base_size": base_variation.size,
+                    "base_size_name": base_variation.size_name,
                     "base_sort_order": base_variation.sort_order,
                     "base_share_type_id": base_share_type.id,
                     "base_share_type_name": base_share_type.name or "",
@@ -908,6 +910,7 @@ class PackingListBoxesMatrixService:
         return {
             "variation_id": variation.id,
             "size": variation.size,
+            "size_name": variation.size_name,
             "sort_order": variation.sort_order,
             "share_type_id": share_type.id,
             "share_type_short_name": share_type.short_name or share_type.name or "",

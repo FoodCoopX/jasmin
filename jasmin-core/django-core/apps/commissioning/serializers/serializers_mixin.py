@@ -90,6 +90,15 @@ def mask_capacity_for_anonymous(
         data.pop(field, None)
 
 
+def rows_being_serialized(serializer: serializers.BaseSerializer) -> list:
+    """The rows ``serializer`` answers with in this run, for a lookup in one
+    query: the whole list or page under ``many=True``, which its parent holds,
+    else its own instance."""
+    if serializer.parent is not None and serializer.parent.instance is not None:
+        return list(serializer.parent.instance)
+    return [serializer.instance]
+
+
 class DeletableListSerializer(serializers.ListSerializer):
     """ListSerializer that pre-computes ``can_be_deleted`` in bulk.
 
@@ -292,7 +301,7 @@ class ShareTypeVariationStringMixin:
 
     @staticmethod
     def _format_variation_string(variation) -> str:
-        return f"{variation.share_type.name} - {variation.size}"
+        return f"{variation.share_type.name} - {variation.size_label}"
 
     def get_share_type_variation_string(self, obj) -> str:
         return self._format_variation_string(self._resolve_variation(obj))

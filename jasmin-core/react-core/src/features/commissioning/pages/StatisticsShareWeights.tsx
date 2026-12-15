@@ -34,9 +34,11 @@ const { Text } = Typography;
  *  another of the same size within the range continues its line, as the
  *  share-weights CSV export keeps one column per share type and size. */
 interface SizeSeries {
-  /** The size's first variation in the server's order, which names the line,
-   *  places it and gives it its id. */
+  /** The size's first variation in the server's order, which places the line
+   *  and gives it its id. */
   first: ShareWeightsByWeek;
+  /** The size's last delivery in the range, whose name the line goes by. */
+  last: ShareWeightsByWeek;
   pointsByWeek: Map<string, ShareWeightsByWeek[]>;
 }
 
@@ -51,8 +53,18 @@ function sizeSeriesOf(points: ShareWeightsByWeek[]): SizeSeries[] {
   const ordered = [...points].sort((a, b) => a.variation_rank - b.variation_rank);
   for (const point of ordered) {
     const key = `${shareTypeKey(point)}\u0000${point.size}`;
-    const size = bySize.get(key) ?? { first: point, pointsByWeek: new Map() };
+    const size = bySize.get(key) ?? {
+      first: point,
+      last: point,
+      pointsByWeek: new Map(),
+    };
     bySize.set(key, size);
+    if (
+      point.year > size.last.year ||
+      (point.year === size.last.year && point.week > size.last.week)
+    ) {
+      size.last = point;
+    }
     const weekKey = `${point.year}-${point.week}`;
     size.pointsByWeek.set(weekKey, [
       ...(size.pointsByWeek.get(weekKey) ?? []),
@@ -168,7 +180,7 @@ export default function StatisticsShareWeights() {
       });
       const label = variationLabel(
         size.first.share_type_name,
-        getShareTypeVariationSizeLabel(size.first.size),
+        getShareTypeVariationSizeLabel(size.first.size, size.last.size_name),
       );
       const color = colorOf.get(size) ?? palette[0];
       return [
@@ -183,8 +195,8 @@ export default function StatisticsShareWeights() {
         },
       ];
     });
-    // The summary table names each size by its first variation, as the chart
-    // does.
+    // The summary table's rows carry the id of each size's first variation,
+    // as the chart's series do.
     const colorByVariation = new Map(
       sizes.map((size) => [
         size.first.share_type_variation,
