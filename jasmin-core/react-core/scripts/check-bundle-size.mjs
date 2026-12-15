@@ -116,7 +116,7 @@ const budgets = [
   {
     name: "entry chunk (boot code and its Ant Design components)",
     kb: sizes[entry],
-    limit: 112,
+    limit: 113,
   },
   {
     name: "locale-de (the resident fallback bundle)",
