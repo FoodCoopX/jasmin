@@ -145,6 +145,8 @@ refactors, tests and tooling stay in the commit log.
 - After an upload of weekly share amounts, the estimate copied into the
   following week no longer includes share types with no delivery in that week,
   such as a share every other week.
+- When jasmin runs inside a host application, the delivery days page explains
+  how a pickup location's delivery day follows from its pickup times there.
 - A Redis that stops answering without closing its connections no longer hangs
   the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
   connect), so requests fail with an error and the readiness check reports the
