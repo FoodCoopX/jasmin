@@ -437,11 +437,9 @@ describe("ShareTypeVariationModal loading", () => {
     await loaded();
 
     expect(api.list).toHaveBeenCalledWith({ share_type: "st-veg" });
-    expect(
-      within(screen.getByRole("dialog")).getByText(
-        "commissioning.variations Vegetables",
-      ),
-    ).toBeInTheDocument();
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("commissioning.variations Vegetables")).toBeInTheDocument();
+    expect(dialog.getByText("commissioning.sizes_intro")).toBeInTheDocument();
     const medium = rowWithCapacity(100);
     expect(within(medium).getByText("commissioning.M")).toBeInTheDocument();
     expect(within(medium).getByText("Euro")).toBeInTheDocument();
@@ -522,9 +520,8 @@ describe("ShareTypeVariationModal loading", () => {
       .join("|");
     expect(headers).not.toMatch(/commissioning\.capacity/);
     expect(headers).not.toMatch(/commissioning\.description|commissioning\.picture/);
-    expect(headers).not.toMatch(
-      /commissioning\.allowed_for_trial_subscription/,
-    );
+    expect(headers).not.toMatch(/commissioning\.allowed_for_trial_subscription/);
+    expect(screen.getByText("commissioning.sizes_intro_weekly_upload")).toBeInTheDocument();
     for (const name of [
       "commissioning.configure_prices",
       "commissioning.edit_description",
@@ -544,6 +541,7 @@ describe("ShareTypeVariationModal loading", () => {
     renderModal();
     const prices = await screen.findAllByRole("button", { name: "commissioning.configure_prices" });
     expect(prices).toHaveLength(serverRows.length);
+    expect(screen.getByText("commissioning.sizes_intro_host")).toBeInTheDocument();
   });
 
   it("leaves the crate out where a host runs the delivery stations", async () => {

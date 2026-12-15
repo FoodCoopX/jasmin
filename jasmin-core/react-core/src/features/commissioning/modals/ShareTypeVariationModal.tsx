@@ -423,6 +423,26 @@ function sortOrderTaken(
   );
 }
 
+/**
+ * The intro over the sizes. When a size may change depends on what holds its
+ * rows: the subscriptions where the farm runs them, otherwise the imported
+ * amounts; a host that brings the sizes leaves the office none to add.
+ */
+function SizesIntro() {
+  const { t } = useTranslation();
+  const { getSetting } = useTenant();
+  const offersShareTypes = useCapability("share_types");
+  return (
+    <p className="modal-intro">
+      {!offersShareTypes
+        ? t("commissioning.sizes_intro_host")
+        : getSetting("uploads_weekly_share_amount", false)
+          ? t("commissioning.sizes_intro_weekly_upload")
+          : t("commissioning.sizes_intro")}
+    </p>
+  );
+}
+
 export default function ShareTypeVariationModal({
   visible,
   onClose,
@@ -847,7 +867,7 @@ export default function ShareTypeVariationModal({
           <LoadingState />
         ) : (
           <>
-            <p className="modal-intro">{t("commissioning.sizes_intro")}</p>
+            <SizesIntro />
             <EditableTable
               columns={columns}
               apiFunctions={apiFunctions}

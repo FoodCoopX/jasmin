@@ -619,6 +619,8 @@
   "confirm_undo_title": "Undo the last change?",
   "variations": "Sizes",
   "sizes_intro": "Each size has one row in force at a time, Monday to Sunday. For a changed size from a new season, add a new row of the same size from the Monday it applies; this works only once all subscriptions on the previous row end by then. A size can't end before its subscriptions do.",
+  "sizes_intro_weekly_upload": "Each size has one row in force at a time, Monday to Sunday. For a changed size from a new season, add a new row of the same size from the Monday it applies; this works only once no amounts are imported for the previous row from then on.",
+  "sizes_intro_host": "Each size has one row in force at a time, Monday to Sunday. The sizes and their rows come from Tapir; how jasmin packs and plans them is set here.",
   "prices_intro": "The price applies per delivery and share. Every subscription keeps the price it was created with; new subscriptions and renewals get the price in force on their first day. Once anyone has subscribed to the size, its prices can't be changed or deleted: a new price goes in as a new row from the Monday it applies.",
   "virtual_components_intro": "Is this size packed from smaller ones, e.g. an L from an M and an S? Tick those sizes and their number: it isn't planned or packed on its own, and its subscriptions count as the chosen sizes in planning and packing lists. With nothing ticked, it is a size of its own again.",
   "welcome": "Welcome!",
