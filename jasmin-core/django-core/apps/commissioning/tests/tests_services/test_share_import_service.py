@@ -18,7 +18,9 @@ from apps.commissioning.models import (
     ExternalShareDemand,
     Share,
     ShareImportBatch,
+    ShareType,
 )
+from apps.commissioning.models.choices import DeliveryCycleOptions
 from apps.commissioning.services.share_import_service import (
     ShareImportService,
 )
@@ -912,6 +914,30 @@ class TestForwardSeedNextWeek:
         row = ExternalShareDemand.objects.get(year=2026, delivery_week=16)
         assert row.is_estimate is False  # untouched
         assert row.quantity == 20  # not overwritten by week 15's 9
+
+    @pytest.mark.parametrize(
+        ("delivery_cycle", "seeded"),
+        [
+            (DeliveryCycleOptions.ODD_WEEKS, False),
+            (DeliveryCycleOptions.EVEN_WEEKS, True),
+            (DeliveryCycleOptions.ALL_FOUR_WEEKS, False),
+        ],
+    )
+    def test_seed_follows_the_delivery_cycle(
+        self, import_world, delivery_cycle, seeded
+    ):
+        # Week 16 is even: a share in odd weeks, or in every fourth week from
+        # week 1, has no delivery in it.
+        ShareType.objects.filter(pk=import_world["variation"].share_type.pk).update(
+            delivery_cycle=delivery_cycle
+        )
+
+        self._apply(year=2026, week=15, quantity=9, filename="w15.csv")
+
+        assert (
+            ExternalShareDemand.objects.filter(year=2026, delivery_week=16).exists()
+            is seeded
+        )
 
     def test_seed_leaves_out_a_variation_that_ends_this_week(self, import_world):
         # Replaced from week 16 on: an estimate on the old variation would put

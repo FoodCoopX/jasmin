@@ -24,7 +24,9 @@ Pipeline stages:
        running ahead of next week's real upload already has a number to
        plan against. The seed is skipped when next week already holds a
        REAL (non-estimate) upload, and is itself replaced when next week's
-       real file is later applied. "Next week" steps the ISO calendar
+       real file is later applied. Only rows whose variation and station
+       day still run next week, and whose share type's delivery cycle
+       delivers in it, are copied. "Next week" steps the ISO calendar
        forward 7 days, so the year / 53-week rollover is handled.
    Status -> ``applied``.
 
@@ -71,6 +73,7 @@ from ..models import (
 )
 from ..models.managers import active_on_date_q
 from ..models.mixin import TimeBoundMixin
+from .delivery_cycle import filter_weeks_by_delivery_cycle
 
 logger = logging.getLogger(__name__)
 
@@ -690,13 +693,17 @@ class ShareImportService:
         # Only the versions still running next week: copying a variation or
         # station-day replaced from next week on would put the estimate on the
         # closed version. Next week's real upload brings those rows on the new.
+        # And only the share types delivered next week: a share every other
+        # week has no share in the week after its delivery.
         next_monday = Week(next_year, next_week).monday()
-        running_variations = set(
-            ShareTypeVariation.objects.filter(
+        running_variations = {
+            variation_id
+            for variation_id, delivery_cycle in ShareTypeVariation.objects.filter(
                 active_on_date_q(next_monday),
                 pk__in={row.variation_id for row in rows},
-            ).values_list("pk", flat=True)
-        )
+            ).values_list("pk", "share_type__delivery_cycle")
+            if filter_weeks_by_delivery_cycle([(next_year, next_week)], delivery_cycle)
+        }
         running_station_days = set(
             DeliveryStationDay.objects.filter(
                 active_on_date_q(next_monday),
@@ -712,7 +719,7 @@ class ShareImportService:
         if len(next_rows) < len(rows):
             logger.info(
                 "share_import.seed.left_out batch=%s next_year=%s next_week=%s "
-                "rows=%s reason=version_ends",
+                "rows=%s reason=version_ends_or_not_delivered",
                 batch.pk,
                 next_year,
                 next_week,

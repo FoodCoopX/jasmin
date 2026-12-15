@@ -114,6 +114,9 @@ refactors, tests and tooling stay in the commit log.
   switches and the dialog's introduction are left out.
 - In a size's prices dialog the sum of article prices can be changed only on a
   current or future row; a row that ended before today keeps its sum.
+- After an upload of weekly share amounts, the estimate copied into the
+  following week no longer includes share types with no delivery in that week,
+  such as a share every other week.
 - A Redis that stops answering without closing its connections no longer hangs
   the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
   connect), so requests fail with an error and the readiness check reports the
