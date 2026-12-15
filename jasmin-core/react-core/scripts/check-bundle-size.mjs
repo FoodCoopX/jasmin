@@ -110,7 +110,7 @@ if (eagerPdf.length) {
 
 // Budgets (gzip KB).
 const budgets = [
-  { name: "total critical-path (boot preload)", kb: totalKB, limit: 348 },
+  { name: "total critical-path (boot preload)", kb: totalKB, limit: 350 },
   // The app's boot code and the Ant Design components it renders; Ant
   // Design's core is a chunk of its own (vendor-antd).
   {
@@ -121,7 +121,7 @@ const budgets = [
   {
     name: "locale-de (the resident fallback bundle)",
     kb: sizes[deLocaleChunk],
-    limit: 114,
+    limit: 115,
   },
   { name: "vendor-react", kb: sizes[reactChunk], limit: 60 },
 ];

@@ -220,9 +220,6 @@ refactors, tests and tooling stay in the commit log.
   cooperative shares before the upload, even if the amounts in the file were
   changed; further shares for that member go in through the cooperative-share
   list. The preview shows the skipped rows before anything is saved.
-- The share article list's CSV import offers an example list to download
-  beside the empty template: a few common vegetables with unit and share
-  type, to adjust and upload. It carries no organic status and no prices.
 - Copying a week of the weekly staff plan now also puts back the employees
   an entered absence took out of the source week. Each returns to the cells
   they held on that weekday in the latest of the eight weeks before it, as
