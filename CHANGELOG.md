@@ -7,6 +7,15 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+### Behaviour changes
+
+- Where jasmin runs inside a host application, Configuration › Delivery days
+  explains how a pickup location's delivery day follows from its pickup times:
+  the first day of the week (Monday to Sunday) with pickup times; further
+  pickup days belong to the same delivery and aren't commissioned separately.
+  The station notices page says that a station with several pickup days is
+  listed only under that delivery day.
+
 ## v2026.12.07.2
 
 ### Before or after deploying

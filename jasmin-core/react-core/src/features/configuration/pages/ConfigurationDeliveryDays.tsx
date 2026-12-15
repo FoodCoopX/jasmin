@@ -412,7 +412,14 @@ export default function ConfigurationDeliveryDays() {
             },
           },
           {
-            title: t("configuration.delivery_day"),
+            title: offersDeliveryStations ? (
+              t("configuration.delivery_day")
+            ) : (
+              <>
+                {t("configuration.delivery_day")}
+                <ToolTipIcon title={t("tooltip.delivery_day_synced")} />
+              </>
+            ),
             dataIndex: "day_number",
             key: "day_number",
             inputType: "select",
