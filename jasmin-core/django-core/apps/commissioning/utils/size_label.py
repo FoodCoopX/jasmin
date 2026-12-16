@@ -3,6 +3,16 @@ from __future__ import annotations
 from django.db.models import CharField, F, Value
 from django.db.models.functions import Coalesce, NullIf
 
+from ..models import ShareTypeVariation
+from ..models.choices import ShareTypeVariationSizeOptions
+
+# As the app shows them in German; the other sizes are their own label.
+_CSV_SIZE_LABELS: dict[str, str] = {
+    ShareTypeVariationSizeOptions.HALF: "HALB",
+    ShareTypeVariationSizeOptions.FULL: "GANZ",
+    ShareTypeVariationSizeOptions.ONESIZE: "X",
+}
+
 
 def size_label_expression(variation_path: str) -> Coalesce:
     """The share size as people see it, as a query expression: the variation
@@ -17,3 +27,8 @@ def size_label_expression(variation_path: str) -> Coalesce:
         F(f"{variation_path}__size"),
         output_field=CharField(),
     )
+
+
+def csv_size_label(variation: ShareTypeVariation) -> str:
+    """The share size in a CSV header, which is German for every tenant."""
+    return variation.size_name or _CSV_SIZE_LABELS.get(variation.size, variation.size)

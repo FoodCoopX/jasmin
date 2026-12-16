@@ -9,8 +9,7 @@ from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 from django.core.mail import EmailMultiAlternatives
-from django.template import TemplateDoesNotExist, TemplateSyntaxError
-from django.template.loader import render_to_string
+from django.template import Context, Engine, TemplateDoesNotExist, TemplateSyntaxError
 from django.utils import timezone
 from django.utils.module_loading import import_string
 
@@ -199,7 +198,9 @@ def _resolve_template(
     # Shipped Django template for a single (language, ext); None on miss.
     def _render_file(lang: str, ext: str) -> str | None:
         try:
-            return render_to_string(template_path(stem, lang, ext), context)
+            template = Engine.get_default().get_template(template_path(stem, lang, ext))
+            # A text body keeps "&" as it is: no mail client decodes "&amp;" there.
+            return template.render(Context(context, autoescape=ext != "txt"))
         except (
             TemplateDoesNotExist,
             TemplateSyntaxError,
@@ -226,7 +227,7 @@ def _resolve_template(
                 )
         html = template_renderer.render(override.body_html, context)
         text = (
-            template_renderer.render(override.body_text, context)
+            template_renderer.render(override.body_text, context, plain_text=True)
             if override.body_text
             else ""
         )

@@ -10,7 +10,7 @@ interface StornoInvoiceModalProps {
   open: boolean;
   /** Human-readable invoice number shown in the body. */
   invoiceLabel: string;
-  /** Whether the storno create+upload is in flight. */
+  /** Whether the storno is being created. */
   loading: boolean;
   onCancel: () => void;
   /** Called with the (non-empty) correction reason when confirmed. */
@@ -47,7 +47,9 @@ export default function StornoInvoiceModal({
           {t("commissioning.create_storno")}
         </Space>
       }
-      onCancel={onCancel}
+      // Closing the dialog wouldn't stop a cancellation already on its way.
+      onCancel={loading ? undefined : onCancel}
+      cancelButtonProps={{ disabled: loading }}
       onOk={() => onConfirm(reason)}
       confirmLoading={loading}
       okText={t("commissioning.create_storno")}

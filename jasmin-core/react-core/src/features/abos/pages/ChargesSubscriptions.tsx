@@ -17,7 +17,7 @@ import { MemberSelector, MonthSelector, YearSelector } from "@shared/selectors";
 import { ExplainerText, PageHeader, StatusTag, ToolTipIcon } from "@shared/ui";
 import type { StatusTagState } from "@shared/ui";
 import OpenMemberButton from "@features/members/components/OpenMemberButton";
-import { useCurrency, useDateFormat } from "@hooks/index";
+import { useCurrency, useDateFormat, useVariationLabel } from "@hooks/index";
 import { notify } from "@shared/utils";
 
 const CHARGE_TAG_STATE: Record<string, StatusTagState> = {
@@ -57,6 +57,7 @@ export default function ChargesSubscriptions() {
   const queryClient = useQueryClient();
   const { formatDate } = useDateFormat();
   const { formatCurrency, currencySymbol } = useCurrency();
+  const variationLabel = useVariationLabel();
 
   const [selectedMember, setSelectedMember] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<number>(dayjs().year());
@@ -240,7 +241,7 @@ export default function ChargesSubscriptions() {
               </span>
             );
           }
-          return r.charge.subscription_label;
+          return variationLabel(r.charge.subscription_label);
         },
       },
       {
@@ -314,7 +315,7 @@ export default function ChargesSubscriptions() {
       },
     ],
     // ``selectedStatus`` drives the row status-tag's aria-pressed state.
-    [t, formatDate, formatCurrency, selectedStatus],
+    [t, formatDate, formatCurrency, variationLabel, selectedStatus],
   );
 
   return (

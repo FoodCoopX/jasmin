@@ -20,6 +20,8 @@ interface PerItemResult {
   document_number?: string;
   already_sent?: boolean;
   error?: string;
+  /** Names a known reason, so it can be shown in the reader's language. */
+  error_code?: string;
 }
 
 interface JobResult {
@@ -252,7 +254,16 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
                   {
                     title: t("job_progress.col_detail"),
                     render: (_v, row) =>
-                      row.error ? <Text type="danger">{row.error}</Text> : null,
+                      row.error ? (
+                        <Text type="danger">
+                          {row.error_code
+                            ? t(`job_progress.reasons.${row.error_code}`, {
+                                // A backend newer than this tab may know more.
+                                defaultValue: row.error,
+                              })
+                            : row.error}
+                        </Text>
+                      ) : null,
                   },
                 ]}
               />

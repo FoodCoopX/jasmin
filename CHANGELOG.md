@@ -130,7 +130,27 @@ refactors, tests and tooling stay in the commit log.
 - Every PDF is written in the farm's language, whatever language the person
   creating it uses: offers, delivery notes, invoices (with their e-invoice
   data), the printed lists and the labels, their file names included. PDFs
-  stored before this update stay as they are.
+  stored before this update stay as they are. When the farm's language can't be
+  loaded, for example on a lost connection, no delivery note or invoice is
+  finalized, no invoice cancelled and no offer sent; a message asks to reload
+  the page.
+- Creating an invoice or a summary invoice on the invoices page from a delivery
+  note that is still a draft finalizes the delivery note, and now stores its
+  PDF too. Without it, the delivery note could not be sent by email. For a
+  delivery note finalized that way before, finalizing its invoice on that page
+  stores the missing PDF; a summary invoice does so for its deliveries in the
+  year shown.
+- Emails show names with an "&" correctly in the subject and in the plain-text
+  part: "Müller & Söhne" instead of "Müller &amp; Söhne". Links in the
+  plain-text part are no longer altered that way either.
+- When invoices, delivery notes, offers or reminders are sent to several
+  resellers at once, the result list gives the reason an email was not sent in
+  the language of the person reading it, no longer always in English; only
+  an unexpected technical error still comes in English.
+- A size without a name shows as everywhere else in the app in the list of
+  charges, a member's payment plan and the share weights CSV: "HALB", "GANZ" or
+  "X" in German instead of "Half", "Full" or "Onesize", and "XL" instead of
+  "Xl".
 - The share planning's "sum € per share" row compares a size without a sum of
   article prices with its net price per delivery, worked out from the gross
   price and its tax rate, so the comparison stays net like the articles it
@@ -146,7 +166,7 @@ refactors, tests and tooling stay in the commit log.
   set in a new column of the sizes dialog. Wherever the size is shown — office
   pages, member and public pages, printed lists, emails, CSV exports, the
   payments texts — the name stands in its place ("Gemüse - Familienkiste"
-  instead of "Gemüse - S"); a size without a name looks as before. On screen a
+  instead of "Gemüse - S"). On screen a
   table's columns grow with the longest name they show, in the lists of
   subscriptions and deliveries up to a limit where a longer name wraps, and a
   table that gets too wide scrolls sideways. Printed lists fit a name to its column: in smaller

@@ -221,7 +221,7 @@ class TestTargetWeightInEffect:
                 share_type_variation=variation,
             )
         dialect = get_csv_dialect()
-        label = f"{variation.share_type.name} {variation.get_size_display()}"
+        label = f"{variation.share_type.name} {variation.size}"
 
         def target_up_to(date_to: str) -> str:
             response = api_client.get(
@@ -263,6 +263,31 @@ class TestTargetWeightInEffect:
         assert share_row["share_type_variation_size"] == variation.size
         assert share_row["share_type_variation_size_name"] == "Familienkiste"
         assert f"{variation.share_type.name} Familienkiste" in header
+
+    @pytest.mark.parametrize(
+        ("size", "label"), [("HALF", "HALB"), ("ONE_SIZE", "X"), ("XL", "XL")]
+    )
+    def test_the_csv_shows_an_unnamed_size_as_the_app_does(
+        self, api_client, tenant, size, label
+    ):
+        variation = ShareTypeVariationFactory(size=size)
+        ShareFactory(
+            year=2026,
+            delivery_week=15,
+            delivery_day=SharesDeliveryDayFactory(day_number=2),
+            share_type_variation=variation,
+        )
+
+        response = api_client.get(
+            reverse("share-export-csv"),
+            {"date_from": "2026-04-06", "date_to": "2026-04-12"},
+        )
+        body = b"".join(response.streaming_content).decode("utf-8-sig")
+        header = next(
+            csv.reader(io.StringIO(body), delimiter=get_csv_dialect().delimiter)
+        )
+
+        assert header == ["KW", f"{variation.share_type.name} {label}"]
 
     def test_the_csv_keeps_two_sizes_of_one_name_apart(self, api_client, tenant):
         small = ShareTypeVariationFactory(size="S", size_name="Kiste")

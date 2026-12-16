@@ -39,7 +39,6 @@ import { SendOffersModal } from "@features/commissioning/modals";
 const OfferPDFGenerator = lazy(
   () => import("@features/commissioning/pdfs/forResellers/OfferPDFGenerator"),
 );
-import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { generateAndUploadOfferPDFs } from "@features/commissioning/pdfs/forResellers/generateOfferPDF";
 import { WeekSelector } from "@shared/selectors";
 import { OfferGroupSelector } from "@features/commissioning/selectors";
@@ -107,7 +106,6 @@ export default function Offers() {
   const offersAreLinked = useCapability("email_templates");
 
   const { t } = useTranslation();
-  const tenantT = useTenantLanguageT();
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
 
   const { value: pricesPerPU, onChange: handlePricesPerPUChange } =
@@ -245,7 +243,6 @@ export default function Offers() {
       resellers: sendingStatus.filter(({ id }) => resellerIds.includes(id)),
       personalized: usePersonalizedOffers,
       pricesPerPU,
-      t: tenantT,
       tenant,
       getSetting,
       logoUrl,

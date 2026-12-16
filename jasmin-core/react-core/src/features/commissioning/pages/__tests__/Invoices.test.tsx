@@ -35,18 +35,18 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
-// The farm's language, which PDFs are written in, told apart by its prefix.
-vi.mock("@hooks/configuration/useTenantLanguageT", () => {
-  const farmT = (key: string) => `farm:${key}`;
-  return { useTenantLanguageT: () => farmT };
-});
-
 // vi.hoisted for any spy that ends up as a *direct property value*
 // inside a vi.mock factory.
-const { notifyMock, axiosServiceMock } = vi.hoisted(() => ({
+const { notifyMock, axiosServiceMock, loadTenantLanguageT } = vi.hoisted(() => ({
   notifyMock: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
   axiosServiceMock: vi.fn(),
+  loadTenantLanguageT: vi.fn(),
 }));
+
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => key;
+  return { useTenantLanguageT: () => farmT, loadTenantLanguageT };
+});
 
 vi.mock("@shared/utils", () => ({
   notify: notifyMock,
@@ -69,7 +69,7 @@ vi.mock("@hooks/index", async () => {
     "@hooks/useTableRowSelection"
   );
   const tenant = makeUseTenantMock({
-    tenant: { id: "t-1" },
+    tenant: { tenant_language: "fr" },
     logoUrl: "https://example.test/logo.png",
   });
   return {
@@ -152,6 +152,13 @@ vi.mock("@shared/ui/JobProgressDrawer", () => ({
 vi.mock("@features/commissioning/pdfs/forResellers/generateInvoicePDF", () => ({
   generateAndUploadInvoicePDF: vi.fn().mockResolvedValue(undefined),
 }));
+
+vi.mock(
+  "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF",
+  () => ({
+    generateAndUploadDeliveryNotePDF: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 
 // Read lazily (inside the component body), so a plain module-scope const is
 // safe here — no vi.hoisted needed.
@@ -279,6 +286,7 @@ vi.mock("@shared/tables", async () => {
   };
 });
 
+import { generateAndUploadDeliveryNotePDF } from "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF";
 import { generateAndUploadInvoicePDF } from "@features/commissioning/pdfs/forResellers/generateInvoicePDF";
 import Invoices from "../Invoices";
 
@@ -312,6 +320,9 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+const storedDeliveryNotes = () =>
+  vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls.map(([id]) => id);
+
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -342,6 +353,7 @@ beforeEach(() => {
   axiosServiceMock.mockReset();
   resellerSelectorPropsMock.mockReset();
   createStornoMutateAsyncMock.mockReset().mockResolvedValue({ id: "storno-1" });
+  loadTenantLanguageT.mockReset().mockResolvedValue((key: string) => key);
   notifyMock.success.mockReset();
   notifyMock.error.mockReset();
   notifyMock.warning.mockReset();
@@ -483,11 +495,10 @@ describe("bulk finalize", () => {
     });
     bulkFinalizeMock.mockResolvedValue({
       results: [
-        { success: true, invoice_id: "inv-42" },
-        { success: true, invoice_id: "inv-43" },
+        { success: true, delivery_note_id: "dn-77", invoice_id: "inv-42" },
+        { success: true, delivery_note_id: "dn-78", invoice_id: "inv-43" },
       ],
     });
-    vi.mocked(generateAndUploadInvoicePDF).mockClear();
     vi.mocked(generateAndUploadInvoicePDF).mockRejectedValueOnce(
       new Error("render failed"),
     );
@@ -504,10 +515,141 @@ describe("bulk finalize", () => {
       );
     });
     expect(generateAndUploadInvoicePDF).toHaveBeenCalledTimes(2);
-    // The stored invoice is written in the farm's language.
-    const [, t] = vi.mocked(generateAndUploadInvoicePDF).mock.calls[0];
-    expect(t("commissioning.invoice")).toBe("farm:commissioning.invoice");
+    expect(storedDeliveryNotes()).toEqual(["dn-77", "dn-78"]);
+    const [, tenant] = vi.mocked(generateAndUploadInvoicePDF).mock.calls[0];
+    expect(tenant).toEqual({ tenant_language: "fr" });
   });
+
+  it("stores the PDF of every delivery note of a summary invoice", async () => {
+    const draft = { has_finalized_invoice: false, invoice_is_finalized: false };
+    ordersOverviewHookMock.mockReturnValue({
+      data: [
+        makeRow(draft),
+        makeRow({ ...draft, id: "ord-10", delivery_note_id: "dn-78" }),
+        makeRow({
+          ...draft,
+          id: "ord-11",
+          delivery_note_id: "dn-79",
+          invoice_id: "inv-43",
+        }),
+      ],
+      refetch: vi.fn(),
+    });
+    // The first order finalizes the invoice; the second finds it finalized.
+    bulkFinalizeMock.mockResolvedValue({
+      results: [{ success: true, delivery_note_id: "dn-77", invoice_id: "inv-42" }],
+      errors: [{ success: false, order_id: "ord-10", error: "already finalized" }],
+    });
+    renderPage();
+
+    await userEvent.click(screen.getByText("select-all"));
+    await userEvent.click(
+      screen.getByTestId("bulk-commissioning.finalize_invoices"),
+    );
+
+    await waitFor(() => expect(storedDeliveryNotes()).toEqual(["dn-77", "dn-78"]));
+    expect(generateAndUploadInvoicePDF).toHaveBeenCalledTimes(1);
+    // The invoice's own PDF comes first.
+    expect(
+      vi.mocked(generateAndUploadInvoicePDF).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(generateAndUploadDeliveryNotePDF).mock.invocationCallOrder[0],
+    );
+  });
+
+  it.each([
+    ["the selected invoices", "bulk-commissioning.finalize_invoices"],
+    ["one row's invoice", "bulk-commissioning.finalize_invoice"],
+  ])("leaves %s a draft while the farm's language can't be loaded", async (_what, button) => {
+    ordersOverviewHookMock.mockReturnValue({
+      data: [
+        makeRow({ has_finalized_invoice: false, invoice_is_finalized: false }),
+      ],
+      refetch: vi.fn(),
+    });
+    loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+    renderPage();
+
+    await userEvent.click(screen.getByText("select-all"));
+    await userEvent.click(screen.getByTestId(button));
+
+    await waitFor(() => expect(notifyMock.error).toHaveBeenCalledTimes(1));
+    expect(bulkFinalizeMock).not.toHaveBeenCalled();
+  });
+});
+
+// ── Creating invoices ───────────────────────────────────────────────────────
+
+describe("creating invoices", () => {
+  const CREATE_ONE = "bulk-commissioning.create_invoice";
+  const CREATE_SELECTED = "bulk-commissioning.create_invoice_for_selected";
+  const CREATE_SUMMARY = "bulk-commissioning.create_summary_invoice_for_selected";
+
+  beforeEach(() => {
+    const notInvoiced = {
+      has_invoice: false,
+      has_finalized_invoice: false,
+      invoice_is_finalized: false,
+      invoice_id: null,
+      delivery_note_is_finalized: false,
+    };
+    ordersOverviewHookMock.mockReturnValue({
+      data: [makeRow(notInvoiced), makeRow({ ...notInvoiced, id: "ord-10" })],
+      refetch: vi.fn(),
+    });
+  });
+
+  it.each([CREATE_ONE, CREATE_SELECTED])(
+    "stores the PDFs of the delivery notes it finalizes, but none of the draft invoice (%s)",
+    async (button) => {
+      bulkCreateDocsMock.mockResolvedValue({
+        results: [
+          { success: true, delivery_note_id: "dn-77", invoice_id: "inv-42" },
+          { success: false, delivery_note_id: "dn-78" },
+        ],
+      });
+      renderPage();
+
+      await userEvent.click(screen.getByText("select-all"));
+      await userEvent.click(screen.getByTestId(button));
+
+      await waitFor(() => expect(storedDeliveryNotes()).toEqual(["dn-77"]));
+      expect(bulkCreateDocsMock).toHaveBeenCalledWith({
+        ids: button === CREATE_ONE ? ["ord-9"] : ["ord-9", "ord-10"],
+        model: "invoice",
+      });
+      expect(generateAndUploadInvoicePDF).not.toHaveBeenCalled();
+    },
+  );
+
+  it("stores the PDFs of the delivery notes a summary invoice finalizes", async () => {
+    bulkCreateSummaryMock.mockResolvedValue({
+      included_orders: [{ delivery_note_id: "dn-77" }, { delivery_note_id: "dn-78" }],
+    });
+    renderPage();
+
+    await userEvent.click(screen.getByText("select-all"));
+    await userEvent.click(screen.getByTestId(CREATE_SUMMARY));
+
+    await waitFor(() => expect(storedDeliveryNotes()).toEqual(["dn-77", "dn-78"]));
+    expect(bulkCreateSummaryMock).toHaveBeenCalledWith({ ids: ["ord-9", "ord-10"] });
+  });
+
+  it.each([CREATE_ONE, CREATE_SELECTED, CREATE_SUMMARY])(
+    "creates nothing while the farm's language can't be loaded (%s)",
+    async (button) => {
+      loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+      renderPage();
+
+      await userEvent.click(screen.getByText("select-all"));
+      await userEvent.click(screen.getByTestId(button));
+
+      await waitFor(() => expect(notifyMock.error).toHaveBeenCalledTimes(1));
+      expect(loadTenantLanguageT).toHaveBeenCalledWith({ tenant_language: "fr" });
+      expect(bulkCreateDocsMock).not.toHaveBeenCalled();
+      expect(bulkCreateSummaryMock).not.toHaveBeenCalled();
+    },
+  );
 });
 
 // ── Storno happy path ───────────────────────────────────────────────────────
@@ -614,13 +756,58 @@ describe("storno flow", () => {
       id: "inv-42",
       data: { reason: "duplicate charge" },
     });
-    // The stored cancellation is written in the farm's language.
     await waitFor(() =>
       expect(generateAndUploadInvoicePDF).toHaveBeenCalledTimes(1),
     );
-    const [stornoId, t] = vi.mocked(generateAndUploadInvoicePDF).mock.calls[0];
+    const [stornoId] = vi.mocked(generateAndUploadInvoicePDF).mock.calls[0];
     expect(stornoId).toBe("storno-1");
-    expect(t("commissioning.storno")).toBe("farm:commissioning.storno");
+  });
+
+  it("cancels nothing while the farm's language can't be loaded, and says why", async () => {
+    loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+    renderPage();
+    await userEvent.click(
+      within(screen.getByTestId("row-actions")).getByText("commissioning.create_storno"),
+    );
+    const modal = await screen.findByRole("dialog");
+    await userEvent.type(within(modal).getByRole("textbox"), "duplicate charge");
+    await userEvent.click(
+      within(modal).getByRole("button", { name: /commissioning\.create_storno/ }),
+    );
+
+    await waitFor(() =>
+      expect(notifyMock.error).toHaveBeenCalledWith("no farm language"),
+    );
+    expect(createStornoMutateAsyncMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("can't be called off or sent twice while the farm's language loads", async () => {
+    let languageLoaded: () => void = () => {};
+    loadTenantLanguageT.mockReturnValue(
+      new Promise<void>((resolve) => (languageLoaded = resolve)),
+    );
+    renderPage();
+    await userEvent.click(
+      within(screen.getByTestId("row-actions")).getByText("commissioning.create_storno"),
+    );
+    const modal = await screen.findByRole("dialog");
+    await userEvent.type(within(modal).getByRole("textbox"), "duplicate charge");
+    const okButton = within(modal).getByRole("button", {
+      name: /commissioning\.create_storno/,
+    });
+    await userEvent.click(okButton);
+
+    expect(within(modal).getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await userEvent.click(okButton);
+    await userEvent.keyboard("{Escape}");
+    expect(createStornoMutateAsyncMock).not.toHaveBeenCalled();
+
+    languageLoaded();
+    await waitFor(() =>
+      expect(createStornoMutateAsyncMock).toHaveBeenCalledTimes(1),
+    );
+    expect(loadTenantLanguageT).toHaveBeenCalledTimes(1);
   });
 
   it("surfaces a toast and keeps the modal open when the storno endpoint rejects (the circular-ref / FinalizedError case)", async () => {

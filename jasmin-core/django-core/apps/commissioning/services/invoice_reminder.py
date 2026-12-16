@@ -23,6 +23,7 @@ from apps.shared.tenants.email_service import (
 )
 
 from .bulk_email_job import create_send_record_idempotent, emit_progress
+from .send_failures import SendFailure, order_send_failure
 
 logger = logging.getLogger(__name__)
 
@@ -200,10 +201,7 @@ def bulk_send_invoice_reminders(
     """
     from apps.commissioning.models import Order
     from apps.commissioning.services import InvoiceService
-    from apps.commissioning.services.bulk_results import (
-        format_order_error,
-        get_delivery_note_or_error,
-    )
+    from apps.commissioning.services.bulk_results import format_order_error
 
     orders = Order.objects.filter(id__in=order_ids).select_related(
         "delivery_note", "reseller", "reseller__contact"
@@ -219,11 +217,7 @@ def bulk_send_invoice_reminders(
             "failed": 0,
             "results": results,
             "errors": [
-                {
-                    "order_id": order_id,
-                    "error": "Order not found",
-                    "success": False,
-                }
+                {"order_id": order_id, **SendFailure.ORDER_NOT_FOUND.row_fields()}
                 for order_id in order_ids
             ],
         }
@@ -235,7 +229,7 @@ def bulk_send_invoice_reminders(
     # Resolve every delivery note's invoice in one batch up front, rather than
     # a per-order get_invoice_for_delivery_note() (1-2 queries each).
     # ``delivery_note`` is the reverse OneToOne (no ``_id`` attr) — access it
-    # the same safe way get_delivery_note_or_error does (select_related-cached).
+    # through getattr, as it raises where there is none (select_related-cached).
     invoice_by_delivery_note = InvoiceService.get_invoices_for_delivery_notes(
         [
             delivery_note.id
@@ -246,38 +240,34 @@ def bulk_send_invoice_reminders(
 
     for order in orders:
         try:
-            delivery_note, err = get_delivery_note_or_error(order)
-            if err:
-                errors.append(err)
+            delivery_note = getattr(order, "delivery_note", None)
+            if not delivery_note:
+                errors.append(order_send_failure(order, SendFailure.NO_DELIVERY_NOTE))
                 continue
             invoice = invoice_by_delivery_note.get(delivery_note.id)
             if not invoice:
-                errors.append(
-                    format_order_error(order, "No invoice found for this delivery note")
-                )
+                errors.append(order_send_failure(order, SendFailure.NO_INVOICE))
                 continue
             if not invoice.is_finalized:
-                errors.append(format_order_error(order, "Invoice is not finalized"))
+                errors.append(
+                    order_send_failure(order, SendFailure.INVOICE_NOT_FINALIZED)
+                )
                 continue
             if invoice.cancelled_by_invoice_id:
                 # No reminders for a cancelled (storno'd) invoice — it is no
                 # longer an outstanding payable.
-                errors.append(format_order_error(order, "Invoice has been cancelled"))
+                errors.append(order_send_failure(order, SendFailure.INVOICE_CANCELLED))
                 continue
             if invoice.has_been_paid:
                 # A paid invoice is no longer an outstanding payable — never dun
                 # it. Defense-in-depth: the UI also disables the send button for
                 # paid rows, but a TOCTOU race or direct API call could slip one
                 # through.
-                errors.append(
-                    format_order_error(order, "Invoice has already been paid")
-                )
+                errors.append(order_send_failure(order, SendFailure.INVOICE_PAID))
                 continue
             reseller = order.reseller
             if not reseller.invoice_email:
-                errors.append(
-                    format_order_error(order, "No email address found for reseller")
-                )
+                errors.append(order_send_failure(order, SendFailure.NO_EMAIL_ADDRESS))
                 continue
             bucket = by_reseller[str(reseller.id)]
             bucket["reseller"] = reseller
@@ -368,9 +358,7 @@ def bulk_send_invoice_reminders(
         else:
             failed_buckets += 1
             for order, _inv in invoices_with_orders:
-                errors.append(
-                    format_order_error(order, "Failed to send reminder email")
-                )
+                errors.append(order_send_failure(order, SendFailure.not_sent()))
         processed += 1
         _emit_progress()
 

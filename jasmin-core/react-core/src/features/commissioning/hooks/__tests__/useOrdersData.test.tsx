@@ -41,14 +41,8 @@ vi.mock("react-i18next", () => {
 
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
-  const tenant = makeUseTenantMock();
+  const tenant = makeUseTenantMock({ tenant: { tenant_language: "fr" } });
   return { useTenant: () => tenant };
-});
-
-// The farm's language, which PDFs are written in, told apart by its prefix.
-vi.mock("@hooks/configuration/useTenantLanguageT", () => {
-  const farmT = (key: string) => `farm:${key}`;
-  return { useTenantLanguageT: () => farmT };
 });
 
 // Finalizing renders and uploads PDFs.
@@ -538,7 +532,7 @@ describe("useOrdersData PDFs after finalizing", () => {
     "handleFinalizeInvoicesSuccess",
     "handleFinalizeDeliveryNotesSuccess",
     "handleCreateInvoiceSuccess",
-  ] as const)("stores the PDFs in the farm's language (%s)", async (handler) => {
+  ] as const)("stores the farm's PDFs of what was finalized (%s)", async (handler) => {
     const { result } = renderOrders();
 
     await act(async () => {
@@ -547,14 +541,16 @@ describe("useOrdersData PDFs after finalizing", () => {
       });
     });
 
-    const calls = [
+    const stored = [
       ...vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls,
       ...vi.mocked(generateAndUploadInvoicePDF).mock.calls,
-    ];
-    expect(calls).toHaveLength(handler === "handleFinalizeInvoicesSuccess" ? 2 : 1);
-    for (const [, t] of calls) {
-      expect(t("commissioning.amount")).toBe("farm:commissioning.amount");
-    }
+    ].map(([id, tenant]) => [id, tenant]);
+    const farm = { tenant_language: "fr" };
+    expect(stored).toEqual(
+      handler === "handleFinalizeInvoicesSuccess"
+        ? [["dn-1", farm], ["inv-1", farm]]
+        : [["dn-1", farm]],
+    );
   });
 
   it("generates every PDF and says how many failed", async () => {

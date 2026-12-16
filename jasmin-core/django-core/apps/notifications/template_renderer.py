@@ -14,6 +14,8 @@ Supported syntax (intentionally tiny):
                         HTML-escaped just like ``{{ var }}``, so a tenant
                         admin can't smuggle markup through the triple-brace form.
 
+Text bodies and subjects (``plain_text``) are rendered without escaping.
+
 That's the whole grammar. No conditionals, no loops, no filters. If a
 tenant needs branching they can edit two templates (e.g. one per locale)
 and pick one in code. The variables registry per slug tells the editor
@@ -171,9 +173,12 @@ def render(
     context: Mapping[str, Any],
     *,
     raw_keys: frozenset[str] = RAW_KEYS,
+    plain_text: bool = False,
 ) -> str:
     """Render ``template`` with the given context. ``raw_keys`` names context
-    keys emitted unescaped even via ``{{ key }}`` (trusted server-built markup)."""
+    keys emitted unescaped even via ``{{ key }}`` (trusted server-built markup).
+    ``plain_text`` escapes nothing: no mail client decodes ``&amp;`` in a text
+    body or a subject. Never pass it for a body sent as HTML."""
     if not template:
         return ""
 
@@ -185,7 +190,7 @@ def render(
         # (``raw_keys``). A tenant admin wrapping a user-controlled field in
         # ``{{{ }}}`` gets it HTML-escaped instead — the safe default — so the
         # triple-brace syntax can't be turned into an XSS vector in the body.
-        return value if key in raw_keys else escape(value, quote=True)
+        return value if plain_text or key in raw_keys else escape(value, quote=True)
 
     out = _RAW_RE.sub(raw_sub, template)
 
@@ -194,11 +199,12 @@ def render(
         value = _resolve(key, context)
         # Trusted, pre-escaped server markup is emitted as-is; all other
         # substitutions stay HTML-escaped (the safe default).
-        return value if key in raw_keys else escape(value, quote=True)
+        return value if plain_text or key in raw_keys else escape(value, quote=True)
 
     return _ESCAPED_RE.sub(escaped_sub, out)
 
 
 def render_subject(template: str, context: Mapping[str, Any]) -> str:
-    """Render a subject line. Same rules, but newlines are stripped."""
-    return render(template, context).replace("\n", " ").replace("\r", " ").strip()
+    """Render a subject line: plain text, newlines stripped."""
+    subject = render(template, context, plain_text=True)
+    return subject.replace("\n", " ").replace("\r", " ").strip()

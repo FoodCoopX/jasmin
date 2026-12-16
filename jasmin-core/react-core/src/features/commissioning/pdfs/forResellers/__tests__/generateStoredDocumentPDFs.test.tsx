@@ -1,0 +1,99 @@
+/**
+ * The delivery note and invoice PDFs the browser stores once a document is
+ * finalized: both are written in the farm's language, file names included, and
+ * none is stored while that language can't be loaded. What the documents print
+ * is covered elsewhere, so the PDF renderer and the data builders are stubbed.
+ */
+import type { ReactElement } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { loadTenantLanguageT, upload, rendered } = vi.hoisted(() => ({
+  loadTenantLanguageT: vi.fn(),
+  upload: vi.fn(),
+  rendered: [] as Record<string, unknown>[],
+}));
+
+vi.mock("@hooks/configuration/useTenantLanguageT", () => ({ loadTenantLanguageT }));
+
+vi.mock("@shared/services/api", () => ({
+  default: { post: (...args: unknown[]) => upload(...args) },
+}));
+
+vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
+  commissioningInvoicesRetrieve: async (id: string) => ({ id, file: null }),
+  commissioningDeliveryNotesRetrieve: async (id: string) => ({ id, file: null }),
+}));
+
+vi.mock("@react-pdf/renderer", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@react-pdf/renderer")>()),
+  pdf: (document: ReactElement<Record<string, unknown>>) => {
+    rendered.push(document.props);
+    return { toBlob: async () => new Blob(["pdf"]) };
+  },
+}));
+
+vi.mock("../InvoicePDF", () => ({ default: () => null }));
+vi.mock("../DeliveryNotePDF", () => ({ default: () => null }));
+vi.mock("../resellerPdfContext", () => ({ buildResellerPdfContext: async () => ({}) }));
+vi.mock("../../qrcodeGenerator", () => ({ generatePaymentQRCode: async () => null }));
+vi.mock("../../zugferd", () => ({ generateZUGFeRDXML: () => "<xml/>" }));
+vi.mock("../resellerPdfData", () => ({
+  buildBankDetails: () => ({}),
+  resolvePaymentTerms: () => ({}),
+  buildInvoicePdfData: () => ({
+    invoice: { prefix: "RE", invoice_number: 12, document_type: "invoice" },
+    totals: { brutto: 10 },
+  }),
+  buildDeliveryNotePdfData: () => ({
+    deliveryNote: { prefix: "LS", delivery_note_number: 31 },
+  }),
+}));
+
+import { generateAndUploadDeliveryNotePDF } from "../generateDeliveryNotePDF";
+import { generateAndUploadInvoicePDF } from "../generateInvoicePDF";
+
+const FARM = { tenant_language: "fr" };
+const noSetting = () => undefined;
+
+const storeInvoice = () => generateAndUploadInvoicePDF("inv-12", FARM, noSetting, null);
+const storeDeliveryNote = () => generateAndUploadDeliveryNotePDF("dn-31", FARM, noSetting, null);
+
+const uploadedFileName = (field: string) =>
+  ((upload.mock.calls[0][1] as FormData).get(field) as File).name;
+
+beforeEach(() => {
+  rendered.length = 0;
+  upload.mockReset().mockResolvedValue(undefined);
+  loadTenantLanguageT.mockReset().mockResolvedValue((key: string) => `farm:${key}`);
+});
+
+describe("stored reseller documents", () => {
+  it("writes an invoice and its e-invoice file name in the farm's language", async () => {
+    await storeInvoice();
+
+    expect(loadTenantLanguageT).toHaveBeenCalledWith(FARM);
+    const t = rendered[0].t as (key: string) => string;
+    expect(t("commissioning.amount")).toBe("farm:commissioning.amount");
+    expect(uploadedFileName("file")).toBe("farm:commissioning.invoice-RE-12.pdf");
+    expect(uploadedFileName("xml_file")).toBe("farm:commissioning.invoice-RE-12.xml");
+  });
+
+  it("writes a delivery note in the farm's language", async () => {
+    await storeDeliveryNote();
+
+    expect(loadTenantLanguageT).toHaveBeenCalledWith(FARM);
+    const t = rendered[0].t as (key: string) => string;
+    expect(t("commissioning.amount")).toBe("farm:commissioning.amount");
+    expect(uploadedFileName("file")).toBe("farm:commissioning.delivery_note-LS-31.pdf");
+  });
+
+  it.each([
+    ["invoice", storeInvoice],
+    ["delivery note", storeDeliveryNote],
+  ])("stores no %s while the farm's language can't be loaded", async (_document, store) => {
+    loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+
+    await expect(store()).rejects.toThrow("no farm language");
+    expect(upload).not.toHaveBeenCalled();
+  });
+});

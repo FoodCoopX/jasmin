@@ -36,14 +36,8 @@ vi.mock("react-i18next", () => ({
 
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
-  const tenant = makeUseTenantMock();
+  const tenant = makeUseTenantMock({ tenant: { tenant_language: "fr" } });
   return { useTenant: () => tenant };
-});
-
-// The farm's language, which PDFs are written in, told apart by its prefix.
-vi.mock("@hooks/configuration/useTenantLanguageT", () => {
-  const farmT = (key: string) => `farm:${key}`;
-  return { useTenantLanguageT: () => farmT };
 });
 
 vi.mock("@shared/contexts/AuthContext", () => ({
@@ -186,23 +180,15 @@ describe("Offers sending with PDFs", () => {
       ),
     );
     expect(uploadPdfs).toHaveBeenCalledWith(
-      expect.objectContaining({ offerGroupId: "og-1", resellers: [BISTRO] }),
+      expect.objectContaining({
+        offerGroupId: "og-1",
+        resellers: [BISTRO],
+        tenant: { tenant_language: "fr" },
+      }),
     );
     expect(uploadPdfs.mock.invocationCallOrder[0]).toBeLessThan(
       sendEmails.mock.invocationCallOrder[0],
     );
-  });
-
-  it("writes the PDFs in the farm's language, not the sender's", async () => {
-    renderPage();
-    const dialog = await openSendDialog();
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: /commissioning\.send \(2\)/ }),
-    );
-
-    await waitFor(() => expect(uploadPdfs).toHaveBeenCalled());
-    const { t } = uploadPdfs.mock.calls[0][0] as { t: (key: string) => string };
-    expect(t("commissioning.offer")).toBe("farm:commissioning.offer");
   });
 
   it("sends no email when a PDF can't be uploaded", async () => {

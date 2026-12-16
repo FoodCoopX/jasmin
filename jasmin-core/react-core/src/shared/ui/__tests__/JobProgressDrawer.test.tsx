@@ -75,6 +75,28 @@ describe("JobProgressDrawer", () => {
     expect(screen.getByText("job_progress.failure")).toBeInTheDocument();
   });
 
+  it("gives a known reason in the reader's language, any other as it came", () => {
+    useJobMock.mockReturnValue(
+      finishedJob({
+        errors: [
+          {
+            order_id: "ord-1",
+            error: "PDF not yet uploaded",
+            error_code: "pdf_missing",
+            success: false,
+          },
+          { order_id: "ord-2", error: "connection lost", success: false },
+        ],
+      }),
+    );
+
+    render(<JobProgressDrawer jobId="job-1" onClose={vi.fn()} />);
+
+    expect(screen.getByText("job_progress.reasons.pdf_missing")).toBeInTheDocument();
+    expect(screen.queryByText("PDF not yet uploaded")).not.toBeInTheDocument();
+    expect(screen.getByText("connection lost")).toBeInTheDocument();
+  });
+
   it("keys each row by its order or reseller, never by its position", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     useJobMock.mockReturnValue(

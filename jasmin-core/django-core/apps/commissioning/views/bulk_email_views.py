@@ -213,7 +213,7 @@ class BulkSendOffersViaEmailView(APIViewRolePermissionsMixin, APIView):
             "holds ``total_processed``, ``successful``, ``failed`` and "
             "``results``: one entry per reseller with ``reseller_id``, "
             "``reseller_name``, ``success`` and, where it applies, ``error`` "
-            "or ``already_sent``." + _WITHIN_THE_REQUEST
+            "with its ``error_code``, or ``already_sent``." + _WITHIN_THE_REQUEST
         ),
         request=BulkSendOffersRequestSerializer,
         responses={

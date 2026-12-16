@@ -1,4 +1,4 @@
-import type { TFunction } from "i18next";
+import { loadTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { commissioningInvoicesRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import axiosService from "@shared/services/api";
 import { generatePaymentQRCode } from "../qrcodeGenerator";
@@ -13,8 +13,7 @@ import {
 
 /**
  * Standalone function to generate invoice PDF + XML and upload both
- * to the backend. Called from Invoices.tsx after finalization succeeds,
- * and from useOrdersData.ts in the bulk-finalize flow.
+ * to the backend. Called after finalization succeeds.
  *
  * Lazy-loading note: ``@react-pdf/renderer`` and the ``InvoicePDF``
  * document component are dynamic-imported inside the function body.
@@ -29,7 +28,6 @@ import {
  */
 export async function generateAndUploadInvoicePDF(
   invoiceId: string,
-  t: TFunction,
   tenant: Record<string, unknown> | null,
   getSetting: (key: string) => unknown,
   logoUrl: string | null | undefined,
@@ -42,6 +40,7 @@ export async function generateAndUploadInvoicePDF(
     return;
   }
 
+  const t = await loadTenantLanguageT(tenant);
   const bankDetails = buildBankDetails(tenant);
   const invoicePdfData = buildInvoicePdfData(invoiceData, bankDetails);
 

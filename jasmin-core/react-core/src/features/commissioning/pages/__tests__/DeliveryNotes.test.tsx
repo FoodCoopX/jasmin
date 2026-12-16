@@ -40,18 +40,18 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
-// The farm's language, which PDFs are written in, told apart by its prefix.
-vi.mock("@hooks/configuration/useTenantLanguageT", () => {
-  const farmT = (key: string) => `farm:${key}`;
-  return { useTenantLanguageT: () => farmT };
-});
-
 // Notify must come from vi.hoisted — the factory references it as a
 // direct property value (see CustomerOrderPage test for the canonical
 // case where lazy wrapping wasn't possible).
-const { notifyMock } = vi.hoisted(() => ({
+const { notifyMock, loadTenantLanguageT } = vi.hoisted(() => ({
   notifyMock: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+  loadTenantLanguageT: vi.fn(),
 }));
+
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => key;
+  return { useTenantLanguageT: () => farmT, loadTenantLanguageT };
+});
 vi.mock("@shared/utils", () => ({
   notify: notifyMock,
   getErrorMessage: (err: unknown, fallback?: string) => {
@@ -71,7 +71,7 @@ vi.mock("@hooks/index", async () => {
   // selection behaves as in production.
   const { useYearWeekState } = await import("@hooks/useYearWeekState");
   const tenant = makeUseTenantMock({
-    tenant: { id: "t-1" },
+    tenant: { tenant_language: "fr" },
     logoUrl: "https://example.test/logo.png",
   });
   return {
@@ -306,6 +306,7 @@ beforeEach(() => {
   dnContentsPatchMock.mockReset();
   dnDestroyMock.mockReset();
   sendToResellerMock.mockReset();
+  loadTenantLanguageT.mockReset().mockResolvedValue((key: string) => key);
   notifyMock.success.mockReset();
   notifyMock.error.mockReset();
   notifyMock.warning.mockReset();
@@ -405,7 +406,7 @@ describe("bulk finalize button", () => {
     expect(arg.model).toBe("delivery_note");
   });
 
-  it("stores the finalized delivery note's PDF in the farm's language", async () => {
+  it("stores the finalized delivery note's PDF", async () => {
     bulkFinalizeMock.mockResolvedValue({
       results: [{ success: true, delivery_note_id: "dn-7" }],
     });
@@ -416,11 +417,23 @@ describe("bulk finalize button", () => {
     await waitFor(() =>
       expect(generateAndUploadDeliveryNotePDF).toHaveBeenCalledTimes(1),
     );
-    const [id, t] = vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls[0];
+    const [id, tenant] = vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls[0];
     expect(id).toBe("dn-7");
-    expect(t("commissioning.delivery_note")).toBe(
-      "farm:commissioning.delivery_note",
-    );
+    expect(tenant).toEqual({ tenant_language: "fr" });
+    expect(loadTenantLanguageT).toHaveBeenCalledWith({ tenant_language: "fr" });
+  });
+
+  it.each([
+    ["the selected delivery notes", FINALIZE_BUTTON_TESTID],
+    ["one row's delivery note", "bulk-commissioning.finalize_delivery_note"],
+  ])("leaves %s a draft while the farm's language can't be loaded", async (_what, button) => {
+    loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+    renderPage();
+    await userEvent.click(screen.getByText("select-all"));
+    await userEvent.click(screen.getByTestId(button));
+
+    await waitFor(() => expect(notifyMock.error).toHaveBeenCalledTimes(1));
+    expect(bulkFinalizeMock).not.toHaveBeenCalled();
   });
 
   it("surfaces a notify.error toast when the backend bounces with a 409 FinalizedError", async () => {

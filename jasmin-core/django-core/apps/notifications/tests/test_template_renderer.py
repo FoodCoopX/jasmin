@@ -111,6 +111,20 @@ class TestRenderSubject:
         assert out.strip().startswith("Hello")
         assert "Bia" in out
 
+    def test_keeps_special_characters(self):
+        out = render_subject("{{name}}: {{{name}}}", {"name": "Hof & Söhne"})
+        assert out == "Hof & Söhne: Hof & Söhne"
+
+
+class TestRenderPlainText:
+    def test_escapes_nothing(self):
+        out = render("{{a}} {{{a}}}", {"a": 'Hof & "Co"'}, plain_text=True)
+        assert out == 'Hof & "Co" Hof & "Co"'
+
+    def test_still_refuses_private_segments(self):
+        out = render("[{{x.__class__}}]", {"x": _FakeModel()}, plain_text=True)
+        assert out == "[]"
+
 
 class _FakeModel:
     """Stand-in for a Django model instance: a plain data attribute plus a

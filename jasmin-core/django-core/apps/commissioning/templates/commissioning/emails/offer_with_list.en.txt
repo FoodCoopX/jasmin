@@ -1,4 +1,4 @@
-{% autoescape off %}Hi {{ reseller.name }},
+Hi {{ reseller.name }},
 
 Here is the offer for {{ offer.period }}, also attached as a PDF:
 
@@ -7,4 +7,3 @@ Here is the offer for {{ offer.period }}, also attached as a PDF:
 {{ order_instructions_text }}
 
 — The {{ tenant_name }} team
-{% endautoescape %}

@@ -1,4 +1,4 @@
-import type { TFunction } from "i18next";
+import { loadTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import {
   commissioningOffersList,
   commissioningUploadOfferPdfCreate,
@@ -17,7 +17,6 @@ interface OfferPdfUpload {
   /** Whether the PDF carries the reseller's address. */
   personalized: boolean;
   pricesPerPU: boolean;
-  t: TFunction;
   tenant: Record<string, unknown> | null;
   getSetting: (key: string) => unknown;
   logoUrl: string | null | undefined;
@@ -39,13 +38,13 @@ export async function generateAndUploadOfferPDFs({
   resellers,
   personalized,
   pricesPerPU,
-  t,
   tenant,
   getSetting,
   logoUrl,
   bioLogoUrl,
 }: OfferPdfUpload): Promise<void> {
-  const [offers, context, { pdf }, { default: OfferPDF }] = await Promise.all([
+  const [t, offers, context, { pdf }, { default: OfferPDF }] = await Promise.all([
+    loadTenantLanguageT(tenant),
     commissioningOffersList({
       year,
       delivery_week: deliveryWeek,

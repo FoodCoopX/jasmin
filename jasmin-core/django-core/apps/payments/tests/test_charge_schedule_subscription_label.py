@@ -1,5 +1,5 @@
 """The label a charge schedule gives its subscription: share type and size, the
-size by its name where the size has one."""
+size by its name where the size has one, else by its code."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from apps.payments.serializers import ChargeScheduleSerializer
 class TestSubscriptionLabel:
     @pytest.mark.parametrize(
         ("size_name", "label"),
-        [("", "Gemüse – Xl"), ("Familienkiste", "Gemüse – Familienkiste")],
+        [("", "Gemüse - XL"), ("Familienkiste", "Gemüse - Familienkiste")],
     )
     def test_names_the_size(self, tenant, size_name, label):
         subscription = SubscriptionFactory(

@@ -120,7 +120,7 @@ from ..utils.iso_week_utils import week_day_to_date
 from ..utils.lookup import get_or_404
 from ..utils.query_params import validate_query_params
 from ..utils.share_type_variation_amounts import succession_chains
-from ..utils.size_label import size_label_expression
+from ..utils.size_label import csv_size_label, size_label_expression
 from ..utils.sort_order import size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight
 from .base_viewsets import BaseArchivableViewSet, CanBeDeletedDestroyMixin
@@ -1491,10 +1491,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         variations: dict[str, dict] = {}
         for share in filtered:
             variation = share.share_type_variation
-            key = f"{variation.share_type.name} {variation.get_size_display()}"
-            size = variation.size_name or variation.get_size_display()
+            key = f"{variation.share_type.name} {variation.size}"
             variations[key] = {
-                "label": f"{variation.share_type.name} {size}",
+                "label": f"{variation.share_type.name} {csv_size_label(variation)}",
                 # Kept as Decimal (it's a DecimalField) and quantized by the
                 # CSV formatter; a float cast would introduce binary
                 # floating-point drift.
@@ -1516,7 +1515,7 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         ] = {}
         for share in filtered:
             variation = share.share_type_variation
-            key = f"{variation.share_type.name} {variation.get_size_display()}"
+            key = f"{variation.share_type.name} {variation.size}"
             share_weight = mean_weight(
                 [share.weight1, share.weight2, share.weight3, share.weight4]
             )

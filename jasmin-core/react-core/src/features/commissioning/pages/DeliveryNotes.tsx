@@ -14,6 +14,7 @@ import {
 import { generatePdfFilename, notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
 import type {
+  BulkDocumentRequest,
   BulkOperationResponse,
   CombinedOrderOverview,
   CommissioningOrdersOverviewListParams,
@@ -54,7 +55,10 @@ import {
   useTenant,
   useYearWeekState,
 } from "@hooks/index";
-import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import {
+  loadTenantLanguageT,
+  useTenantLanguageT,
+} from "@hooks/configuration/useTenantLanguageT";
 
 /** A table row: the generated overview shape + the EditableTable key. */
 type DeliveryNoteOverviewRow = CombinedOrderOverview & TableRecord;
@@ -149,7 +153,6 @@ export default function DeliveryNotes() {
           (id) => () =>
             generateAndUploadDeliveryNotePDF(
               id,
-              tenantT,
               tenant,
               getSetting,
               logoUrl,
@@ -161,7 +164,15 @@ export default function DeliveryNotes() {
 
       refetchOrders();
     },
-    [t, tenantT, tenant, getSetting, logoUrl, bioLogoUrl, refetchOrders],
+    [t, tenant, getSetting, logoUrl, bioLogoUrl, refetchOrders],
+  );
+
+  const finalizeDeliveryNotes = useCallback(
+    async (payload: BulkDocumentRequest) => {
+      await loadTenantLanguageT(tenant);
+      return commissioningBulkFinalizeDocumentsCreate(payload);
+    },
+    [tenant],
   );
 
   // Delivery-note ids of the selected rows that carry a finalized delivery
@@ -308,7 +319,7 @@ export default function DeliveryNotes() {
                   record.has_delivery_note && (
                     <BulkActionButton
                       selectedIds={[record.id]}
-                      apiFunction={commissioningBulkFinalizeDocumentsCreate}
+                      apiFunction={finalizeDeliveryNotes}
                       buttonText={t("commissioning.finalize_delivery_note")}
                       buttonProps={{
                         type: "primary",
@@ -345,6 +356,7 @@ export default function DeliveryNotes() {
     [
       data.length,
       documentColumns,
+      finalizeDeliveryNotes,
       handleFinalizeDeliveryNotesSuccess,
       handleOpenModal,
       handleSendDeliveryNoteToReseller,
@@ -397,7 +409,7 @@ export default function DeliveryNotes() {
         />
         <BulkActionButton
           selectedIds={selectedRowKeys}
-          apiFunction={commissioningBulkFinalizeDocumentsCreate}
+          apiFunction={finalizeDeliveryNotes}
           buttonText={t("commissioning.finalize_delivery_notes")}
           buttonProps={{ type: "primary", danger: true }}
           disabled={

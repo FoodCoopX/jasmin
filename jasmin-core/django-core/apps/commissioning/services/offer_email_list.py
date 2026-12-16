@@ -24,6 +24,7 @@ from ..constants import get_offer_price_tiers
 from ..models import Offer, Reseller
 from ..models.choices import VegetableSizeOptions
 from .documentation_export_service import DocumentationExportService
+from .send_failures import SendFailure
 
 _TEXTS = {
     "de": {
@@ -58,15 +59,15 @@ class _Line(NamedTuple):
 
 def offer_email_obstacle(
     reseller: Reseller, offers: Iterable[Offer], attachments: list[tuple]
-) -> str | None:
+) -> SendFailure | None:
     """Why the reseller's offer email can't go out, or None. ``attachments``
     holds their offer PDF; an email never goes out without it."""
     if not reseller.contact.email:
-        return "No email address found for reseller"
+        return SendFailure.NO_EMAIL_ADDRESS
     if not _listed_offers(reseller, offers):
-        return "No finalized offer with a price for this reseller"
+        return SendFailure.NO_OFFER_FOR_RESELLER
     if not attachments:
-        return "The offer PDF is missing: reload the page and send again"
+        return SendFailure.OFFER_PDF_MISSING
     return None
 
 

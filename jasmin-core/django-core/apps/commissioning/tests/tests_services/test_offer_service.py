@@ -1060,6 +1060,7 @@ class TestBulkSendOffersProgress:
         assert len(skipped) == 1
         assert skipped[0]["success"] is False
         assert skipped[0]["error"] == "Reseller not in this offer group"
+        assert skipped[0]["error_code"] == "not_in_offer_group"
 
         # The final emitted progress reaches 100% (processed == total).
         assert progress, "progress_cb should have been called"

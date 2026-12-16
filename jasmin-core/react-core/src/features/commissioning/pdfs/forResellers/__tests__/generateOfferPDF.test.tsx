@@ -5,14 +5,16 @@
  * with that reseller's offers only. ``OfferPDF`` is the real document, wrapped
  * to record what it is given.
  */
-import type { TFunction } from "i18next";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfferSendingStatus } from "@shared/api/generated/models";
 
-const { api, documents } = vi.hoisted(() => ({
+const { api, documents, loadTenantLanguageT } = vi.hoisted(() => ({
   api: { offersList: vi.fn(), upload: vi.fn() },
   documents: [] as Record<string, unknown>[],
+  loadTenantLanguageT: vi.fn(),
 }));
+
+vi.mock("@hooks/configuration/useTenantLanguageT", () => ({ loadTenantLanguageT }));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
   commissioningOffersList: (...args: unknown[]) => api.offersList(...args),
@@ -86,7 +88,6 @@ const generate = (overrides: Record<string, unknown> = {}) =>
     resellers: RESELLERS,
     personalized: true,
     pricesPerPU: false,
-    t: ((key: string) => key) as unknown as TFunction,
     tenant: {},
     getSetting: () => undefined,
     logoUrl: null,
@@ -104,6 +105,9 @@ beforeEach(() => {
     offer("for-res-1", { reseller: "res-1" }),
   ]);
   api.upload.mockReset().mockResolvedValue(undefined);
+  loadTenantLanguageT
+    .mockReset()
+    .mockResolvedValue((key: string) => `farm:${key}`);
 });
 
 describe("generateAndUploadOfferPDFs", () => {
@@ -155,6 +159,25 @@ describe("generateAndUploadOfferPDFs", () => {
       null,
       null,
     ]);
+  });
+
+  it("writes the PDFs in the farm's language", async () => {
+    await generate({ tenant: { tenant_language: "fr" } });
+
+    expect(loadTenantLanguageT).toHaveBeenCalledWith({ tenant_language: "fr" });
+    const { t, tierLabels } = documents[0] as {
+      t: (key: string) => string;
+      tierLabels: string[];
+    };
+    expect(t("commissioning.offer")).toBe("farm:commissioning.offer");
+    expect(tierLabels[0]).toBe("farm:commissioning.tier");
+  });
+
+  it("uploads no PDF while the farm's language can't be loaded", async () => {
+    loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+
+    await expect(generate()).rejects.toThrow("no farm language");
+    expect(api.upload).not.toHaveBeenCalled();
   });
 
   it("stops at the first PDF that can't be uploaded", async () => {

@@ -11,7 +11,7 @@ import {
   ShowLaterIcon,
   SuccessIcon,
 } from "@shared/icons";
-import { useCurrency, useDateFormat } from "@hooks/index";
+import { useCurrency, useDateFormat, useVariationLabel } from "@hooks/index";
 import { StatusTag } from "@shared/ui";
 import type { PaymentGroup } from "../utils/paymentGroups";
 import { groupChargesByDueDate } from "../utils/paymentGroups";
@@ -141,6 +141,7 @@ export default function PaymentPlan({
   const { t } = useTranslation();
   const { formatCurrency } = useCurrency();
   const { formatDate, monthFormat } = useDateFormat();
+  const variationLabel = useVariationLabel();
   const [futureCount, setFutureCount] = useState(PAGE_SIZE);
   const [pastCount, setPastCount] = useState(0);
 
@@ -199,7 +200,7 @@ export default function PaymentPlan({
           {group.items.map((item, i) => (
             <div key={`${item.label}-${i}`} className="payment-charge-row">
               <Space size={6}>
-                <Text type="secondary">{item.label}</Text>
+                <Text type="secondary">{variationLabel(item.label)}</Text>
 
                 {t(`abos.charge_status.${item.status}`)}
               </Space>
@@ -287,6 +288,7 @@ export default function PaymentPlan({
     formatCurrency,
     formatDate,
     monthFormat,
+    variationLabel,
   ]);
 
   return (

@@ -101,6 +101,7 @@
   "error_saving": "Saving failed",
   "error_saving_data": "Could not save data",
   "action_failed": "Action failed",
+  "pdf_language_not_loaded": "The texts for the PDF could not be loaded, so nothing was changed. Please reload the page and try again.",
   "export_csv": "Export CSV",
   "generating_image": "Generating image …",
   "image_downloaded": "Image downloaded",

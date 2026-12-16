@@ -28,6 +28,7 @@ from ..models.choices import UnitOptions
 from .bulk_email_job import create_send_record_idempotent, emit_progress
 from .offer_email_list import offer_email_obstacle, offer_list_context
 from .offer_pdf import offer_pdf_attachments, offer_pdfs_by_reseller
+from .send_failures import SendFailure
 from .share_demand_service import ShareDemandService
 
 logger = logging.getLogger(__name__)
@@ -909,8 +910,7 @@ class OfferService:
                     {
                         "reseller_id": missing_id,
                         "reseller_name": "Unknown",
-                        "success": False,
-                        "error": "Reseller not in this offer group",
+                        **SendFailure.NOT_IN_OFFER_GROUP.row_fields(),
                     }
                 )
         # Surface the skipped ids immediately so the bar reflects them even
@@ -932,8 +932,7 @@ class OfferService:
                     {
                         "reseller_id": str(reseller.id),
                         "reseller_name": reseller_name,
-                        "success": False,
-                        "error": "No offers found for this week",
+                        **SendFailure.NO_OFFERS.row_fields(),
                     }
                 )
             return {
@@ -976,14 +975,13 @@ class OfferService:
 
             offer_pdf = offer_pdfs.get(reseller.id)
             attachments = offer_pdf_attachments(offer_pdf, ctx["tenant_language"])
-            error = offer_email_obstacle(reseller, offers, attachments)
-            if error:
+            obstacle = offer_email_obstacle(reseller, offers, attachments)
+            if obstacle:
                 results.append(
                     {
                         "reseller_id": str(reseller.id),
                         "reseller_name": reseller_name,
-                        "success": False,
-                        "error": error,
+                        **obstacle.row_fields(),
                     }
                 )
                 _emit_progress(results)
@@ -1083,8 +1081,7 @@ class OfferService:
                     {
                         "reseller_id": str(reseller.id),
                         "reseller_name": reseller_name,
-                        "success": False,
-                        "error": "Failed to send email",
+                        **SendFailure.not_sent().row_fields(),
                     }
                 )
             _emit_progress(results)

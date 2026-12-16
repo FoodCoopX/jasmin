@@ -2391,10 +2391,10 @@ paths:
         /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``.
         The job''s ``result`` holds ``total_processed``, ``successful``, ``failed``
         and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``,
-        ``success`` and, where it applies, ``error`` or ``already_sent``. Inside a
-        host application without background jobs the emails go out within the request
-        instead: it answers 200 with the results and the ``remaining_ids`` it had
-        no time for, to be sent with another request.'
+        ``success`` and, where it applies, ``error`` with its ``error_code``, or ``already_sent``.
+        Inside a host application without background jobs the emails go out within
+        the request instead: it answers 200 with the results and the ``remaining_ids``
+        it had no time for, to be sent with another request.'
       summary: Enqueue bulk offer-send job
       tags:
       - commissioning
@@ -33281,7 +33281,7 @@ components:
           type: string
         subscription_label:
           type: string
-          description: Clean label without the (physical/virtual) variation_type suffix.
+          description: Share type and size; a size without a name comes as its code.
           readOnly: true
         period_start:
           type: string

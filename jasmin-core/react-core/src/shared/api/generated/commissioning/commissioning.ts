@@ -1849,7 +1849,7 @@ export const useCommissioningBulkSendInvoiceRemindersViaEmailCreate = <TError = 
       return useMutation(mutationOptions, queryClient);
     }
     /**
- * Enqueues a Huey background job that sends offer emails to the selected resellers. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``. The job's ``result`` holds ``total_processed``, ``successful``, ``failed`` and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``, ``success`` and, where it applies, ``error`` or ``already_sent``. Inside a host application without background jobs the emails go out within the request instead: it answers 200 with the results and the ``remaining_ids`` it had no time for, to be sent with another request.
+ * Enqueues a Huey background job that sends offer emails to the selected resellers. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``. The job's ``result`` holds ``total_processed``, ``successful``, ``failed`` and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``, ``success`` and, where it applies, ``error`` with its ``error_code``, or ``already_sent``. Inside a host application without background jobs the emails go out within the request instead: it answers 200 with the results and the ``remaining_ids`` it had no time for, to be sent with another request.
  * @summary Enqueue bulk offer-send job
  */
 export const commissioningBulkSendOffersViaEmailCreate = (
