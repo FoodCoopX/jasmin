@@ -7,6 +7,8 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+## v2026.12.16
+
 ### Before or after deploying
 
 - A new migration adds two columns to the share contents and fills them for
