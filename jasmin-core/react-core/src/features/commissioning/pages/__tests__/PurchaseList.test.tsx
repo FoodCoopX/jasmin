@@ -73,6 +73,12 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
 // hooks return benign empty configs; the option hooks return identity-ish
 // label getters; useNumberFormat returns a simple formatter. These stubs mean
 // the page never reaches the real useTenant via this barrel.
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 vi.mock("@hooks/index", async () => {
   const { useYearWeekState } = await import("@hooks/useYearWeekState");
   return {
@@ -737,7 +743,7 @@ describe("PurchaseList PDF", () => {
     await includeNextWeek();
 
     expect(pdfGenerator.props).toMatchObject({ nextWeek: { year: 2026, week: 42 } });
-    expect(pdf().getAttribute("data-filename")).toMatch(/_2026_commissioning\.KW41\+42$/);
+    expect(pdf().getAttribute("data-filename")).toMatch(/_2026_farm:commissioning\.KW41\+42$/);
   });
 
   it("names next week by its own year in the last week of a year", async () => {
@@ -753,11 +759,11 @@ describe("PurchaseList PDF", () => {
       nextWeek: { year: 2027, week: 1 },
     });
     expect(pdf().getAttribute("data-filename")).toMatch(
-      /_2026_commissioning\.KW53\+2027_commissioning\.KW1$/,
+      /_2026_farm:commissioning\.KW53\+2027_farm:commissioning\.KW1$/,
     );
   });
 
-  it("prints each row's article, amount per PU, PUs to order and note", async () => {
+  it("prints each row's article, amount per PU, PUs to order and note in the farm's language", async () => {
     renderPage();
     await screen.findByText("commissioning.purchase_list");
 
@@ -765,7 +771,7 @@ describe("PurchaseList PDF", () => {
     expect(rows.find((row) => row.article === "Apples")).toEqual({
       key: "cur-a",
       article: "Apples",
-      unitLabel: "KG",
+      unitLabel: "farm:commissioning.units.kg",
       // 2 kg per PU; 4 kg of apples are 2 PUs.
       amountPerPu: { whole: "2", fraction: "" },
       packagingUnits: { whole: "2", fraction: "" },

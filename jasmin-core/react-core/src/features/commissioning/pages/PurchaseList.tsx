@@ -39,10 +39,12 @@ import {
   useNoteColumn,
   useNumberFormat,
   useTenant,
-  useVegetableSizeOptions,
   useUnitOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import {
   useAmountUnitSizeColumns,
   useSellers,
@@ -112,7 +114,6 @@ export default function PurchaseList() {
   const { getUnitLabel } = useUnitOptions();
   const { format, separators } = useNumberFormat();
   const { tenantName, logoUrl } = useTenant();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { sellers } = useSellers();
   const { noteColumn } = useNoteColumn();
   const selectedResellerLabel = useMemo(() => {
@@ -125,6 +126,7 @@ export default function PurchaseList() {
   }, [selectedReseller, sellers]);
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { isOffice } = useRoles();
 
@@ -292,10 +294,10 @@ export default function PurchaseList() {
           ? `${format(totalPurchaseListAmount, 2)} ${t("commissioning.pu")}`
           : "";
 
-      // Article name with its size, for the PDF
+      // Article name with its size and the unit, for the PDF
       const sizeLabel =
         record.size && record.size !== "M"
-          ? ` (${getVegetableSizeLabel(record.size as string)})`
+          ? ` (${getVegetableSizeLabelPure(record.size as string, tenantT)})`
           : "";
       const articleWithSize = `${record.share_article_name}${sizeLabel}`;
 
@@ -316,10 +318,10 @@ export default function PurchaseList() {
         computed_additional_purchase_in_pu_text: additionalPurchaseInPuText,
         computed_total_purchase_list_amount_text: totalPurchaseListAmountText,
         computed_article_with_size: articleWithSize,
-        computed_unit_label: getUnitLabel(record.unit as string),
+        computed_unit_label: getUnitLabelPure(record.unit as string, tenantT),
       };
     });
-  }, [data, getUnitLabel, getVegetableSizeLabel, t, parseNumber, format]);
+  }, [data, getUnitLabel, t, tenantT, parseNumber, format]);
 
   const customSave = useCallback(
     (transformedData: Record<string, unknown>, record: TableRecord) => {
@@ -531,14 +533,14 @@ export default function PurchaseList() {
   const generateFilename = useMemo(
     () =>
       pdfFilename({
-        title: t("commissioning.purchase_list"),
+        title: tenantT("commissioning.purchase_list"),
         resellerLabel: selectedResellerLabel,
         year: selectedYear,
         week: selectedWeek,
         nextWeek,
-        t,
+        t: tenantT,
       }),
-    [selectedYear, selectedWeek, nextWeek, t, selectedResellerLabel],
+    [selectedYear, selectedWeek, nextWeek, tenantT, selectedResellerLabel],
   );
 
   // The table saves a next-week-only row through ``update`` under its key. The
@@ -612,7 +614,7 @@ export default function PurchaseList() {
         supplier={selectedResellerLabel}
         filename={generateFilename}
         buttonText={t("download.purchase_list")}
-        t={t}
+        t={tenantT}
       />
 
       {isPast && (

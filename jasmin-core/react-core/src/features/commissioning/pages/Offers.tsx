@@ -7,7 +7,15 @@
  */
 
 import { Button, Checkbox, Flex } from "antd";
-import { lazy, Suspense, useCallback, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -31,6 +39,8 @@ import { SendOffersModal } from "@features/commissioning/modals";
 const OfferPDFGenerator = lazy(
   () => import("@features/commissioning/pdfs/forResellers/OfferPDFGenerator"),
 );
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { generateAndUploadOfferPDFs } from "@features/commissioning/pdfs/forResellers/generateOfferPDF";
 import { WeekSelector } from "@shared/selectors";
 import { OfferGroupSelector } from "@features/commissioning/selectors";
 import {
@@ -53,6 +63,7 @@ import { AddShareArticleEntry } from "@features/commissioning/components";
 import {
   useCapability,
   useTableRowSelection,
+  useTenant,
   useTenantSettingToggle,
   useYearWeekState,
 } from "@hooks/index";
@@ -96,6 +107,8 @@ export default function Offers() {
   const offersAreLinked = useCapability("email_templates");
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
+  const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
 
   const { value: pricesPerPU, onChange: handlePricesPerPUChange } =
     useTenantSettingToggle("offer_prices_are_per_pu", false);
@@ -214,6 +227,37 @@ export default function Offers() {
       invalidateData();
     },
   );
+
+  const pageIsOpen = useRef(true);
+  useEffect(() => {
+    pageIsOpen.current = true;
+    return () => {
+      pageIsOpen.current = false;
+    };
+  }, []);
+
+  // The backend attaches the uploaded PDFs, so they come before the emails.
+  const uploadPdfsAndSendOffers = async (resellerIds: string[]) => {
+    await generateAndUploadOfferPDFs({
+      year: selectedYear,
+      deliveryWeek: selectedWeek,
+      offerGroupId: selectedOfferGroup ?? "",
+      resellers: sendingStatus.filter(({ id }) => resellerIds.includes(id)),
+      personalized: usePersonalizedOffers,
+      pricesPerPU,
+      t: tenantT,
+      tenant,
+      getSetting,
+      logoUrl,
+      bioLogoUrl,
+    });
+    // Building the PDFs takes a while, and a page that was left has no drawer
+    // to follow the send in.
+    if (!pageIsOpen.current) {
+      throw new Error(t("commissioning.offers_not_sent_page_left"));
+    }
+    await sendOffers(resellerIds);
+  };
 
   const handleCreateOffer = async () => {
     // Offer creation is intentionally for ALL offer groups: ``CreateOffersView``
@@ -349,7 +393,7 @@ export default function Offers() {
           sent: Boolean(s.sent),
           sent_at: s.sent_at ? String(s.sent_at) : null,
         }))}
-        onSend={sendOffers}
+        onSend={uploadPdfsAndSendOffers}
         year={selectedYear}
         week={selectedWeek}
         offerGroupName={currentOfferGroup?.name ?? undefined}

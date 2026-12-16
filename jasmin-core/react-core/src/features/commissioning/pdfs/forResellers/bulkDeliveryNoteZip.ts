@@ -23,6 +23,8 @@ import { deliveryNotePdfFilename } from "./pdfDownload";
 export async function downloadSelectedDeliveryNotePdfsZip(
   deliveryNoteIds: string[],
   t: TFunction,
+  /** The farm's language, which names the PDFs in the archive. */
+  tenantT: TFunction,
   zipFilename: string,
 ): Promise<void> {
   await downloadRecordsZip({
@@ -36,7 +38,7 @@ export async function downloadSelectedDeliveryNotePdfsZip(
       const blob = await response.blob();
       return {
         name: deliveryNotePdfFilename(
-          t,
+          tenantT,
           deliveryNote.prefix,
           deliveryNote.number,
         ),

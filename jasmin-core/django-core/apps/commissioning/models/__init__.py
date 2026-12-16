@@ -49,7 +49,7 @@ from .imports import (
     ShareImportBatch,
 )
 from .labels import LabelTemplate
-from .logs import OfferSending, ReminderSending
+from .logs import OfferPdf, OfferSending, ReminderSending
 from .markets import (
     Market,
     MarketArticle,

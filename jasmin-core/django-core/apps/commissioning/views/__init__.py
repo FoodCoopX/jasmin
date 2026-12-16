@@ -25,6 +25,7 @@ from .my_data_views import (
     MyMembershipCancelView,
     MySubscriptionSubscribeView,
 )
+from .offer_pdf_views import UploadOfferPdfView
 from .order_overview_views import CombinedOrderOverviewView
 from .reseller_views import (
     BulkCopyOffersToNextWeekView,

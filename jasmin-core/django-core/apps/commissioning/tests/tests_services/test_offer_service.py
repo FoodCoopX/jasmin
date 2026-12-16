@@ -15,6 +15,7 @@ from apps.commissioning.tests.factories import (
     JasminUserFactory,
     OfferFactory,
     OfferGroupFactory,
+    OfferPdfFactory,
     OrderContentFactory,
     OrderFactory,
     ResellerFactory,
@@ -878,7 +879,20 @@ class TestCreateOffers:
 # ---------------------------------------------------------------------------
 # bulk_send_offers_via_email — render-context contract
 # ---------------------------------------------------------------------------
+@pytest.fixture
+def media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
+def _sendable_offer(offer_group, *resellers) -> None:
+    """An offer the resellers may see, and a PDF of it for each of them."""
+    OfferFactory(offer_group=offer_group, is_finalized=True, price_1=Decimal("2.50"))
+    for reseller in resellers:
+        OfferPdfFactory(offer_group=offer_group, reseller=reseller)
+
+
 @pytest.mark.django_db
+@pytest.mark.usefixtures("media_root")
 class TestBulkSendOffersViaEmailContext:
     """The offer template references ``tenant_name``, ``reseller.name``,
     ``offer.period`` and ``offer_url``. Lock the context the service hands to
@@ -891,7 +905,7 @@ class TestBulkSendOffersViaEmailContext:
     def test_context_has_tenant_name_reseller_dict_period_and_url(self, tenant):
         offer_group = OfferGroupFactory()
         reseller = ResellerFactory(offer_group=offer_group)
-        OfferFactory(year=2026, delivery_week=15, offer_group=offer_group)
+        _sendable_offer(offer_group, reseller)
 
         email_ctx = {
             "tenant_name": "Test Coop",
@@ -947,6 +961,7 @@ class TestOfferPeriod:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("media_root")
 class TestBulkSendOffersToANamelessReseller:
     EMAIL_CTX = {
         "tenant_name": "Test Coop",
@@ -963,7 +978,7 @@ class TestBulkSendOffersToANamelessReseller:
             contact__first_name="",
             contact__last_name="",
         )
-        OfferFactory(year=2026, delivery_week=15, offer_group=offer_group)
+        _sendable_offer(offer_group, reseller)
 
         with mock.patch(
             "apps.shared.tenants.email_service.EmailService.send_email",
@@ -1004,6 +1019,7 @@ class TestBulkSendOffersToANamelessReseller:
 # bulk_send_offers_via_email — progress denominator reconciliation
 # ---------------------------------------------------------------------------
 @pytest.mark.django_db
+@pytest.mark.usefixtures("media_root")
 class TestBulkSendOffersProgress:
     """A requested reseller id that isn't in the offer group must still be
     counted (as a failed result) so the progress bar reaches 100% and the
@@ -1014,7 +1030,7 @@ class TestBulkSendOffersProgress:
     ):
         offer_group = OfferGroupFactory()
         reseller = ResellerFactory(offer_group=offer_group)
-        OfferFactory(year=2026, delivery_week=15, offer_group=offer_group)
+        _sendable_offer(offer_group, reseller)
         # A reseller that exists but belongs to a DIFFERENT group → dropped by
         # the offer_group filter.
         other = ResellerFactory(offer_group=OfferGroupFactory())

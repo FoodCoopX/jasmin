@@ -20,6 +20,8 @@ import { buildZugferdBlob, invoicePdfFilename } from "./pdfDownload";
 export async function downloadSelectedInvoiceEpdfsZip(
   invoiceIds: string[],
   t: TFunction,
+  /** The farm's language, which names the PDFs in the archive. */
+  tenantT: TFunction,
   zipFilename: string,
 ): Promise<void> {
   await downloadRecordsZip({
@@ -31,7 +33,7 @@ export async function downloadSelectedInvoiceEpdfsZip(
       const blob = await buildZugferdBlob(invoice.file, invoice.xml_file);
       return {
         name: invoicePdfFilename(
-          t,
+          tenantT,
           invoice.prefix,
           invoice.number,
           invoice.document_type,

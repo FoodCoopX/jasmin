@@ -4,6 +4,7 @@ import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCurrency, useDateFormat, useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { DownloadIcon } from "@shared/icons";
 import { todayApiDate } from "@shared/utils";
 import DeliveryNotePDF, {
@@ -71,6 +72,7 @@ export default function ResellerDocPreviewButtons({
   getSettingValue,
 }: ResellerDocPreviewButtonsProps) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
   const { currencySymbol } = useCurrency();
   const { dateFormat } = useDateFormat();
@@ -192,7 +194,7 @@ export default function ResellerDocPreviewButtons({
     return (
       <DeliveryNotePDF
         data={data}
-        t={t}
+        t={tenantT}
         tenantSettings={tenantSettings}
         footerSettings={footerSettings}
         currencySymbol={currencySymbol}
@@ -213,7 +215,7 @@ export default function ResellerDocPreviewButtons({
     getSettingValue,
     currencySymbol,
     dateFormat,
-    t,
+    tenantT,
   ]);
 
   const invoiceDoc: ReactElement = useMemo(() => {
@@ -234,7 +236,7 @@ export default function ResellerDocPreviewButtons({
     return (
       <InvoicePDF
         data={data}
-        t={t}
+        t={tenantT}
         tenantSettings={tenantSettings}
         footerSettings={footerSettings}
         currencySymbol={currencySymbol}
@@ -254,7 +256,7 @@ export default function ResellerDocPreviewButtons({
     getSettingValue,
     currencySymbol,
     dateFormat,
-    t,
+    tenantT,
   ]);
 
   // Offer tiers + per-PU mode: both editable on this configuration
@@ -274,8 +276,8 @@ export default function ResellerDocPreviewButtons({
   );
   const tierLabels = useMemo(
     () =>
-      finalTiers.map((tier) => t("commissioning.tier", { tier }) || `T${tier}`),
-    [finalTiers, t],
+      finalTiers.map((tier) => tenantT("commissioning.tier", { tier }) || `T${tier}`),
+    [finalTiers, tenantT],
   );
   const pricesPerPU = getSettingValue(
     "offer_prices_are_per_pu",
@@ -330,7 +332,7 @@ export default function ResellerDocPreviewButtons({
     return (
       <OfferPDF
         data={data}
-        t={t}
+        t={tenantT}
         tenantSettings={tenantSettings}
         footerSettings={footerSettings}
         currencySymbol={currencySymbol}
@@ -351,7 +353,7 @@ export default function ResellerDocPreviewButtons({
     pricesPerPU,
     currencySymbol,
     dateFormat,
-    t,
+    tenantT,
   ]);
 
   return (

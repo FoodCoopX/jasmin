@@ -35,6 +35,15 @@ class OfferSending(JasminModel, CreatedMixin):
         on_delete=models.CASCADE,
         related_name="+",
     )
+    # The PDF attached to the email. Empty for an email that had none, and once
+    # the PDF's retention period is over.
+    offer_pdf = models.ForeignKey(
+        "OfferPdf",
+        on_delete=models.SET_NULL,
+        related_name="+",
+        blank=True,
+        null=True,
+    )
 
     class Meta:
         constraints = [
@@ -43,6 +52,31 @@ class OfferSending(JasminModel, CreatedMixin):
                 name="offersending_unique_composite_key",
             ),
         ]
+
+
+class OfferPdf(JasminModel, CreatedMixin):
+    """A PDF for the offer email of an offer group's week to one reseller.
+
+    The browser builds and uploads one right before each send, which attaches
+    the newest. A row never changes, so an upload can't touch the PDF of a send
+    under way; ``OfferSending.offer_pdf`` names the one that went out.
+
+    The foreign keys PROTECT: a cascading delete would leave the file behind.
+    """
+
+    offer_group = models.ForeignKey(
+        "OfferGroup",
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    year = models.PositiveSmallIntegerField()
+    delivery_week = models.PositiveSmallIntegerField()
+    reseller = models.ForeignKey(
+        "Reseller",
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    file = models.FileField(upload_to="offersresellers/")
 
 
 class ReminderSending(JasminModel, CreatedMixin):

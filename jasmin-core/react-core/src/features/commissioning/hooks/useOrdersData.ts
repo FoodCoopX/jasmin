@@ -69,6 +69,7 @@ import { getErrorMessage } from "@shared/utils/apiError";
 import { useCurrency } from "@hooks/configuration/useCurrency";
 import { useDefaultTaxRates } from "@hooks/configuration/useDefaultTaxRates";
 import { useTenant } from "@hooks/configuration/useTenant";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import { useOfferTiers } from "./useOfferTiers";
 
@@ -253,6 +254,7 @@ export function useOrdersData() {
   const { formatCurrency } = useCurrency();
   const { format } = useNumberFormat();
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
 
   const { articles: defaultTaxRateArticles, crates: defaultTaxRateCrates } =
@@ -665,8 +667,8 @@ export function useOrdersData() {
       const deliveryNoteIds = successResults.flatMap((r) => (r.delivery_note_id ? [r.delivery_note_id] : []));
       const invoiceIds = successResults.flatMap((r) => (r.invoice_id ? [r.invoice_id] : []));
       await uploadPdfsWarningOnFailure([
-        ...deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
-        ...invoiceIds.map((id) => () => generateAndUploadInvoicePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
+        ...deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, tenantT, tenant, getSetting, logoUrl, bioLogoUrl)),
+        ...invoiceIds.map((id) => () => generateAndUploadInvoicePDF(id, tenantT, tenant, getSetting, logoUrl, bioLogoUrl)),
       ], t);
 
       // Invalidate all detail queries so PDF buttons pick up uploaded files
@@ -686,7 +688,7 @@ export function useOrdersData() {
       await Promise.all(invalidations);
       invalidateData();
     },
-    [t, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData, queryClient],
+    [t, tenantT, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData, queryClient],
   );
 
   const handleFinalizeDeliveryNotesSuccess = useCallback(
@@ -698,7 +700,7 @@ export function useOrdersData() {
         .filter((r) => r.success && r.delivery_note_id)
         .map((r) => r.delivery_note_id);
       await uploadPdfsWarningOnFailure(
-        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
+        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, tenantT, tenant, getSetting, logoUrl, bioLogoUrl)),
         t,
       );
       // Invalidate detail queries so PDF buttons pick up uploaded files
@@ -709,7 +711,7 @@ export function useOrdersData() {
       );
       invalidateData();
     },
-    [t, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData, queryClient],
+    [t, tenantT, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData, queryClient],
   );
 
   const handleCreateInvoiceSuccess = useCallback(
@@ -721,7 +723,7 @@ export function useOrdersData() {
         .filter((r) => r.success && r.delivery_note_id)
         .map((r) => r.delivery_note_id);
       await uploadPdfsWarningOnFailure(
-        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
+        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, tenantT, tenant, getSetting, logoUrl, bioLogoUrl)),
         t,
       );
       await Promise.all(
@@ -731,7 +733,7 @@ export function useOrdersData() {
       );
       invalidateData();
     },
-    [t, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData, queryClient],
+    [t, tenantT, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData, queryClient],
   );
 
   // --- Filtering & sorting ---

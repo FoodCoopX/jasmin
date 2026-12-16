@@ -22,6 +22,7 @@ import {
   type PlacedElement,
 } from "@features/commissioning/utils/labelLayout";
 import { useDateFormat } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { ExplainerText, LoadingState, PageHeader, StatusTag } from "@shared/ui";
 import { notify } from "@shared/utils";
 import { todayApiDate } from "@shared/utils/apiDate";
@@ -38,6 +39,7 @@ import LabelPrintSettings from "../components/labels/LabelPrintSettings";
  */
 export default function ConfigurationLabels() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { formatDate } = useDateFormat();
   const { farm, logoUrl, bioLogoUrl } = useLabelFarm();
@@ -104,19 +106,19 @@ export default function ConfigurationLabels() {
 
   const sample = useMemo<LabelData>(
     () => ({
-      resellerName: t("commissioning.labels.sample.reseller"),
-      resellerAddress: t("commissioning.labels.sample.address"),
-      resellerCity: t("commissioning.labels.sample.city"),
-      article: t("commissioning.labels.sample.article"),
+      resellerName: tenantT("commissioning.labels.sample.reseller"),
+      resellerAddress: tenantT("commissioning.labels.sample.address"),
+      resellerCity: tenantT("commissioning.labels.sample.city"),
+      article: tenantT("commissioning.labels.sample.article"),
       isOrganic: true,
       isCertified: true,
-      sort: t("commissioning.labels.sample.sort"),
+      sort: tenantT("commissioning.labels.sample.sort"),
       size: "",
-      amountPerPu: t("commissioning.labels.sample.amount"),
+      amountPerPu: tenantT("commissioning.labels.sample.amount"),
       deliveryDate: formatDate(todayApiDate()) ?? "",
-      orderNumber: t("commissioning.labels.sample.order_number"),
+      orderNumber: tenantT("commissioning.labels.sample.order_number"),
     }),
-    [t, formatDate],
+    [tenantT, formatDate],
   );
   // A sheet is tried out whole, so its alignment on the paper shows.
   const testLabels = useMemo(
@@ -167,7 +169,7 @@ export default function ConfigurationLabels() {
           farm={farm}
           logoUrl={logoUrl}
           bioLogoUrl={bioLogoUrl}
-          filename={t("commissioning.labels.test_print_file")}
+          filename={tenantT("commissioning.labels.test_print_file")}
           buttonText={t("commissioning.labels.test_print")}
         />
         {(draft || !stored) && (

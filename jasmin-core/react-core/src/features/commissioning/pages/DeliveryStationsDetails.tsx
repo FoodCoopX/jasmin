@@ -36,6 +36,7 @@ import {
 } from "@shared/ui";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { useTenant, useYearWeekState } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import {
   useBoxCombinationColumns,
   useDeliveryStationOfDay,
@@ -83,6 +84,7 @@ export default function DeliveryStationsDetails() {
     useYearWeekState();
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenantName, logoUrl, tenant, getSetting } = useTenant();
   const usesExternalDemand = getSetting(
     "uploads_weekly_share_amount",
@@ -255,7 +257,7 @@ export default function DeliveryStationsDetails() {
     enabled: printsSeveralWeeks,
   });
   const weeksInFilename = printsSeveralWeeks
-    ? t("commissioning.pickup_weeks.file_name", { count: PICKUP_WEEKS_PER_SHEET })
+    ? tenantT("commissioning.pickup_weeks.file_name", { count: PICKUP_WEEKS_PER_SHEET })
     : undefined;
 
   const { deliveryNote, withDeliveryNote } = useStationDeliveryNote(weekDate);
@@ -365,15 +367,15 @@ export default function DeliveryStationsDetails() {
               pages={pickupWeeks.dayPages}
               tenant={tenantInfo}
               filename={generatePdfFilename([
-                t("commissioning.pickup_lists"),
+                tenantT("commissioning.pickup_lists"),
                 selectedYear,
-                formatWeekLabel(selectedWeek, t),
+                formatWeekLabel(selectedWeek, tenantT),
                 weeksInFilename,
-                formatDayLabel(selectedDeliveryDay, t),
-                t("commissioning.all_day"),
+                formatDayLabel(selectedDeliveryDay, tenantT),
+                tenantT("commissioning.all_day"),
               ])}
               buttonText={t("download.all_pdf_for_this_day")}
-              t={t}
+              t={tenantT}
             />
           ) : (
             <DeliveryStationDetailsPDFGenerator
@@ -382,14 +384,14 @@ export default function DeliveryStationsDetails() {
               tenant={tenantInfo}
               deliveryNote={deliveryNote}
               filename={generatePdfFilename([
-                t("commissioning.pickup_lists"),
+                tenantT("commissioning.pickup_lists"),
                 selectedYear,
-                formatWeekLabel(selectedWeek, t),
-                formatDayLabel(selectedDeliveryDay, t),
-                t("commissioning.all_day"),
+                formatWeekLabel(selectedWeek, tenantT),
+                formatDayLabel(selectedDeliveryDay, tenantT),
+                tenantT("commissioning.all_day"),
               ])}
               buttonText={t("download.all_pdf_for_this_day")}
-              t={t}
+              t={tenantT}
             />
           )}
           <ToolTipIcon
@@ -405,13 +407,13 @@ export default function DeliveryStationsDetails() {
                 tenant={tenantInfo}
                 deliveryNote={deliveryNote}
                 filename={generatePdfFilename([
-                  t("commissioning.pickup_lists"),
+                  tenantT("commissioning.pickup_lists"),
                   selectedYear,
-                  formatWeekLabel(selectedWeek, t),
-                  t("commissioning.whole_week"),
+                  formatWeekLabel(selectedWeek, tenantT),
+                  tenantT("commissioning.whole_week"),
                 ])}
                 buttonText={t("download.all_pdf_for_this_week")}
-                t={t}
+                t={tenantT}
               />
               <ToolTipIcon
                 title={t("tooltip.pickup_list_whole_week")}
@@ -445,15 +447,15 @@ export default function DeliveryStationsDetails() {
                     pages={pickupWeeks.stationPages(selectedDeliveryStation)}
                     tenant={tenantInfo}
                     filename={generatePdfFilename([
-                      t("commissioning.pickup_list"),
+                      tenantT("commissioning.pickup_list"),
                       selectedYear,
-                      formatWeekLabel(selectedWeek, t),
+                      formatWeekLabel(selectedWeek, tenantT),
                       weeksInFilename,
-                      formatDayLabel(selectedDeliveryDay, t),
+                      formatDayLabel(selectedDeliveryDay, tenantT),
                       selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
                     ])}
                     buttonText={t("download.delivery_details_station")}
-                    t={t}
+                    t={tenantT}
                   />
                 ) : (
                   <DeliveryStationDetailsPDFGenerator
@@ -462,14 +464,14 @@ export default function DeliveryStationsDetails() {
                     tenant={tenantInfo}
                     deliveryNote={deliveryNote}
                     filename={generatePdfFilename([
-                      t("commissioning.pickup_list"),
+                      tenantT("commissioning.pickup_list"),
                       selectedYear,
-                      formatWeekLabel(selectedWeek, t),
-                      formatDayLabel(selectedDeliveryDay, t),
+                      formatWeekLabel(selectedWeek, tenantT),
+                      formatDayLabel(selectedDeliveryDay, tenantT),
                       selectedStationName.replace(/[^a-zA-Z0-9]/g, "_"),
                     ])}
                     buttonText={t("download.delivery_details_station")}
-                    t={t}
+                    t={tenantT}
                   />
                 )}
                 <ToolTipIcon

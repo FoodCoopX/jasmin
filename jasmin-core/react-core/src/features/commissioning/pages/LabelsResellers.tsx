@@ -32,6 +32,9 @@ import {
   useVegetableSizeOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import { useRoles } from "@shared/auth";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { ReadOnlyReportTable } from "@shared/tables";
@@ -73,6 +76,7 @@ interface DayChoices {
 
 export default function LabelsResellers() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { isAdmin } = useRoles();
 
   const [openingDay] = useState(openingDeliveryDay);
@@ -194,8 +198,10 @@ export default function LabelsResellers() {
           line.organic_status === "organic" ||
           line.organic_status === "in_conversion",
         sort: line.sort ?? "",
-        size: getSizeLabelOrEmpty(line.size, getVegetableSizeLabel),
-        amountPerPu: amountText(amount, getUnitLabel(line.unit)),
+        size: getSizeLabelOrEmpty(line.size, (size) =>
+          getVegetableSizeLabelPure(size, tenantT),
+        ),
+        amountPerPu: amountText(amount, getUnitLabelPure(line.unit, tenantT)),
         deliveryDate,
         orderNumber: reseller.order.number ?? "",
       }));
@@ -204,8 +210,7 @@ export default function LabelsResellers() {
     rows,
     selected,
     countOf,
-    getVegetableSizeLabel,
-    getUnitLabel,
+    tenantT,
     amountText,
     deliveryDate,
   ]);
@@ -266,10 +271,10 @@ export default function LabelsResellers() {
   ];
 
   const filename = generatePdfFilename([
-    t("commissioning.labels.page_title"),
+    tenantT("commissioning.labels.page_title"),
     selectedYear,
-    formatWeekLabel(selectedWeek, t),
-    formatDayLabel(selectedDay, t),
+    formatWeekLabel(selectedWeek, tenantT),
+    formatDayLabel(selectedDay, tenantT),
   ]);
 
   return (

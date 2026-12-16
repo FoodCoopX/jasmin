@@ -100,6 +100,10 @@ export default function SendOffersModal({
       title={t("commissioning.send_offers_via_email")}
       open={open}
       onCancel={onClose}
+      // Closing wouldn't stop the send, so the dialog stays until it is under way.
+      closable={!sending}
+      maskClosable={!sending}
+      keyboard={!sending}
       width={500}
       footer={
         <ModalCancelSaveFooter

@@ -54,6 +54,7 @@ import {
   useTenant,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 
 /** A table row: the generated overview shape + the EditableTable key. */
 type DeliveryNoteOverviewRow = CombinedOrderOverview & TableRecord;
@@ -78,6 +79,7 @@ export default function DeliveryNotes() {
   >(null);
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const documentColumns = useResellerDocumentColumns();
 
   const listParams = useMemo<CommissioningOrdersOverviewListParams>(
@@ -147,7 +149,7 @@ export default function DeliveryNotes() {
           (id) => () =>
             generateAndUploadDeliveryNotePDF(
               id,
-              t,
+              tenantT,
               tenant,
               getSetting,
               logoUrl,
@@ -159,7 +161,7 @@ export default function DeliveryNotes() {
 
       refetchOrders();
     },
-    [t, tenant, getSetting, logoUrl, bioLogoUrl, refetchOrders],
+    [t, tenantT, tenant, getSetting, logoUrl, bioLogoUrl, refetchOrders],
   );
 
   // Delivery-note ids of the selected rows that carry a finalized delivery
@@ -185,9 +187,10 @@ export default function DeliveryNotes() {
     await downloadSelectedDeliveryNotePdfsZip(
       selectedFinalizedDeliveryNoteIds,
       t,
+      tenantT,
       `${generatePdfFilename([t("commissioning.delivery_notes"), selectedYear])}.zip`,
     );
-  }, [selectedFinalizedDeliveryNoteIds, t, selectedYear]);
+  }, [selectedFinalizedDeliveryNoteIds, t, tenantT, selectedYear]);
 
   const handleOpenModal = useCallback((record: CombinedOrderOverview) => {
     setSelectedDeliveryNoteId(record.delivery_note_id);

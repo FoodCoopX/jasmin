@@ -59,6 +59,7 @@ import {
   useTableRowSelection,
   useTenant,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 
 const { Text } = Typography;
 
@@ -94,6 +95,7 @@ export default function Invoices() {
   } = useTableRowSelection();
   const [selectedYear, setSelectedYear] = useState(() => dayjs().year());
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getSetting, tenant, logoUrl, bioLogoUrl } = useTenant();
   const { formatCurrency } = useCurrency();
   const queryClient = useQueryClient();
@@ -170,7 +172,7 @@ export default function Invoices() {
           (id) => () =>
             generateAndUploadInvoicePDF(
               id,
-              t,
+              tenantT,
               tenant,
               getSetting,
               logoUrl,
@@ -182,7 +184,7 @@ export default function Invoices() {
 
       invalidateData();
     },
-    [t, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData],
+    [t, tenantT, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData],
   );
 
   const filteredData = useMemo(() => {
@@ -211,9 +213,10 @@ export default function Invoices() {
     await downloadSelectedInvoiceEpdfsZip(
       selectedFinalizedInvoiceIds,
       t,
+      tenantT,
       `${generatePdfFilename([t("commissioning.invoices"), selectedYear])}.zip`,
     );
-  }, [selectedFinalizedInvoiceIds, t, selectedYear]);
+  }, [selectedFinalizedInvoiceIds, t, tenantT, selectedYear]);
 
   const groupedData = useMemo<Record<string, GroupData>>(() => {
     if (groupingMode === GROUPING_MODES.NONE) {
@@ -323,7 +326,7 @@ export default function Invoices() {
           try {
             await generateAndUploadInvoicePDF(
               stornoId,
-              t,
+              tenantT,
               tenant,
               getSetting,
               logoUrl,
@@ -349,6 +352,7 @@ export default function Invoices() {
       createStornoMutation,
       invalidateData,
       t,
+      tenantT,
       tenant,
       getSetting,
       logoUrl,

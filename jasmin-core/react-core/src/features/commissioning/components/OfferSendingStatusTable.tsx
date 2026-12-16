@@ -58,6 +58,19 @@ export default function OfferSendingStatusTable({
             <SuccessIcon className="text-success text-18" />
             <span className="sr-only">{t("commissioning.offer_sent")}: </span>
             {formatDate(record.sent_at as string)}
+            {record.sent_pdf ? (
+              <a
+                href={record.sent_pdf as string}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="ml-8"
+                aria-label={t("commissioning.open_sent_offer_pdf", {
+                  name: record.name,
+                })}
+              >
+                {t("commissioning.pdf")}
+              </a>
+            ) : null}
           </div>
         ) : (
           <div className="text-label-sm mt-4">

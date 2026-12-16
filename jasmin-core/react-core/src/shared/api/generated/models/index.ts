@@ -940,6 +940,7 @@ export * from './updateCurrentSettingsResponse';
 export * from './updateSolverSettingsRequest';
 export * from './updateSolverSettingsRequestSettings';
 export * from './updateToursResponse';
+export * from './uploadOfferPdfRequest';
 export * from './userLanguageEnum';
 export * from './userProfileResponse';
 export * from './variationTypeEnum';

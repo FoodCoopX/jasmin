@@ -56,9 +56,18 @@ class _Line(NamedTuple):
     prices: list[str]
 
 
-def offer_list_is_empty(reseller: Reseller, offers: Iterable[Offer]) -> bool:
-    """Whether the email would list no offer; never where it has no list."""
-    return not has_email_records() and not _listed_offers(reseller, offers)
+def offer_email_obstacle(
+    reseller: Reseller, offers: Iterable[Offer], attachments: list[tuple]
+) -> str | None:
+    """Why the reseller's offer email can't go out, or None. ``attachments``
+    holds their offer PDF; an email never goes out without it."""
+    if not reseller.contact.email:
+        return "No email address found for reseller"
+    if not _listed_offers(reseller, offers):
+        return "No finalized offer with a price for this reseller"
+    if not attachments:
+        return "The offer PDF is missing: reload the page and send again"
+    return None
 
 
 def offer_list_context(

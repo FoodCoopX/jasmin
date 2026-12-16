@@ -1,6 +1,6 @@
 {% autoescape off %}Hi {{ reseller.name }},
 
-Here is the offer for {{ offer.period }}:
+Here is the offer for {{ offer.period }}, also attached as a PDF:
 
 {{ offer_list_text }}
 

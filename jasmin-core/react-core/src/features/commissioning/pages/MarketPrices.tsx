@@ -47,7 +47,8 @@ import {
   useTableRowSelection,
   useYearWeekState,
 } from "@hooks/index";
-import { useUnitOptions } from "@hooks/useUnitOptions";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
 import {
   isPickedGroup,
   marketProductGroupHeading,
@@ -66,10 +67,10 @@ type MarketPriceRow = MarketPrice & TableRecord;
 
 export default function MarketPrices() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { isOffice } = useRoles();
   const { formatCurrency } = useCurrency();
-  const { getUnitLabel } = useUnitOptions();
   const { selectedYear, setSelectedYear, selectedWeek, setSelectedWeek } =
     useYearWeekState();
   const isPast = useMemo(
@@ -217,6 +218,7 @@ export default function MarketPrices() {
         price.product_group_number,
         price.product_group_name,
         t,
+        tenantT,
       );
       const group = groups.get(heading.label) ?? { ...heading, rows: [] };
       group.rows.push({
@@ -224,13 +226,13 @@ export default function MarketPrices() {
         plu_number: price.plu_number,
         name: [price.name, price.origin].filter(Boolean).join(" "),
         price_text: formatCurrency(Number(price.gross_price)),
-        unit_label: getUnitLabel(price.unit),
+        unit_label: getUnitLabelPure(price.unit, tenantT),
         is_changed: price.is_changed,
       });
       groups.set(heading.label, group);
     }
     return [...groups.values()];
-  }, [prices, t, formatCurrency, getUnitLabel]);
+  }, [prices, t, tenantT, formatCurrency]);
 
   return (
     <div>

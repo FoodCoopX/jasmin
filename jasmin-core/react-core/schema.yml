@@ -24148,6 +24148,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
+  /api/commissioning/upload_offer_pdf/:
+    post:
+      operationId: commissioning_upload_offer_pdf_create
+      description: Stores the PDF that ``bulk_send_offers_via_email`` attaches to
+        the reseller's email of that offer group and week. The newest upload counts;
+        a PDF that was sent stays as it is.
+      summary: Upload the PDF of a reseller's offer email
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadOfferPdfRequest'
+        required: true
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
   /api/commissioning/virtual_variation_components/:
     get:
       operationId: commissioning_virtual_variation_components_list
@@ -41500,11 +41544,16 @@ components:
           type: string
           format: date-time
           nullable: true
+        sent_pdf:
+          type: string
+          format: uri
+          nullable: true
       required:
       - id
       - name
       - sent
       - sent_at
+      - sent_pdf
     OfferSpotRequest:
       type: object
       properties:
@@ -54940,6 +54989,32 @@ components:
           type: string
       required:
       - message
+    UploadOfferPdfRequest:
+      type: object
+      properties:
+        offer_group:
+          type: string
+          minLength: 1
+        reseller:
+          type: string
+          minLength: 1
+        year:
+          type: integer
+          maximum: 2100
+          minimum: 1900
+        delivery_week:
+          type: integer
+          maximum: 53
+          minimum: 1
+        file:
+          type: string
+          format: binary
+      required:
+      - delivery_week
+      - file
+      - offer_group
+      - reseller
+      - year
     UserLanguageEnum:
       enum:
       - en

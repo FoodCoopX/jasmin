@@ -22,11 +22,12 @@ import {
   useIsMobile,
   useNoteColumn,
   useNumberFormat,
-  useVegetableSizeOptions,
   useTenant,
-  useUnitOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import {
   getCommissioningPackingListBulkListQueryKey,
   useCommissioningPackingListBulkList,
@@ -101,13 +102,12 @@ type BulkParams = CommissioningPackingListBulkListParams & {
  */
 export default function PackingListBulk() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const { format, separators } = useNumberFormat();
   const { dateFormat, mobileDateFormat } = useDateFormat();
   const deliveryDayLabel = useDeliveryDayLabel();
-  const { getUnitLabel } = useUnitOptions();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { noteColumn } = useNoteColumn({ disabled: true });
   const { getSetting, tenantName, logoUrl } = useTenant();
   const showSize = Boolean(getSetting("show_size_column"));
@@ -214,13 +214,13 @@ export default function PackingListBulk() {
       generatePdfFilename([
         prefix,
         selectedYear,
-        formatWeekLabel(selectedWeek, t),
-        formatDayLabel(selectedDeliveryDay, t),
+        formatWeekLabel(selectedWeek, tenantT),
+        formatDayLabel(selectedDeliveryDay, tenantT),
       ]),
-    [selectedYear, selectedWeek, selectedDeliveryDay, t],
+    [selectedYear, selectedWeek, selectedDeliveryDay, tenantT],
   );
   const dayName =
-    selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, t) : "";
+    selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, tenantT) : "";
   // What both downloads print besides their stations' rows.
   const printedDay = {
     tenant: { name: tenantName, logoUrl },
@@ -229,7 +229,7 @@ export default function PackingListBulk() {
     dayName,
     decimalChar: separators.decimalChar,
     showSize,
-    t,
+    t: tenantT,
   };
 
   // ----- Columns ---------------------------------------------------------
@@ -318,10 +318,12 @@ export default function PackingListBulk() {
       rows.map((item) => ({
         ...item,
         total_amount_text: totalAmountText(item.total_amount, item.unit, format),
-        unit_label: item.unit ? getUnitLabel(item.unit) : "",
-        size_label: item.size ? getVegetableSizeLabel(item.size) : "",
+        unit_label: item.unit ? getUnitLabelPure(item.unit, tenantT) : "",
+        size_label: item.size
+          ? getVegetableSizeLabelPure(item.size, tenantT)
+          : "",
       })),
-    [format, getUnitLabel, getVegetableSizeLabel],
+    [format, tenantT],
   );
 
   const stationPages = useMemo<PackingListBulkPage[] | null>(
@@ -358,19 +360,19 @@ export default function PackingListBulk() {
   }, [dayRows, toPrintRows]);
 
   const filename = useMemo(
-    () => generateFilename(t("commissioning.packing_list_bulk")),
-    [generateFilename, t],
+    () => generateFilename(tenantT("commissioning.packing_list_bulk")),
+    [generateFilename, tenantT],
   );
   const dayFilename = useMemo(
     () =>
       generatePdfFilename([
-        t("commissioning.packing_list_bulk"),
+        tenantT("commissioning.packing_list_bulk"),
         selectedYear,
-        formatWeekLabel(selectedWeek, t),
-        formatDayLabel(selectedDeliveryDay, t),
-        t("commissioning.all_day"),
+        formatWeekLabel(selectedWeek, tenantT),
+        formatDayLabel(selectedDeliveryDay, tenantT),
+        tenantT("commissioning.all_day"),
       ]),
-    [selectedYear, selectedWeek, selectedDeliveryDay, t],
+    [selectedYear, selectedWeek, selectedDeliveryDay, tenantT],
   );
 
   const invalidateData = useCallback(() => {

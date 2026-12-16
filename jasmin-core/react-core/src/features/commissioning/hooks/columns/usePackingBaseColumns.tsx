@@ -7,6 +7,9 @@ import type {
   EditableColumnConfig,
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import { editableOnlyOnCreate } from "@shared/utils";
 
 import { useAmountUnitSizeColumns } from "./useAmountUnitSizeColumns";
@@ -50,6 +53,7 @@ export function usePackingBaseColumns(
   options: UsePackingBaseColumnsOptions = {},
 ) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getUnitLabel } = useUnitOptions();
   const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { noteColumn } = useNoteColumn({ disabled: true });
@@ -110,14 +114,17 @@ export function usePackingBaseColumns(
     [shareArticleColumn, amountUnitSizeColumns, getUnitLabel, getVegetableSizeLabel, t],
   );
 
+  // The labels the printed list shows, in the farm's language.
   const withUnitSizeLabels = useCallback(
     <T extends TableRecord>(rows: T[]): T[] =>
       rows.map((item) => ({
         ...item,
-        unit_label: item.unit ? getUnitLabel(item.unit as string) : "",
-        size_label: item.size ? getVegetableSizeLabel(item.size as string) : "",
+        unit_label: item.unit ? getUnitLabelPure(item.unit as string, tenantT) : "",
+        size_label: item.size
+          ? getVegetableSizeLabelPure(item.size as string, tenantT)
+          : "",
       })),
-    [getUnitLabel, getVegetableSizeLabel],
+    [tenantT],
   );
 
   return { baseColumns, noteColumn, withUnitSizeLabels };

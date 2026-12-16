@@ -6,11 +6,11 @@ import { TenantContext } from "@shared/contexts/TenantContext";
 import i18n, { loadLanguageBundle } from "@shared/i18n";
 
 /**
- * A ``t`` in the farm's language instead of the reader's, for words the app
- * writes into stored data — the purchased suffix of an article's name — which
- * must read the same whoever wrote them and whoever reads them. German until
- * the farm's language has loaded, and outside a farm (the platform domain has
- * no TenantProvider).
+ * A ``t`` in the farm's language instead of the reader's, for words that must
+ * read the same whoever wrote them and whoever reads them: those the app writes
+ * into stored data (the purchased suffix of an article's name) and everything in
+ * a PDF. German until the farm's language has loaded, and outside a farm (the
+ * platform domain has no TenantProvider).
  */
 export function useTenantLanguageT(): TFunction {
   const tenant = useContext(TenantContext)?.tenant;

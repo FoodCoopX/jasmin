@@ -57,6 +57,7 @@ import {
   useTenant,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import {
   activeAtDateForWeek,
   amountCellText,
@@ -108,7 +109,7 @@ function usePackingScope({
   dayNumber: number | null;
   dayRecord: ShareDeliveryDayOption | undefined;
 }) {
-  const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const [selectedTour, setSelectedTour] = useState<number | "all" | null>("all");
   const { daysOk, toursOk } = useShareContentGranularity({
     year,
@@ -155,7 +156,7 @@ function usePackingScope({
   // The tour or station the list covers, where it covers only part of the day.
   const partOfDayLabel =
     effectiveTour !== undefined
-      ? t("commissioning.tour_number", { number: effectiveTour })
+      ? tenantT("commissioning.tour_number", { number: effectiveTour })
       : needsStation
         ? selectedStationName
         : undefined;
@@ -176,7 +177,7 @@ function usePackingScope({
 /** One packing station's articles, or every station's. The import matrix
  *  reads no station, so a farm uploading its share amounts gets no choice. */
 function usePackingStationChoice(usesExternalDemand: boolean) {
-  const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const packingStationCount = usePackingStationCount();
   const picksPackingStation = packingStationCount > 1 && !usesExternalDemand;
   const [selectedPackingStation, setSelectedPackingStation] = useState<
@@ -185,7 +186,7 @@ function usePackingStationChoice(usesExternalDemand: boolean) {
   const packingStation = picksPackingStation ? selectedPackingStation : null;
   const packingStationLabel =
     packingStation !== null
-      ? t("commissioning.packing_station_number", { number: packingStation })
+      ? tenantT("commissioning.packing_station_number", { number: packingStation })
       : undefined;
   return {
     packingStationCount,
@@ -215,6 +216,7 @@ function usePackingStationChoice(usesExternalDemand: boolean) {
  */
 export default function PackingListBoxes() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getSetting, tenantName, logoUrl } = useTenant();
   const isMobile = useIsMobile();
 
@@ -400,12 +402,12 @@ export default function PackingListBoxes() {
   const apiFunctions = useMemo<ApiFunctions>(() => wrapApiFunctions({}), []);
 
   const dayName =
-    selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, t) : "";
+    selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, tenantT) : "";
   const pdfFilename = generatePdfFilename([
-    t("commissioning.packing_list_boxes"),
+    tenantT("commissioning.packing_list_boxes"),
     selectedYear,
-    formatWeekLabel(selectedWeek, t),
-    formatDayLabel(selectedDeliveryDay, t),
+    formatWeekLabel(selectedWeek, tenantT),
+    formatDayLabel(selectedDeliveryDay, tenantT),
     packingStationLabel,
   ]);
 
@@ -480,7 +482,7 @@ export default function PackingListBoxes() {
             decimalMark={separators.decimalChar}
             filename={pdfFilename}
             buttonText={t("download.packing_list")}
-            t={t}
+            t={tenantT}
           />
         </div>
       )}

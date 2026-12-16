@@ -109,13 +109,28 @@ refactors, tests and tooling stay in the commit log.
   counted twice (see below).
 - The connection to a farm's mail server is now built differently: after the
   deploy, send a test email from Configuration → Email.
-- Five more migrations change no stored rows and need nothing around the
+- Six more migrations change no stored rows and need nothing around the
   deploy: they let a user be deleted who created or finalized something, widen
-  four text columns, and let a replaced import file be uploaded again (see
-  below).
+  four text columns, let a replaced import file be uploaded again, and add the
+  table for the sent offer PDFs (see below).
+- After the deploy, reload the offers page in every open browser tab before
+  sending offers: a page loaded before it doesn't create the PDFs, and its
+  sends are reported as failed.
 
 ### Behaviour changes
 
+- Every offer email carries the offer as a PDF, in the layout of the PDF
+  download: the reseller's own copy, without offers made for another reseller.
+  The PDF is kept exactly as it was sent, also when prices change later, and
+  the list of resellers under the offers links to it. It is deleted after six
+  full calendar years. A reseller whose PDF is missing is reported as failed
+  and gets no email, and so is one the group has no finalized offer with a
+  price for. The shipped email texts mention the PDF; a text a farm changed
+  under "Email templates" stays as it is.
+- Every PDF is written in the farm's language, whatever language the person
+  creating it uses: offers, delivery notes, invoices (with their e-invoice
+  data), the printed lists and the labels, their file names included. PDFs
+  stored before this update stay as they are.
 - The share planning's "sum € per share" row compares a size without a sum of
   article prices with its net price per delivery, worked out from the gross
   price and its tax rate, so the comparison stays net like the articles it

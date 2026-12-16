@@ -23,4 +23,6 @@ export interface OfferSendingStatus {
   sent: boolean;
   /** @nullable */
   sent_at: string | null;
+  /** @nullable */
+  sent_pdf: string | null;
 }

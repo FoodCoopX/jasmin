@@ -35,6 +35,12 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 // vi.hoisted for any spy that ends up as a *direct property value*
 // inside a vi.mock factory.
 const { notifyMock, axiosServiceMock } = vi.hoisted(() => ({
@@ -498,6 +504,9 @@ describe("bulk finalize", () => {
       );
     });
     expect(generateAndUploadInvoicePDF).toHaveBeenCalledTimes(2);
+    // The stored invoice is written in the farm's language.
+    const [, t] = vi.mocked(generateAndUploadInvoicePDF).mock.calls[0];
+    expect(t("commissioning.invoice")).toBe("farm:commissioning.invoice");
   });
 });
 
@@ -605,6 +614,13 @@ describe("storno flow", () => {
       id: "inv-42",
       data: { reason: "duplicate charge" },
     });
+    // The stored cancellation is written in the farm's language.
+    await waitFor(() =>
+      expect(generateAndUploadInvoicePDF).toHaveBeenCalledTimes(1),
+    );
+    const [stornoId, t] = vi.mocked(generateAndUploadInvoicePDF).mock.calls[0];
+    expect(stornoId).toBe("storno-1");
+    expect(t("commissioning.storno")).toBe("farm:commissioning.storno");
   });
 
   it("surfaces a toast and keeps the modal open when the storno endpoint rejects (the circular-ref / FinalizedError case)", async () => {

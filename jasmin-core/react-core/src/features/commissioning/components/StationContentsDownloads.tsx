@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { ToolTipIcon } from "@shared/ui";
 import {
   formatDayLabel,
@@ -50,6 +51,7 @@ export default function StationContentsDownloads({
   scopes,
 }: StationContentsDownloadsProps) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenantName, logoUrl, tenant } = useTenant();
   const tenantInfo = useMemo(
     () => ({
@@ -99,7 +101,7 @@ export default function StationContentsDownloads({
   const dayNotices = useStationContentsPages(year, week, daySlots);
   const weekNotices = useStationContentsPages(year, week, weekNoticeSlots);
 
-  const fileName = t("commissioning.station_contents.file_name");
+  const fileName = tenantT("commissioning.station_contents.file_name");
 
   return (
     <div className="download-scope__buttons">
@@ -111,12 +113,12 @@ export default function StationContentsDownloads({
             filename={generatePdfFilename([
               fileName,
               year,
-              formatWeekLabel(week, t),
-              formatDayLabel(dayNumber, t),
+              formatWeekLabel(week, tenantT),
+              formatDayLabel(dayNumber, tenantT),
               fileNamePart(station?.label ?? ""),
             ])}
             buttonText={t("download.station_contents_station")}
-            t={t}
+            t={tenantT}
           />
           <ToolTipIcon
             title={t("tooltip.station_contents_station")}
@@ -133,12 +135,12 @@ export default function StationContentsDownloads({
             filename={generatePdfFilename([
               fileName,
               year,
-              formatWeekLabel(week, t),
-              formatDayLabel(dayNumber, t),
-              t("commissioning.all_day"),
+              formatWeekLabel(week, tenantT),
+              formatDayLabel(dayNumber, tenantT),
+              tenantT("commissioning.all_day"),
             ])}
             buttonText={t("download.station_contents_day")}
-            t={t}
+            t={tenantT}
           />
           <ToolTipIcon
             title={t("tooltip.station_contents_day")}
@@ -155,11 +157,11 @@ export default function StationContentsDownloads({
             filename={generatePdfFilename([
               fileName,
               year,
-              formatWeekLabel(week, t),
-              t("commissioning.whole_week"),
+              formatWeekLabel(week, tenantT),
+              tenantT("commissioning.whole_week"),
             ])}
             buttonText={t("download.station_contents_week")}
-            t={t}
+            t={tenantT}
           />
           <ToolTipIcon
             title={t("tooltip.station_contents_week")}

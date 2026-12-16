@@ -65,7 +65,9 @@ reseller, or any combination of them:
   `changes` and label wiped).
 - Files on disk: the SEPA export files and the reseller invoice and
   delivery-note PDFs/XML older than the ten-year window are deleted; files
-  still inside the window stay.
+  still inside the window stay. The offer PDFs sent to a reseller stay as well:
+  `cleanup_offer_pdfs` deletes them after six full calendar years, with or
+  without an erasure.
 - A `DeletionLog` row records the erasure.
 
 `anonymise_long_cancelled_members` (daily, 03:00) erases ex-members ten years

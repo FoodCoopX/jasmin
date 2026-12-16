@@ -26,7 +26,8 @@ from ..models import (
 )
 from ..models.choices import UnitOptions
 from .bulk_email_job import create_send_record_idempotent, emit_progress
-from .offer_email_list import offer_list_context, offer_list_is_empty
+from .offer_email_list import offer_email_obstacle, offer_list_context
+from .offer_pdf import offer_pdf_attachments, offer_pdfs_by_reseller
 from .share_demand_service import ShareDemandService
 
 logger = logging.getLogger(__name__)
@@ -853,6 +854,8 @@ class OfferService:
     ) -> dict:
         """
         Send offer emails to selected resellers and create OfferSending records.
+        Each carries the reseller's PDF (``services.offer_pdf``); a reseller
+        without one is reported as failed instead of getting an email without.
 
         Returns a dict with total_processed, successful, failed, and results.
 
@@ -952,24 +955,12 @@ class OfferService:
                 delivery_week=delivery_week,
             ).values_list("reseller_id", flat=True)
         )
+        offer_pdfs = offer_pdfs_by_reseller(
+            offer_group=offer_group, year=year, delivery_week=delivery_week
+        )
 
         for reseller in resellers:
             reseller_name = reseller.contact.name or "Unknown"
-
-            email = reseller.contact.email
-            if not email or offer_list_is_empty(reseller, offers):
-                results.append(
-                    {
-                        "reseller_id": str(reseller.id),
-                        "reseller_name": reseller_name,
-                        "success": False,
-                        "error": "No finalized offer with a price for this reseller"
-                        if email
-                        else "No email address found for reseller",
-                    }
-                )
-                _emit_progress(results)
-                continue
 
             if reseller.id in already_sent_reseller_ids:
                 results.append(
@@ -983,14 +974,25 @@ class OfferService:
                 _emit_progress(results)
                 continue
 
-            offer_url = (
-                f"{ctx['frontend_base_url']}"
-                f"/commissioning/customer-orders/{reseller.id}"
-            )
+            offer_pdf = offer_pdfs.get(reseller.id)
+            attachments = offer_pdf_attachments(offer_pdf, ctx["tenant_language"])
+            error = offer_email_obstacle(reseller, offers, attachments)
+            if error:
+                results.append(
+                    {
+                        "reseller_id": str(reseller.id),
+                        "reseller_name": reseller_name,
+                        "success": False,
+                        "error": error,
+                    }
+                )
+                _emit_progress(results)
+                continue
+
             try:
                 success = email_service.send_email(
                     slug="commissioning.offer",
-                    to_emails=[email],
+                    to_emails=[reseller.contact.email or ""],
                     # Only the registry-declared scalar variables — never hand a
                     # live Offer queryset or OfferGroup instance to the
                     # tenant-editable renderer (info-leakage / accidental
@@ -1009,10 +1011,14 @@ class OfferService:
                                 delivery_week, year, ctx["tenant_language"]
                             )
                         },
-                        "offer_url": offer_url,
+                        "offer_url": (
+                            f"{ctx['frontend_base_url']}"
+                            f"/commissioning/customer-orders/{reseller.id}"
+                        ),
                         **offer_list_context(reseller, offers, ctx["tenant_language"]),
                     },
                     language=ctx["tenant_language"] or None,
+                    attachments=attachments,
                     related_object_type="reseller",
                     related_object_id=str(reseller.id),
                 )
@@ -1041,12 +1047,13 @@ class OfferService:
                 # and inserted the composite key first. The recipient
                 # got the email either way, so we log + treat as
                 # success.
-                def _create_offer_sending(reseller=reseller):
+                def _create_offer_sending(reseller=reseller, offer_pdf=offer_pdf):
                     OfferSending.objects.create(
                         offer_group=offer_group,
                         year=year,
                         delivery_week=delivery_week,
                         reseller=reseller,
+                        offer_pdf=offer_pdf,
                     )
 
                 def _on_offer_sending_race(reseller=reseller):

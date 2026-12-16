@@ -40,6 +40,12 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 // Notify must come from vi.hoisted — the factory references it as a
 // direct property value (see CustomerOrderPage test for the canonical
 // case where lazy wrapping wasn't possible).
@@ -130,8 +136,14 @@ vi.mock("@features/commissioning/modals", () => ({
 
 vi.mock("@features/commissioning/pdfs", () => ({
   DeliveryNotePDFButtons: () => <div data-testid="dn-pdf-buttons" />,
-  generateAndUploadDeliveryNotePDF: vi.fn().mockResolvedValue(undefined),
 }));
+
+vi.mock(
+  "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF",
+  () => ({
+    generateAndUploadDeliveryNotePDF: vi.fn().mockResolvedValue(undefined),
+  }),
+);
 
 vi.mock("@shared/ui/JobProgressDrawer", () => ({
   JobProgressDrawer: ({ jobId }: { jobId: string | null }) =>
@@ -241,6 +253,7 @@ vi.mock("@shared/tables", async () => {
   };
 });
 
+import { generateAndUploadDeliveryNotePDF } from "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF";
 import DeliveryNotes from "../DeliveryNotes";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -390,6 +403,24 @@ describe("bulk finalize button", () => {
     };
     expect(arg.ids).toEqual(["ord-1"]);
     expect(arg.model).toBe("delivery_note");
+  });
+
+  it("stores the finalized delivery note's PDF in the farm's language", async () => {
+    bulkFinalizeMock.mockResolvedValue({
+      results: [{ success: true, delivery_note_id: "dn-7" }],
+    });
+    renderPage();
+    await userEvent.click(screen.getByText("select-all"));
+    await userEvent.click(screen.getByTestId(FINALIZE_BUTTON_TESTID));
+
+    await waitFor(() =>
+      expect(generateAndUploadDeliveryNotePDF).toHaveBeenCalledTimes(1),
+    );
+    const [id, t] = vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls[0];
+    expect(id).toBe("dn-7");
+    expect(t("commissioning.delivery_note")).toBe(
+      "farm:commissioning.delivery_note",
+    );
   });
 
   it("surfaces a notify.error toast when the backend bounces with a 409 FinalizedError", async () => {

@@ -1,6 +1,6 @@
 Hallo {{ reseller.name }},
 
-dein Angebot für {{ offer.period }} ist bereit. Öffne das Bestellformular, um zu bestellen — der Bestellschluss wird dort je Liefertag angezeigt.
+dein Angebot für {{ offer.period }} ist bereit und liegt als PDF bei. Öffne das Bestellformular, um zu bestellen — der Bestellschluss wird dort je Liefertag angezeigt.
 
 {{ offer_url }}
 

@@ -30,6 +30,7 @@ import {
   useUnitOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import {
   formatDayLabel,
   formatWeekLabel,
@@ -45,6 +46,7 @@ type OrderContent = Reseller["order"]["contents"][number];
 
 export default function CommissioningListResellers() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
 
   // Read once when the page opens, so the first request already asks for the
   // opening day's week.
@@ -174,12 +176,12 @@ export default function CommissioningListResellers() {
 
   const generateFilename = useMemo(() => {
     return generatePdfFilename([
-      t("commissioning.commissioning_list_reseller"),
+      tenantT("commissioning.commissioning_list_reseller"),
       selectedYear,
-      formatWeekLabel(selectedWeek, t),
-      formatDayLabel(selectedDay, t),
+      formatWeekLabel(selectedWeek, tenantT),
+      formatDayLabel(selectedDay, tenantT),
     ]);
-  }, [selectedYear, selectedWeek, selectedDay, t]);
+  }, [selectedYear, selectedWeek, selectedDay, tenantT]);
 
   return (
     <div>
@@ -209,10 +211,10 @@ export default function CommissioningListResellers() {
             tenant={{ name: tenantName, logoUrl }}
             year={selectedYear}
             week={selectedWeek}
-            dayName={getDayName(selectedDay, t)}
+            dayName={getDayName(selectedDay, tenantT)}
             filename={generateFilename}
             buttonText={t("download.commissioning_list")}
-            t={t}
+            t={tenantT}
           />
         </div>
       )}

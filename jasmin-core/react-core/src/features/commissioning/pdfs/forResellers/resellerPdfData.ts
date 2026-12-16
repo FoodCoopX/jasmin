@@ -1,5 +1,6 @@
 /**
- * Per-document data mapping for the reseller PDFs (invoice / delivery note).
+ * Per-document data mapping for the reseller PDFs (invoice / delivery note /
+ * offer).
  *
  * The invoice/DN ``pdfData`` object, the ``bankDetails`` block, the totals,
  * and the per-invoice payment-terms cascade are shared here by both the React
@@ -16,12 +17,14 @@
 import type {
   DeliveryNoteReseller,
   InvoiceReseller,
+  OfferSendingStatus,
 } from "@shared/api/generated/models";
 import type { DeliveryNotePDFData } from "./DeliveryNotePDF";
 import type { InvoicePDFData } from "./InvoicePDF";
 import {
   taxBreakdownFromBackend,
   type LineItemBase,
+  type ResellerInfo,
   type Totals,
 } from "./pdfBase";
 
@@ -32,6 +35,17 @@ export interface BankDetails {
 }
 
 type GetSetting = (key: string, defaultValue?: unknown) => unknown;
+
+/** The address block of a reseller's offer. */
+export function offerResellerInfo(reseller: OfferSendingStatus): ResellerInfo {
+  return {
+    reseller_name: reseller.name ?? "",
+    reseller_address: reseller.address ?? "",
+    reseller_zip: reseller.zip_code ?? "",
+    reseller_city: reseller.city ?? "",
+    reseller_uid: reseller.uid || undefined,
+  };
+}
 
 /** Tenant bank/beneficiary block for the invoice footer + QR + ZUGFeRD XML.
  * The Tenant model has NO plain ``bic`` column — the BIC lives in

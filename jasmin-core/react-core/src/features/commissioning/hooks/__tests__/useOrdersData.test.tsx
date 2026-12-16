@@ -45,6 +45,12 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   return { useTenant: () => tenant };
 });
 
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 // Finalizing renders and uploads PDFs.
 vi.mock(
   "@features/commissioning/pdfs/forResellers/generateDeliveryNotePDF",
@@ -528,6 +534,29 @@ describe("useOrdersData order note", () => {
 });
 
 describe("useOrdersData PDFs after finalizing", () => {
+  it.each([
+    "handleFinalizeInvoicesSuccess",
+    "handleFinalizeDeliveryNotesSuccess",
+    "handleCreateInvoiceSuccess",
+  ] as const)("stores the PDFs in the farm's language (%s)", async (handler) => {
+    const { result } = renderOrders();
+
+    await act(async () => {
+      await result.current[handler]({
+        results: [{ success: true, delivery_note_id: "dn-1", invoice_id: "inv-1" }],
+      });
+    });
+
+    const calls = [
+      ...vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls,
+      ...vi.mocked(generateAndUploadInvoicePDF).mock.calls,
+    ];
+    expect(calls).toHaveLength(handler === "handleFinalizeInvoicesSuccess" ? 2 : 1);
+    for (const [, t] of calls) {
+      expect(t("commissioning.amount")).toBe("farm:commissioning.amount");
+    }
+  });
+
   it("generates every PDF and says how many failed", async () => {
     vi.mocked(generateAndUploadDeliveryNotePDF).mockRejectedValueOnce(
       new Error("render failed"),

@@ -10,7 +10,7 @@ An offer may go, finalized or not, while nobody can have acted on it:
   per offer group and week, not per offer (``OfferSending``), so an offer
   added to a week that has been sent counts as sent too: the email links to the
   live offer page, except inside a host that keeps the logins, where it lists
-  the offers of the moment.
+  the offers of the moment; its PDF holds them as they were sent.
 
 A draft is never in front of a reseller to order from, so only its lines stop
 it.

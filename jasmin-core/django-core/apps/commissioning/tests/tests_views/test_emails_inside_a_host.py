@@ -29,6 +29,7 @@ from apps.commissioning.tests.factories import (
     JasminUserFactory,
     OfferFactory,
     OfferGroupFactory,
+    OfferPdfFactory,
     ResellerFactory,
     ShareArticleFactory,
 )
@@ -45,9 +46,10 @@ URL_REMINDERS = reverse("bulk_send_invoice_reminders_via_email")
 
 
 @pytest.fixture
-def host(tenant, settings, monkeypatch):
+def host(tenant, settings, monkeypatch, tmp_path):
     """A deployment like Tapir's: what it lacks raises when it is touched."""
     settings.JASMIN_HOST = "tapir"
+    settings.MEDIA_ROOT = tmp_path
     settings.SMTP_ALLOW_PRIVATE_HOSTS = True  # keeps the host check off the network
     for name in (
         "FRONTEND_BASE_URL",
@@ -322,6 +324,8 @@ class TestBulkSendsWithinTheRequest:
             for n in range(2)
         ]
         _offer(offer_group)
+        for reseller in resellers:
+            OfferPdfFactory(offer_group=offer_group, reseller=reseller)
         request_body = _offers_body(offer_group, *resellers)
 
         first = step_up_client.post(URL_OFFERS, request_body, format="json")
@@ -367,11 +371,13 @@ class TestOfferEmail:
 
     @pytest.fixture
     def customer(self, offer_group):
-        return ResellerFactory(
+        customer = ResellerFactory(
             offer_group=offer_group,
             contact__company_name="Müller & Söhne",
             contact__email="shop@example.org",
         )
+        OfferPdfFactory(offer_group=offer_group, reseller=customer)
+        return customer
 
     def _send(self, offer_group, customer) -> dict:
         return OfferService.bulk_send_offers_via_email(
@@ -419,6 +425,9 @@ class TestOfferEmail:
         assert "Salat <grün>, groß" in text
         assert "Hallo Müller & Söhne," in text
         assert "customer-orders" not in html + text
+        assert outbox[0].attachments == [
+            ("Angebot-KW15-2026.pdf", b"%PDF-1.4 offer", "application/pdf")
+        ]
 
     def test_it_gives_prices_per_packing_unit_where_the_tenant_does(
         self, mail_server, tenant, offer_group, customer, outbox
@@ -505,10 +514,12 @@ class TestOfferEmailOnItsOwn:
     """Where resellers have a login, the email keeps the link to the order form
     and lists no offers."""
 
-    def test_the_context_holds_no_offers(self, tenant):
+    def test_the_context_holds_no_offers(self, tenant, settings, tmp_path):
+        settings.MEDIA_ROOT = tmp_path
         offer_group = OfferGroupFactory()
         customer = ResellerFactory(offer_group=offer_group)
         _offer(offer_group)
+        OfferPdfFactory(offer_group=offer_group, reseller=customer)
 
         with mock.patch(
             "apps.shared.tenants.email_service.EmailService.send_email",

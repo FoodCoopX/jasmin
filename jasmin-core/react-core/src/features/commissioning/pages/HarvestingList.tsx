@@ -51,6 +51,7 @@ import {
   useTenantSettingToggle,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import {
   useHarvestingListColumns,
   useHarvestingListData,
@@ -90,6 +91,7 @@ export default function HarvestingList() {
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
   const [isGardenerView, setIsGardenerView] = useState(isMobile);
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
 
   const { value: roundUpToFullPU, onChange: handleRoundUpToFullVPEChange } =
     useTenantSettingToggle("round_up_to_full_pu_harvesting", false);
@@ -183,12 +185,12 @@ export default function HarvestingList() {
 
   const generateFilename = useMemo(() => {
     return generatePdfFilename([
-      t("commissioning.harvesting_list"),
+      tenantT("commissioning.harvesting_list"),
       selectedYear,
-      formatWeekLabel(selectedWeek, t),
-      formatDayLabel(selectedDay, t),
+      formatWeekLabel(selectedWeek, tenantT),
+      formatDayLabel(selectedDay, tenantT),
     ]);
-  }, [selectedYear, selectedWeek, selectedDay, t]);
+  }, [selectedYear, selectedWeek, selectedDay, tenantT]);
 
   // No ``list`` here: the page owns the data (``useHarvestingListData``
   // → ``initialData``), so the table must never fetch it itself.
@@ -274,10 +276,10 @@ export default function HarvestingList() {
           tenant={{ name: tenantName, logoUrl }}
           year={selectedYear}
           week={selectedWeek}
-          dayName={getDayName(selectedDay, t)}
+          dayName={getDayName(selectedDay, tenantT)}
           filename={generateFilename}
           buttonText={t("download.harvesting_list")}
-          t={t}
+          t={tenantT}
         />
       )}
       {isPast && (

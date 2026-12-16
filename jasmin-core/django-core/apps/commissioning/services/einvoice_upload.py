@@ -1,7 +1,7 @@
-"""Checks on the files the office uploads for a finalized delivery note or
-invoice: the PDF, and the invoice's e-invoice XML.
+"""Checks on the files the office uploads for a reseller: the PDF of an offer,
+a finalized delivery note or an invoice, and the invoice's e-invoice XML.
 
-Both are stored on the document, emailed to the reseller and to accounting, and
+They are stored, emailed to the reseller (an invoice to accounting too), and
 served back from the media store, where a browser opens an ``.xml`` file as an
 XML document and runs any XHTML or SVG script in it. So the e-invoice XML is
 parsed in full and held to what the frontend generates (``zugferd.ts``) and the
@@ -67,6 +67,20 @@ class _ProcessingInstructionRecorder(TreeBuilder):
         return super().pi(target, text)
 
 
+def validate_pdf_upload(
+    files: Mapping[str, UploadedFile[bytes]],
+) -> UploadedFile[bytes]:
+    """The ``file`` of an upload once it passes as a PDF (name, size and magic
+    bytes); raises the matching typed error otherwise."""
+    uploaded_file = files.get("file")
+    if not uploaded_file:
+        raise RequiredFieldMissing("No file provided.", field="file")
+    pdf_error = _pdf_error(uploaded_file)
+    if pdf_error:
+        raise InvalidUploadedDocument(pdf_error, field="file")
+    return uploaded_file
+
+
 def validate_finalized_pdf_upload(
     document: DeliveryNoteReseller | InvoiceReseller,
     files: Mapping[str, UploadedFile[bytes]],
@@ -86,12 +100,7 @@ def validate_finalized_pdf_upload(
         raise DocumentNotFinalized(
             f"{doc_label} must be finalized before uploading PDF."
         )
-    uploaded_file = files.get("file")
-    if not uploaded_file:
-        raise RequiredFieldMissing("No file provided.", field="file")
-    pdf_error = _pdf_error(uploaded_file)
-    if pdf_error:
-        raise InvalidUploadedDocument(pdf_error, field="file")
+    uploaded_file = validate_pdf_upload(files)
     uploaded_xml = files.get("xml_file") if allow_xml else None
     if uploaded_xml:
         xml_error = _einvoice_xml_error(document, uploaded_xml)

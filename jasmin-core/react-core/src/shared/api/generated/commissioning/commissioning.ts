@@ -435,6 +435,7 @@ import type {
   ToggleOptinRequest,
   UnconfirmedCountResponse,
   UpdateToursResponse,
+  UploadOfferPdfRequest,
   VirtualVariationComponentListItem,
   VirtualVariationComponentsRequest,
   VirtualVariationComponentsResponse,
@@ -32214,6 +32215,77 @@ export function useCommissioningUnconfirmedTrialSubscriptionsUnconfirmedCountRet
 
 
 /**
+ * Stores the PDF that ``bulk_send_offers_via_email`` attaches to the reseller's email of that offer group and week. The newest upload counts; a PDF that was sent stays as it is.
+ * @summary Upload the PDF of a reseller's offer email
+ */
+export const commissioningUploadOfferPdfCreate = (
+    uploadOfferPdfRequest: UploadOfferPdfRequest,
+ signal?: AbortSignal
+) => {
+      
+      const formData = new FormData();
+formData.append(`offer_group`, uploadOfferPdfRequest.offer_group)
+formData.append(`reseller`, uploadOfferPdfRequest.reseller)
+formData.append(`year`, uploadOfferPdfRequest.year.toString())
+formData.append(`delivery_week`, uploadOfferPdfRequest.delivery_week.toString())
+formData.append(`file`, uploadOfferPdfRequest.file)
+
+      return axiosService<void>(
+      {url: `/api/commissioning/upload_offer_pdf/`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData, signal
+    },
+      );
+    }
+  
+
+
+export const getCommissioningUploadOfferPdfCreateMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningUploadOfferPdfCreate>>, TError,{data: UploadOfferPdfRequest}, TContext>, }
+): UseMutationOptions<Awaited<ReturnType<typeof commissioningUploadOfferPdfCreate>>, TError,{data: UploadOfferPdfRequest}, TContext> => {
+
+const mutationKey = ['commissioningUploadOfferPdfCreate'];
+const {mutation: mutationOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof commissioningUploadOfferPdfCreate>>, {data: UploadOfferPdfRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  commissioningUploadOfferPdfCreate(data,)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CommissioningUploadOfferPdfCreateMutationResult = NonNullable<Awaited<ReturnType<typeof commissioningUploadOfferPdfCreate>>>
+    export type CommissioningUploadOfferPdfCreateMutationBody = UploadOfferPdfRequest
+    export type CommissioningUploadOfferPdfCreateMutationError = ErrorResponse
+
+    /**
+ * @summary Upload the PDF of a reseller's offer email
+ */
+export const useCommissioningUploadOfferPdfCreate = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof commissioningUploadOfferPdfCreate>>, TError,{data: UploadOfferPdfRequest}, TContext>, }
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof commissioningUploadOfferPdfCreate>>,
+        TError,
+        {data: UploadOfferPdfRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCommissioningUploadOfferPdfCreateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    /**
  * ViewSet for managing VirtualVariationComponent relationships.
  */
 export const commissioningVirtualVariationComponentsList = (

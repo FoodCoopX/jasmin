@@ -58,6 +58,7 @@ from .resellers import (
     InvoiceResellerFactory,
     OfferFactory,
     OfferGroupFactory,
+    OfferPdfFactory,
     OrderContentFactory,
     OrderFactory,
     ResellerFactory,

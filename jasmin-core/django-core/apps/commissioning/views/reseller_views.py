@@ -1235,13 +1235,14 @@ def offer_sending_status(request: Request) -> Response:
         year=year,
         delivery_week=delivery_week,
         reseller__in=resellers,
-    ).select_related("reseller")
+    ).select_related("offer_pdf")
 
     sending_by_reseller = {s.reseller_id: s for s in sendings}
 
     result = []
     for reseller in resellers:
         offer_sending = sending_by_reseller.get(reseller.id)
+        offer_pdf = offer_sending.offer_pdf if offer_sending else None
         contact = reseller.contact
         result.append(
             {
@@ -1254,6 +1255,7 @@ def offer_sending_status(request: Request) -> Response:
                 "uid": contact.uid,
                 "sent": offer_sending is not None,
                 "sent_at": offer_sending.created_at if offer_sending else None,
+                "sent_pdf": offer_pdf.file.url if offer_pdf else None,
             }
         )
 

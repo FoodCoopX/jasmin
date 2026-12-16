@@ -34,9 +34,9 @@ const NOW = vi.hoisted(() => {
 });
 
 vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (key: string, fallback?: unknown) =>
-      typeof fallback === "string" ? fallback : key,
+  // With ``lng`` it is the farm's ``t``, which PDFs are written in.
+  useTranslation: (_ns?: unknown, options?: { lng?: string }) => ({
+    t: (key: string) => (options?.lng ? `farm:${key}` : key),
     i18n: { language: "de", changeLanguage: () => Promise.resolve() },
   }),
   Trans: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
@@ -956,31 +956,31 @@ describe("phone cards", () => {
 // ── Download ────────────────────────────────────────────────────────────────
 
 describe.each(PAGES)("$name worksheet download", (page) => {
-  it("prints the day's articles with their totals and notes, named after the week and day", async () => {
+  it("prints the day's articles with their totals and notes in the farm's language, named after the week and day", async () => {
     renderPage(page.Page);
     await loaded();
 
     await userEvent.click(downloadButton(page));
 
     await waitFor(() =>
-      expect(printed.files).toEqual([`${page.title}_2026_commissioning.KW41_COMMONWEEKDAYTUESDAY.pdf`]),
+      expect(printed.files).toEqual([`farm:${page.title}_2026_farm:commissioning.KW41_FARMCOMMONWEEKDAYTUESDAY.pdf`]),
     );
     expect(printed.documents).toHaveLength(1);
     const [{ template, props }] = printed.documents;
     expect(template).toBe("ArticleAmountTickListPDF");
     expect(props).toMatchObject({
-      year: 2026, week: 41, dayName: "COMMON.WEEKDAY_TUESDAY", titleKey: page.title,
+      year: 2026, week: 41, dayName: "FARM:COMMON.WEEKDAY_TUESDAY", titleKey: page.title,
       tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" }, decimalChar: ",",
     });
     const lines = (props.data as Record<string, unknown>[]).map((row) => [
       row.computed_article_with_size, `${row.computed_total_amount_text} ${row.computed_unit_label}`, row.note,
     ]);
     expect(lines).toEqual(expect.arrayContaining([
-      ["Carrots", "30,00 commissioning.units.kg", "Scrub the soil off"],
-      ["Lettuce (commissioning.large)", "60,0 commissioning.units.pcs", ""],
-      ["Beetroot", "15,00 commissioning.units.kg", ""],
-      [page.ownArticle.name, page.ownTotal, ""],
-      ["Radishes", " commissioning.units.bunch", ""], // the stock covers them: no amount
+      ["Carrots", "30,00 farm:commissioning.units.kg", "Scrub the soil off"],
+      ["Lettuce (farm:commissioning.large)", "60,0 farm:commissioning.units.pcs", ""],
+      ["Beetroot", "15,00 farm:commissioning.units.kg", ""],
+      [page.ownArticle.name, page.ownTotal.replace("commissioning.", "farm:commissioning."), ""],
+      ["Radishes", " farm:commissioning.units.bunch", ""], // the stock covers them: no amount
     ]));
     expect(lines.map(([name]) => name)).not.toContain("Potatoes");
   });

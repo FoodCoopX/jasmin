@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { useRoles } from "@shared/auth";
 import { WashingMobileCard } from "@features/commissioning/components/mobileCards";
 import { WashingListPDFGenerator } from "@features/commissioning/pdfs";
 import AdditionalTheoreticalSummaryList from "@features/commissioning/components/AdditionalTheoreticalSummaryList";
 
 export default function WashingList() {
+  const { t } = useTranslation();
   // The crew reads the list; only office and admin plan washing amounts.
   const { isOffice } = useRoles();
 
@@ -21,13 +23,11 @@ export default function WashingList() {
       additionalTooltipKey="tooltip.additional_theoretical_wash_amount"
       amountColumnTitleKey="commissioning.amount_washing_list"
       totalAmountTextField="computed_total_wash_amount_text"
-      renderPdf={(data, { filename, t, ...documentProps }) => (
+      renderPdf={(data, documentProps) => (
         <WashingListPDFGenerator
           {...documentProps}
           data={data}
-          filename={filename}
           buttonText={t("download.washing_list")}
-          t={t}
         />
       )}
       renderMobileCard={(record, onEdit) => (

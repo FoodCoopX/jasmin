@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { generatePdfFilename } from "@shared/utils";
 import { formatWeekLabel } from "@shared/utils/weekLabels";
 import { useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { isPickedGroup } from "@features/commissioning/hooks";
 import {
   MarketOrderListPDFGenerator,
@@ -42,6 +43,7 @@ export default function MarketWeekListsPrint({
   week: number;
 }) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenantName, logoUrl } = useTenant();
   const tenant = useMemo(
     () => ({ name: tenantName, logoUrl }),
@@ -82,9 +84,18 @@ export default function MarketWeekListsPrint({
     [orderGroups, pickedGroups],
   );
 
+  // A group goes by its own number and name, in every language alike; only
+  // the PLUs without a group have a translated label.
+  const groupsSubtitle = pickedGroups
+    .map((label) =>
+      label === t("commissioning.market_price_list_without_group")
+        ? tenantT("commissioning.market_price_list_without_group")
+        : label,
+    )
+    .join(", ");
   const priceSubtitle = [
-    changedOnly && t("commissioning.market_price_list_changed_only"),
-    pickedGroups.join(", "),
+    changedOnly && tenantT("commissioning.market_price_list_changed_only"),
+    groupsSubtitle,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -115,13 +126,13 @@ export default function MarketWeekListsPrint({
         week={week}
         subtitle={priceSubtitle || undefined}
         filename={generatePdfFilename([
-          t("commissioning.market_price_list"),
+          tenantT("commissioning.market_price_list"),
           year,
-          formatWeekLabel(week, t),
-          changedOnly && t("commissioning.market_price_list_changed_only"),
+          formatWeekLabel(week, tenantT),
+          changedOnly && tenantT("commissioning.market_price_list_changed_only"),
         ])}
         buttonText={t("commissioning.market_price_list_pdf")}
-        t={t}
+        t={tenantT}
       />
       <MarketOrderListPDFGenerator
         groups={printedOrderGroups}
@@ -129,14 +140,14 @@ export default function MarketWeekListsPrint({
         tenant={tenant}
         year={year}
         week={week}
-        subtitle={pickedGroups.join(", ") || undefined}
+        subtitle={groupsSubtitle || undefined}
         filename={generatePdfFilename([
-          t("commissioning.market_order_list"),
+          tenantT("commissioning.market_order_list"),
           year,
-          formatWeekLabel(week, t),
+          formatWeekLabel(week, tenantT),
         ])}
         buttonText={t("commissioning.market_order_list_pdf")}
-        t={t}
+        t={tenantT}
       />
     </>
   );

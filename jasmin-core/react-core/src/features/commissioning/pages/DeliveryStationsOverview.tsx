@@ -13,6 +13,7 @@ import {
   useTenant,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { useCommissioningDeliveryStationToursOverviewRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import type {
   CommissioningDeliveryStationToursOverviewRetrieveParams,
@@ -194,6 +195,7 @@ export default function DeliveryStationsOverview() {
   );
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getSetting, tenantName, logoUrl } = useTenant();
   const usesExternalDemand = getSetting(
     "uploads_weekly_share_amount",
@@ -350,17 +352,17 @@ export default function DeliveryStationsOverview() {
             week={selectedWeek}
             dayName={
               selectedDeliveryDay !== null
-                ? getDayName(selectedDeliveryDay, t)
+                ? getDayName(selectedDeliveryDay, tenantT)
                 : ""
             }
             filename={generatePdfFilename([
-              t("commissioning.deliveries_overview"),
+              tenantT("commissioning.deliveries_overview"),
               selectedYear,
-              formatWeekLabel(selectedWeek, t),
-              formatDayLabel(selectedDeliveryDay, t),
+              formatWeekLabel(selectedWeek, tenantT),
+              formatDayLabel(selectedDeliveryDay, tenantT),
             ])}
             buttonText={t("download.deliveries_overview")}
-            t={t}
+            t={tenantT}
           />
         </div>
       )}

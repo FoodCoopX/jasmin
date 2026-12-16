@@ -1,10 +1,10 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import { getCommissioningPackingListStationPickupWeeksRetrieveQueryOptions } from "@shared/api/generated/commissioning/commissioning";
 import type { PickupWeeksPageData } from "@features/commissioning/pdfs/exports/StationPickupWeeksPDF";
 import { PICKUP_WEEKS_PER_SHEET } from "@features/commissioning/utils/pickupWeeksSheet";
 import { useDateFormat } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { dateForWeekDayNumber, getDayName } from "@shared/utils";
 
 interface Station {
@@ -31,7 +31,7 @@ export function useStationPickupWeeksPages({
   stations: Station[];
   enabled: boolean;
 }) {
-  const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { formatDate } = useDateFormat();
   const loadedDay = enabled ? dayNumber : null;
 
@@ -76,8 +76,8 @@ export function useStationPickupWeeksPages({
         stationName: station.label,
         sheetDate: {
           week: weeks[0]?.week ?? week,
-          weekday: getDayName(loadedDay, t),
-          date: t("commissioning.pickup_weeks_sheet.until_week", {
+          weekday: getDayName(loadedDay, tenantT),
+          date: tenantT("commissioning.pickup_weeks_sheet.until_week", {
             week: weeks.at(-1)?.week ?? week,
           }),
         },
@@ -87,7 +87,7 @@ export function useStationPickupWeeksPages({
       });
     });
     return pages;
-  }, [loadedDay, queries, stations, formatDate, week, t]);
+  }, [loadedDay, queries, stations, formatDate, week, tenantT]);
 
   const dayPages = useMemo(() => {
     const pages = pagesByStation ? [...pagesByStation.values()] : [];

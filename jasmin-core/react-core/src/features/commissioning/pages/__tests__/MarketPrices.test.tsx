@@ -44,6 +44,12 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   return { useTenant: () => tenant };
 });
 
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 vi.mock("@hooks/configuration/useCurrency", () => ({
   useCurrency: () => ({
     currencyCode: "EUR",
@@ -382,7 +388,7 @@ describe("MarketPrices", () => {
     );
 
     await waitFor(() =>
-      expect(pdfProps.last?.subtitle).toBe("commissioning.market_price_list_changed_only"),
+      expect(pdfProps.last?.subtitle).toBe("farm:commissioning.market_price_list_changed_only"),
     );
     const groups = pdfProps.last?.groups as { label: string; rows: { id: string }[] }[];
     expect(groups.map((group) => [group.label, group.rows.map((row) => row.id)])).toEqual([
@@ -407,6 +413,22 @@ describe("MarketPrices", () => {
     expect(orderPdfProps.last?.subtitle).toBe("4 Apples");
     const orderGroups = orderPdfProps.last?.groups as { label: string }[];
     expect(orderGroups.map((group) => group.label)).toEqual(["4 Apples"]);
+  });
+
+  it("names the PLUs without a group in the farm's language on the printed lists", async () => {
+    renderPage();
+    await screen.findByTestId("row-price-1");
+
+    await userEvent.click(
+      screen.getByRole("combobox", { name: "commissioning.market_price_list_groups" }),
+    );
+    await userEvent.click(
+      await screen.findByText("commissioning.market_price_list_without_group (1)"),
+    );
+
+    const farmLabel = "farm:commissioning.market_price_list_without_group";
+    await waitFor(() => expect(pdfProps.last?.subtitle).toBe(farmLabel));
+    expect(orderPdfProps.last?.subtitle).toBe(farmLabel);
   });
 
   it("shows the picked product groups in the table too and offers only their PLUs", async () => {
@@ -500,7 +522,7 @@ describe("MarketPrices", () => {
     const farm = { name: "Sunny Acre Farm", logoUrl: "https://example.test/logo.png" };
     expect(orderPdfProps.last?.tenant).toEqual(farm);
     expect(pdfProps.last?.tenant).toEqual(farm);
-    const kg = "commissioning.units.kg";
+    const kg = "farm:commissioning.units.kg";
     expect(orderPdfProps.last?.groups).toEqual([
       {
         label: "4 Apples",
@@ -531,7 +553,7 @@ describe("MarketPrices", () => {
             id: "plu-701",
             plu_number: 701,
             name: "Forest honey",
-            unit_label: "commissioning.units.pcs",
+            unit_label: "farm:commissioning.units.pcs",
             price_text: "",
           },
         ],
@@ -539,13 +561,13 @@ describe("MarketPrices", () => {
       {
         label: "commissioning.market_price_list_without_group",
         number: null,
-        name: "commissioning.market_price_list_without_group",
+        name: "farm:commissioning.market_price_list_without_group",
         rows: [
           {
             id: "plu-300",
             plu_number: 300,
             name: "Rye bread",
-            unit_label: "commissioning.units.pcs",
+            unit_label: "farm:commissioning.units.pcs",
             price_text: "3.49 €",
           },
         ],
@@ -627,7 +649,7 @@ describe("MarketPrices", () => {
             plu_number: 101,
             name: "Elstar apple DE",
             price_text: "3.49 €",
-            unit_label: "commissioning.units.kg",
+            unit_label: "farm:commissioning.units.kg",
             is_changed: true,
           },
           {
@@ -635,7 +657,7 @@ describe("MarketPrices", () => {
             plu_number: 102,
             name: "Topaz apple",
             price_text: "2.99 €",
-            unit_label: "commissioning.units.kg",
+            unit_label: "farm:commissioning.units.kg",
             is_changed: false,
           },
         ],
@@ -643,14 +665,14 @@ describe("MarketPrices", () => {
       {
         label: "commissioning.market_price_list_without_group",
         number: null,
-        name: "commissioning.market_price_list_without_group",
+        name: "farm:commissioning.market_price_list_without_group",
         rows: [
           {
             id: "price-3",
             plu_number: 300,
             name: "Rye bread",
             price_text: "3.49 €",
-            unit_label: "commissioning.units.pcs",
+            unit_label: "farm:commissioning.units.pcs",
             is_changed: true,
           },
         ],
