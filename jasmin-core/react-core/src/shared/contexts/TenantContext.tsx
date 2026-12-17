@@ -148,7 +148,8 @@ export function isPlatformDomain() {
 
 export const TenantProvider = ({ children }: { children: ReactNode }) => {
   const [currentTenant, setCurrentTenant] = useState<TenantData | null>(null);
-  const [loading, setLoading] = useState(true);
+  // The platform domain loads no tenant.
+  const [loading, setLoading] = useState(() => !isPlatformDomain());
   const [error, setError] = useState<string | null>(null);
 
   // Get tenant from subdomain
@@ -170,12 +171,7 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    // Skip tenant loading if we're on the platform domain
-    if (isPlatformDomain()) {
-      setCurrentTenant(null);
-      setLoading(false);
-      return;
-    }
+    if (isPlatformDomain()) return;
 
     let cancelled = false;
     const initTenant = async () => {
@@ -317,6 +313,7 @@ export const TenantProvider = ({ children }: { children: ReactNode }) => {
     }
 
     fullFetchedForIdRef.current = currentTenant.id;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refreshTenantFull sets state only once its fetch resolves, never synchronously
     refreshTenantFull();
     // ``refreshTenantFull`` reads ``currentTenant?.id`` from its own
     // closure; the ref guard above is what prevents the effect from

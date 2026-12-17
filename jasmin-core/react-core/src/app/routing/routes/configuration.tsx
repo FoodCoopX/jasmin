@@ -178,44 +178,52 @@ export const configurationRoutes: AppRoute[] = [
     // links to the three category-scoped views below.
     path: "/configuration/email-templates",
     element: (
-      <RequireRole flag="isAdmin">
-        <ConfigurationEmailTemplates />
-      </RequireRole>
+      <RequireCapability name="email_templates">
+        <RequireRole flag="isAdmin">
+          <ConfigurationEmailTemplates />
+        </RequireRole>
+      </RequireCapability>
     ),
   },
   {
     path: "/configuration/email-templates/general",
     element: (
-      <RequireRole flag="isAdmin">
-        <ConfigurationEmailTemplates
-          categories={["users"]}
-          titleKey="email_templates.page_title_general"
-        />
-      </RequireRole>
+      <RequireCapability name="email_templates">
+        <RequireRole flag="isAdmin">
+          <ConfigurationEmailTemplates
+            categories={["users"]}
+            titleKey="email_templates.page_title_general"
+          />
+        </RequireRole>
+      </RequireCapability>
     ),
   },
   {
     path: "/configuration/email-templates/resellers",
     element: (
-      <RequireRole flag="isAdmin">
-        <ConfigurationEmailTemplates
-          categories={["resellers"]}
-          titleKey="email_templates.page_title_resellers"
-        />
-      </RequireRole>
+      <RequireCapability name="email_templates">
+        <RequireRole flag="isAdmin">
+          <ConfigurationEmailTemplates
+            categories={["resellers"]}
+            titleKey="email_templates.page_title_resellers"
+          />
+        </RequireRole>
+      </RequireCapability>
     ),
   },
   {
     path: "/configuration/email-templates/members",
     element: (
-      <RequireMembersAndSubscriptions>
-        <RequireRole flag="isAdmin">
-          <ConfigurationEmailTemplates
-            categories={["members", "office"]}
-            titleKey="email_templates.page_title_members"
-          />
-        </RequireRole>
-      </RequireMembersAndSubscriptions>
+      <RequireCapability name="email_templates">
+        <RequireMembersAndSubscriptions>
+          <RequireRole flag="isAdmin">
+            <ConfigurationEmailTemplates
+              categories={["members", "office"]}
+              titleKey="email_templates.page_title_members"
+            />
+          </RequireRole>
+        </RequireMembersAndSubscriptions>
+      </RequireCapability>
     ),
   },
   {

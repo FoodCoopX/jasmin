@@ -4,9 +4,13 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from ..errors import (
+    CrateAlreadyExists,
+    CrateFieldLocked,
+    ShareArticleAlreadyExists,
     ShareArticleFieldLocked,
     ShareArticleNetPriceEnded,
     ShareTypeVariationNotFound,
+    StorageAlreadyExists,
 )
 from ..models import (
     Crate,
@@ -20,10 +24,17 @@ from ..models import (
 )
 from ..models.choices import ShareOptions, UnitOptions
 from ..utils.deletion_utils import parent_in_use
-from .serializers_mixin import DeletableMixin, NameFieldMixin
+from .serializers_mixin import (
+    DeletableMixin,
+    InUseMixin,
+    NameFieldMixin,
+    UniqueConstraintErrorsMixin,
+)
 
-# Rows using an article read these from it rather than keeping their own copy,
-# so a change would rewrite the documents already made with it.
+# Rows using an article read the name, "purchased" and organic status from it
+# rather than keeping their own copy, so a change would rewrite the documents
+# already made with it. Every row keeps its own unit, but a new unit would
+# split the article's stock across two units.
 LOCKED_WHILE_IN_USE = (
     "name",
     "default_movement_unit",
@@ -38,13 +49,38 @@ class SeasonSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class StorageSerializer(DeletableMixin, serializers.ModelSerializer):
+class StorageSerializer(
+    UniqueConstraintErrorsMixin, DeletableMixin, serializers.ModelSerializer
+):
+    UNIQUE_CONSTRAINT_ERRORS = {
+        "storage_unique_active_name": (
+            StorageAlreadyExists,
+            "An active storage with this name already exists; deactivate it first.",
+        ),
+    }
+
     class Meta:
         model = Storage
         fields = "__all__"
 
 
-class ShareArticleSerializer(DeletableMixin, serializers.ModelSerializer):
+class ShareArticleSerializer(
+    UniqueConstraintErrorsMixin,
+    InUseMixin,
+    DeletableMixin,
+    serializers.ModelSerializer,
+):
+    """A share article. While it is ``in_use``, rows outside the article use
+    it, and its name, unit, bought-in flag and organic status can't change."""
+
+    UNIQUE_CONSTRAINT_ERRORS = {
+        "sharearticle_unique_active_name_unit_purchased": (
+            ShareArticleAlreadyExists,
+            "An active article with this name, unit and bought-in flag already "
+            "exists; deactivate it first.",
+        ),
+    }
+
     share_option_list = serializers.ListField(
         child=serializers.CharField(), write_only=True, required=False
     )
@@ -149,7 +185,11 @@ class ShareArticleSerializer(DeletableMixin, serializers.ModelSerializer):
                 if field in attrs and attrs[field] != getattr(self.instance, field)
             ]
             if changed and parent_in_use(self.instance):
-                raise ShareArticleFieldLocked(field=changed[0])
+                raise ShareArticleFieldLocked(
+                    "The name, unit, bought-in flag and organic status can't be "
+                    "changed because the article is already in use.",
+                    field=changed[0],
+                )
         return super().validate(attrs)
 
 
@@ -198,7 +238,22 @@ def _has_ended(price: ShareArticleNetPrice) -> bool:
     return price.valid_until is not None and price.valid_until < timezone.localdate()
 
 
-class CrateSerializer(DeletableMixin, serializers.ModelSerializer):
+class CrateSerializer(
+    UniqueConstraintErrorsMixin,
+    InUseMixin,
+    DeletableMixin,
+    serializers.ModelSerializer,
+):
+    """A crate. While it is ``in_use``, rows outside the crate use it, and its
+    name can't change."""
+
+    UNIQUE_CONSTRAINT_ERRORS = {
+        "crate_unique_active_name": (
+            CrateAlreadyExists,
+            "An active crate with this name already exists; deactivate it first.",
+        ),
+    }
+
     # ``price`` and ``tax_rate`` are NOT model columns — they are pulled from
     # the ``CrateNetPrice`` row active on ``?price_date`` (today without one)
     # by the ``?get_price_info=true`` annotation in ``CrateViewSet.get_queryset``.
@@ -214,6 +269,20 @@ class CrateSerializer(DeletableMixin, serializers.ModelSerializer):
     class Meta:
         model = Crate
         fields = "__all__"
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        # Delivery notes and invoices read the name from the crate, so once
+        # rows use it a new name would rewrite the documents already made.
+        if (
+            self.instance is not None
+            and attrs.get("name", self.instance.name) != self.instance.name
+            and parent_in_use(self.instance)
+        ):
+            raise CrateFieldLocked(
+                "The name can't be changed because the crate is already in use.",
+                field="name",
+            )
+        return super().validate(attrs)
 
 
 class CrateNetPriceSerializer(DeletableMixin, serializers.ModelSerializer):

@@ -492,6 +492,7 @@ def calculate_share_weights_by_week(
                 "share_type_name": variation.share_type.name or "",
                 "share_type_rank": share_type_rank[variation.share_type_id],
                 "size": variation.size,
+                "size_name": variation.size_name,
                 "variation_rank": variation_rank[variation_id],
                 "target_weight": quantize_weight(target) if target else None,
                 "weighed_shares": len(share_averages),
@@ -528,6 +529,7 @@ def _size_summary(
         "share_type_variation": first.pk,
         "share_type_name": first.share_type.name or "",
         "size": first.size,
+        "size_name": latest.size_name,
         "target_weight": (
             quantize_weight(current_target) if current_target is not None else None
         ),
@@ -555,8 +557,8 @@ def calculate_share_weights_summary(
     deviation between them, and the sum of each box's difference from its
     variation's target in its week, negative where they weighed too little.
     The average is the boxes' own, not the chart's mean of the shares' means.
-    ``target_weight`` is the target of the size's variation that starts
-    latest, in the last week that variation was delivered in. A size delivered
+    ``size_name`` and ``target_weight`` are those of the size's variation that
+    starts latest, the target in the last week it was delivered in. A size delivered
     but never weighed keeps a row with no figures; the deviation needs two
     boxes, the sum a target. Weights stay Decimal and are quantized to 3dp.
     """

@@ -16,6 +16,8 @@ import type {
   ShareDeliveryOverview,
 } from "@shared/api/generated/models";
 import { MemberSelector, WeekSelector } from "@shared/selectors";
+import { MAX_VARIATION_WIDTH } from "@features/abos/hooks/columns/useSharedSubscriptionColumns";
+import OpenDeliveryStationButton from "@features/commissioning/components/OpenDeliveryStationButton";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
 import {
   EditableTable,
@@ -29,6 +31,7 @@ import type {
 } from "@shared/tables/BasicEditableTable/types";
 import { ExplainerText, ToolTipIcon, PageHeader } from "@shared/ui";
 import { useRoles } from "@shared/auth";
+import { widthForNames, withSizeName } from "@shared/utils/nameColumnWidth";
 import {
   useDateFormat,
   useDeliveryStationDays,
@@ -96,6 +99,18 @@ export default function ShareDeliveries() {
   const { deliveryStationDays } = useDeliveryStationDays(
     deliveryStationDayParams,
   );
+  // A delivery row knows its station-day only; the station's arrow needs the
+  // station itself.
+  const stationIdByStationDay = useMemo(
+    () =>
+      new Map(
+        deliveryStationDays.map((stationDay) => [
+          stationDay.value,
+          stationDay.delivery_station,
+        ]),
+      ),
+    [deliveryStationDays],
+  );
 
   const customEdit = useCallback(
     (
@@ -152,6 +167,18 @@ export default function ShareDeliveries() {
     if (selectedWeek == null) return all;
     return all.filter((row) => row.delivery_week === selectedWeek);
   }, [rawData, selectedWeek]);
+
+  const variationColumnWidth = useMemo(
+    () =>
+      widthForNames(
+        "16em",
+        withSizeName(
+          data.map((row) => row.share_type_variation_string as string | undefined),
+        ),
+        { maxWidth: MAX_VARIATION_WIDTH },
+      ),
+    [data],
+  );
 
   // Per-subscription joker usage, counted across the FULL fetched set (not the
   // week-filtered ``data``) so the "over allowance" warning is accurate no
@@ -311,6 +338,16 @@ export default function ShareDeliveries() {
           valueField: "delivery_station_day",
           displayField: "delivery_station_day_string",
         },
+        render: (value: unknown, record: ShareDeliveryRecord) => (
+          <>
+            {value as string}
+            <OpenDeliveryStationButton
+              deliveryStationId={stationIdByStationDay.get(
+                record.delivery_station_day ?? "",
+              )}
+            />
+          </>
+        ),
       },
       {
         title: t("members.delivery_date"),
@@ -373,7 +410,7 @@ export default function ShareDeliveries() {
         readOnly: true,
         fixed: true,
         align: "left",
-        width: "16em",
+        width: variationColumnWidth,
         sortable: true,
         render: (value: unknown) => variationLabel(value as string),
       },
@@ -394,11 +431,13 @@ export default function ShareDeliveries() {
     [
       t,
       deliveryStationDays,
+      stationIdByStationDay,
       uses_jokers,
       formatDate,
       selectedYear,
       noteColumn,
       variationLabel,
+      variationColumnWidth,
       renderJokerCheckbox,
       jokerOverLimit,
       donationJokerOverLimit,

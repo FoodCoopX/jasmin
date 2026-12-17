@@ -11,6 +11,7 @@ from typing import Any
 from django.db import DatabaseError
 
 from .bulk_email_job import emit_progress
+from .send_failures import SendFailure, order_send_failure
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +50,7 @@ def bulk_send_documents(
         {
             "order_id": str(order_id),
             "order_number": None,
-            "error": "Order not found",
-            "success": False,
+            **SendFailure.ORDER_NOT_FOUND.row_fields(),
         }
         for order_id in order_ids
         if str(order_id) not in found
@@ -76,11 +76,11 @@ def bulk_send_documents(
     successful = 0
     for processed, order in enumerate(orders, start=1):
         try:
-            document, reason = _sendable_document(
+            document, failure = _sendable_document(
                 order, model, invoice_by_delivery_note
             )
-            if document is None:
-                errors.append(format_order_error(order, reason))
+            if failure is not None:
+                errors.append(order_send_failure(order, failure))
             elif document.has_been_sent_to_reseller_at is not None:
                 results.append(_result(order, document, already_sent=True))
                 successful += 1
@@ -88,11 +88,7 @@ def bulk_send_documents(
                 results.append(_result(order, document))
                 successful += 1
             else:
-                errors.append(
-                    format_order_error(
-                        order, "The email could not be sent — see the email log."
-                    )
-                )
+                errors.append(order_send_failure(order, SendFailure.not_sent()))
         except (DatabaseError, ValueError, TypeError, AttributeError) as exc:
             logger.exception(
                 "documents.bulk_send.failed order=%s model=%s", order.pk, model
@@ -117,31 +113,34 @@ def bulk_send_documents(
 
 def _sendable_document(
     order, model: str, invoice_by_delivery_note: dict[str, Any]
-) -> tuple[Any, str]:
-    """``(document, "")`` when ``order``'s invoice or delivery note can be
+) -> tuple[Any, SendFailure | None]:
+    """``(document, None)`` when ``order``'s invoice or delivery note can be
     emailed, else ``(None, why)`` — the preconditions of the per-document
     send action."""
     delivery_note = getattr(order, "delivery_note", None)
     if delivery_note is None:
-        return None, "No delivery note found for this order"
+        return None, SendFailure.NO_DELIVERY_NOTE
     document = (
         invoice_by_delivery_note.get(delivery_note.id)
         if model == "invoice"
         else delivery_note
     )
     if document is None:
-        return None, "No invoice found for this delivery note"
-    label = "Invoice" if model == "invoice" else "Delivery note"
+        return None, SendFailure.NO_INVOICE
     if not document.is_finalized:
-        return None, f"{label} is not finalized"
+        return None, (
+            SendFailure.INVOICE_NOT_FINALIZED
+            if model == "invoice"
+            else SendFailure.DELIVERY_NOTE_NOT_FINALIZED
+        )
     if not document.file:
-        return None, "PDF not yet uploaded"
+        return None, SendFailure.PDF_MISSING
     reseller = order.reseller
     if not reseller.invoice_email:
-        return None, "No email address found for reseller"
+        return None, SendFailure.NO_EMAIL_ADDRESS
     if model == "invoice" and not reseller.invoice_via_email:
-        return None, "Reseller takes invoices on paper only"
-    return document, ""
+        return None, SendFailure.PAPER_INVOICES_ONLY
+    return document, None
 
 
 def _result(order, document, *, already_sent: bool = False) -> dict[str, Any]:

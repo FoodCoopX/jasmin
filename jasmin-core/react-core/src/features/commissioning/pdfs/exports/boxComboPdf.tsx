@@ -3,13 +3,18 @@
    demand, not into the page, so there is no mounted component for Fast
    Refresh to keep. */
 import { StyleSheet, Text, View } from "@react-pdf/renderer";
+import type { Styles } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 
-import type { PackingBoxesMatrixColumn } from "@shared/api/generated/models";
+import type {
+  PackingBoxesMatrixAddOn,
+  PackingBoxesMatrixColumn,
+} from "@shared/api/generated/models";
 import { getShareTypeVariationSizeLabelPure } from "@hooks/index";
-import { getShareSizeLabelOrEmpty } from "@features/commissioning/utils/sizeLabel";
+import { getShareSizeLabelOrEmptyPure } from "@features/commissioning/utils/sizeLabel";
 import { pdfTheme } from "./pdfTheme";
+import { printsAsName, ShareSizeText } from "./shareSizeText";
 import { sheetStyles } from "./sheetBase";
 
 /**
@@ -24,6 +29,15 @@ const { sheet } = pdfTheme.colors;
 const styles = StyleSheet.create({
   groupRow: {
     flexDirection: "row",
+  },
+  // A size's name takes most of the column's side paddings too.
+  name: {
+    marginHorizontal: -1,
+    textAlign: "center",
+  },
+  baseName: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   groupCell: {
     paddingHorizontal: 4.5,
@@ -62,9 +76,7 @@ export function comboAddOnLabel(
   addOn: PackingBoxesMatrixColumn["add_ons"][number],
   t: TFunction,
 ): string {
-  const size = getShareSizeLabelOrEmpty(addOn.size, (code) =>
-    getShareTypeVariationSizeLabelPure(code, t),
-  );
+  const size = getShareSizeLabelOrEmptyPure(addOn.size, t, addOn.size_name);
   return size
     ? `${addOn.share_type_short_name}·${size}`
     : addOn.share_type_short_name;
@@ -76,8 +88,84 @@ export const comboBaseLabel = (
   t: TFunction,
 ): string =>
   column.base_variation_id
-    ? getShareTypeVariationSizeLabelPure(column.base_size, t)
+    ? getShareTypeVariationSizeLabelPure(
+        column.base_size,
+        t,
+        column.base_size_name,
+      )
     : "—";
+
+/** The names a combination prints for its sizes, the base's and its
+ *  add-ons'; none where they all go by their codes. */
+export const comboSizeNames = (
+  column: PackingBoxesMatrixColumn,
+  t: TFunction,
+): string[] =>
+  [column.base_size_name, ...column.add_ons.map((addOn) => addOn.size_name)].filter(
+    (sizeName) => printsAsName(sizeName, t),
+  );
+
+// What a combination column's left rule and the room kept beside a name take
+// of its width.
+const NAME_INSET = 0.75 + 2 * 0.5;
+// The height of a line of Inter, in parts of the font size.
+const LINE_HEIGHT = 1.21;
+
+/** The base size at a combination column's head, a name in at most 10 pt and
+ *  centred in the height of the codes beside it. */
+export function ComboBaseSize({
+  column,
+  comboWidth,
+  style,
+  t,
+}: {
+  column: PackingBoxesMatrixColumn;
+  comboWidth: number;
+  style: Styles[string] & { fontSize: number };
+  t: TFunction;
+}) {
+  const label = comboBaseLabel(column, t);
+  if (!printsAsName(column.base_size_name, t)) {
+    return <Text style={style}>{label}</Text>;
+  }
+  return (
+    <View style={[styles.baseName, { minHeight: style.fontSize * LINE_HEIGHT }]}>
+      <ShareSizeText
+        text={label}
+        named
+        width={comboWidth - NAME_INSET}
+        maxFontSize={10}
+        style={[style, styles.name]}
+      />
+    </View>
+  );
+}
+
+/** An add-on under a combination column's head. */
+export function ComboAddOn({
+  addOn,
+  label,
+  comboWidth,
+  style,
+  t,
+}: {
+  addOn: PackingBoxesMatrixAddOn;
+  label?: string;
+  comboWidth: number;
+  style: Styles[string] & { fontSize: number };
+  t: TFunction;
+}) {
+  const named = printsAsName(addOn.size_name, t);
+  return (
+    <ShareSizeText
+      text={label ?? comboAddOnLabel(addOn, t)}
+      named={named}
+      width={comboWidth - NAME_INSET}
+      maxFontSize={style.fontSize}
+      style={named ? [style, styles.name] : style}
+    />
+  );
+}
 
 // A4 content width = page width − 2×40pt horizontal padding (the sheets'
 // ``spacing.page``).

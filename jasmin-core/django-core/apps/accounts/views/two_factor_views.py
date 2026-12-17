@@ -3,7 +3,7 @@
 Six endpoints under ``/api/auth/two-factor/``:
 
     GET    status/                         Read the user's current state.
-    POST   enroll-start/                   Mint a pending TOTPDevice + return
+    POST   enroll-start/                   Mint a pending TwoFactorDevice + return
                                            the QR provisioning URI.
     POST   enroll-confirm/                 Verify the first code, activate the
                                            device, return recovery codes.

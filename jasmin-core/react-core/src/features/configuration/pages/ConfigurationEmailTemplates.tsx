@@ -14,7 +14,7 @@ import { PageHeader, StatusTag } from "@shared/ui";
 const { Text } = Typography;
 
 // Display order + localized labels for category groupings. Must match
-// CATEGORY_ORDER in apps/notifications/registry.py.
+// CATEGORY_ORDER in apps/notifications/template_spec.py.
 const CATEGORY_ORDER = ["members", "resellers", "users", "office"] as const;
 type Category = (typeof CATEGORY_ORDER)[number];
 

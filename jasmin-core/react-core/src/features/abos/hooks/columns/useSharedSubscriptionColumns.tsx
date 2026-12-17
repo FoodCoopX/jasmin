@@ -1,6 +1,6 @@
 /**
- * Column shapes shared between the Abos table (``useAbosColumns``) and the
- * WaitingListAbos page: display-id, member, share-type-variation, quantity
+ * Column shapes shared between the Subscriptions table (``useSubscriptionListColumns``) and the
+ * WaitingListSubscriptions page: display-id, member, share-type-variation, quantity
  * and default-delivery-station-day. One source so the two tables can't
  * drift apart; each page supplies its own data sources, per-row lock rule
  * and layout tweaks (widths / alignment) and keeps its page-specific
@@ -19,9 +19,15 @@ import OpenShareTypeVariationsButton from "@features/commissioning/components/Op
 import OpenMemberButton from "@features/members/components/OpenMemberButton";
 import type { TFunction } from "i18next";
 import { useTenant, useVariationLabel } from "@hooks/index";
+import type { ShareTypeVariationOption } from "@hooks/useAllShareTypeVariations";
+import { widthForNames, withSizeName } from "@shared/utils/nameColumnWidth";
 import { DELIVERY_DAY_SHORT_KEYS } from "@shared/utils/weekdayNames";
 
 type SubscriptionColumn = EditableColumnConfig<SubscriptionRecord>;
+
+/** The pinned variation column's widest: it leaves the other columns room to
+ *  scroll, and a longer name wraps. */
+export const MAX_VARIATION_WIDTH = "27em";
 
 /** The weekday and station of a subscription's default station day. */
 function stationDayLabel(
@@ -45,14 +51,21 @@ function stationDayLabel(
 }
 
 interface SharedSubscriptionColumnOptions {
-  /** Per-row lock rule — Abos: admin-confirmed; waiting list: term started. */
+  /** Per-row lock rule — Subscriptions: admin-confirmed; waiting list: term started. */
   disabled: SubscriptionColumn["disabled"];
   memberOptions: SubscriptionColumn["options"];
   memberWidth: string;
   shareTypeVariationOptions: SubscriptionColumn["options"];
+  /** The variation column's width, more where a size's name in one of the
+   *  ``subscriptions`` or the ``shareTypeVariations`` needs it. */
   shareTypeVariationWidth: string;
+  subscriptions: readonly SubscriptionRecord[];
+  shareTypeVariations: readonly Pick<
+    ShareTypeVariationOption,
+    "label" | "size_name" | "capacity"
+  >[];
   onShareTypeVariationChange: SubscriptionColumn["onFieldChange"];
-  /** Optional custom cell renderer (Abos chips on-off variations). */
+  /** Optional custom cell renderer (Subscriptions chips on-off variations). */
   shareTypeVariationRender?: SubscriptionColumn["render"];
   deliveryStationDayOptions: SubscriptionColumn["options"];
   deliveryStationDayAlign: SubscriptionColumn["align"];
@@ -64,6 +77,8 @@ export function useSharedSubscriptionColumns({
   memberWidth,
   shareTypeVariationOptions,
   shareTypeVariationWidth,
+  subscriptions,
+  shareTypeVariations,
   onShareTypeVariationChange,
   shareTypeVariationRender,
   deliveryStationDayOptions,
@@ -166,6 +181,26 @@ export function useSharedSubscriptionColumns({
     [t, memberWidth, memberOptions, disabled],
   );
 
+  // Beside a name stand the button to the size and, where its deliveries are
+  // opted into, the on-off chip; in the select the taken places and the arrow.
+  const variationColumnWidth = useMemo(() => {
+    const onOffTag = t("abos.on_off_tag");
+    const shown = subscriptions.flatMap((subscription) =>
+      withSizeName([subscription.share_type_variation_string]).map((text) =>
+        subscription.requires_optin ? `${text} ${onOffTag}` : text,
+      ),
+    );
+    const offered = shareTypeVariations
+      .filter((variation) => variation.size_name)
+      .map(({ label, capacity }) =>
+        capacity == null ? label : `${label} (${capacity}/${capacity})`,
+      );
+    return widthForNames(shareTypeVariationWidth, [...shown, ...offered], {
+      besideName: 4,
+      maxWidth: MAX_VARIATION_WIDTH,
+    });
+  }, [subscriptions, shareTypeVariations, shareTypeVariationWidth, t]);
+
   const shareTypeVariationColumn = useMemo<SubscriptionColumn>(
     () => ({
       title: <>{t("members.share_type_variation")}</>,
@@ -175,7 +210,7 @@ export function useSharedSubscriptionColumns({
       required: true,
       fixed: true,
       align: "left",
-      width: shareTypeVariationWidth,
+      width: variationColumnWidth,
       options: variationOptions,
       foreignKey: {
         valueField: "share_type_variation",
@@ -198,7 +233,7 @@ export function useSharedSubscriptionColumns({
     }),
     [
       t,
-      shareTypeVariationWidth,
+      variationColumnWidth,
       variationOptions,
       disabled,
       onShareTypeVariationChange,

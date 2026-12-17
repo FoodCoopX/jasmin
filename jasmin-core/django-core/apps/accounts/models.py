@@ -1,4 +1,7 @@
+import hmac
 import logging
+import re
+import time
 import uuid
 from typing import Any
 
@@ -12,6 +15,9 @@ from django.db import IntegrityError, models
 from django.db.models import F, Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django_otp.models import Device, ThrottlingMixin, TimestampMixin
+from django_otp.oath import TOTP
+from encrypted_model_fields.fields import EncryptedCharField
 from nanoid import generate
 
 from apps.authz.roles import VALID_ROLES, Role
@@ -21,6 +27,7 @@ from .choices import EditModeChoices, ThemeChoices
 from .constants import ID_LENGTH, JASMIN_ID_ALPHABET
 
 logger = logging.getLogger(__name__)
+auth_logger = logging.getLogger("authentication")
 
 
 def generate_jasmin_id() -> str:
@@ -404,3 +411,104 @@ class JasminUser(JasminModel, AbstractBaseUser, PermissionsMixin):
                 params={"invalid": ", ".join(invalid)},
             )
         self.roles = known
+
+
+_TOTP_CODE = re.compile(r"[0-9]{6}")
+# The columns a code check changes.
+_VERIFY_STATE_FIELDS = [
+    "last_t",
+    "drift",
+    "last_used_at",
+    "throttling_failure_timestamp",
+    "throttling_failure_count",
+]
+
+
+class TwoFactorDevice(JasminModel, TimestampMixin, ThrottlingMixin, Device):
+    """A user's authenticator app for two-factor sign-in.
+
+    The TOTP secret is stored as Fernet ciphertext. The recovery codes hang off
+    the device, so its row is the one lock and the one throttle for both factors.
+    """
+
+    # 20 random bytes as 40 hex characters.
+    key = EncryptedCharField(max_length=80)
+    step = models.PositiveSmallIntegerField(default=30)
+    t0 = models.BigIntegerField(default=0)
+    digits = models.PositiveSmallIntegerField(default=6)
+    tolerance = models.PositiveSmallIntegerField(default=1)
+    drift = models.SmallIntegerField(default=0)
+    # The last accepted time step: a code from it or an earlier one is refused.
+    last_t = models.BigIntegerField(default=-1)
+
+    # Not django-otp's untyped ``DeviceManager``: nothing here needs its
+    # ``devices_for_user``.
+    objects = models.Manager()
+
+    @property
+    def bin_key(self) -> bytes:
+        return bytes.fromhex(self.key)
+
+    def get_throttle_factor(self) -> int:
+        return 1
+
+    def verify(self, token: str, *, allow_recovery_code: bool) -> str | None:
+        """Check a code; return ``"totp"`` or ``"recovery"`` for the factor it
+        matched, or None.
+
+        Exactly six digits is an authenticator code, anything else a recovery
+        code, which works once. The caller holds the row lock, or two requests
+        with the same code could both pass.
+        """
+        allowed, _reason = self.verify_is_allowed()
+        if not allowed:
+            return None
+        method: str | None = None
+        if _TOTP_CODE.fullmatch(token):
+            if self._verify_totp(int(token)):
+                method = "totp"
+        elif allow_recovery_code and self._consume_recovery_code(token):
+            method = "recovery"
+        if method is None:
+            self.throttle_increment(commit=False)
+        else:
+            self.throttle_reset(commit=False)
+        # Never ``key``: one that no configured key decrypts holds the
+        # ciphertext, and saving it would encrypt that a second time.
+        self.save(update_fields=_VERIFY_STATE_FIELDS)
+        return method
+
+    def _verify_totp(self, token: int) -> bool:
+        try:
+            key = self.bin_key
+        except ValueError:
+            # No configured key decrypts the secret: the field then hands back
+            # the ciphertext, which isn't hex.
+            auth_logger.error("2fa.secret_undecryptable device=%s", self.pk)
+            return False
+        totp = TOTP(key, self.step, self.t0, self.digits, self.drift)
+        totp.time = time.time()
+        if not totp.verify(token, self.tolerance, self.last_t + 1):
+            return False
+        self.last_t = totp.t()
+        self.drift = totp.drift
+        self.set_last_used_timestamp(commit=False)
+        return True
+
+    def _consume_recovery_code(self, token: str) -> bool:
+        candidate = token.lower().encode()
+        for recovery_code in self.recovery_codes.all():
+            if hmac.compare_digest(recovery_code.code.encode(), candidate):
+                recovery_code.delete()
+                return True
+        return False
+
+
+class RecoveryCode(JasminModel):
+    """A one-time code that stands in for the authenticator app."""
+
+    device = models.ForeignKey(
+        TwoFactorDevice, related_name="recovery_codes", on_delete=models.CASCADE
+    )
+    # 8 lowercase base32 characters, stored as Fernet ciphertext.
+    code = EncryptedCharField(max_length=16)

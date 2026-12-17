@@ -10,10 +10,13 @@
  * mounting a table. Every hook the modal reads is mocked at the ``@hooks/index``
  * boundary; ``useTenant().getSetting`` is the toggle under test.
  */
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { render } from "@testing-library/react";
-import type { ReactElement } from "react";
-import type { EditableColumnConfig } from "@shared/tables/BasicEditableTable/types";
+import type { ReactElement, ReactNode } from "react";
+import type {
+  EditableColumnConfig,
+  TableRecord,
+} from "@shared/tables/BasicEditableTable/types";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -27,9 +30,13 @@ vi.mock("react-i18next", () => ({
 
 // ── Tenant setting toggle (the thing under test) ───────────────────────────
 const getSettingMock = vi.fn();
+// Whether jasmin runs standalone (share types its own) or inside a host.
+let offersShareTypes = true;
 vi.mock("@hooks/index", () => ({
   useTenant: () => ({ getSetting: getSettingMock, refreshTenant: vi.fn() }),
+  useCapability: () => offersShareTypes,
   useCurrency: () => ({ currencySymbol: "€" }),
+  useDateFormat: () => ({ dateFormat: "DD.MM.YYYY" }),
   // Only its `shares` rate is read, and only to forward as a prop to the
   // stubbed editor shell — the value is irrelevant to the column assertions.
   useDefaultTaxRates: () => ({ shares: 7 }),
@@ -71,12 +78,19 @@ vi.mock("@shared/ui", () => ({
 
 // ── Capture the columns the modal hands the (stubbed) editor shell ─────────
 let capturedColumns: EditableColumnConfig[] = [];
-let capturedProps: { onSave?: () => void; api?: unknown }[] = [];
+let capturedProps: {
+  onSave?: () => void;
+  api?: unknown;
+  editOnly?: boolean;
+  intro?: ReactNode;
+}[] = [];
 vi.mock("../../TimeBoundEditorModal", () => ({
   default: (props: {
     columns: EditableColumnConfig[];
     onSave?: () => void;
     api?: unknown;
+    editOnly?: boolean;
+    intro?: ReactNode;
   }) => {
     capturedColumns = props.columns;
     capturedProps.push(props);
@@ -108,6 +122,7 @@ function renderModal(onSave?: () => void) {
 beforeEach(() => {
   capturedColumns = [];
   capturedProps = [];
+  offersShareTypes = true;
   getSettingMock.mockReset();
 });
 
@@ -167,4 +182,119 @@ describe("ShareTypeVariationPriceModal — editor wiring", () => {
     expect(capturedProps.length).toBeGreaterThan(1);
     expect(capturedProps.at(-1)?.api).toBe(capturedProps[0].api);
   });
+});
+
+describe("ShareTypeVariationPriceModal — prices from a host", () => {
+  const disabledOf = (dataIndex: string) =>
+    capturedColumns.find((column) => column.dataIndex === dataIndex)?.disabled;
+
+  it("leaves only the sum of article prices to edit, and no rows to add or delete", () => {
+    offersShareTypes = false;
+
+    renderModal();
+
+    expect(capturedProps.at(-1)?.editOnly).toBe(true);
+    expect(disabledOf("price_sum_articles")).toBeTypeOf("function");
+    expect(disabledOf("price_per_delivery")).toBe(true);
+    expect(disabledOf("valid_from")).toBe(true);
+    expect(disabledOf("tax_rate")).toBe(true);
+  });
+
+  it("drops the explanation, the switches and the solidarity prices", () => {
+    offersShareTypes = false;
+    getSettingMock.mockImplementation(
+      (key: string) =>
+        key === "allows_solidarity_pricing" ||
+        key === "trial_subscriptions_have_different_prices",
+    );
+
+    renderModal();
+
+    expect(capturedProps.at(-1)?.intro).toBeUndefined();
+    expect(capturedColumns.map((column) => column.dataIndex)).toEqual([
+      "active",
+      "valid_from",
+      "valid_until",
+      "price_per_delivery",
+      "price_sum_articles",
+      "tax_rate",
+    ]);
+  });
+
+  it.each([
+    ["21.40", "7.00", /20[.,]00/],
+    // A half cent rounds up, as the backend's net price does.
+    ["2.01", "100.00", /1[.,]01/],
+  ])("shows %s at %s %% net of its tax rate", (gross, taxRate, net) => {
+    offersShareTypes = false;
+
+    renderModal();
+    const priceColumn = capturedColumns.find(
+      (column) => column.dataIndex === "price_per_delivery",
+    )!;
+    const { container } = render(
+      <>
+        {priceColumn.render?.(
+          gross,
+          { key: "p1", price_per_delivery: gross, tax_rate: taxRate },
+          0,
+        )}
+      </>,
+    );
+
+    expect(priceColumn.title).toBe("commissioning.price_netto");
+    expect(container.textContent).toMatch(net);
+  });
+
+  it("keeps every price editable when jasmin runs on its own", () => {
+    renderModal();
+
+    expect(capturedProps.at(-1)?.editOnly).toBe(false);
+    expect(disabledOf("price_per_delivery")).not.toBe(true);
+  });
+});
+
+describe("ShareTypeVariationPriceModal — sum of article prices", () => {
+  beforeEach(() => {
+    // Wednesday 13 May 2026; the week runs from the 11th to the 17th.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 4, 13, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // A saved row holds ISO dates; a row in edit holds the display format, where
+  // a day of 21 or later must not pass by comparing characters.
+  it.each([
+    [false, "2026-05-10", true],
+    [false, "2026-05-17", false],
+    [false, "2026-08-30", false],
+    [false, null, false],
+    [false, "10.05.2026", true],
+    [false, "17.05.2026", false],
+    [false, "26.04.2026", true],
+    [false, "24.05.2026", false],
+    [true, "2026-05-10", true],
+    [true, "2026-05-17", false],
+    [true, "03.01.2027", false],
+  ])(
+    "prices from a host %s: a row until %s is locked: %s",
+    (fromHost, validUntil, locked) => {
+      offersShareTypes = !fromHost;
+
+      renderModal();
+      const disabled = capturedColumns.find(
+        (column) => column.dataIndex === "price_sum_articles",
+      )?.disabled;
+
+      expect(typeof disabled).toBe("function");
+      expect(
+        (disabled as (record: TableRecord) => boolean)({
+          key: "p1",
+          valid_until: validUntil,
+        }),
+      ).toBe(locked);
+    },
+  );
 });

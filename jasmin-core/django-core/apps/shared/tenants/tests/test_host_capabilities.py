@@ -41,6 +41,7 @@ CAPABILITIES = (
     "share_types",
     "commissioning_data_group",
     "general_configuration",
+    "email_templates",
 )
 EVERYTHING_OFFERED = dict.fromkeys(CAPABILITIES, True)
 NOTHING_OFFERED = dict.fromkeys(CAPABILITIES, False)

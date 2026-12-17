@@ -23,7 +23,7 @@
     "fiscal_year_start_month": "Start of fiscal year",
     "fiscal_year_start_month_desc": "In which month does the fiscal year start? Dashboards and statistics open on the current fiscal year.",
     "tenant_language": "Language",
-    "tenant_language_desc": "Which language does the farm work in? It is the default for emails and new user accounts; customized email templates and consent documents apply to this language and have to be set up again after a switch.",
+    "tenant_language_desc": "Which language does the farm work in? It is the default for emails and new user accounts. If there are customized email templates or consent documents, they apply to this language and have to be set up again after a switch.",
     "iban": "IBAN",
     "iban_desc": "Which account do members and resellers pay into? Enter the farm's IBAN here. Members' direct debits are collected into this account (the pain.008 SEPA file), and it is printed on the invoices to resellers, with a QR code for paying, and in their invoice emails.",
     "sepa_creditor_id": "SEPA creditor ID",
@@ -86,7 +86,10 @@
     "app_icon_saved": "App icon saved"
   },
   "email": "Email",
-  "email_desc": "Which address reaches the farm? It appears in the legal notice, the privacy policy and on offers, delivery notes and invoices, and the office notices go to it, e.g. when a member cancels, withdraws a consent, asks for data deletion or subscriptions couldn't be renewed. Left empty, those notices are lost.",
+  "email_desc": "Which address reaches the farm? It appears in the legal notice, the privacy policy and on offers, delivery notes and invoices.",
+  "email_desc_without_documents": "Which address reaches the farm? It appears in the legal notice and the privacy policy.",
+  "email_notices_desc": "The office notices go to it, e.g. when a member cancels, withdraws a consent, asks for data deletion or subscriptions couldn't be renewed. Left empty, those notices are lost.",
+  "email_notices_imported_desc": "The office notice goes to it when someone asks for their data to be deleted. Left empty, that notice is lost.",
   "email_for_orders": "Email for orders",
   "email_for_orders_desc": "Should offers, delivery notes and invoices to resellers show a separate address for orders? Enter it here; it replaces the farm's email on them.",
   "phone_number": "Phone"

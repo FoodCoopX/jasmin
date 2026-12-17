@@ -4,11 +4,12 @@ from collections import defaultdict
 from decimal import Decimal
 from typing import Any
 
+from django.db.models import F, IntegerField
+from django.db.models.functions import Coalesce
 from isoweek import Week
 
 from ..models import (
     DeliveryStation,
-    ShareArticle,
     ShareTypeVariation,
 )
 from ..utils import sort_share_articles
@@ -107,7 +108,7 @@ class PackingListService:
         if packing_station is not None:
             share_contents = share_contents.filter(packing_station=packing_station)
 
-        share_contents = share_contents.values(
+        content_rows = share_contents.values(
             "share_article__id",
             "share_article__name",
             "unit",
@@ -147,7 +148,7 @@ class PackingListService:
         # NOT trip this. (Skipped when a concrete station scopes the request:
         # there's one row per cell then, so no collapse.)
         seen_amounts: dict[tuple[str, str, str], Any] = {}
-        for content in share_contents:
+        for content in content_rows:
             composite_key = (
                 f"{content['share_article__id']}_{content['unit']}_{content['size']}"
             )
@@ -172,7 +173,7 @@ class PackingListService:
                     article_entry[backup_variation_key] = 0
                 articles_dict[composite_key] = article_entry
 
-            variation_key = f'variation_{content["share__share_type_variation__id"]}'
+            variation_key = f"variation_{content['share__share_type_variation__id']}"
             amount = content["amount"] or 0
             if delivery_station is None:
                 cell = (
@@ -191,7 +192,7 @@ class PackingListService:
                 )
             articles_dict[composite_key][variation_key] = amount
             backup_variation_key = (
-                f'backup_variation_{content["share__share_type_variation__id"]}'
+                f"backup_variation_{content['share__share_type_variation__id']}"
             )
             articles_dict[composite_key][backup_variation_key] = (
                 content["backup_amount"] or 0
@@ -279,14 +280,38 @@ class PackingListService:
             )
         }
 
-        # Buffer percentages per article, to which a station adds its own —
-        # bulk totals get multiplied by ``(pct / 100 + 1)``. NULL / 0 keeps the
-        # multiplier at 1.0.
-        bulk_pct_by_article: dict[str, int] = dict(
-            ShareArticle.objects.values_list(
-                "id", "percentage_added_to_bulk_packing_list"
+        # The buffer percentage each row adds: the one a finalized row was
+        # finalized with, else its article's plus its station's as they are now.
+        # Bulk totals get multiplied by ``(pct / 100 + 1)``. Where share contents
+        # of one row disagree, the frozen ones come last, so one of them wins.
+        bulk_pcts = (
+            share_contents.annotate(
+                bulk_pct=Coalesce(
+                    "percentage_added_to_bulk_packing_list",
+                    Coalesce(
+                        "share_article__percentage_added_to_bulk_packing_list",
+                        0,
+                        output_field=IntegerField(),
+                    )
+                    + Coalesce(
+                        "delivery_station__percentage_added_to_bulk_packing_list",
+                        0,
+                        output_field=IntegerField(),
+                    ),
+                    output_field=IntegerField(),
+                )
+            )
+            .order_by(
+                F("percentage_added_to_bulk_packing_list").asc(nulls_first=True), "id"
+            )
+            .values_list(
+                "delivery_station_id", "share_article_id", "unit", "size", "bulk_pct"
             )
         )
+        bulk_pct_by_row: dict[tuple[Any, ...], int] = {
+            (station_id, article_id, unit, size): pct
+            for station_id, article_id, unit, size, pct in bulk_pcts
+        }
 
         # Resolve every (variation × station) physical total for this delivery
         # day in ONE batched aggregation up front, then look it up per station
@@ -337,7 +362,6 @@ class PackingListService:
             ]
 
             variation_count_map: dict[str, int] = totals_by_station.get(station_id, {})
-            station_pct = station.percentage_added_to_bulk_packing_list or 0
 
             for item in station_packing_list:
                 # Keep the running total in Decimal end-to-end — ``float(amount)``
@@ -354,9 +378,9 @@ class PackingListService:
                 if total_amount <= 0:
                     continue
 
-                pct = (
-                    bulk_pct_by_article.get(item["share_article"]) or 0
-                ) + station_pct
+                pct = bulk_pct_by_row.get(
+                    (station_id, item["share_article"], item["unit"], item["size"]), 0
+                )
                 total_amount = quantize_weight(
                     total_amount * (Decimal(pct) / Decimal(100) + 1)
                 )
@@ -605,6 +629,7 @@ class PackingListService:
                 "key": f"variation_{variation.id}",
                 "base_variation_id": variation.id,
                 "base_size": variation.size,
+                "base_size_name": variation.size_name,
                 "base_sort_order": variation.sort_order,
                 "base_share_type_id": share_type.id,
                 "base_share_type_name": share_type.name or "",

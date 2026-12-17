@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { notify } from "@shared/utils";
 import { getServerErrorMessage } from "@shared/utils/apiError";
@@ -43,7 +49,6 @@ export const useAutoSavedSettings = ({
 }: AutoSavedSettingsConfig) => {
   const { t } = useTranslation();
   const tRef = useRef(t);
-  tRef.current = t;
   const [settings, setSettings] = useState<Record<string, unknown>>(
     initialSettings,
   );
@@ -51,20 +56,25 @@ export const useAutoSavedSettings = ({
 
   // Stable refs for callback props to avoid re-render loops
   const fetchSettingsRef = useRef(fetchSettings);
-  fetchSettingsRef.current = fetchSettings;
   const saveSettingsRef = useRef(saveSettings);
-  saveSettingsRef.current = saveSettings;
   const onSavedRef = useRef(onSaved);
-  onSavedRef.current = onSaved;
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
   const tenantRef = useRef(tenant);
-  tenantRef.current = tenant;
   // `initialSettings` defaults to `{}` — a fresh object identity every render.
   // Reading via ref keeps `loadSettings` identity tied to `tenant?.id` only;
   // listing it directly would invalidate the callback on every parent render.
   const initialSettingsRef = useRef(initialSettings);
-  initialSettingsRef.current = initialSettings;
+  // A layout effect, so the refs hold this render's values before any
+  // passive effect (the fetch, the autosave timer) reads them.
+  useLayoutEffect(() => {
+    tRef.current = t;
+    fetchSettingsRef.current = fetchSettings;
+    saveSettingsRef.current = saveSettings;
+    onSavedRef.current = onSaved;
+    settingsRef.current = settings;
+    tenantRef.current = tenant;
+    initialSettingsRef.current = initialSettings;
+  });
 
   // Save settings — uses refs to avoid depending on settings/saveSettings.
   // ``useAutoSave`` owns the ``saving`` / ``hasChanges`` flags around its

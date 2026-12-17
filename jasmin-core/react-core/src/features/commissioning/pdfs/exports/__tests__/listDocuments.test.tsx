@@ -263,6 +263,31 @@ describe("HarvestingListPDF", () => {
     expect(countsUnder("Boxes to pack")).toEqual(["Vegetables M 25", "Bread M 12"]);
   });
 
+  it("names a size that has a name by its name", () => {
+    renderHarvestingList({
+      variationsTotals: [
+        { id: "veg-s", size: "S", sizeName: "Family box", shareTypeName: "Vegetables", totalQuantity: 28 },
+        { id: "veg-m", size: "M", sizeName: "", shareTypeName: "Vegetables", totalQuantity: 61 },
+      ],
+    });
+    expect(countsUnder("Boxes to pack")).toEqual(["Family box 28", "M 61"]);
+  });
+
+  it("keeps the crates' group as wide as its title needs beside sizes with names", () => {
+    const cratesGroup = () =>
+      styleOf(screen.getByText("Needed harvest crates").parentElement);
+    const { unmount } = renderHarvestingList();
+    expect(cratesGroup().flexShrink).toBe(1);
+    unmount();
+
+    renderHarvestingList({
+      variationsTotals: [
+        { id: "veg-s", size: "S", sizeName: "Family box", shareTypeName: "Vegetables", totalQuantity: 28 },
+      ],
+    });
+    expect(cratesGroup()).toMatchObject({ flexShrink: 0, maxWidth: "50%" });
+  });
+
   it("leaves a summary group without counts out, and the summary without any", () => {
     const { unmount } = renderHarvestingList({ crates: [] });
     expect(screen.queryByText("Needed harvest crates")).toBeNull();

@@ -20,7 +20,7 @@ import pytest
 from django.core import mail
 from django.core.mail import get_connection
 
-from apps.notifications.models import EmailLog
+from apps.notifications.models import EmailLog, EmailTemplate
 from apps.shared.tenants.email_service import EmailService
 from apps.shared.tenants.models import TenantEmailConfig
 
@@ -96,6 +96,69 @@ class TestEmailDispatch:
         full_body = msg.body + " ".join(b for b, _ in msg.alternatives)
         assert "https://app.example.org/reset/abc" in full_body
 
+    @pytest.mark.parametrize("has_own_template", [False, True])
+    def test_only_the_html_body_is_escaped(
+        self, tenant, email_config, has_own_template
+    ):
+        mail.outbox.clear()
+        if has_own_template:
+            EmailTemplate.objects.update_or_create(
+                slug="accounts.password_reset",
+                language="en",
+                defaults={
+                    "subject": "Password at {{ tenant_name }}",
+                    "body_html": "<p>{{ user.first_name }}: {{ reset_url }}</p>",
+                    "body_text": "{{ user.first_name }}: {{ reset_url }}",
+                    "is_customized": True,
+                },
+            )
+
+        EmailService(schema_name=tenant.schema_name).send_email(
+            slug="accounts.password_reset",
+            to_emails=["maria@example.org"],
+            context={
+                "tenant_name": "Hof & Söhne",
+                "user": {"first_name": "Anna & Tom"},
+                "reset_url": "https://app.example.org/reset?a=1&b=2",
+                "expires_minutes": "60",
+            },
+            language="en",
+        )
+
+        message = mail.outbox[0]
+        html = message.alternatives[0][0]
+        assert "Hof & Söhne" in message.subject
+        assert "Anna & Tom" in message.body
+        assert "https://app.example.org/reset?a=1&b=2" in message.body
+        assert "Anna &amp; Tom" in html
+        assert "Anna & Tom" not in html
+
+    @pytest.mark.parametrize(
+        ("from_name", "sender"),
+        [
+            ("Test Tenant", "Test Tenant <noreply@example.org>"),
+            ("Hof Grünwald", "Hof Grünwald <noreply@example.org>"),
+            ("Hof e.V.", '"Hof e.V." <noreply@example.org>'),
+            ("Obst, Gemüse & mehr", '"Obst, Gemüse & mehr" <noreply@example.org>'),
+            ('"Hof e.V."', '"Hof e.V." <noreply@example.org>'),
+            ('Hof "Sonne"', r'"Hof \"Sonne\"" <noreply@example.org>'),
+        ],
+    )
+    def test_the_senders_name_is_quoted_where_it_has_to_be(
+        self, tenant, email_config, from_name, sender
+    ):
+        mail.outbox.clear()
+        TenantEmailConfig.objects.filter(pk=email_config.pk).update(from_name=from_name)
+
+        sent = EmailService(schema_name=tenant.schema_name).send_email(
+            slug="tenants.smtp_test",
+            to_emails=["maria@example.org"],
+            context={"tenant_name": "Test Tenant"},
+        )
+
+        assert sent is True
+        assert mail.outbox[0].from_email == sender
+
     def test_send_email_creates_email_log_with_sent_status(self, tenant, email_config):
         mail.outbox.clear()
         before = EmailLog.objects.count()
@@ -148,9 +211,9 @@ class TestEmailDispatch:
             )
 
         assert ok is True
-        assert (
-            seen["language"] == "de"
-        ), f"explicit 'deu' should normalize to 'de', got {seen['language']!r}"
+        assert seen["language"] == "de", (
+            f"explicit 'deu' should normalize to 'de', got {seen['language']!r}"
+        )
 
     def test_no_config_returns_false(self, tenant):
         # No TenantEmailConfig at all → service should bail out, not crash.

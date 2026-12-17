@@ -1,16 +1,27 @@
+from __future__ import annotations
+
 import logging
 import smtplib
 import uuid
 from datetime import timedelta
+from email.utils import quote
 from functools import cached_property
+from typing import TYPE_CHECKING, Any
 
 from django.core.mail import EmailMultiAlternatives
-from django.template import TemplateDoesNotExist, TemplateSyntaxError
-from django.template.loader import render_to_string
+from django.template import Context, Engine, TemplateDoesNotExist, TemplateSyntaxError
 from django.utils import timezone
+from django.utils.module_loading import import_string
+
+from apps.shared.host_capabilities import has_email_records
 
 from .models import TenantEmailConfig
 from .onboarding_emails import EmailCategory, suppressed_by_onboarding_mode
+
+if TYPE_CHECKING:
+    # A host may leave this app out, and its models can't be imported there:
+    # at runtime only behind ``has_email_records``.
+    from apps.notifications.models import EmailLog, EmailTemplate
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +29,20 @@ logger = logging.getLogger(__name__)
 # rendered subject is truncated to this before logging so the DB never silently
 # cuts it.
 _SUBJECT_MAX_LENGTH = 512
+
+# The characters a display name in an address may hold only inside quotes
+# (RFC 5322 "specials").
+_DISPLAY_NAME_SPECIALS = frozenset('()<>[]:;@\\,."')
+
+
+def _from_address(name: str, address: str) -> str:
+    """``name <address>``, the name quoted where it has to be: "Hof e.V." or
+    "Obst, Gemüse & mehr" is no valid sender without quotes, and Django refuses
+    to send from one. A name stored with its own quotes stays as it is."""
+    has_quotes = len(name) > 1 and name.startswith('"') and name.endswith('"')
+    if has_quotes or _DISPLAY_NAME_SPECIALS.isdisjoint(name):
+        return f"{name} <{address}>"
+    return f'"{quote(name)}" <{address}>'
 
 
 def _build_message_id(from_email: str) -> str:
@@ -66,6 +91,61 @@ def capture_tenant_email_context() -> dict:
     }
 
 
+def _template_override(slug: str, language: str) -> EmailTemplate | None:
+    """The tenant's own template for ``slug`` in ``language``, else in the
+    default language; None where it has none or the deployment keeps none."""
+    if not has_email_records():
+        return None
+
+    from django.db.models import Case, IntegerField, Q, Value, When
+
+    from apps.notifications.models import EmailTemplate
+    from apps.notifications.template_spec import DEFAULT_LANGUAGE
+
+    # Both languages in a SINGLE query. A deterministic rank (requested=0,
+    # fallback=1) picks the preferred row — not an alphabetical order_by, which
+    # would only happen to work for some code pairs.
+    return (
+        EmailTemplate.objects.filter(
+            Q(language=language) | Q(language=DEFAULT_LANGUAGE),
+            slug=slug,
+            is_customized=True,
+        )
+        .annotate(
+            _lang_rank=Case(
+                When(language=language, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("_lang_rank")
+        .first()
+    )
+
+
+def _create_log_rows(to_emails: list[str], **values: Any) -> list[EmailLog]:
+    """One EmailLog row per recipient, all in one INSERT; none where the
+    deployment keeps no email log."""
+    if not has_email_records():
+        return []
+
+    from apps.notifications.models import EmailLog
+
+    return EmailLog.objects.bulk_create(
+        [EmailLog(recipient=address, **values) for address in to_emails]
+    )
+
+
+def _update_log_rows(log_rows: list[EmailLog], **values: Any) -> None:
+    """Set ``values`` on every row in one UPDATE."""
+    if not log_rows:
+        return
+
+    from apps.notifications.models import EmailLog
+
+    EmailLog.objects.filter(pk__in=[row.pk for row in log_rows]).update(**values)
+
+
 def _resolve_template(
     slug: str,
     context: dict,
@@ -88,13 +168,20 @@ def _resolve_template(
     steps 2 and 3 swap, so the shipped requested-language file outranks
     a DB override in the fallback language. With ``language_explicit=
     False`` the order above is unchanged.
+
+    Where the deployment keeps no templates of its tenants
+    (``has_email_records``), only steps 3 and 4 apply, with the spec's
+    ``hosted_template`` as the stem if it has one. The registry and the
+    renderer hold no models, so they load there too.
     """
     from apps.notifications import template_renderer
-    from apps.notifications.models import EmailTemplate
     from apps.notifications.registry import get_spec
     from apps.notifications.template_spec import DEFAULT_LANGUAGE, template_path
 
     spec = get_spec(slug)
+    stem = spec.default_template
+    if spec.hosted_template and not has_email_records():
+        stem = spec.hosted_template
 
     # Pick the subject in the send language so it matches the (per-language)
     # body. ``default_subject`` is German; ``default_subject_en`` (when set) is the
@@ -105,35 +192,15 @@ def _resolve_template(
         else spec.default_subject
     )
 
-    # 1 & 2: DB override (requested lang, then fallback lang) in a SINGLE query.
-    # A deterministic rank (requested=0, fallback=1) picks the preferred row —
-    # not an alphabetical order_by, which would only happen to work for some
-    # code pairs.
-    from django.db.models import Case, IntegerField, Q, Value, When
-
-    override = (
-        EmailTemplate.objects.filter(
-            Q(language=language) | Q(language=DEFAULT_LANGUAGE),
-            slug=slug,
-            is_customized=True,
-        )
-        .annotate(
-            _lang_rank=Case(
-                When(language=language, then=Value(0)),
-                default=Value(1),
-                output_field=IntegerField(),
-            )
-        )
-        .order_by("_lang_rank")
-        .first()
-    )
+    # 1 & 2: DB override (requested lang, then fallback lang).
+    override = _template_override(slug, language)
 
     # Shipped Django template for a single (language, ext); None on miss.
     def _render_file(lang: str, ext: str) -> str | None:
         try:
-            return render_to_string(
-                template_path(spec.default_template, lang, ext), context
-            )
+            template = Engine.get_default().get_template(template_path(stem, lang, ext))
+            # A text body keeps "&" as it is: no mail client decodes "&amp;" there.
+            return template.render(Context(context, autoescape=ext != "txt"))
         except (
             TemplateDoesNotExist,
             TemplateSyntaxError,
@@ -160,7 +227,7 @@ def _resolve_template(
                 )
         html = template_renderer.render(override.body_html, context)
         text = (
-            template_renderer.render(override.body_text, context)
+            template_renderer.render(override.body_text, context, plain_text=True)
             if override.body_text
             else ""
         )
@@ -195,10 +262,12 @@ def _comparable_smtp_host(host: str | None) -> str:
 def _is_platform_smtp_server(host: str | None, port: int | None) -> bool:
     """Whether a tenant's SMTP ``host`` and ``port`` are the platform's own
     ``EMAIL_HOST`` and ``EMAIL_PORT``. A missing port counts as ``EMAIL_PORT``,
-    the port Django's backend connects to when given none."""
+    the port Django's backend connects to when given none. False where the
+    platform has no such account: a host that configures ``MAILERS`` has none
+    of the ``EMAIL_*`` settings."""
     from django.conf import settings
 
-    platform_host = _comparable_smtp_host(settings.EMAIL_HOST)
+    platform_host = _comparable_smtp_host(getattr(settings, "EMAIL_HOST", ""))
     return (
         bool(platform_host)
         and _comparable_smtp_host(host) == platform_host
@@ -325,8 +394,7 @@ class EmailService:
         from_name = from_name or self.config.from_name
         reply_to = reply_to or self.config.reply_to_email
 
-        # Format from address with name
-        from_address = f"{from_name} <{from_email}>"
+        from_address = _from_address(from_name, from_email)
 
         language, language_explicit = self._resolve_send_language(language)
 
@@ -384,7 +452,6 @@ class EmailService:
         """
         from django_tenants.utils import get_public_schema_name
 
-        from apps.notifications.models import EmailLog
         from core.tenant_db import connection
 
         log_rows: list[EmailLog] = []
@@ -393,21 +460,16 @@ class EmailService:
             active_schema == self.schema_name
             and active_schema != get_public_schema_name()
         ):
-            log_rows = EmailLog.objects.bulk_create(
-                [
-                    EmailLog(
-                        recipient=address,
-                        subject=(subject or "")[:_SUBJECT_MAX_LENGTH],
-                        template=slug,
-                        purpose=purpose or slug,
-                        related_object_type=related_object_type,
-                        related_object_id=related_object_id,
-                        status="suppressed",
-                        # Why the row carries no sent_at.
-                        error="onboarding_mode",
-                    )
-                    for address in to_emails
-                ]
+            log_rows = _create_log_rows(
+                to_emails,
+                subject=(subject or "")[:_SUBJECT_MAX_LENGTH],
+                template=slug,
+                purpose=purpose or slug,
+                related_object_type=related_object_type,
+                related_object_id=related_object_id,
+                status="suppressed",
+                # Why the row carries no sent_at.
+                error="onboarding_mode",
             )
         # No recipient addresses in the log line (see ``_build_and_send``).
         logger.info(
@@ -544,27 +606,20 @@ class EmailService:
         Returns True on a successful send, False on an SMTP / connection /
         config failure (which is logged and stamped onto any rows created).
         """
-        from apps.notifications.models import EmailLog
-
         limit = self._hourly_limit_reached(len(to_emails))
         if limit is not None:
             # The tenant's mail provider caps sends per hour, and going past
             # the cap can get the account blocked: the email is not sent, and
             # its rows say why.
-            held_back = EmailLog.objects.bulk_create(
-                [
-                    EmailLog(
-                        recipient=address,
-                        subject=subject[:_SUBJECT_MAX_LENGTH],
-                        template=log_template_name,
-                        purpose=purpose or slug,
-                        related_object_type=related_object_type,
-                        related_object_id=related_object_id,
-                        status="rate_limited",
-                        error=f"max_emails_per_hour={limit}",
-                    )
-                    for address in to_emails
-                ]
+            held_back = _create_log_rows(
+                to_emails,
+                subject=subject[:_SUBJECT_MAX_LENGTH],
+                template=log_template_name,
+                purpose=purpose or slug,
+                related_object_type=related_object_type,
+                related_object_id=related_object_id,
+                status="rate_limited",
+                error=f"max_emails_per_hour={limit}",
             )
             # No recipient addresses in the log line (see below).
             logger.warning(
@@ -622,31 +677,25 @@ class EmailService:
 
             # Setup is done — create the audit rows now (one INSERT for all
             # recipients), then stamp the breadcrumb header from their IDs.
-            log_rows = [
-                EmailLog(
-                    recipient=addr,
-                    subject=subject,
-                    template=log_template_name,
-                    purpose=purpose or slug,
-                    related_object_type=related_object_type,
-                    related_object_id=related_object_id,
-                    provider_message_id=message_id,
-                    status="pending",
-                )
-                for addr in to_emails
-            ]
-            EmailLog.objects.bulk_create(log_rows)
-            email.extra_headers["X-Jasmin-Log-Ids"] = ",".join(
-                str(r.id) for r in log_rows
+            log_rows = _create_log_rows(
+                to_emails,
+                subject=subject,
+                template=log_template_name,
+                purpose=purpose or slug,
+                related_object_type=related_object_type,
+                related_object_id=related_object_id,
+                provider_message_id=message_id,
+                status="pending",
             )
+            if log_rows:
+                email.extra_headers["X-Jasmin-Log-Ids"] = ",".join(
+                    str(r.id) for r in log_rows
+                )
 
             # Send email
             email.send(fail_silently=False)
 
-            # One UPDATE for the whole batch instead of one save() per row.
-            EmailLog.objects.filter(pk__in=[r.pk for r in log_rows]).update(
-                status="sent", sent_at=timezone.now()
-            )
+            _update_log_rows(log_rows, status="sent", sent_at=timezone.now())
 
             # NB: recipient addresses + the tenant-rendered subject are PII and
             # already live in the EmailLog rows (the audit store). Logging them
@@ -659,7 +708,7 @@ class EmailService:
                 len(to_emails),
                 self.schema_name,
                 purpose or "-",
-                ",".join(str(r.id) for r in log_rows),
+                ",".join(str(r.id) for r in log_rows) or "-",
             )
             return True
 
@@ -672,20 +721,16 @@ class EmailService:
             TypeError,
         ) as exc:
             # SMTP / connection / config failure. Mark every row we DID create
-            # as failed (none if setup failed before bulk_create — so no
+            # as failed (none if setup failed before their INSERT — so no
             # orphaned pending rows), then return False. Real bugs propagate.
-            if log_rows and log_rows[0].pk is not None:
-                EmailLog.objects.filter(pk__in=[r.pk for r in log_rows]).update(
-                    status="failed", error=str(exc)[:2000]
-                )
+            _update_log_rows(log_rows, status="failed", error=str(exc)[:2000])
             # Same PII reasoning as the success line above — no recipient
             # addresses in the message. ``exc_info`` is kept for debugging the
             # delivery failure (the SMTP exception may itself name a recipient,
             # but that detail is operationally necessary and stays in the
             # traceback, not in a routine PII-bearing field).
             logger.error(
-                "Failed to send email: recipients=%d tenant=%s purpose=%s "
-                "log_ids=%s",
+                "Failed to send email: recipients=%d tenant=%s purpose=%s log_ids=%s",
                 len(to_emails),
                 self.schema_name,
                 purpose or "-",
@@ -697,7 +742,11 @@ class EmailService:
     def _hourly_limit_reached(self, recipients: int) -> int | None:
         """The tenant's ``max_emails_per_hour`` when sending to ``recipients``
         more addresses would go past it, counted over the emails sent in the
-        last hour; ``None`` while there is room (or no limit is set)."""
+        last hour; ``None`` while there is room, no limit is set, or the
+        deployment keeps no email log to count."""
+        if not has_email_records():
+            return None
+
         from apps.notifications.models import EmailLog
 
         limit = self.config.max_emails_per_hour if self.config else None
@@ -713,13 +762,12 @@ class EmailService:
     def _get_connection(self):
         """Open a Django SMTP connection from this tenant's stored creds."""
         from django.conf import settings
-        from django.core.mail import get_connection
 
         from apps.shared.smtp_host_validator import smtp_connect_address
 
         backend_settings = self.config.get_backend_settings()
 
-        # No platform fallback. Django's ``get_connection(host=None, …)`` would
+        # No platform fallback. Django's SMTP backend, given no host, would
         # silently fall back to ``settings.EMAIL_HOST`` (the platform account,
         # reserved for ops alerts) — refuse instead. ``send_email`` already
         # guards on ``has_smtp_configured`` before reaching here; this is the
@@ -779,8 +827,13 @@ class EmailService:
             ):
                 raise ValueError("The platform's login is sent only over TLS or SSL.")
 
-        return get_connection(
-            backend=backend,
+        # Not through ``get_connection``: a host on Django 6.1 that configures
+        # ``MAILERS`` may not name a backend there. The alias tells 6.1's SMTP
+        # backend to take everything from these arguments and to read none of
+        # the ``EMAIL_*`` settings, which don't exist beside ``MAILERS``; 5.2
+        # ignores it.
+        return import_string(backend)(
+            alias="tenant",
             **pinning,
             host=backend_settings["EMAIL_HOST"],
             port=backend_settings["EMAIL_PORT"],

@@ -1,7 +1,6 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useState,
   useCallback,
   useMemo,
@@ -41,6 +40,33 @@ interface NavigationContextValue {
 const NavigationContext = createContext<NavigationContextValue | undefined>(
   undefined,
 );
+
+function sectionForPage(
+  section: NavigationSection,
+  pathname: string,
+  dataHasOwnSection: boolean,
+): NavigationSection {
+  const onCommissioningPage = pathname.startsWith("/commissioning");
+  const onDataList = isCommissioningDataPath(pathname);
+  const commissioningSectionHere =
+    dataHasOwnSection && onDataList
+      ? NAVIGATION_SECTIONS.COMMISSIONING_DATA
+      : NAVIGATION_SECTIONS.COMMISSIONING;
+  if (section === NAVIGATION_SECTIONS.CONFIGURATION) {
+    return onCommissioningPage ? commissioningSectionHere : section;
+  }
+  if (
+    section !== NAVIGATION_SECTIONS.COMMISSIONING &&
+    section !== NAVIGATION_SECTIONS.COMMISSIONING_DATA
+  ) {
+    return section;
+  }
+  if (onCommissioningPage) return commissioningSectionHere;
+  if (pathname.startsWith("/configuration")) {
+    return NAVIGATION_SECTIONS.CONFIGURATION;
+  }
+  return section;
+}
 
 /* eslint-disable-next-line react-refresh/only-export-components --
    the hook is the only way into the private context above */
@@ -91,34 +117,24 @@ export function NavigationProvider({
   // /commissioning, so where they are a section of their own the section
   // follows the page between the two: a reload or a link onto a data list
   // lands in the data section, and one back out of it in commissioning. The
-  // capability is known only once the tenant has loaded, which is why this is
-  // an effect and not the initial section.
+  // capability is known only once the tenant has loaded, which is why the
+  // section is adjusted again when it changes and not only set initially.
   const dataHasOwnSection = !useCapability("commissioning_data_group");
   const { pathname } = useLocation();
-  useEffect(() => {
-    const onCommissioningPage = pathname.startsWith("/commissioning");
-    const onDataList = isCommissioningDataPath(pathname);
-    const commissioningSectionHere =
-      dataHasOwnSection && onDataList
-        ? NAVIGATION_SECTIONS.COMMISSIONING_DATA
-        : NAVIGATION_SECTIONS.COMMISSIONING;
-    setActiveSection((section) => {
-      if (section === NAVIGATION_SECTIONS.CONFIGURATION) {
-        return onCommissioningPage ? commissioningSectionHere : section;
-      }
-      if (
-        section !== NAVIGATION_SECTIONS.COMMISSIONING &&
-        section !== NAVIGATION_SECTIONS.COMMISSIONING_DATA
-      ) {
-        return section;
-      }
-      if (onCommissioningPage) return commissioningSectionHere;
-      if (pathname.startsWith("/configuration")) {
-        return NAVIGATION_SECTIONS.CONFIGURATION;
-      }
-      return section;
-    });
-  }, [dataHasOwnSection, pathname]);
+  const [pageSource, setPageSource] = useState<{
+    pathname: string;
+    dataHasOwnSection: boolean;
+  } | null>(null);
+  if (
+    pageSource === null ||
+    pageSource.pathname !== pathname ||
+    pageSource.dataHasOwnSection !== dataHasOwnSection
+  ) {
+    setPageSource({ pathname, dataHasOwnSection });
+    setActiveSection((section) =>
+      sectionForPage(section, pathname, dataHasOwnSection),
+    );
+  }
 
   // Memoized so consumers of useNavigation() don't re-render on every
   // NavigationProvider render — only when a value here actually changes.

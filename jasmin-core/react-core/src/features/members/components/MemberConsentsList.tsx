@@ -40,22 +40,18 @@ const { Text } = Typography;
 
 interface MemberConsentsListProps {
   memberId: string;
-  /** True when the viewer is the member themselves (vs office staff). */
-  isSelfView?: boolean;
 }
 
 /**
  * Lists every ConsentRecord for the member, with a revoke action on
- * each still-active row.
+ * each row the server says can be revoked: an active one that isn't a
+ * contract's signature.
  *
  * The server narrows the list to ``memberId`` (``?member=``); a member
  * viewer is scoped to their own consents there whatever the parameter
  * says (``scope_to_member`` in the viewset).
  */
-const MemberConsentsList = ({
-  memberId,
-  isSelfView,
-}: MemberConsentsListProps) => {
+const MemberConsentsList = ({ memberId }: MemberConsentsListProps) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { formatDateTimeWithFallback } = useTimeFormat();
@@ -132,7 +128,7 @@ const MemberConsentsList = ({
                   >
                     {t("consent.download")}
                   </Button>,
-                  ...(active
+                  ...(record.can_be_revoked
                     ? [
                         <Button
                           key="revoke"
@@ -234,12 +230,7 @@ const MemberConsentsList = ({
           <Alert
             type="warning"
             showIcon
-            message={t(
-              isSelfView
-                ? "consent.revoke_warning"
-                : "consent.revoke_warning_staff",
-              { defaultValue: t("consent.revoke_warning") },
-            )}
+            message={t("consent.revoke_warning")}
           />
           <Input.TextArea
             rows={3}

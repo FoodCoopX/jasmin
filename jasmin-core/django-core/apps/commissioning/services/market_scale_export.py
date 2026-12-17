@@ -31,7 +31,11 @@ HEADER = [
 YES, NO = "Ja", "Nein"
 # The scale either weighs by the kg or counts; a bunch is counted. A price per
 # gram or litre has no scale unit it could be sold under.
-SCALE_UNITS = {UnitOptions.KG: "kg", UnitOptions.PCS: "St.", UnitOptions.BUNCH: "St."}
+SCALE_UNITS: dict[str, str] = {
+    UnitOptions.KG: "kg",
+    UnitOptions.PCS: "St.",
+    UnitOptions.BUNCH: "St.",
+}
 
 
 def scale_export_workbook(year: int, delivery_week: int) -> bytes:

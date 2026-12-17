@@ -59,7 +59,10 @@ def for_each_tenant(
     log = logger or _TASKS_LOGGER
     failed: list[str] = []
     failed_schemas: list[str] = []
-    qs = Tenant.objects.exclude(schema_name="public")
+    # Deferred, so a token no configured key decrypts can fail only work that
+    # loads that tenant's row itself, inside the try below, never the loop for
+    # the other tenants.
+    qs = Tenant.objects.exclude(schema_name="public").defer("hr_system_api_token")
     if not include_inactive:
         qs = qs.filter(is_active=True)
     for tenant in qs.iterator():

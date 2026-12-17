@@ -43,7 +43,7 @@ processes a model+field at a time in chunks; each chunk is its own
 transaction so a crash mid-run leaves the DB in a consistent state
 (re-running picks up where it left off — every row is idempotent).
 
-What gets touched (7 fields, 5 models)
+What gets touched (9 fields, 7 models)
 ---------------------------------------
 
 Public schema:
@@ -51,6 +51,8 @@ Public schema:
   * ``shared.tenants.Tenant.hr_system_api_token``
 
 Tenant schemas (iterated per tenant via ``schema_context``):
+  * ``accounts.TwoFactorDevice.key``
+  * ``accounts.RecoveryCode.code``
   * ``commissioning.Member.account_owner``
   * ``commissioning.Member.iban``
   * ``commissioning.ContactEntity.iban``
@@ -87,6 +89,8 @@ PUBLIC_SCHEMA_TARGETS: list[tuple[str, str, list[str]]] = [
 ]
 
 TENANT_SCHEMA_TARGETS: list[tuple[str, str, list[str]]] = [
+    ("accounts", "TwoFactorDevice", ["key"]),
+    ("accounts", "RecoveryCode", ["code"]),
     ("commissioning", "ContactEntity", ["iban"]),
     ("commissioning", "Member", ["account_owner", "iban"]),
     ("payments", "BillingProfile", ["iban", "account_holder"]),
@@ -162,13 +166,12 @@ class Command(BaseCommand):
         verb = "Would re-encrypt" if dry_run else "Re-encrypted"
         self.stdout.write(
             self.style.SUCCESS(
-                f"\n{verb} {total_rows} row(s) across {total_models} " f"model(s)."
+                f"\n{verb} {total_rows} row(s) across {total_models} model(s)."
             )
         )
         if dry_run:
             self.stdout.write(
-                "Run again without --dry-run to actually write the "
-                "re-encrypted values."
+                "Run again without --dry-run to actually write the re-encrypted values."
             )
 
     def _rotate_model(
@@ -216,15 +219,20 @@ class Command(BaseCommand):
         )
 
         processed = 0
-        # ``.iterator(chunk_size=...)`` streams rows without loading the
-        # full queryset into memory. Pair with transaction-per-chunk
-        # below for the consistency guarantee.
-        for chunk_start in range(0, total, CHUNK_SIZE):
+        chunk_number = 0
+        last_pk = None
+        # ``.only(...pk + field_names)`` keeps each row tiny. Each chunk starts
+        # after the last pk done, not at an offset: a row deleted meanwhile,
+        # such as a used recovery code, would shift the rest down and an
+        # offset would skip one.
+        rows = model.objects.only("pk", *field_names).order_by("pk")
+        while True:
             with transaction.atomic():
-                # ``.only(...pk + field_names)`` keeps each row tiny.
-                chunk = model.objects.only("pk", *field_names).order_by("pk")[
-                    chunk_start : chunk_start + CHUNK_SIZE
-                ]
+                remaining = rows if last_pk is None else rows.filter(pk__gt=last_pk)
+                # The lock keeps a secret re-keyed meanwhile from being written
+                # back with the value read here, and a row deleted meanwhile,
+                # such as a used recovery code, from failing the save.
+                chunk = list(remaining.select_for_update()[:CHUNK_SIZE])
                 for obj in chunk:
                     # Trigger the EncryptedCharField setter for each
                     # field. Reading the attribute decrypts (using
@@ -235,8 +243,12 @@ class Command(BaseCommand):
                     obj.save(update_fields=list(field_names))
                     processed += 1
 
+            if len(chunk) < CHUNK_SIZE:
+                break
+            last_pk = chunk[-1].pk
+            chunk_number += 1
             # Progress every 10 chunks for big tables.
-            if (chunk_start // CHUNK_SIZE) % 10 == 9:
+            if chunk_number % 10 == 0:
                 self.stdout.write(f"    ... {processed}/{total}")
 
         logger.info(

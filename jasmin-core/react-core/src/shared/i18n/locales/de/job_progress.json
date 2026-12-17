@@ -5,6 +5,7 @@
   "done": "Fertig",
   "failed": "Fehlgeschlagen",
   "counters": "{{processed}} von {{total}} verarbeitet · {{successful}} erfolgreich · {{failed}} fehlgeschlagen",
+  "keep_open": "Bitte geöffnet lassen: Beim Schließen hält der Versand an.",
   "per_item_results": "Ergebnisse pro Eintrag",
   "col_target": "Empfänger:in",
   "col_outcome": "Status",
@@ -13,5 +14,23 @@
   "failure": "Fehlgeschlagen",
   "already_sent": "Bereits gesendet",
   "announce_done": "Vorgang abgeschlossen.",
-  "announce_failed": "Vorgang fehlgeschlagen."
+  "announce_failed": "Vorgang fehlgeschlagen.",
+  "reasons": {
+    "order_not_found": "Bestellung nicht gefunden",
+    "no_delivery_note": "Kein Lieferschein zu dieser Bestellung",
+    "no_invoice": "Keine Rechnung zu diesem Lieferschein",
+    "delivery_note_not_finalized": "Lieferschein ist nicht finalisiert",
+    "invoice_not_finalized": "Rechnung ist nicht finalisiert",
+    "invoice_cancelled": "Rechnung wurde storniert",
+    "invoice_paid": "Rechnung ist bereits bezahlt",
+    "pdf_missing": "PDF fehlt",
+    "no_email_address": "Keine E-Mail-Adresse hinterlegt",
+    "paper_invoices_only": "Bekommt Rechnungen nur auf Papier",
+    "not_in_offer_group": "Nicht in dieser Angebotsgruppe",
+    "no_offers": "Keine Angebote für diese Woche",
+    "no_offer_for_reseller": "Kein finalisiertes Angebot mit Preis",
+    "offer_pdf_missing": "Angebots-PDF fehlt: Seite neu laden und erneut senden",
+    "not_sent_check_log": "E-Mail nicht gesendet, bitte E-Mail-Protokoll und Mailserver-Einstellungen prüfen",
+    "not_sent_check_server": "E-Mail nicht gesendet, bitte die Mailserver-Einstellungen prüfen"
+  }
 }

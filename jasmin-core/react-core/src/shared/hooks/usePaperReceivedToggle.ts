@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { notify, todayApiDate } from "@shared/utils";
 
@@ -16,7 +16,7 @@ interface UsePaperReceivedToggleOptions {
 
 /**
  * Optimistic "paper signature received" Switch handler, shared by the Members
- * (membership declaration) and Abos (SEPA mandate) admin-confirmation modals.
+ * (membership declaration) and Subscriptions (SEPA mandate) admin-confirmation modals.
  * Owns the local state + optimistic-set / revert-on-error + the error toast; the
  * feature passes in its own mutation, field, and invalidation, so this hook
  * stays in ``src/shared`` and imports no feature.
@@ -28,11 +28,13 @@ export function usePaperReceivedToggle({
   onPatched,
 }: UsePaperReceivedToggleOptions) {
   const { t } = useTranslation();
-  const [paperReceived, setPaperReceived] = useState(false);
-
-  useEffect(() => {
+  const [paperReceived, setPaperReceived] = useState(initialValue);
+  // A new stored value replaces the optimistic one.
+  const [storedValue, setStoredValue] = useState(initialValue);
+  if (initialValue !== storedValue) {
+    setStoredValue(initialValue);
     setPaperReceived(initialValue);
-  }, [initialValue]);
+  }
 
   const handlePaperToggle = async (checked: boolean) => {
     if (!id) return;

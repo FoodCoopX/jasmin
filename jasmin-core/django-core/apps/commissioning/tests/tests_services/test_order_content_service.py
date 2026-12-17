@@ -9,7 +9,11 @@ from unittest.mock import patch
 import pytest
 from django.utils import timezone
 
-from apps.commissioning.errors import OrderContentOfferChangeRefused, OrderDayMissing
+from apps.commissioning.errors import (
+    OrderContentOfferChangeRefused,
+    OrderDayMissing,
+    RequiredFieldMissing,
+)
 from apps.commissioning.models import (
     CrateContentInvoiceReseller,
     CrateDeliveryNoteContent,
@@ -1015,6 +1019,47 @@ class TestCreateWithNullAmount:
         assert not CrateOrderContent.objects.filter(
             order_content_id=result["id"]
         ).exists()
+
+
+@pytest.mark.django_db
+class TestCreateShareArticleLine:
+    """A line for a share article has no offer to take its unit and size from:
+    a missing size takes the column's default, a missing unit is refused before
+    anything is written."""
+
+    @patch.object(OrderContentService, "create_movements", side_effect=_noop_movements)
+    @patch.object(
+        OrderContentService,
+        "create_all_theoretical_objects",
+        side_effect=_noop_theoretical,
+    )
+    def test_omitted_size_takes_the_default(self, _mock_theo, _mock_mv, tenant):
+        result = OrderContentService.create_order_with_content_and_crates(
+            reseller=ResellerFactory(),
+            year=2026,
+            delivery_week=18,
+            day_number=2,
+            share_article=ShareArticleFactory(),
+            amount=Decimal("5"),
+            unit="KG",
+        )
+
+        assert OrderContent.objects.get(pk=result["id"]).size == "M"
+
+    def test_omitted_unit_is_refused(self, tenant):
+        reseller = ResellerFactory()
+
+        with pytest.raises(RequiredFieldMissing):
+            OrderContentService.create_order_with_content_and_crates(
+                reseller=reseller,
+                year=2026,
+                delivery_week=18,
+                day_number=2,
+                share_article=ShareArticleFactory(),
+                amount=Decimal("5"),
+            )
+
+        assert not Order.objects.filter(reseller=reseller).exists()
 
 
 @pytest.mark.django_db

@@ -12,7 +12,8 @@
 #   4. takes an encrypted snapshot of the database before it is migrated, and
 #      runs the new migrations on a copy of it (scripts/migration_trial.sh);
 #      a migration that fails there stops the deploy before anything changes
-#   5. brings up the CORE stack (skips glitchtip/uptime — Phase 5)
+#   5. brings up the core stack and Uptime Kuma, and GlitchTip once its
+#      database exists
 #   6. waits for the backend to migrate + report healthy
 #   7. prunes untagged images and build cache unused for 30 days; the release
 #      tags keep the images scripts/rollback.sh switches back to
@@ -181,10 +182,10 @@ if ! docker compose build --pull; then
     log "WARN: build with --pull failed — retrying with the base images already on this host"
     docker compose build
 fi
-# The core stack's images that come from a registry as published (the others
-# are built above). Glitchtip and Uptime Kuma aren't started here.
-docker compose pull --quiet postgres redis gateway certbot || \
-    log "WARN: couldn't pull newer postgres/redis/nginx/certbot images — keeping the ones on this host"
+# The images that come from a registry as published (the others are built
+# above). GlitchTip's is pinned to a patch release, so `up` fetches it once.
+docker compose pull --quiet postgres redis gateway certbot uptime-kuma || \
+    log "WARN: couldn't pull newer postgres/redis/nginx/certbot/uptime-kuma images — keeping the ones on this host"
 
 # Compose always runs the IMAGE_TAG tag, which every build moves. Each release
 # also keeps its images under a release tag, <UTC time>-<build id>, so
@@ -227,6 +228,24 @@ if [ -n "$PG_CID" ] && \
     log "trying the new migrations on a copy of the database"
     ./scripts/migration_trial.sh "jasmin/backend:${RELEASE}" "$PG_CID" \
         || die "migration trial FAILED — not deploying. The running containers are untouched, but the image tag compose starts now points at this build: before you start a container by hand, switch back with ./scripts/rollback.sh. Then fix the migration forward and push."
+    # backups/restore.sh keeps the database a restore replaced
+    # (<db>_pre_restore_<UTC time>), a copy no one confirmed (<db>_restore) and
+    # the copy a swap back set aside (<db>_restored_<UTC time>) until someone
+    # drops them: full copies with personal data no erasure reaches. The time
+    # in a name says when the restore made it.
+    if ! restore_copies="$(docker compose exec -T -e PGOPTIONS="-c search_path=pg_catalog" postgres sh -c \
+        'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres -At -F "  "' 2>/dev/null <<'SQL'
+SELECT datname, pg_size_pretty(pg_database_size(oid))
+FROM pg_database
+WHERE datname ~ '_(restore|restored_[0-9_]+|pre_restore_[0-9_]+)$'
+ORDER BY datname;
+SQL
+)"; then
+        log "WARN: could not list the databases a restore may have left (docker compose exec -e PGOPTIONS='-c search_path=pg_catalog' postgres psql -U <POSTGRES_USER> -l shows them)"
+    elif [ -n "$restore_copies" ]; then
+        log "WARN: databases a restore left, with personal data no erasure reaches — drop each once it is no longer needed (docker compose exec postgres dropdb -U <POSTGRES_USER> <name>):"
+        echo "$restore_copies" | sed 's/^/    /'
+    fi
 else
     log "postgres not running — no pre-deploy snapshot (first deploy?)"
 fi
@@ -238,15 +257,31 @@ if [ -n "$plain_dumps" ]; then
     echo "$plain_dumps" | sed 's/^/    /'
 fi
 
-# ── 5. bring up the core stack (glitchtip/uptime deferred to Phase 5) ───────
+# ── 5. bring up the core stack and Uptime Kuma ──────────────────────────────
 # The Bunny edges whose X-Forwarded-For the origin gate trusts (only while
 # BUNNY_ORIGIN_SECRET is set). A failed fetch keeps the list already there.
 log "refreshing the Bunny edge list"
 ./scripts/refresh_bunny_edge_ips.sh --no-reload \
     || log "WARN: Bunny edge list not refreshed (above) — the gateway keeps the one it has"
 
-log "starting core services"
-docker compose up -d postgres redis backend huey frontend gateway certbot backup
+log "starting core services and uptime-kuma"
+docker compose up -d postgres redis backend huey frontend gateway certbot backup uptime-kuma
+
+# GlitchTip needs its own role and database, created once by hand (see the
+# glitchtip comment in docker-compose.yml); without it glitchtip-migrate can
+# only fail. A failed GlitchTip start, there or later, mustn't end the deploy:
+# up exits non-zero when glitchtip-migrate fails, and the gateway restart and
+# the health checks below still have to run.
+glitchtip_db="$(docker compose exec -T -e PGOPTIONS="-c search_path=pg_catalog" postgres sh -c \
+    'psql -X -U "$POSTGRES_USER" -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = '"'"'glitchtip'"'"'"' \
+    2>/dev/null || true)"
+if [ "$glitchtip_db" = "1" ]; then
+    log "starting glitchtip"
+    docker compose up -d glitchtip-web \
+        || log "WARN: glitchtip didn't start — see docker compose logs glitchtip-migrate"
+else
+    log "no glitchtip database yet — glitchtip stays stopped (see docker-compose.yml)"
+fi
 
 # nginx resolves the backend/frontend upstream hostnames ONCE, at startup.
 # `up -d` may RECREATE those containers with NEW network IPs while the
@@ -354,6 +389,8 @@ echo "      While BUNNY_ORIGIN_SECRET is set, add each new tenant host to the Bu
 echo "      pull zone first: the gateway gives a host that bypasses Bunny no answer."
 echo "   3. Configure EACH tenant's own SMTP before inviting its users."
 echo "   4. Wire off-host backups (Phase 3), then run scripts/restore_drill.sh."
+echo "   5. Uptime Kuma: ssh -L 3001:localhost:3001 <host>, open http://localhost:3001"
+echo "      and add the monitors; set KUMA_PUSH_BACKUP_URL / KUMA_PUSH_HUEY_URL in .env."
 
 # The readiness verdict, after every step has run.
 if [ "$ready_code" != "200" ]; then

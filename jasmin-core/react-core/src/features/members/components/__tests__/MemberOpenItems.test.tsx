@@ -25,7 +25,8 @@ vi.mock("react-i18next", () => ({
 vi.mock("@hooks/index", () => ({
   useDateFormat: () => ({ formatDate: (v: unknown) => String(v) }),
   useShareTypeVariationSizeOptions: () => ({
-    getShareTypeVariationSizeLabel: (size: string) => size,
+    getShareTypeVariationSizeLabel: (size: string, sizeName?: string | null) =>
+      sizeName || size,
   }),
 }));
 
@@ -124,5 +125,36 @@ describe("MemberOpenItems", () => {
     expect(
       screen.getAllByText("members.open_items.optin Eggs 6"),
     ).toHaveLength(1);
+  });
+
+  it("names a size by its name where it has one, the ordered one for an opt-in", () => {
+    render(
+      <MemberOpenItems
+        subscriptions={[
+          subscription({ id: "named", share_type_variation_size_name: "Family box" }),
+          subscription({ id: "unnamed", share_type_name: "Fruit", share_type_variation_size_name: "" }),
+        ]}
+        deliveries={[
+          delivery({
+            share_type_variation_size_name: "Half dozen",
+            ordered_variation_size_name: "Dozen",
+          }),
+          delivery({
+            id: "unnamed",
+            delivery_week: 11,
+            ordered_variation_size_name: "",
+          }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText("members.open_items.awaiting_confirmation Veg Family box"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("members.open_items.awaiting_confirmation Fruit L"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("members.open_items.optin Eggs Dozen")).toBeInTheDocument();
+    expect(screen.getByText("members.open_items.optin Eggs 6")).toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ import type { ExternalCodeMappingKindEnum } from './externalCodeMappingKindEnum'
 export interface ExternalCodeMapping {
   readonly id: string;
   kind: ExternalCodeMappingKindEnum;
-  /** @maxLength 128 */
+  /** @maxLength 300 */
   external_code: string;
   /** @maxLength 12 */
   internal_id: string;

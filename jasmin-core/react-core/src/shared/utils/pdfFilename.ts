@@ -1,7 +1,8 @@
 /**
  * Generates a standardized filename from parts.
  * Sanitizes each part by replacing whitespace with underscores.
- * Usage: generatePdfFilename([t("commissioning.cleaning_list"), year, formatWeekLabel(week, t), formatDayLabel(day, t)])
+ * Words come from the farm's ``t`` (``useTenantLanguageT``), as in the PDF itself.
+ * Usage: generatePdfFilename([tenantT("commissioning.cleaning_list"), year, formatWeekLabel(week, tenantT), formatDayLabel(day, tenantT)])
  */
 export const generatePdfFilename = (
   parts: (string | number | null | undefined | false)[],

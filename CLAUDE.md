@@ -148,11 +148,10 @@ the matching section of Part 1.
   `storno` (the invoice-reversal action). Don't extend the pattern to new names.
 - **Frontend identifiers say `Subscription`, not `Abo`.** The
   `src/features/abos/` folder keeps its name, but the names inside it don't
-  carry the German word on: name new ones `Subscription…`, and rename an `Abo…`
-  identifier (`useAbosColumns`, `useRejectAboModal`, …) in a file you change
-  anyway — frontend-internal names aren't frozen. The generated client's names
-  (`commissioningAbos…`, `CommissioningAbosListParams`) follow the `abos` API
-  path and stay.
+  carry the German word on: name new ones `Subscription…`
+  (`useSubscriptionListColumns`, `RejectSubscriptionModal`). The generated
+  client's names (`commissioningAbos…`, `CommissioningAbosListParams`) follow
+  the `abos` API path and stay.
 - **No hard-to-read abbreviations.** Not `dsd` for DeliveryStationDay, not `oc`
   for OrderContent. Longer but readable wins.
 - **Names say what a thing is; no needless constants.** Don't give a trivial
@@ -254,6 +253,16 @@ Every `JasminError` code needs `de` **and** `en` entries in the locale
   unit, a format, what `null` means, a constraint, a counting rule. `year =
   IntegerField(help_text="The year.")` is noise; leave it bare. Facts shared
   by several fields go once into the serializer's docstring.
+- **A malformed path id is a 400; one that parses but names no row is a 404.**
+  A commissioning composite id (`year_week_…` slot ids, a crate line's
+  `{crate_type_id}_{row_pk}`) that doesn't parse raises `CompositeIdInvalid`
+  with its resource's own code — `stock.invalid_composite_id`,
+  `share_content.invalid_composite_id`,
+  `default_share_content.invalid_composite_id`, `crate_line.invalid_id`, or the
+  class default `composite_id.invalid`. A well-formed id that matches no row is
+  a 404 `not_found`. The frontend branches on these codes, so a new composite id
+  follows the same split with a code of its own (and its `de`/`en` entries),
+  and an existing status never moves.
 
 **OpenAPI query params come from the catalogue — never hand-roll
 `OpenApiParameter` in `@extend_schema`.** A query parameter is declared ONCE as
@@ -364,8 +373,9 @@ from the shared one, which additionally treats `None` as zero and passes a
 
 ### Django coding style
 
-Backend code follows Django's coding style. Black and ruff's import-order and
-naming rules cover most of it; these parts have their own checks.
+Backend code follows Django's coding style. Ruff's formatter and its
+import-order and naming rules cover most of it; these parts have their own
+checks.
 
 **Model member order.** A model's body runs in this order:
 
@@ -423,6 +433,13 @@ otherwise is worse than declaring it gone. See
 `apps/commissioning/migrations/0011_backfill_over_default_variation_capacity.py`
 for the shape.
 
+**A new NOT NULL column on an existing table gets `db_default=`** (or
+`null=True`), not only a Python `default=`. `scripts/rollback.sh` switches
+back to a release that doesn't know the column, and every insert it makes
+into that table would fail on the constraint.
+`apps/shared/tests/test_new_columns_have_database_defaults.py` holds every
+migration after its app's cut-off to it.
+
 #### FinalizedProtectedMixin: keep Python + Postgres allowlists in sync
 
 `Offer`, `Order`, `DeliveryNoteReseller`, `InvoiceReseller`, and the 6 content
@@ -455,23 +472,27 @@ allowlist until a follow-up migration explicitly rewrites the function body.
 **Rule:** any change to `ALLOWED_FINALIZED_UPDATES` on a
 `FinalizedProtectedMixin` model — adding a field, renaming it, dropping it —
 needs a follow-up migration that rebuilds the trigger function with the matching
-`PROTECTED_TABLES[<table>]["allowed"]` list. Mirror the `_build_function_sql` /
-`_build_forward_sql` helpers from migration
-`0002_finalized_protection_and_reference_data`, which is self-contained. Give
+`PROTECTED_TABLES[<table>]["allowed"]` list. Copy the builder of migration
+`0055_finalized_rows_release_deleted_users`, which is self-contained. Give
 the rebuild a real `reverse_sql` that restores the previous function body — a
 trigger-body swap touches no data, so it is genuinely reversible, and 0002,
-0015 and 0024 each declare one. (The `noop` reverses in 0002 belong to its
+0015, 0024 and 0055 each declare one. (The `noop` reverses in 0002 belong to its
 reference-data seeds, which are a different case.) Same column names on both
 sides.
 
-**The six content tables: copy 0024, not 0002.**
-`apps/commissioning/migrations/0024_content_parent_move_protection.py` rebuilt
-their trigger functions with a parent-move block (an UPDATE that changes a
-parent FK is refused when the old or the new parent is finalized). A future
-rebuild of those functions must copy 0024's builder (`_function_sql` /
-`_parent_move_block` / `_build`), not 0002's, and keep that block —
-`apps/commissioning/tests/tests_lifecycle/test_finalized_parent_move.py` checks
-the live trigger.
+**Any of the ten functions: copy 0055, not 0002 or 0024.**
+`apps/commissioning/migrations/0055_finalized_rows_release_deleted_users.py`
+holds the current bodies of all ten. A rebuild has to keep two parts of them
+that the allowlists don't show:
+
+- the parent-move block of the six content tables: an UPDATE that changes a
+  parent FK is refused when the old or the new parent is finalized
+  (`apps/commissioning/tests/tests_lifecycle/test_finalized_parent_move.py`
+  checks the live trigger);
+- the `clearable` exception: `created_by_id` and `finalized_by_id` may become
+  NULL, because deleting a user empties them. They are deliberately not in
+  `ALLOWED_FINALIZED_UPDATES`, which would let them be changed to another person
+  (`test_finalized_allowlist_sync.py` and `test_user_deletion.py` beside it).
 
 Symptoms to grep for if you suspect drift:
 
@@ -566,7 +587,7 @@ at extraction):
 
 - The background-job infra `apps.notifications.jobs` (`enqueue_job` + progress
   helpers) and `apps.notifications.models.BackgroundJob`, used by
-  `reseller_views`/`tasks` for bulk-send jobs. The clean fix is relocating that
+  `bulk_email_views`/`tasks` for bulk-send jobs. The clean fix is relocating that
   infra (incl. the `BackgroundJob` model, a migration) into `apps/shared/`.
 - A read-only `apps.notifications.models.EmailLog` query in `members_viewsets`
   (the "Sent emails" modal), which needs a shared read interface.
@@ -588,7 +609,9 @@ outside Huey on purpose:
 - certificate renewal, in certbot's renewal loop, with the gateway's 12-hourly
   nginx reload that picks the renewed certificate up;
 - the worker's own liveness, through the `huey` container's heartbeat
-  healthcheck (`docker-compose.yml`), since a dead Huey can't report itself.
+  healthcheck (`docker-compose.yml`) and the Uptime Kuma push monitor the same
+  heartbeat feeds (`KUMA_PUSH_HUEY_URL`), since a dead Huey can't report
+  itself. Docker only marks the container unhealthy; Kuma raises the alert.
 
 ## Frontend rules
 
@@ -603,7 +626,7 @@ equivalent exists is a defect, not a shortcut.
 | Need | Use |
 | ---- | --- |
 | Table | `EditableTable` for anything editable; `CrudListPage` / `useCrudListPage` for a standard CRUD list page; `ReadOnlyReportTable` for read-only, server-paginated or custom-action tables (`READ_ONLY_PERMISSION` gates an EditableTable read-only) |
-| Column defs | the `use*Column(s)` hooks — `useTimeBoundColumns`, `useActiveStatusColumn`, `useSellerColumn`, `useShareArticleColumn`, `useNoteColumn`, … |
+| Column defs | the `use*Column(s)` hooks — `useTimeBoundColumns`, `useActiveStatusColumn`, `useIsActiveColumn`, `useNoteColumn`, `useNumberColumn`, `useVarietyColumn`, `useLinePriceColumns`, `useResellerDocumentColumns`, `useSellerColumn`, `useShareArticleColumn`, `useExpectedActualColumns`, `useEmailLogColumns`, … |
 | Date-range picker | AntD `RangePicker` + `useDateRangePresets` |
 | Date display/format | `useDateFormat` — `dateFormat` (picker), `formatDate` (cells), `formatDateForAPI` (`YYYY-MM-DD` payloads), `monthFormat` / `shortMonthFormat` (a month in full, or on a chart axis; they don't depend on the tenant, so plain code imports them as `MONTH_FORMAT` / `SHORT_MONTH_FORMAT` from `@shared/utils`); `useTimeFormat` — `formatTime`, `formatDateTime` for a timestamp. Never hardcode a date format. It is a hook (it reads tenant settings through `useTenant`), so it cannot be called from a plain service — format in the component and pass the string down, or hand the formatter in. Wire dates outside a component come from `@shared/utils/apiDate`: `toApiDate`, `formatApiDate`, and `todayApiDate` for today's local date (never `toISOString().slice(0, 10)`, which is the UTC date). |
 | CSV | `buildCsvString` + `downloadCsvBlob` (`src/shared/utils/csv.ts`), or `ExportCsvDateRangeModal` for a date-range export honoring the tenant `csv_format`. The export-modal shells live in `src/features/commissioning/modals/csv/`, not `shared`. |
@@ -879,7 +902,7 @@ vi.mock("react-i18next", () => ({
 | | |
 | --- | --- |
 | Runner | Vitest 3 + jsdom + @testing-library/react |
-| Configs | `vitest.config.ts` (jsdom default); `vitest.census.config.ts` for the render-census suite; per-file `// @vitest-environment node` pragma for Node-only suites (PDF generation, file I/O) |
+| Configs | `vitest.config.ts` (jsdom default); per-file `// @vitest-environment node` pragma for Node-only suites (PDF generation, file I/O) |
 | Setup | `src/test/setup.ts` — jest-dom matchers, RTL cleanup, matchMedia/window polyfills (env-guarded so node-env files don't crash) |
 | MSW | `src/test/msw/server.ts` — `setupServer` with default 401 on `/auth/refresh/` so pages start logged-out. `setup.ts` wires `listen()` / `resetHandlers` / `close` — with an `onUnhandledRequest` callback, not `'error'`: it returns silently for static assets and wasm (`yoga.wasm`, pulled in by @react-pdf) and calls `print.error()` for everything else, so an unmocked API call still fails the test without dumping a binary blob into the output. |
 | Run | `npm test` (watch), `npm run test:run` (CI-style single run), `npm run test:ui` (browser UI) |
@@ -1088,9 +1111,9 @@ Import and boundary rules are in [Structure & imports](#structure--imports).
   what an XSS payload gets without stopping it: running in the page, it can still
   send API requests as the user and call `/api/auth/refresh/` itself (the cookie
   rides along) for a fresh access token. It can never read the refresh token, so
-  anything it carries away dies with the access token's 15 minutes. CSP is still
-  report-only (`nginx/security_headers.conf`), so nothing blocks such a payload
-  yet. A hard reload drops the in-memory token and AuthContext silently
+  anything it carries away dies with the access token's 15 minutes. The CSP
+  (`nginx/security_headers.conf`) is enforced with `script-src 'self'`, so an
+  injected inline or foreign script doesn't run. A hard reload drops the in-memory token and AuthContext silently
   re-obtains one via `/api/auth/refresh/`, which works because the HttpOnly
   cookie survives. **Don't "fix" the reload by persisting the access token to
   storage** — losing it on reload is the point.
@@ -1255,7 +1278,7 @@ README holds the details; the rules:
 
 `make check` runs everything CI checks except the image builds and the nginx
 config check, in the dev containers (`make dev-up` first): deps-check, lock-check,
-secrets, black, ruff, import-contracts, module-length, mypy, migrations-check,
+secrets, format, ruff, import-contracts, module-length, mypy, migrations-check,
 schema-check, type-check, lint, lint-pins, audit, test-local, test-frontend, size.
 The backend suite runs on the host (`test-local`), as in CI's checkout: some
 tests read repo files outside `django-core` that the backend container doesn't
@@ -1272,26 +1295,27 @@ test reads a backend file; the backend reaches the frontend only through
 `schema.yml` and the generated client.
 
 Much of it also runs on `git commit` through pre-commit (once you have run
-`pre-commit install`): gitleaks secret scanning, `ruff --fix` and `black` over
-`jasmin-core/django-core/(apps|config|core)`, and `npm run lint` over the
-frontend `src`. The ruff hook passes `--extend-ignore` for the hygiene rules
-(naming, complexity, argument and statement counts) because those are gated in
-CI through `scripts/ruff_baseline.py` instead — ruff reports every finding in a
-file you touch rather than only your lines, so leaving them on here would block
-a commit on pre-existing findings elsewhere in the same file. Skip one hook with
-`SKIP=ruff git commit`, or all of them with `--no-verify`.
+`pre-commit install`): gitleaks secret scanning, `ruff --fix` and `ruff
+format` over `jasmin-core/django-core/(apps|config|core|scripts)`, and `npm
+run lint` over the frontend `src`. The ruff hook passes `--extend-ignore` for
+the hygiene rules (naming, complexity, argument and statement counts) because
+those are gated in CI through `scripts/ruff_baseline.py` instead — ruff reports
+every finding in a file you touch rather than only your lines, so leaving them
+on here would block a commit on pre-existing findings elsewhere in the same
+file. Skip one hook with `SKIP=ruff git commit`, or all of them with
+`--no-verify`.
 
 **Backend:**
 
 ```bash
-poetry run black --check apps config core scripts   # Check formatting (CI)
-poetry run black apps config core scripts           # Auto-format
-poetry run ruff check apps config core scripts      # Lint
+poetry run ruff format --check apps config core scripts   # Check formatting (CI)
+poetry run ruff format apps config core scripts           # Auto-format
+poetry run ruff check apps config core scripts            # Lint
 poetry run ruff check apps config core scripts --fix
-poetry run pip-audit                                # Security audit (dependencies)
+poetry run pip-audit                                      # Security audit (dependencies)
 
-poetry run python scripts/mypy_baseline.py check    # Type check (CI gate)
-poetry run python scripts/mypy_baseline.py freeze   # Re-freeze after fixing findings
+poetry run python scripts/mypy_baseline.py check          # Type check (CI gate)
+poetry run python scripts/mypy_baseline.py freeze         # Re-freeze after fixing findings
 ```
 
 Ruff config lives in `pyproject.toml` (`[tool.ruff]` and `[tool.ruff.lint]`). The
@@ -1301,7 +1325,9 @@ plus the hygiene rules `N,C901,PLR0913,PLR0915` (gated against
 `ruff-baseline.txt`, see [Hygiene gates](#hygiene-gates)),
 with `__init__.py` re-exports, conftest
 fixtures, Django settings star-imports, generated migrations, and the
-`apps/cultivation/optimizer/**` solver code allow-listed.
+`apps/cultivation/optimizer/**` solver code allow-listed. The formatter reads
+`[tool.ruff]` too: lines wrap at 88, and migrations are left as
+`makemigrations` writes them.
 
 **Frontend:**
 
@@ -1316,8 +1342,8 @@ npm run lint:fix                 # Auto-fix issues
   audits catch new advisories between pushes; six jobs
 - Frontend: type-check, lint, `lint:pins`, vitest, production build, bundle-size
   budget, npm audit (fails closed when npm returns no audit report)
-- Backend: black, ruff baseline, mypy baseline, import contracts, pytest (with a
-  Postgres service for django-tenants tests)
+- Backend: ruff format, ruff baseline, mypy baseline, import contracts, pytest
+  (with a Postgres service for django-tenants tests)
 - Production images: builds the backend runtime, frontend nginx and backup
   images from `docker-compose.yml`, boots them on production settings with the
   app logged in as its own database role, and takes a backup through a restore
@@ -1387,6 +1413,9 @@ built from the app's data quotes it.
   has to be in the pull zone before it gets any answer
 - `certbot`: Let's Encrypt renewal (wildcard certs via Linode DNS plugin)
 - `backup`: nightly encrypted DB dump + media archive
+- `uptime-kuma`: uptime monitor with the push monitors for backup and huey;
+  its UI on `127.0.0.1:3001`, reached through an SSH tunnel. GlitchTip
+  (`glitchtip-web`, `127.0.0.1:8004`) starts once its database exists
 
 ### Management commands
 
@@ -1404,7 +1433,7 @@ their schemas themselves. In production, run them in the backend container
 | `reconcile_current_stock` | prod | Compares one tenant's stock balances and snapshots with the movement ledger; `--fix` rebuilds the rows that drifted. Run when stock figures look wrong. |
 | `normalize_ibans` | prod, once after its deploy | Rewrites every billing profile's IBAN into the canonical form the SEPA export needs (no spaces, upper-case), in all active tenants or in `--tenant <schema>`; preview with `--dry-run`. Idempotent. An IBAN that is invalid even then is left unchanged and listed by member number for the office to correct. Run it once after the deploy that brought it; afterwards only when stored IBANs look wrong. |
 | `regenerate_charge_schedules` | prod | Re-plans every billable subscription's charges, in all active tenants or in `--tenant <schema>`. A subscription change re-plans its own charges and the office can regenerate its tenant's; run this when every tenant needs it, e.g. after a billing change. |
-| `recompute_virtual_size_shares` | prod | Recomputes the writable-week shares of every physical size a virtual size packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand on the member running each week. Run it when a virtual size's demand shows on a succeeded size. Idempotent; `--tenant <schema>` for one tenant. |
+| `recompute_virtual_size_shares` | prod | Recomputes the writable-week shares of every virtual size and of every physical size it packs as, along its succession chain, so stored theoreticals and movements carry a virtual size's demand once, on the member running each week. Run it once after the deploy that brought the recompute of the virtual size itself; afterwards only when a virtual size's demand is counted twice or shows on a succeeded size. Idempotent; `--tenant <schema>` for one tenant. |
 | `clear_legacy_crate_notes` | prod, one-shot | Clears the "+N" / "-N" notes the crate amount adjustment used to write on order, delivery-note and invoice crate rows, which the crate summaries would now show as the office's own. Only a note that is exactly a sign and a number goes; a finalized row, or one of a finalized document, keeps its note and is counted. Idempotent; `--dry-run`, `--tenant <schema>` for one tenant. |
 | `prune_orphan_support_tickets` | prod | Deletes the support tickets of tenants that no longer exist. Huey runs it nightly at 04:45; run it by hand right after a tenant teardown. |
 | `replay_gdpr_deletions` | prod, after a restore | Re-applies the GDPR erasures a backup restore undid, from the deletion ledger kept outside the database (`--ledger`, `--dry-run`). Run it after the restore and before the app serves requests again; the module docstring has the command line. |

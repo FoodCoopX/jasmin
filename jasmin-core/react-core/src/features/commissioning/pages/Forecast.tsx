@@ -175,7 +175,7 @@ export default function Forecast() {
     shareTypeVariationsCount > 0 && shareTypeVariationsFruitsCount > 0;
 
   const { finalColumn } = useFinalColumn();
-  const { noteColumn } = useNoteColumn();
+  const { noteColumn } = useNoteColumn({ titleKey: "commissioning.note_forecast" });
 
   const { amountUnitSizeColumns } = useAmountUnitSizeColumns({
     overrides: {
@@ -381,7 +381,7 @@ export default function Forecast() {
       title: (
         <>
           {t("commissioning.for_size", {
-            size: getShareTypeVariationSizeLabel(variation.size),
+            size: getShareTypeVariationSizeLabel(variation.size, variation.size_name),
           })}
         </>
       ),
@@ -403,7 +403,7 @@ export default function Forecast() {
       title: (
         <>
           {t("commissioning.for_size", {
-            size: getShareTypeVariationSizeLabel(variation.size),
+            size: getShareTypeVariationSizeLabel(variation.size, variation.size_name),
           })}
         </>
       ),

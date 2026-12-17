@@ -157,8 +157,7 @@ ACTIVITIES: list[Activity] = [
         label="SEPA Direct Debit billing",
         purpose="Collecting contributions and equity payments",
         legal_basis=(
-            "Art. 6(1)(b) contract; Art. 6(1)(c) HGB §257 / AO §147 "
-            "(invoice retention)"
+            "Art. 6(1)(b) contract; Art. 6(1)(c) HGB §257 / AO §147 (invoice retention)"
         ),
         data_subjects="Members, resellers",
         personal_data=(
@@ -200,8 +199,7 @@ ACTIVITIES: list[Activity] = [
             "delivers each message"
         ),
         third_country_transfers=(
-            "None by the platform; depends on the mail provider the tenant "
-            "configures"
+            "None by the platform; depends on the mail provider the tenant configures"
         ),
         retention=(
             "EmailLog: 90 days; rows in a status that still needs attention "
@@ -224,18 +222,27 @@ ACTIVITIES: list[Activity] = [
         ),
         legal_basis=("Art. 6(1)(f) legitimate interest in platform security"),
         data_subjects="All authenticated users",
-        personal_data=("Username, IP, user-agent, success/failure, timestamp"),
-        source="Auto-captured by django-axes + auditlog",
-        recipients="Office staff (read-only)",
+        personal_data=(
+            "Username, IP, user-agent, success/failure, timestamp; "
+            "two-factor secret and recovery codes"
+        ),
+        source=(
+            "Auto-captured by django-axes + auditlog; the two-factor data "
+            "set up by the user"
+        ),
+        recipients=("Office staff (read-only); the two-factor data is read by no one"),
         third_country_transfers="None",
         retention=(
-            "django-axes: per platform config; auditlog: same as " "member retention"
+            "django-axes: per platform config; auditlog: same as member "
+            "retention; two-factor data until it is turned off, reset by an "
+            "admin, or the user is erased"
         ),
         security_measures=(
             "JWT auth; rate limiting on /login (20/min) + /register "
             "(10/h); failed sign-ins recorded per email and IP address "
             "(django-axes), with a lockout after 5 that each deployment "
-            "switches on (off by default)"
+            "switches on (off by default); two-factor secrets and recovery "
+            "codes encrypted at rest"
         ),
         code_locations=["apps/accounts/", "apps/authz/"],
     ),
@@ -280,8 +287,9 @@ TOMS: list[dict[str, str]] = [
     {
         "label": "Encryption at rest",
         "value": (
-            "PostgreSQL with django-encrypted-fields for IBAN; signed "
-            "JWTs; hashed passwords (Django default + zxcvbn)"
+            "PostgreSQL with django-encrypted-fields for IBAN and the "
+            "two-factor secrets and recovery codes; signed JWTs; hashed "
+            "passwords (Django default + zxcvbn)"
         ),
     },
     {
@@ -294,8 +302,7 @@ TOMS: list[dict[str, str]] = [
     {
         "label": "Audit logging",
         "value": (
-            "django-auditlog on writes; throttle-scope enforcement via "
-            "class attribute"
+            "django-auditlog on writes; throttle-scope enforcement via class attribute"
         ),
     },
     {

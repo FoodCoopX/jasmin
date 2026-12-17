@@ -13,6 +13,7 @@ import {
   useTenant,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { useCommissioningDeliveryStationToursOverviewRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import type {
   CommissioningDeliveryStationToursOverviewRetrieveParams,
@@ -38,14 +39,19 @@ import {
   generatePdfFilename,
   getDayName,
 } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import type { ColumnsType } from "antd/es/table";
 import type { TFunction } from "i18next";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /** A station's count under one column key; the generated type leaves those keys out. */
 const countAt = (station: StationOverview, key: string) =>
   Number((station as unknown as Record<string, unknown>)[key]);
+
+/** The day itself when listed, else the first listed day, else none. */
+const listedDayOf = (day: number | null, dayNumbers: number[]) =>
+  dayNumbers.some((listed) => listed === day) ? day : (dayNumbers[0] ?? null);
 
 // Flat per-variation columns (grouped by share type) for import-shares tenants:
 // they have no box combinations, so the tour table shows one column per active
@@ -75,12 +81,12 @@ function useVariationColumns(
       align: "center" as const,
       children: group.vars.map((variation) => ({
         title: variation.size
-          ? getShareTypeVariationSizeLabel(variation.size)
+          ? getShareTypeVariationSizeLabel(variation.size, variation.size_name)
           : variation.display_name,
         dataIndex: variation.key,
         key: variation.key,
         align: "center" as const,
-        width: "5em",
+        width: widthForNames("5em", [variation.size_name]),
         render: (value: unknown) => {
           const count = Number(value);
           return Number.isFinite(count) && count !== 0 ? format(count, 0) : "";
@@ -147,7 +153,7 @@ function TourTable({
         dataIndex: "delivery_station_short_name",
         key: "delivery_station_short_name",
         align: "left",
-        width: "12em",
+        width: "16em",
         fixed: "left",
         render: (text: string, record: StationOverview) => (
           <>
@@ -189,6 +195,7 @@ export default function DeliveryStationsOverview() {
   );
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getSetting, tenantName, logoUrl } = useTenant();
   const usesExternalDemand = getSetting(
     "uploads_weekly_share_amount",
@@ -212,16 +219,10 @@ export default function DeliveryStationsOverview() {
 
   // Once the week's days are in, the pick is one of them: a listed pick stays,
   // anything else becomes the first day, and a week without days leaves none.
-  useEffect(() => {
-    if (daysPending) return;
-    if (dayNumbers.length === 0) {
-      if (selectedDeliveryDay !== null) setSelectedDeliveryDay(null);
-      return;
-    }
-    if (!dayNumbers.some((day) => day === selectedDeliveryDay)) {
-      setSelectedDeliveryDay(dayNumbers[0]);
-    }
-  }, [dayNumbers, daysPending, selectedDeliveryDay]);
+  const listedDay = listedDayOf(selectedDeliveryDay, dayNumbers);
+  if (!daysPending && listedDay !== selectedDeliveryDay) {
+    setSelectedDeliveryDay(listedDay);
+  }
 
   // A day picked in another week stays picked until this week's days arrive
   // and may not be one of them, so the tours are asked for only once it is.
@@ -351,17 +352,17 @@ export default function DeliveryStationsOverview() {
             week={selectedWeek}
             dayName={
               selectedDeliveryDay !== null
-                ? getDayName(selectedDeliveryDay, t)
+                ? getDayName(selectedDeliveryDay, tenantT)
                 : ""
             }
             filename={generatePdfFilename([
-              t("commissioning.deliveries_overview"),
+              tenantT("commissioning.deliveries_overview"),
               selectedYear,
-              formatWeekLabel(selectedWeek, t),
-              formatDayLabel(selectedDeliveryDay, t),
+              formatWeekLabel(selectedWeek, tenantT),
+              formatDayLabel(selectedDeliveryDay, tenantT),
             ])}
             buttonText={t("download.deliveries_overview")}
-            t={t}
+            t={tenantT}
           />
         </div>
       )}

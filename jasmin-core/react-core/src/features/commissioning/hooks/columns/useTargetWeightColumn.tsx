@@ -1,12 +1,15 @@
 import { useNumberFormat, useShareTypeVariationSizeOptions } from "@hooks/index";
+import { EditIcon } from "@shared/icons";
 import type { EditableColumnConfig, TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { Button, Space } from "antd";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import ShareTypeVariationTargetWeightModal from "../../modals/ShareTypeVariationTargetWeightModal";
+import { isComposedSize } from "../../utils/shareSizeComposition";
 
 interface SizeRecord extends TableRecord {
   size?: string;
+  size_name?: string;
   variation_type?: string;
   active_target_weight?: string | null;
   valid_from?: string | null;
@@ -37,11 +40,11 @@ export function useTargetWeightColumn<T extends SizeRecord>(
       inputType: "text",
       disabled: true,
       readOnly: true,
-      width: "18em",
+      width: "9em",
       align: "center",
       render: (weight: unknown, record: T) => {
         if (record.key === -1) return null;
-        if (record.variation_type === "virtual") return "—";
+        if (isComposedSize(record)) return "—";
         return (
           <Space size="small">
             <span className="table-value-before-button">
@@ -52,10 +55,11 @@ export function useTargetWeightColumn<T extends SizeRecord>(
             <Button
               type="primary"
               size="small"
+              icon={<EditIcon />}
+              title={t("commissioning.configure_target_weights")}
+              aria-label={t("commissioning.configure_target_weights")}
               onClick={() => setSelected(record)}
-            >
-              {t("commissioning.configure_target_weights")}
-            </Button>
+            />
           </Space>
         );
       },
@@ -69,7 +73,9 @@ export function useTargetWeightColumn<T extends SizeRecord>(
       onClose={close}
       share_type_variation={selected?.id ? String(selected.id) : null}
       share_type_variation_name={
-        selected ? getShareTypeVariationSizeLabel(selected.size ?? "") : ""
+        selected
+          ? getShareTypeVariationSizeLabel(selected.size ?? "", selected.size_name)
+          : ""
       }
       sizeValidity={selected}
       onSave={onSave}

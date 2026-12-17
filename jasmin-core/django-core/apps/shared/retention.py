@@ -19,6 +19,14 @@ EX_MEMBER_RETENTION_YEARS = 10
 # they are the audit trail of which membership changes actually happened.
 IMPORT_BATCH_RETENTION_DAYS = 90
 
+# HGB §257 (4) / AO §147 (3) — commercial letters sent, here the PDFs of the
+# offer emails: six years from the end of the calendar year they went out in.
+OFFER_PDF_RETENTION_YEARS = 6
+
+# An offer PDF uploaded for an email that then didn't go out. Every attempt
+# uploads a new one, so it is of no use after the week it was made in.
+UNSENT_OFFER_PDF_RETENTION_DAYS = 7
+
 # ``EmailLog`` and terminal ``BackgroundJob`` rows share one window on
 # purpose. A bulk send leaves a BackgroundJob whose ``result`` JSON holds
 # the same per-recipient names and outcomes as the EmailLog rows it sent,

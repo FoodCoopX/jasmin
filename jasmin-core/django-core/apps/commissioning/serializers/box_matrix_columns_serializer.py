@@ -18,6 +18,7 @@ class PackingBoxesMatrixAddOnSerializer(serializers.Serializer):
 
     variation_id = serializers.CharField()
     size = serializers.CharField(allow_blank=True)
+    size_name = serializers.CharField(allow_blank=True)
     sort_order = serializers.IntegerField()
     share_type_id = serializers.CharField()
     share_type_short_name = serializers.CharField(allow_blank=True)
@@ -34,6 +35,7 @@ class PackingBoxesMatrixColumnSerializer(serializers.Serializer):
     key = serializers.CharField()
     base_variation_id = serializers.CharField(allow_null=True)
     base_size = serializers.CharField(allow_blank=True)
+    base_size_name = serializers.CharField(allow_blank=True)
     base_sort_order = serializers.IntegerField()
     base_share_type_id = serializers.CharField(allow_null=True)
     base_share_type_name = serializers.CharField(allow_blank=True)

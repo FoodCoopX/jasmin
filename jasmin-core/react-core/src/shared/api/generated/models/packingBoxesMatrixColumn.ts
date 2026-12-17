@@ -16,6 +16,7 @@ export interface PackingBoxesMatrixColumn {
   /** @nullable */
   base_variation_id: string | null;
   base_size: string;
+  base_size_name: string;
   base_sort_order: number;
   /** @nullable */
   base_share_type_id: string | null;

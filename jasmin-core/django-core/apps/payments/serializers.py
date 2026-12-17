@@ -293,15 +293,13 @@ class ChargeScheduleSerializer(serializers.ModelSerializer):
         return member.display_name or str(member)
 
     def get_subscription_label(self, obj: ChargeSchedule) -> str:
-        """Clean label without the (physical/virtual) variation_type suffix."""
-        share_type_variation = obj.subscription.share_type_variation
-        share_type = share_type_variation.share_type
-        size = share_type_variation.get_size_display()
-        return f"{share_type} – {size}".strip(" –")
+        """Share type and size; a size without a name comes as its code."""
+        variation = obj.subscription.share_type_variation
+        return f"{variation.share_type} - {variation.size_label}"
 
 
 class ChargeScheduleMonthlyIncomeSerializer(serializers.Serializer):
-    """One (month, billed income) point for the DashboardAbos income chart.
+    """One (month, billed income) point for the DashboardSubscriptions income chart.
 
     ``amount`` is a 2dp money STRING (full precision survives the wire), not a
     JSON number — mirrors the money-on-the-wire convention.

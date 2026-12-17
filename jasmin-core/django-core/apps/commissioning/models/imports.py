@@ -39,7 +39,7 @@ class ExternalCodeMapping(JasminModel):
     ]
 
     kind = models.CharField(max_length=32, choices=KIND_CHOICES, db_index=True)
-    external_code = models.CharField(max_length=128)
+    external_code = models.CharField(max_length=300)
     internal_id = models.CharField(max_length=12)
     note = models.CharField(max_length=255, blank=True, null=True)
 
@@ -103,7 +103,7 @@ class ShareImportBatch(JasminModel, CreatedMixin):
     applied_at = models.DateTimeField(blank=True, null=True)
     applied_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
         blank=True,
         null=True,
         related_name="+",
@@ -111,10 +111,11 @@ class ShareImportBatch(JasminModel, CreatedMixin):
 
     class Meta:
         constraints = [
-            # Re-uploading the exact same bytes for the same week is a no-op.
+            # A file stands for a week once; a replaced one may be uploaded again.
             models.UniqueConstraint(
                 fields=["year", "delivery_week", "file_checksum"],
-                name="shareimport_idempotent",
+                condition=~models.Q(status="superseded"),
+                name="shareimport_unique_file_not_superseded",
             ),
         ]
         indexes = [

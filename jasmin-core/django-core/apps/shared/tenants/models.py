@@ -105,7 +105,7 @@ class Tenant(TenantMixin, JasminModel):
     country = models.CharField(max_length=100, blank=True, null=True)
     organic_control_number = models.CharField(max_length=100, blank=True, null=True)
     tenant_language = models.CharField(max_length=8, blank=True, default="en")
-    phone_number = models.CharField(max_length=20, blank=True, null=True)
+    phone_number = models.CharField(max_length=50, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
     email_for_orders = models.EmailField(blank=True, null=True)
     website = models.URLField(blank=True, null=True)
@@ -811,7 +811,8 @@ class TenantSettings(JasminModel):
             # Deterministic tie-break (defense-in-depth alongside the
             # one-current-per-tenant constraint): never let two same-valid_from
             # rows resolve differently across reads.
-            .order_by("-valid_from", "-created_at", "-id").first()
+            .order_by("-valid_from", "-created_at", "-id")
+            .first()
         )
 
     def to_dict(self) -> dict[str, Any]:

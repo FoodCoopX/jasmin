@@ -13,6 +13,7 @@ import {
   memberBoxLabels,
 } from "@features/commissioning/utils/pickupWeeksSheet";
 
+import { comboSizeNames } from "./boxComboPdf";
 import {
   SheetHeader,
   SheetTickBox,
@@ -20,10 +21,16 @@ import {
   type TenantInfo,
 } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
+import { ShareSizeText } from "./shareSizeText";
 import { sheetStyles } from "./sheetBase";
 import { StationSheetFooter } from "./stationSheet";
 
 const { sheet } = pdfTheme.colors;
+
+// The room a box's label has: beside the box column's side paddings, and
+// beside a week's left rule.
+const BOX_LABEL_WIDTH = PICKUP_WEEKS_BOX_WIDTH - 2 * 3;
+const WEEK_BOX_LABEL_WIDTH = PICKUP_WEEKS_WEEK_WIDTH - 0.75;
 
 const styles = StyleSheet.create({
   table: {
@@ -64,6 +71,10 @@ const styles = StyleSheet.create({
   weekDate: {
     fontSize: 6.75,
     color: sheet.secondary,
+  },
+  // Keeps a name's many lines off the rows' rules.
+  namedCell: {
+    paddingVertical: 2,
   },
   memberRow: {
     flexDirection: "row",
@@ -127,16 +138,31 @@ export interface StationPickupWeeksPDFProps {
 function WeekCell({
   week,
   otherBox,
+  otherBoxNamed,
   t,
 }: {
   week: StationPickupMemberWeek;
   otherBox: string | null;
+  /** Whether the label holds a size's name. */
+  otherBoxNamed: boolean;
   t: TFunction;
 }) {
   if (week.status === "collects") {
     return (
-      <View style={styles.weekColumn}>
-        {otherBox && <Text style={styles.weekBox}>{otherBox}</Text>}
+      <View
+        style={
+          otherBoxNamed ? [styles.weekColumn, styles.namedCell] : styles.weekColumn
+        }
+      >
+        {otherBox && (
+          <ShareSizeText
+            text={otherBox}
+            named={otherBoxNamed}
+            width={WEEK_BOX_LABEL_WIDTH}
+            maxFontSize={styles.weekBox.fontSize}
+            style={styles.weekBox}
+          />
+        )}
         <SheetTickBox />
       </View>
     );
@@ -168,6 +194,9 @@ function StationPage({
   tenant: TenantInfo;
   t: TFunction;
 }) {
+  const sizeNames = page.columns.flatMap((column) => comboSizeNames(column, t));
+  const isNamed = (label: string | null) =>
+    sizeNames.some((sizeName) => label?.includes(sizeName));
   return (
     <Page size="A4" orientation="landscape" style={sheetStyles.page}>
       <SheetHeader
@@ -204,6 +233,7 @@ function StationPage({
 
         {page.rows.map((member, index) => {
           const boxes = memberBoxLabels(member, page.columns, t);
+          const usualNamed = isNamed(boxes.usual);
           return (
             <View
               key={member.id}
@@ -217,14 +247,25 @@ function StationPage({
               <View style={styles.nameColumn}>
                 <Text style={styles.name}>{member.name || "-"}</Text>
               </View>
-              <View style={styles.boxColumn}>
-                <Text style={styles.box}>{boxes.usual}</Text>
+              <View
+                style={
+                  usualNamed ? [styles.boxColumn, styles.namedCell] : styles.boxColumn
+                }
+              >
+                <ShareSizeText
+                  text={boxes.usual}
+                  named={usualNamed}
+                  width={BOX_LABEL_WIDTH}
+                  maxFontSize={styles.box.fontSize}
+                  style={styles.box}
+                />
               </View>
               {member.weeks.map((week, weekIndex) => (
                 <WeekCell
                   key={page.weeks[weekIndex]?.week ?? weekIndex}
                   week={week}
                   otherBox={boxes.byWeek[weekIndex]}
+                  otherBoxNamed={isNamed(boxes.byWeek[weekIndex])}
                   t={t}
                 />
               ))}

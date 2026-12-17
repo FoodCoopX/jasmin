@@ -14,7 +14,7 @@ export interface ChargeSchedule {
   /** @nullable */
   readonly member_number: number | null;
   subscription: string;
-  /** Clean label without the (physical/virtual) variation_type suffix. */
+  /** Share type and size; a size without a name comes as its code. */
   readonly subscription_label: string;
   period_start: string;
   period_end: string;

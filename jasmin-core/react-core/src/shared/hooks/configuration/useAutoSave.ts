@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 /**
  * Single source of truth for the configuration-page autosave debounce.
@@ -93,7 +99,9 @@ export function useAutoSave(opts: UseAutoSaveOptions): UseAutoSaveReturn {
   // Keep a ref to the latest ``save`` so the autosave effect doesn't
   // re-arm every render when the caller passes an inline arrow.
   const saveRef = useRef(save);
-  saveRef.current = save;
+  useLayoutEffect(() => {
+    saveRef.current = save;
+  });
   // The changes made so far, readable inside an async save: a change made
   // while a save is in flight isn't in that save's payload.
   const changeCountRef = useRef(0);

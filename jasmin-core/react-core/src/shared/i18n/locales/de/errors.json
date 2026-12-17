@@ -74,7 +74,8 @@
   },
   "member": {
     "already_confirmed": "Dieses Mitglied ist bereits bestätigt.",
-    "already_rejected": "Dieses Mitglied wurde abgelehnt. Eine neue Einladung lässt es wieder zu.",
+    "already_rejected": "Dieses Mitglied wurde abgelehnt. Vor dem Bestätigen den Antrag wieder öffnen oder eine neue Einladung schicken.",
+    "not_rejected": "Nur der Antrag eines abgelehnten Mitglieds lässt sich wieder öffnen.",
     "link_conflict": "Verknüpfung nicht möglich — dieser User ist bereits einem anderen Mitglied zugeordnet.",
     "user_already_linked": "Dieser User ist bereits mit einem Mitglied verknüpft.",
     "linking_staff_login_needs_admin": "Zu dieser E-Mail-Adresse gibt es ein Mitarbeitenden- oder Kundenkonto. Mit einem Mitglied verknüpfen kann es nur ein Admin, beim Anlegen des Mitglieds.",
@@ -111,7 +112,10 @@
     "rejected_kept": "Ein abgelehnter Antrag bleibt für die Statistik erhalten und kann nicht gelöscht werden.",
     "in_use": "Dieses Mitglied wird noch verwendet (etwa von Abos, Einwilligungen, Genossenschaftsanteilen oder einem Zahlungsprofil) und kann nicht gelöscht werden.",
     "exit_before_transfer": "Das Austrittsdatum liegt vor einer Übertragung von Genossenschaftsanteilen dieses Mitglieds ({{transfer_date}}). Ein Mitglied kann nicht vor seiner eigenen Übertragung austreten: Liegt der Austritt wirklich davor, ist die Übertragung falsch erfasst.",
-    "number_unknown": "Kein Mitglied hat die Mitgliedsnummer {{member_number}}."
+    "number_unknown": "Kein Mitglied hat die Mitgliedsnummer {{member_number}}.",
+    "import": {
+      "already_imported": "Ein Mitglied mit diesen Namen, E-Mail-Adressen und diesem Geburtsdatum gibt es schon – die Zeile wurde übersprungen (schon importiert). Ist es eine andere Person, lege sie in der Mitgliederliste an."
+    }
   },
   "coop_share": {
     "contract_agreement_required": "Bitte stimme dem Zeichnungsvertrag zu, um Genossenschaftsanteile zu zeichnen.",
@@ -120,7 +124,10 @@
     "confirmed_immutable": "Ein bestätigter Geschäftsanteil kann nicht gelöscht werden — stattdessen den Anteil (oder das Mitglied) kündigen.",
     "confirmed_fields_locked": "Bei einem bestätigten Geschäftsanteil können Anzahl, Mitglied, Fälligkeitsdatum und Aufstockung nicht mehr geändert werden — stattdessen den Anteil kündigen und einen neuen erfassen.",
     "not_pending": "Nur ein offener Genossenschaftsanteil (nicht bestätigt, nicht gekündigt) kann bestätigt werden.",
-    "not_from_a_transfer": "Dieser Anteil stammt nicht aus einer Übertragung."
+    "not_from_a_transfer": "Dieser Anteil stammt nicht aus einer Übertragung.",
+    "import": {
+      "already_imported": "Mitglied {{member_number}} hatte schon Genossenschaftsanteile – die Zeile wurde übersprungen (schon importiert). Weitere Anteile in der Liste der Genossenschaftsanteile erfassen."
+    }
   },
   "coop_share_transfer": {
     "same_member": "Genossenschaftsanteile können nicht an dasselbe Mitglied übertragen werden.",
@@ -150,6 +157,7 @@
     "net_price_in_use": "Dieser Preis gilt schon und kann nicht gelöscht werden, weil der Artikel bereits verwendet wird. Stattdessen einen neuen Preis mit späterem Gültigkeitsbeginn anlegen.",
     "net_price_ended": "Dieser Preis ist abgelaufen und kann nicht mehr geändert werden, weil der Artikel bereits verwendet wird.",
     "field_locked": "Name, Einheit, Zukauf und Biostatus können nicht mehr geändert werden, weil der Artikel bereits verwendet wird.",
+    "already_exists": "Ein aktiver Artikel mit diesem Namen, dieser Einheit und Zukauf-Angabe existiert schon; ihn zuerst deaktivieren.",
     "in_use": "Dieser Artikel wird noch verwendet (etwa in Anteilsinhalten oder mit Preisen) und kann nicht gelöscht werden."
   },
   "share_type": {
@@ -185,6 +193,7 @@
     "capacity_below_occupancy": "Die Kapazität kann nicht unter die bereits gebuchte Auslastung einer aktuellen oder kommenden Woche gesenkt werden.",
     "gross_price_in_use": "Dieser Preis kann nicht gelöscht werden, weil für diese $t(terms.share_size) bereits Abos bestehen.",
     "in_use": "Diese $t(terms.share_size) wird noch verwendet (etwa von Abos, mit Preisen oder als Teil einer zusammengesetzten $t(terms.share_size)) und kann nicht gelöscht werden.",
+    "part_of_composed_size": "Diese $t(terms.share_size) ist Teil von „{{composed_sizes}}“ und kann deshalb nicht selbst zusammengesetzt sein. Dafür muss sie dort zuerst herausgenommen werden.",
     "size_unknown": "Der $t(terms.share_type) „{{share_type}}“ hat am {{date}} keine aktive $t(terms.share_size) „{{size}}“.",
     "size_ambiguous": "Der $t(terms.share_type) „{{share_type}}“ hat am {{date}} {{matches}} aktive $t(terms.share_sizes) „{{size}}“."
   },
@@ -321,6 +330,7 @@
   },
   "storage": {
     "not_found": "Lager nicht gefunden.",
+    "already_exists": "Ein aktives Lager mit diesem Namen existiert schon; es zuerst deaktivieren.",
     "in_use": "Dieses Lager wird noch verwendet (etwa von Prognosen oder Dokumentationseinträgen) und kann nicht gelöscht werden."
   },
   "market_product_group": {
@@ -360,7 +370,8 @@
     "not_found": "Admin-User nicht gefunden.",
     "invalid": "Admin-User-Eingabe ungültig.",
     "not_pending_invitation": "Für diesen User gibt es keine ausstehende Einladung.",
-    "roles_required": "Bitte mindestens eine Rolle für den neuen User auswählen."
+    "roles_required": "Bitte mindestens eine Rolle für den neuen User auswählen.",
+    "own_two_factor_reset": "Die eigene Zwei-Faktor-Authentifizierung wird im Profil deaktiviert."
   },
   "auth": {
     "error": "Authentifizierung fehlgeschlagen.",
@@ -416,7 +427,8 @@
     "invalid_param": "Ungültiger Anfrageparameter — bitte Eingabe prüfen und erneut versuchen."
   },
   "data": {
-    "value_invalid": "Ein Wert ist zu lang, außerhalb des zulässigen Bereichs oder hat das falsche Format — bitte Eingaben prüfen."
+    "value_invalid": "Ein Wert ist zu lang, außerhalb des zulässigen Bereichs oder hat das falsche Format — bitte Eingaben prüfen.",
+    "value_taken": "Diesen Wert hat schon ein anderer Eintrag; er muss eindeutig sein."
   },
   "bulk": {
     "ids_invalid": "„ids“ darf nur nicht leere Text-IDs enthalten.",
@@ -518,6 +530,7 @@
   },
   "consent": {
     "already_revoked": "Diese Einwilligung wurde bereits widerrufen.",
+    "not_revocable": "Ein Vertrag lässt sich nicht widerrufen. Er endet mit seiner Kündigung.",
     "revoke_reason_reserved": "Dieser Grund ist für Einwilligungen reserviert, die durch eine neue Unterschrift ersetzt wurden. Bitte gib einen anderen Grund an.",
     "document_in_use": "Dieses Einwilligungsdokument wird bereits verwendet und kann nicht gelöscht werden — stattdessen eine neue Version veröffentlichen.",
     "document_not_found": "Einwilligungsdokument nicht gefunden.",
@@ -527,6 +540,8 @@
   },
   "crate": {
     "not_found": "Kiste nicht gefunden.",
+    "already_exists": "Eine aktive Kiste mit diesem Namen existiert schon; sie zuerst deaktivieren.",
+    "field_locked": "Der Name kann nicht mehr geändert werden, weil die Kiste bereits verwendet wird.",
     "net_price_in_use": "Dieser aktuell gültige Preis kann nicht gelöscht werden, weil die Kiste bereits verwendet wird. Stattdessen einen neuen Preis mit späterem Gültigkeitsbeginn anlegen.",
     "in_use": "Diese Kiste wird noch verwendet (etwa mit Preisen oder in Lieferungen) und kann nicht gelöscht werden."
   },
@@ -570,6 +585,7 @@
   },
   "virtual_component": {
     "not_physical": "Diese $t(terms.share_size) ist selbst zusammengesetzt und kann nicht Teil einer anderen sein.",
+    "composed": "„{{component}}“ ist für einen Teil dieses Zeitraums selbst zusammengesetzt und kann deshalb nicht Teil einer anderen $t(terms.share_size) sein.",
     "physical_variation_not_found": "Die angegebene $t(terms.share_size) wurde nicht gefunden."
   },
   "bulk_copy_offers": {
@@ -614,7 +630,7 @@
   "share_import": {
     "apply_failed": "Der Import konnte nicht angewendet werden.",
     "batch_in_terminal_status": "Dieser Import wurde bereits angewendet oder durch einen neueren ersetzt und kann nicht erneut geprüft oder angewendet werden. Bitte eine neue Datei hochladen.",
-    "file_already_used": "Diese Datei wurde für diese Woche bereits importiert (Status: {{status}}) und kann nicht erneut angewendet werden. Für eine Korrektur bitte eine geänderte oder neu exportierte Datei hochladen.",
+    "file_already_used": "Diese Datei gilt für diese Woche bereits. Für eine Korrektur bitte eine geänderte oder neu exportierte Datei hochladen.",
     "invalid_status": "Der Import-Batch ist in einem Status, der nicht angewendet werden kann (benötigt „preview_ready“ oder „validated“).",
     "mapping_target_missing": "Die interne ID gehört zu keinem Objekt der gewählten Art. Bitte die ID $t(terms.the_station_genitive), der $t(terms.share_variation) bzw. des Liefertags prüfen.",
     "validation_failed": "Einige Zeilen der Datei sind ungültig, der Import wurde nicht angewendet. Die Zeilenprüfung zeigt, welche Zeilen betroffen sind und was zu korrigieren ist."
@@ -719,6 +735,7 @@
     "email_missing": "Es ist keine Buchhaltungs-E-Mail hinterlegt — bitte in der E-Mail-Konfiguration eintragen."
   },
   "plot": {
+    "already_exists": "Eine aktive Fläche mit diesem Namen existiert schon; sie zuerst deaktivieren.",
     "in_use": "Diese Fläche wird noch verwendet (etwa von Prognosen) und kann nicht gelöscht werden."
   },
   "orders_delivery_day": {

@@ -122,6 +122,7 @@ class TestShareWeightsByWeek:
             "share_type_name": variation.share_type.name,
             "share_type_rank": 0,
             "size": variation.size,
+            "size_name": "",
             "variation_rank": 0,
             "target_weight": Decimal("2.500"),
             "weighed_shares": 2,
@@ -286,7 +287,7 @@ class TestShareWeightsByWeek:
 @pytest.mark.django_db
 class TestShareWeightsByWeekEndpoint:
     def test_returns_the_weights_as_strings(self, api_client, share):
-        variation = _variation_with_target(Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"), size_name="Familienkiste")
         share(variation, Decimal("2.450"))
 
         response = api_client.get(
@@ -303,6 +304,7 @@ class TestShareWeightsByWeekEndpoint:
                 "share_type_name": variation.share_type.name,
                 "share_type_rank": 0,
                 "size": variation.size,
+                "size_name": "Familienkiste",
                 "variation_rank": 0,
                 "target_weight": "2.500",
                 "weighed_shares": 1,
@@ -369,6 +371,7 @@ class TestShareWeightsSummary:
             "share_type_variation": variation.pk,
             "share_type_name": variation.share_type.name,
             "size": variation.size,
+            "size_name": "",
             "target_weight": Decimal("2.500"),
             "weighed_boxes": 4,
             "average_weight": Decimal("2.525"),
@@ -445,12 +448,14 @@ class TestShareWeightsSummary:
             size="M",
             valid_from=date(2026, 1, 5),
             valid_until=date(2026, 4, 12),
+            size_name="Family box",
         )
         from_week_16 = _variation_with_target(
             Decimal("3.000"),
             share_type=vegetables,
             size="M",
             valid_from=date(2026, 4, 13),
+            size_name="Big family box",
         )
         share(until_week_15, Decimal("2.600"))
         share(from_week_16, Decimal("2.800"), week=16)
@@ -459,8 +464,9 @@ class TestShareWeightsSummary:
 
         # Both variations share the order's keys up to their ids.
         assert row["share_type_variation"] == min(until_week_15.pk, from_week_16.pk)
-        # The target shown is the latest variation's; the sum takes each
-        # box against its own: 2.6 - 2.5 and 2.8 - 3.0.
+        # The name and target shown are the latest variation's; the sum takes
+        # each box against its own target: 2.6 - 2.5 and 2.8 - 3.0.
+        assert row["size_name"] == "Big family box"
         assert row["target_weight"] == Decimal("3.000")
         assert row["total_difference_from_target"] == Decimal("-0.100")
         assert row["weighed_boxes"] == 2
@@ -548,7 +554,7 @@ class TestShareWeightsSummary:
 @pytest.mark.django_db
 class TestShareWeightsSummaryEndpoint:
     def test_returns_the_figures_as_strings(self, api_client, share):
-        variation = _variation_with_target(Decimal("2.500"))
+        variation = _variation_with_target(Decimal("2.500"), size_name="Familienkiste")
         share(variation, Decimal("2.450"))
         share(variation, Decimal("2.650"), day_number=4)
 
@@ -562,6 +568,7 @@ class TestShareWeightsSummaryEndpoint:
                 "share_type_variation": variation.pk,
                 "share_type_name": variation.share_type.name,
                 "size": variation.size,
+                "size_name": "Familienkiste",
                 "target_weight": "2.500",
                 "weighed_boxes": 2,
                 "average_weight": "2.550",

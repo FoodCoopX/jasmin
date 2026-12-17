@@ -59,6 +59,12 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   return { useTenant: () => tenant };
 });
 
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 // Phone or desktop viewport, per test.
 const viewport = vi.hoisted(() => ({ mobile: false }));
 vi.mock("@hooks/configuration/useIsMobile", () => ({
@@ -661,7 +667,7 @@ describe("PackingListBulk packing day", () => {
 // ── Downloads ───────────────────────────────────────────────────────────────
 
 describe("PackingListBulk downloads", () => {
-  const weekAndDay = "2026_commissioning.KW41_COMMONWEEKDAYTUESDAY";
+  const weekAndDay = "2026_farm:commissioning.KW41_FARMCOMMONWEEKDAYTUESDAY";
 
   it("puts the day's lists under all stations, and the station's beside its selector", async () => {
     renderPage();
@@ -679,14 +685,14 @@ describe("PackingListBulk downloads", () => {
     expect(within(oneStation).getByRole("combobox", { name: STATION })).toBeInTheDocument();
   });
 
-  it("prints the station's packing list as a PDF named after the week and day", async () => {
+  it("prints the station's packing list in the farm's language, as a PDF named after the week and day", async () => {
     renderPage();
     await screen.findByText("Carrots");
 
     await userEvent.click(screen.getByRole("button", { name: DOWNLOAD_LIST }));
 
     await waitFor(() =>
-      expect(printed.files).toEqual([`commissioning.packing_list_bulk_${weekAndDay}.pdf`]),
+      expect(printed.files).toEqual([`farm:commissioning.packing_list_bulk_${weekAndDay}.pdf`]),
     );
     expect(printed.documents).toHaveLength(1);
     const [{ template, props }] = printed.documents;
@@ -695,7 +701,7 @@ describe("PackingListBulk downloads", () => {
       tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" },
       year: 2026,
       week: 41,
-      dayName: "COMMON.WEEKDAY_TUESDAY",
+      dayName: "FARM:COMMON.WEEKDAY_TUESDAY",
       decimalChar: ",",
       showSize: false,
     });
@@ -707,15 +713,15 @@ describe("PackingListBulk downloads", () => {
             share_article_name: "Carrots",
             total_amount: 12,
             total_amount_text: "12,00",
-            unit_label: "commissioning.units.kg",
+            unit_label: "farm:commissioning.units.kg",
             note: "Wash before packing",
           }),
           expect.objectContaining({
             share_article_name: "Lettuce",
             total_amount: 40,
             total_amount_text: "40,0",
-            unit_label: "commissioning.units.pcs",
-            size_label: "commissioning.large",
+            unit_label: "farm:commissioning.units.pcs",
+            size_label: "farm:commissioning.large",
           }),
         ],
       },
@@ -730,7 +736,7 @@ describe("PackingListBulk downloads", () => {
 
     await waitFor(() =>
       expect(printed.files).toEqual([
-        `commissioning.packing_list_bulk_${weekAndDay}_commissioning.all_day.pdf`,
+        `farm:commissioning.packing_list_bulk_${weekAndDay}_farm:commissioning.all_day.pdf`,
       ]),
     );
     const [{ template, props }] = printed.documents;
@@ -738,7 +744,7 @@ describe("PackingListBulk downloads", () => {
     expect(props).toMatchObject({
       tenant: { name: "Green Acres", logoUrl: "https://example.test/logo.png" },
       week: 41,
-      dayName: "COMMON.WEEKDAY_TUESDAY",
+      dayName: "FARM:COMMON.WEEKDAY_TUESDAY",
       decimalChar: ",",
     });
     expect(props.pages).toEqual([

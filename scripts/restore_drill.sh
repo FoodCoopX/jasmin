@@ -296,7 +296,8 @@ esac
 
 # Runs restore.sh against the sandbox, the swap confirmed, and prints its
 # output. The encryption key reaches docker through its environment, not
-# its arguments.
+# its arguments. Its free-space check would measure the host scratch
+# directory mounted as /backups, not the sandbox's disk, so it only warns.
 run_restore() {
     BACKUP_ENCRYPTION_KEY="$RESTORE_KEY" docker run --rm \
         --network "container:${SANDBOX_CONTAINER}" \
@@ -313,6 +314,7 @@ run_restore() {
         -e APP_DB_PASSWORD="$SANDBOX_APP_PASSWORD" \
         -e BACKUP_ENCRYPTION_KEY \
         -e ALLOW_MISSING_GDPR_LEDGER=1 \
+        -e ALLOW_LOW_DISK=1 \
         -e CONFIRM_SWAP=1 \
         --entrypoint sh "$BACKUP_IMAGE" \
         /drill/restore.sh "/backups/${DUMP_NAME}" 2>&1

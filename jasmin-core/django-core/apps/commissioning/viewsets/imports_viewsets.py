@@ -145,10 +145,10 @@ class ShareImportBatchViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSe
         request=ShareImportUploadSerializer,
         responses={
             201: ShareImportBatchSerializer,
-            # Ingest is idempotent on (year, week, bytes), so a file whose
-            # batch has already decided that week is refused here — with the
-            # batch id and status in ``details`` — instead of coming back as a
-            # success whose preview and apply both answer 400.
+            # Ingest is idempotent on (year, week, bytes), so the file in force
+            # for that week is refused here — with the batch id and status in
+            # ``details`` — instead of coming back as a success whose preview
+            # and apply both answer 400.
             409: ErrorResponseSerializer,
         },
     )
@@ -173,9 +173,9 @@ class ShareImportBatchViewSet(RolePermissionsMixin, viewsets.ReadOnlyModelViewSe
             uploaded_by=request.user,
         )
         # Run parse+validate synchronously so the user gets immediate
-        # feedback. Heavy files could move to a Huey task. A batch
-        # whose status already decided the week never reaches this point —
-        # ``ingest_upload`` refuses those bytes with a 409.
+        # feedback. Heavy files could move to a Huey task. An applied batch
+        # never reaches this point — ``ingest_upload`` refuses its bytes with
+        # a 409.
         ShareImportService.parse_and_validate(batch)
         batch.refresh_from_db()
         return Response(

@@ -23,9 +23,11 @@ export interface ShareDelivery {
   readonly delivery_station_name: string;
   readonly share_type_name: string;
   readonly share_type_variation_size: string;
+  readonly share_type_variation_size_name: string;
   readonly share_type_variation_type: string;
   readonly ordered_share_type_name: string;
   readonly ordered_variation_name: string;
+  readonly ordered_variation_size_name: string;
   readonly ordered_variation_type: string;
   readonly share_content: readonly ShareContentNested[];
   joker_taken?: boolean;

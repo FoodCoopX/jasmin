@@ -62,7 +62,7 @@
   "explainer": {
     "title": "Über diese Seite",
     "apply_heading": "Beim Übernehmen",
-    "apply_body": "Jahr und KW jeder Zeile müssen der oben gewählten Woche entsprechen. Beim Übernehmen werden Planung und Listen der Woche neu berechnet, und die Mengen gehen als Schätzung auch in die folgende Woche, bis für diese eine eigene Datei übernommen ist. Dieselbe Datei lässt sich für dieselbe Woche nur einmal hochladen.",
+    "apply_body": "Jahr und KW jeder Zeile müssen der oben gewählten Woche entsprechen. Beim Übernehmen werden Planung und Listen der Woche neu berechnet, und die Mengen gehen als Schätzung auch in die folgende Woche, bis für diese eine eigene Datei übernommen ist. Die Datei, die für eine Woche gerade gilt, lässt sich nicht noch einmal hochladen, eine ersetzte schon. Für eine Woche ohne Lieferung genügt eine Datei, die nur die Kopfzeile enthält: Damit entfällt auch die Schätzung.",
     "reimport_heading": "Erneuter Import derselben Woche",
     "reimport_body": "Jederzeit kann eine neue Datei für dieselbe Woche hochgeladen werden. Beim Klick auf „In Datenbank übernehmen“ wird der vorherige Stapel automatisch als ersetzt markiert und die neuen Mengen ersetzen die alten. Vor dem Klick auf Übernehmen wird nichts überschrieben.",
     "csv_heading": "CSV-Format",

@@ -35,6 +35,7 @@ export interface Subscription {
   readonly share_type_name: string;
   readonly share_type_id: string;
   readonly share_type_variation_size: string;
+  readonly share_type_variation_size_name: string;
   /** @nullable */
   readonly delivery_cycle: string | null;
   readonly requires_optin: boolean;
@@ -66,7 +67,7 @@ export interface Subscription {
   /**
    * Cancellation deadline = valid_until - N weeks. None when blank.
 
-Computed server-side so Abos.tsx doesn't compute it per row per render
+Computed server-side so Subscriptions.tsx doesn't compute it per row per render
 and the "when does this column light up" rule lives in one place.
 
 Skip cases (return None):

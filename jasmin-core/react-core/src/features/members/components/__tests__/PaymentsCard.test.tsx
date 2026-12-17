@@ -44,6 +44,7 @@ vi.mock("@hooks/index", () => ({
     formatCurrency: (n: number) => `${n.toFixed(2)} €`,
   }),
   useNumberFormat: () => ({ format: (n: number) => n.toFixed(2) }),
+  useVariationLabel: () => (label: string) => label.replace("HALF", "HALB"),
   useDateFormat: () => ({
     dateFormat: "DD.MM.YYYY",
     mobileDateFormat: "DD.MM.",
@@ -107,7 +108,7 @@ describe("PaymentsCard", () => {
           id: "1",
           due_date: "2099-02-01",
           expected_amount: "45.00",
-          subscription_label: "HarvestShare M",
+          subscription_label: "HarvestShare - HALF",
           status: "PLANNED",
         },
         {
@@ -133,6 +134,8 @@ describe("PaymentsCard", () => {
     expect(screen.queryByText(/150\.00/)).not.toBeInTheDocument();
 
     await openPlan();
+    // A size without a name shows in the reader's language.
+    expect(screen.getByText("HarvestShare - HALB")).toBeInTheDocument();
     // The WAIVED line is rendered (visible) with its status tag …
     expect(screen.getByText("abos.charge_status.WAIVED")).toBeInTheDocument();
     expect(screen.getByText(/100\.00/)).toBeInTheDocument();

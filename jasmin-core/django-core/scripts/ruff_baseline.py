@@ -19,7 +19,7 @@ reads as a new finding — the numbers ratchet down too, not just the count.
 
 How precise a key is depends on the rule. ``C901`` names the function it
 measured (```save`` is too complex (11 > 10)``), so its key is per-function.
-``PLR0913``/``PLR0915`` name none — "Too many arguments in function definition
+``PLR0913``/``PLR0915`` name none — "Too many parameters in function definition
 (7 > 5)" is the whole message — so two same-sized functions in one file share a
 key, and fixing one while adding another of the same size in that file nets out
 to no change. The measured value in the message still ratchets, and the 56

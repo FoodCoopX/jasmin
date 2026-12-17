@@ -81,6 +81,7 @@ def get_station_contents(
             {
                 "variation_id": variation_id,
                 "size": column["base_size"],
+                "size_name": column["base_size_name"],
                 "share_type_id": column["base_share_type_id"],
                 "share_type_name": column["base_share_type_name"],
                 "is_packed_bulk": column["base_is_packed_bulk"],

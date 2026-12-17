@@ -10,7 +10,9 @@
 //
 // Budgets are gzip KB. Bump them DELIBERATELY when a real feature lands; a
 // surprise jump almost always means an eager import that belongs in a lazy
-// route chunk instead of the boot path.
+// route chunk instead of the boot path. CI's Linux build gzips the entry
+// chunk 0.3-0.4 kB larger than a macOS build does, so a local pass that is
+// that close to a limit still fails in CI.
 //
 // Only German is boot weight: shared/i18n keeps `de` in i18next's `resources`
 // as the fallback floor and fetches every other language as its own chunk on
@@ -108,18 +110,18 @@ if (eagerPdf.length) {
 
 // Budgets (gzip KB).
 const budgets = [
-  { name: "total critical-path (boot preload)", kb: totalKB, limit: 346 },
+  { name: "total critical-path (boot preload)", kb: totalKB, limit: 350 },
   // The app's boot code and the Ant Design components it renders; Ant
   // Design's core is a chunk of its own (vendor-antd).
   {
     name: "entry chunk (boot code and its Ant Design components)",
     kb: sizes[entry],
-    limit: 112,
+    limit: 113,
   },
   {
     name: "locale-de (the resident fallback bundle)",
     kb: sizes[deLocaleChunk],
-    limit: 112,
+    limit: 115,
   },
   { name: "vendor-react", kb: sizes[reactChunk], limit: 60 },
 ];

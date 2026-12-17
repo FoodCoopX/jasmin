@@ -13,6 +13,13 @@ import type {
 
 import { SheetHeader, type TenantInfo } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
+import {
+  estimatedTextWidth,
+  fittingFontSize,
+  longestWordWidth,
+  printsAsName,
+  ShareSizeText,
+} from "./shareSizeText";
 import { sheetStyles } from "./sheetBase";
 import { StationSheetFooter, StationSheetLegend } from "./stationSheet";
 
@@ -22,6 +29,11 @@ const { sheet } = colors;
 // Two cards side by side across the A4 page's 515 pt between its margins.
 const CARD_GAP = 24;
 const CARD_WIDTH = 245;
+const CARD_HEAD_GAP = 7.5;
+// What a size's name gets in a card's head even beside a very long title.
+const MIN_SIZE_NAME_ROOM = CARD_WIDTH / 4;
+// How far below a line's top Inter's baseline is, in parts of the font size.
+const INTER_ASCENT = 0.97;
 
 type Certified = Exclude<OrganicStatus, "conventional">;
 
@@ -39,7 +51,7 @@ const styles = StyleSheet.create({
   cardHead: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 7.5,
+    gap: CARD_HEAD_GAP,
     paddingBottom: 4.5,
     borderBottomWidth: 1.1,
     borderBottomColor: sheet.accent,
@@ -49,6 +61,15 @@ const styles = StyleSheet.create({
     fontWeight: 700,
     lineHeight: 1.15,
     color: sheet.ink,
+  },
+  // A size's name stands beside the share type's as its equal.
+  sizeName: {
+    flexShrink: 0,
+    fontWeight: 700,
+    color: sheet.ink,
+  },
+  besideSizeName: {
+    alignSelf: "flex-start",
   },
   cardTitleColumn: {
     flex: 1,
@@ -219,6 +240,29 @@ function ContentsLine({
   );
 }
 
+/** The width a card's head leaves a size's name, beside the share type's
+ *  longest word, the article count under it, and the packing kind. */
+function sizeNameRoom(
+  shareTypeName: string,
+  articleCount: string,
+  kind: string,
+): number {
+  const { fontSize, letterSpacing } = styles.kind;
+  const titleWidth = Math.max(
+    longestWordWidth(shareTypeName, styles.cardTitle.fontSize),
+    estimatedTextWidth(articleCount, styles.articleCount.fontSize),
+  );
+  const kindWidth = kind
+    ? CARD_HEAD_GAP +
+      estimatedTextWidth(kind.toUpperCase(), fontSize) +
+      kind.length * letterSpacing
+    : 0;
+  return Math.max(
+    MIN_SIZE_NAME_ROOM,
+    CARD_WIDTH - CARD_HEAD_GAP - titleWidth - kindWidth,
+  );
+}
+
 function ShareCard({
   card,
   marksKind,
@@ -228,6 +272,22 @@ function ShareCard({
   marksKind: boolean;
   t: TFunction;
 }) {
+  const articleCount = t("commissioning.station_contents.article_count", {
+    count: card.lines.length,
+  });
+  const kind = card.loose
+    ? t("commissioning.station_contents.take_yourself")
+    : t("commissioning.station_contents.in_box");
+  const named = printsAsName(card.sizeLabel, t);
+  const nameRoom = sizeNameRoom(
+    card.shareTypeName,
+    articleCount,
+    marksKind ? kind : "",
+  );
+  // Sets a smaller name on the share type's baseline.
+  const { fontSize } = styles.cardTitle;
+  const nameDrop =
+    (fontSize - fittingFontSize(card.sizeLabel, nameRoom, fontSize)) * INTER_ASCENT;
   return (
     <View style={styles.card} wrap={false}>
       <View
@@ -237,22 +297,30 @@ function ShareCard({
         ]}
       >
         {card.sizeLabel ? (
-          <Text style={styles.size}>{card.sizeLabel}</Text>
+          <ShareSizeText
+            text={card.sizeLabel}
+            named={named}
+            width={nameRoom}
+            maxFontSize={styles.cardTitle.fontSize}
+            style={
+              named
+                ? [styles.sizeName, styles.besideSizeName, { marginTop: nameDrop }]
+                : styles.size
+            }
+          />
         ) : null}
-        <View style={styles.cardTitleColumn}>
+        <View
+          style={
+            named
+              ? [styles.cardTitleColumn, styles.besideSizeName]
+              : styles.cardTitleColumn
+          }
+        >
           <Text style={styles.cardTitle}>{card.shareTypeName}</Text>
-          <Text style={styles.articleCount}>
-            {t("commissioning.station_contents.article_count", {
-              count: card.lines.length,
-            })}
-          </Text>
+          <Text style={styles.articleCount}>{articleCount}</Text>
         </View>
         {marksKind && (
-          <Text style={[sheetStyles.groupLabel, styles.kind]}>
-            {card.loose
-              ? t("commissioning.station_contents.take_yourself")
-              : t("commissioning.station_contents.in_box")}
-          </Text>
+          <Text style={[sheetStyles.groupLabel, styles.kind]}>{kind}</Text>
         )}
       </View>
       {card.lines.map((line, index) => (

@@ -27,11 +27,17 @@ vi.mock("@shared/i18n", () => ({
   default: { t: (key: string) => key, language: "de", on: () => {} },
 }));
 
-import { pageTexts } from "../../__tests__/pdfPageText";
+import { pageTexts, printedTexts } from "../../__tests__/pdfPageText";
 import DeliveryStationDetailsPDF from "../DeliveryStationDetailsPDF";
 import StationContentsPDF from "../StationContentsPDF";
 
-const t = ((key: string) => key) as unknown as TFunction;
+// Labels as short as the real ones where a size's name stands beside them.
+const LABELS: Record<string, string> = {
+  "commissioning.station_contents.article_count": "6 articles",
+  "commissioning.station_contents.in_box": "In the box",
+  "commissioning.station_contents.take_yourself": "Take yourself",
+};
+const t = ((key: string) => LABELS[key] ?? key) as unknown as TFunction;
 
 const TENANT = {
   name: "Green Acres",
@@ -54,6 +60,7 @@ const column = (size: string, loose = false): PackingBoxesMatrixColumn => ({
   key: `combo_veg-${size}|`,
   base_variation_id: `veg-${size}`,
   base_size: size,
+  base_size_name: "",
   base_sort_order: 1,
   base_share_type_id: "st-veg",
   base_share_type_name: "Vegetables",
@@ -78,7 +85,7 @@ const stationPage = (stationName: string, members: number) => ({
 
 /** A notice with ``cards`` shares of six articles each, boxed and loose by
  *  turns, some of them organic, with a note or a seller here and there. */
-const notice = (cards: number) => (
+const notice = (cards: number, sizeName = "M", shareTypeName = "Share type") => (
   <StationContentsPDF
     pages={[
       {
@@ -89,8 +96,8 @@ const notice = (cards: number) => (
         organicControlNumber: "DE-ÖKO-006",
         cards: Array.from({ length: cards }, (_, card) => ({
           key: `share-${card}`,
-          shareTypeName: `Share type ${card}`,
-          sizeLabel: card % 3 === 0 ? "" : "M",
+          shareTypeName: `${shareTypeName} ${card}`,
+          sizeLabel: card % 3 === 0 ? "" : sizeName,
           loose: card % 2 === 1,
           lines: Array.from({ length: 6 }, (_, line) => ({
             key: `${card}-${line}`,
@@ -138,5 +145,21 @@ describe("station sheet layout", () => {
       // The card's last line on the same page as its head.
       expect(holding[0]).toContain(`article ${card}-5`);
     }
+  }, 30_000);
+
+  it.each([
+    ["M", ["M"]],
+    ["Kleiner Anteil ohne Kartoffeln", ["Kleiner Anteil", "ohne Kartoffeln"]],
+  ])("prints %s in a notice's card beside the share type's title", async (sizeName, lines) => {
+    const texts = await printedTexts(notice(2, sizeName, "Veg"));
+    expect(texts).toContainEqual({ lines, overflows: false });
+    expect(texts).toContainEqual({ lines: ["Veg 1"], overflows: false });
+  }, 30_000);
+
+  it("leaves a name room for its words beside a share type that fills the card", async () => {
+    const texts = await printedTexts(
+      notice(2, "mittelmittelmittel", "Donaudampfschifffahrtsgesellschaft"),
+    );
+    expect(texts).toContainEqual({ lines: ["mittelmittelmittel"], overflows: false });
   }, 30_000);
 });

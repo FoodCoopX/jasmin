@@ -14,7 +14,7 @@
 import type { FormInstance } from "antd";
 import { Button, Space } from "antd";
 import type { TFunction } from "i18next";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningDocumentationSummaryAddAdditionalTheoreticalAmountCreate,
@@ -43,9 +43,11 @@ import {
   useNoteColumn,
   useNumberFormat,
   useTenant,
-  useVegetableSizeOptions,
   useUnitOptions,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import type { TenantInfo } from "@features/commissioning/pdfs/exports/ListPDFSharedComponents";
 import {
   useAmountUnitSizeColumns,
@@ -103,6 +105,7 @@ export interface AdditionalTheoreticalSummaryListConfig {
       /** The tenant's decimal mark, at which the printed amounts line up. */
       decimalChar: string;
       filename: string;
+      /** In the farm's language, which the list is printed in. */
       t: TFunction;
     },
   ) => ReactNode;
@@ -137,12 +140,14 @@ export default function AdditionalTheoreticalSummaryList(
   const additionalField = `additional_theoretical_${model}_amount`;
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const isMobile = useIsMobile();
-  const [isGardenerView, setIsGardenerView] = useState(false);
-
-  useEffect(() => {
+  const [isGardenerView, setIsGardenerView] = useState(isMobile);
+  const [wasMobile, setWasMobile] = useState(isMobile);
+  if (isMobile !== wasMobile) {
+    setWasMobile(isMobile);
     if (isMobile) setIsGardenerView(true);
-  }, [isMobile]);
+  }
 
   const {
     selectedYear,
@@ -175,10 +180,9 @@ export default function AdditionalTheoreticalSummaryList(
     autofillContext: "harvest",
   });
   const { getUnitLabel } = useUnitOptions();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { format, separators } = useNumberFormat();
   const { tenantName, logoUrl } = useTenant();
-  const { noteColumn } = useNoteColumn();
+  const { noteColumn } = useNoteColumn({ disabled: isMobile || isGardenerView });
   const { amountUnitSizeColumns } = useAmountUnitSizeColumns({
     showAmount: false,
     overrides: {
@@ -230,9 +234,10 @@ export default function AdditionalTheoreticalSummaryList(
           `${totalAmountFigures} ${unitLabel}`
         : "";
 
+      // The printed list's wording, in the farm's language.
       const sizeLabel =
         record.size && record.size !== "M"
-          ? ` (${getVegetableSizeLabel(record.size as string)})`
+          ? ` (${getVegetableSizeLabelPure(record.size as string, tenantT)})`
           : "";
       const articleWithSize = `${record.share_article_name}${sizeLabel}`;
 
@@ -244,7 +249,7 @@ export default function AdditionalTheoreticalSummaryList(
         [totalAmountTextField]: totalAmountText,
         // The total without its unit, which the printed list sets apart.
         computed_total_amount_text: totalAmountFigures,
-        computed_unit_label: unitLabel,
+        computed_unit_label: getUnitLabelPure(unit, tenantT),
       } as TableRecord;
     });
   }, [
@@ -253,7 +258,7 @@ export default function AdditionalTheoreticalSummaryList(
     additionalField,
     totalAmountTextField,
     getUnitLabel,
-    getVegetableSizeLabel,
+    tenantT,
     format,
   ]);
 
@@ -365,10 +370,7 @@ export default function AdditionalTheoreticalSummaryList(
         disabled: true,
         readOnly: true,
       },
-      {
-        ...noteColumn,
-        disabled: isMobile || isGardenerView,
-      },
+      noteColumn,
     ],
     [
       shareArticleColumn,
@@ -393,12 +395,12 @@ export default function AdditionalTheoreticalSummaryList(
 
   const generateFilename = useMemo(() => {
     return generatePdfFilename([
-      t(titleKey),
+      tenantT(titleKey),
       selectedYear,
-      formatWeekLabel(selectedWeek, t),
-      formatDayLabel(selectedDay, t),
+      formatWeekLabel(selectedWeek, tenantT),
+      formatDayLabel(selectedDay, tenantT),
     ]);
-  }, [titleKey, selectedYear, selectedWeek, selectedDay, t]);
+  }, [titleKey, selectedYear, selectedWeek, selectedDay, tenantT]);
 
   // Page owns the data (initialData) — no ``list`` here, so the table
   // never fetches it itself.
@@ -477,11 +479,11 @@ export default function AdditionalTheoreticalSummaryList(
         renderPdf(processedData.length > 0 ? processedData : null, {
           year: selectedYear,
           week: selectedWeek,
-          dayName: getDayName(selectedDay, t),
+          dayName: getDayName(selectedDay, tenantT),
           tenant: { name: tenantName, logoUrl },
           decimalChar: separators.decimalChar,
           filename: generateFilename,
-          t,
+          t: tenantT,
         })}
 
       {isPast && (

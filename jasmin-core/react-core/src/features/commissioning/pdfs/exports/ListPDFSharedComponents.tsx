@@ -226,6 +226,7 @@ export function SheetFigures({
 export interface VariationTotal {
   id?: string | number;
   size: string;
+  sizeName?: string;
   shareTypeName?: string;
   totalQuantity: number | string;
 }

@@ -134,7 +134,7 @@ class TestValidateNoOverlap:
         new._validate_no_overlap()  # should not raise
 
     def test_overlapping_raises(self, tenant):
-        SharesDeliveryDayFactory(
+        existing = SharesDeliveryDayFactory(
             day_number=2,
             valid_from=datetime.date(2026, 1, 5),
             valid_until=datetime.date(2026, 6, 28),
@@ -147,12 +147,13 @@ class TestValidateNoOverlap:
             new._validate_no_overlap()
         assert exc_info.value.code == "time_bound.overlap"
         assert exc_info.value.details == {
+            "existing": str(existing),
             "existing_valid_from": "2026-01-05",
             "existing_valid_until": "2026-06-28",
         }
 
     def test_open_ended_overlap_detected(self, tenant):
-        SharesDeliveryDayFactory(
+        existing = SharesDeliveryDayFactory(
             day_number=2,
             valid_from=datetime.date(2026, 1, 5),
             valid_until=None,  # open-ended
@@ -165,6 +166,7 @@ class TestValidateNoOverlap:
             new._validate_no_overlap()
         # The message names the open end, so the context says there is one.
         assert exc_info.value.details == {
+            "existing": str(existing),
             "existing_valid_from": "2026-01-05",
             "existing_valid_until": None,
             "context": "open",
@@ -224,7 +226,7 @@ class TestHandleSuccession:
         from apps.commissioning.errors import SuccessionStartBeforePredecessor
         from apps.commissioning.models import SharesDeliveryDay
 
-        SharesDeliveryDayFactory(
+        existing = SharesDeliveryDayFactory(
             day_number=2,
             valid_from=datetime.date(2026, 6, 1),
             valid_until=None,
@@ -234,10 +236,15 @@ class TestHandleSuccession:
         # valid_from (2026-06-01) — closing the predecessor at new - 1 day would
         # give it an end date before its own start, so a clear error is raised
         # rather than the confusing predecessor-row ValidationError.
-        with pytest.raises(SuccessionStartBeforePredecessor):
+        with pytest.raises(SuccessionStartBeforePredecessor) as exc_info:
             SharesDeliveryDay.handle_succession(
                 {"day_number": 2, "valid_from": datetime.date(2026, 1, 5)}
             )
+        assert exc_info.value.details == {
+            "new_valid_from": "2026-01-05",
+            "existing": str(existing),
+            "existing_valid_from": "2026-06-01",
+        }
 
     def test_save_rolls_back_predecessor_close_on_full_clean_failure(self, tenant):
         """save() closes the predecessor (handle_succession) THEN runs

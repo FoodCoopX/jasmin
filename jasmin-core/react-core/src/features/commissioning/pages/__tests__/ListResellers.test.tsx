@@ -128,13 +128,16 @@ type InvoiceSettingsStubProps = {
 
 // The props each stubbed child got on its last render.
 const stubs = vi.hoisted(() => ({
+  userInfo: null as UserInfoModalStubProps | null,
   invite: null as InviteUserModalStubProps | null,
   exportCsv: null as ExportCsvStubProps | null,
   csvImport: null as CsvImportButtonStubProps | null,
 }));
 
 vi.mock("@shared/modals", () => ({
-  UserInfoModal: ({ isOpen, onClose, record, extra, ...actions }: UserInfoModalStubProps) => {
+  UserInfoModal: (props: UserInfoModalStubProps) => {
+    stubs.userInfo = props;
+    const { isOpen, onClose, record, extra, ...actions } = props;
     if (!isOpen || !record) return null;
     const login = record.linked_user_info as LoginInfo | null;
     const expiry = login?.is_invitation_expired ? ", expired" : "";
@@ -251,7 +254,7 @@ beforeEach(() => {
   tenantSettings.values = {};
   deployment.capabilities = {};
   invoiceSettings.changes = {};
-  Object.assign(stubs, { invite: null, exportCsv: null, csvImport: null });
+  Object.assign(stubs, { userInfo: null, invite: null, exportCsv: null, csvImport: null });
   serverResellers = [HOFLADEN, BIOMARKT, CAFE, KANTINE];
   serverOfferGroups = [STANDARD, WHOLESALE];
   notify.success.mockReset();
@@ -407,12 +410,11 @@ describe("ListResellers loading and layout", () => {
 
     expect(pageTitle()).toBeInTheDocument();
     expect(columnTitles()).toEqual([
-      "table.actions", "Link", "", "resellers.is_active", "members.user_status",
+      "table.actions", "Link", "", "commissioning.is_active", "members.user_status",
       "resellers.is_also_delivery_station", "resellers.is_seller", "resellers.company_name",
       "resellers.first_name", "resellers.last_name", "resellers.address", "resellers.zip_code",
       "resellers.city", "resellers.email", "resellers.phone", "resellers.phone2",
-      "resellers.offer_group", "resellers.offer_via_email", "resellers.delivery_note_via_email",
-      "commissioning.note",
+      "resellers.offer_group", "commissioning.note",
     ]);
     expect(screen.getByText("explainers.list_resellers")).toBeInTheDocument();
   });
@@ -464,15 +466,12 @@ describe("ListResellers columns", () => {
     await renderLoaded();
 
     const hofladen = rowOf("Hofladen Gruber");
-    expect(flag(hofladen, "resellers.is_active")).toBeChecked();
+    expect(flag(hofladen, "commissioning.is_active")).toBeChecked();
     expect(flag(hofladen, "resellers.is_seller")).toBeChecked();
     expect(flag(hofladen, "resellers.is_also_delivery_station")).not.toBeChecked();
-    expect(flag(hofladen, "resellers.offer_via_email")).toBeChecked();
-    expect(flag(hofladen, "resellers.delivery_note_via_email")).toBeChecked();
     const biomarkt = rowOf("Biomarkt Sonnenschein");
     expect(flag(biomarkt, "resellers.is_seller")).not.toBeChecked();
     expect(flag(biomarkt, "resellers.is_also_delivery_station")).toBeChecked();
-    expect(flag(biomarkt, "resellers.offer_via_email")).not.toBeChecked();
   });
 
   it("links each reseller to its orders and shows the state of its login", async () => {
@@ -495,7 +494,7 @@ describe("ListResellers columns", () => {
     await flushMicrotasks();
 
     expect(columnTitles()).not.toContain("resellers.offer_group");
-    expect(columnTitles()).toContain("resellers.offer_via_email");
+    expect(columnTitles()).toContain("commissioning.note");
   });
 
   it("leaves out the delivery station flag, in the table and the export, where the host keeps its pickup locations", async () => {
@@ -509,6 +508,18 @@ describe("ListResellers columns", () => {
     const exported = stubs.exportCsv?.columns.map((column) => column.dataIndex);
     expect(exported).not.toContain("is_also_delivery_station");
     expect(exported).toContain("is_seller");
+  });
+
+  it("shows no login status and mounts no login dialog where a host keeps the logins", async () => {
+    deployment.capabilities = { user_accounts: false };
+    const { user } = await renderLoaded();
+
+    expect(columnTitles()).not.toContain("members.user_status");
+    expect(stubs).toMatchObject({ userInfo: null, invite: null });
+    expect(screen.getByText("explainers.list_resellers_without_logins")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /commissioning\.csv_export_resellers/ }));
+    expect(stubs.exportCsv?.columns.map((column) => column.dataIndex)).not.toContain("user_status");
   });
 
   it("hides the supplier flag on a farm that buys nothing in", async () => {
@@ -531,7 +542,7 @@ describe("ListResellers filters", () => {
 
     await user.click(screen.getByText("commissioning.hide_inactive"));
 
-    expect(flag(rowOf("Kantine Nord"), "resellers.is_active")).not.toBeChecked();
+    expect(flag(rowOf("Kantine Nord"), "commissioning.is_active")).not.toBeChecked();
     expect(bodyRows()).toHaveLength(4);
   });
 
@@ -657,7 +668,7 @@ describe("ListResellers editing and deleting", () => {
 
     await editRow(user, "Biomarkt Sonnenschein");
     await typeInto(user, "resellers.email", "bestellung@biomarkt.example");
-    await user.click(editCheckbox("resellers.is_active")!);
+    await user.click(editCheckbox("commissioning.is_active")!);
     await saveRow(user);
 
     await waitFor(() => expect(api.updateReseller).toHaveBeenCalledTimes(1));
@@ -669,7 +680,7 @@ describe("ListResellers editing and deleting", () => {
       }),
     );
     expect(await screen.findByText("bestellung@biomarkt.example")).toBeInTheDocument();
-    expect(flag(rowOf("Biomarkt Sonnenschein"), "resellers.is_active")).not.toBeChecked();
+    expect(flag(rowOf("Biomarkt Sonnenschein"), "commissioning.is_active")).not.toBeChecked();
     expect(api.listResellers).toHaveBeenCalledTimes(1);
   });
 

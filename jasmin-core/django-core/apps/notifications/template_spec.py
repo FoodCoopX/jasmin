@@ -94,10 +94,14 @@ class EmailTemplateSpec:
     category: str = "users"
     variables: list[EmailVariable] = field(default_factory=list)
     sample: dict[str, object] = field(default_factory=dict)
+    # Stem used instead of ``default_template`` inside a host application,
+    # where no tenant edits templates (``has_email_records``). Its context may
+    # hold more than ``variables``, which are what the editor offers.
+    hosted_template: str = ""
 
 
 # Display order for the admin UI. Templates are grouped and sorted by
-# this order; within a group they are ordered by slug.
+# this order; within a group they keep their order in ``REGISTRY``.
 CATEGORY_ORDER: tuple[str, ...] = ("members", "resellers", "users", "office")
 CATEGORY_LABELS: dict[str, str] = {
     "members": "Mitglieder",

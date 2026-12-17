@@ -12,7 +12,7 @@ import type { ThemeConfig } from "antd";
 import { ReadOnlyReportTable } from "@shared/tables";
 import { ExplainerText } from "@shared/ui";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import {
@@ -107,11 +107,9 @@ export default function CustomerOrderPage() {
     return list.map((odd) => odd.day_number as number).sort();
   }, [orderDeliveryDays]);
 
-  useEffect(() => {
-    if (orderDayNumbers.length > 0 && !orderDayNumbers.includes(selectedDay)) {
-      setSelectedDay(orderDayNumbers[0]);
-    }
-  }, [orderDayNumbers, selectedDay]);
+  if (orderDayNumbers.length > 0 && !orderDayNumbers.includes(selectedDay)) {
+    setSelectedDay(orderDayNumbers[0]);
+  }
 
   const offersParams = useMemo<CommissioningOffersListParams>(
     () => ({

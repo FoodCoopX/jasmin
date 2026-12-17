@@ -80,7 +80,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/AdminUserRow'
+                  $ref: '#/components/schemas/AdminUserListRow'
           description: ''
         '401':
           content:
@@ -310,6 +310,56 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/auth/admin/users/{id}/reset-two-factor/:
+    post:
+      operationId: auth_admin_users_reset_two_factor_create
+      description: Removes the user's authenticator and recovery codes, for a user
+        who lost both. A role that requires two-factor auth enrols again at its next
+        login; any other signs in with the password alone until it does. Needs a fresh
+        step-up; refused for the admin's own account and for a user without two-factor
+        auth.
+      summary: Reset a user's two-factor auth (admin)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserRow'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
           content:
             application/json:
               schema:
@@ -1175,6 +1225,12 @@ paths:
         schema:
           type: string
         description: Share type variation ID (Jasmin ID format)
+      - in: query
+        name: waiting_list_offer_declined_or_expired
+        schema:
+          type: boolean
+        description: 'true: only the unconfirmed subscriptions whose waiting-list
+          offer was declined or expired; false: every subscription but those'
       tags:
       - commissioning
       security:
@@ -2200,12 +2256,15 @@ paths:
   /api/commissioning/bulk_send_documents_via_email/:
     post:
       operationId: commissioning_bulk_send_documents_via_email_create
-      description: Enqueues a Huey background job that emails each selected order's
-        finalized invoice or delivery note (``model``) as a PDF to the reseller's
-        invoice address. A document already sent is skipped; one that can't be sent
+      description: 'Enqueues a Huey background job that emails each selected order''s
+        finalized invoice or delivery note (``model``) as a PDF to the reseller''s
+        invoice address. A document already sent is skipped; one that can''t be sent
         (not finalized, no PDF, no address, invoices on paper only) is reported in
         the job result. Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/``
-        until status is ``done`` or ``failed``.
+        until status is ``done`` or ``failed``. Inside a host application without
+        background jobs the emails go out within the request instead: it answers 200
+        with the results and the ``remaining_ids`` it had no time for, to be sent
+        with another request.'
       summary: Enqueue a bulk send of invoices or delivery notes
       tags:
       - commissioning
@@ -2224,6 +2283,12 @@ paths:
       security:
       - tenantBoundJwtAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEmailSendResult'
+          description: ''
         '202':
           content:
             application/json:
@@ -2257,10 +2322,13 @@ paths:
   /api/commissioning/bulk_send_invoice_reminders_via_email/:
     post:
       operationId: commissioning_bulk_send_invoice_reminders_via_email_create
-      description: Enqueues a Huey background job that sends consolidated payment-reminder
+      description: 'Enqueues a Huey background job that sends consolidated payment-reminder
         emails (one per reseller, covering all of their ticked overdue invoices).
         Returns 202 with a ``job_id``; the frontend polls ``GET /api/notifications/jobs/{job_id}/``
-        until status is ``done`` or ``failed``.
+        until status is ``done`` or ``failed``. Inside a host application without
+        background jobs the emails go out within the request instead: it answers 200
+        with the results and the ``remaining_ids`` it had no time for, to be sent
+        with another request.'
       summary: Enqueue bulk invoice-reminder job
       tags:
       - commissioning
@@ -2279,6 +2347,12 @@ paths:
       security:
       - tenantBoundJwtAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEmailSendResult'
+          description: ''
         '202':
           content:
             application/json:
@@ -2317,7 +2391,10 @@ paths:
         /api/notifications/jobs/{job_id}/`` until status is ``done`` or ``failed``.
         The job''s ``result`` holds ``total_processed``, ``successful``, ``failed``
         and ``results``: one entry per reseller with ``reseller_id``, ``reseller_name``,
-        ``success`` and, where it applies, ``error`` or ``already_sent``.'
+        ``success`` and, where it applies, ``error`` with its ``error_code``, or ``already_sent``.
+        Inside a host application without background jobs the emails go out within
+        the request instead: it answers 200 with the results and the ``remaining_ids``
+        it had no time for, to be sent with another request.'
       summary: Enqueue bulk offer-send job
       tags:
       - commissioning
@@ -2336,6 +2413,12 @@ paths:
       security:
       - tenantBoundJwtAuth: []
       responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkEmailSendResult'
+          description: ''
         '202':
           content:
             application/json:
@@ -3060,6 +3143,10 @@ paths:
         ``create`` always records the consent against the *caller's*
         Member (no spoofing); office staff can pass an explicit
         ``member`` to record on someone else's behalf.
+
+        The records are an append-only proof of consent: nobody edits or deletes
+        one through the API, the office included. A consent ends by ``revoke``,
+        which keeps the row, or by a new signature superseding it.
       parameters:
       - in: query
         name: member
@@ -3096,6 +3183,10 @@ paths:
         ``create`` always records the consent against the *caller's*
         Member (no spoofing); office staff can pass an explicit
         ``member`` to record on someone else's behalf.
+
+        The records are an append-only proof of consent: nobody edits or deletes
+        one through the API, the office included. A consent ends by ``revoke``,
+        which keeps the row, or by a new signature superseding it.
       tags:
       - commissioning
       requestBody:
@@ -3160,46 +3251,10 @@ paths:
         ``create`` always records the consent against the *caller's*
         Member (no spoofing); office staff can pass an explicit
         ``member`` to record on someone else's behalf.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der consent record identifiziert.
-        required: true
-      tags:
-      - commissioning
-      security:
-      - tenantBoundJwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConsentRecord'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-    put:
-      operationId: commissioning_consents_update
-      description: |-
-        Per-member consent event log.
 
-        ``list`` and ``retrieve`` are scoped — a member-role user only
-        ever sees their own consents. Office staff bypass the scope.
-        ``create`` always records the consent against the *caller's*
-        Member (no spoofing); office staff can pass an explicit
-        ``member`` to record on someone else's behalf.
+        The records are an append-only proof of consent: nobody edits or deletes
+        one through the API, the office included. A consent ends by ``revoke``,
+        which keeps the row, or by a new signature superseding it.
       parameters:
       - in: path
         name: id
@@ -3217,97 +3272,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConsentRecord'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-    patch:
-      operationId: commissioning_consents_partial_update
-      description: |-
-        Per-member consent event log.
-
-        ``list`` and ``retrieve`` are scoped — a member-role user only
-        ever sees their own consents. Office staff bypass the scope.
-        ``create`` always records the consent against the *caller's*
-        Member (no spoofing); office staff can pass an explicit
-        ``member`` to record on someone else's behalf.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der consent record identifiziert.
-        required: true
-      tags:
-      - commissioning
-      security:
-      - tenantBoundJwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConsentRecord'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-    delete:
-      operationId: commissioning_consents_destroy
-      description: Office only. Consent records are an append-only legal / GDPR audit
-        trail — members withdraw consent via the soft ``revoke`` action (which stamps
-        ``revoked_at`` and preserves the row), never by hard-deleting it. Letting
-        the data subject erase the record would defeat the GenG/DSGVO proof-of-consent
-        obligation.
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-        description: Ein eindeutiger Wert, der consent record identifiziert.
-        required: true
-      tags:
-      - commissioning
-      security:
-      - tenantBoundJwtAuth: []
-      responses:
-        '204':
-          description: No response body
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -3969,8 +3933,7 @@ paths:
   /api/commissioning/crate_contents/{id}/:
     patch:
       operationId: commissioning_crate_contents_partial_update
-      description: Update the crate line the id names; a bare crate type id names
-        every line of the type.
+      description: Update the crate line the id names.
       parameters:
       - in: path
         name: id
@@ -4026,7 +3989,7 @@ paths:
     delete:
       operationId: commissioning_crate_contents_destroy
       description: Delete the order's directly added crate rows on the line the id
-        names; a bare crate type id names every line of the type.
+        names.
       parameters:
       - in: query
         name: day_number
@@ -4253,8 +4216,7 @@ paths:
     put:
       operationId: commissioning_crate_contents_delivery_note_update
       description: Set the amount, price, rabatt, tax rate and note of one crate line
-        of a delivery note, through adjustment entries. The id names the line; a bare
-        crate type id names every line of that type.
+        of a delivery note, through adjustment entries. The id names the line.
       parameters:
       - in: path
         name: id
@@ -4378,8 +4340,7 @@ paths:
           description: Error response.
     delete:
       operationId: commissioning_crate_contents_delivery_note_destroy
-      description: Delete one crate line of a delivery note. The id names the line;
-        a bare crate type id deletes every line of that type.
+      description: Delete one crate line of a delivery note. The id names the line.
       parameters:
       - in: query
         name: crate_type
@@ -4572,8 +4533,7 @@ paths:
     put:
       operationId: commissioning_crate_contents_invoice_update
       description: Set the amount, price, rabatt, tax rate and note of one crate line
-        of an invoice, through adjustment entries. The id names the line; a bare crate
-        type id names every line of that type.
+        of an invoice, through adjustment entries. The id names the line.
       parameters:
       - in: path
         name: id
@@ -4697,8 +4657,7 @@ paths:
           description: Error response.
     delete:
       operationId: commissioning_crate_contents_invoice_destroy
-      description: Delete one crate line of an invoice. The id names the line; a bare
-        crate type id deletes every line of that type.
+      description: Delete one crate line of an invoice. The id names the line.
       parameters:
       - in: query
         name: crate_type
@@ -5111,6 +5070,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crate'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -5196,6 +5161,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Crate'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -5251,6 +5222,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Crate'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -13334,6 +13311,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: Error response.
+  /api/commissioning/members/{id}/reopen/:
+    post:
+      operationId: commissioning_members_reopen_create
+      description: 'Re-open a rejected member''s application: the rejection and its
+        reason are cleared, so the member is pending again and is confirmed the normal
+        way. The subscriptions the rejection rejected and the login it deactivated
+        stay as they are. No email is sent.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        description: Ein eindeutiger Wert, der member identifiziert.
+        required: true
+      tags:
+      - commissioning
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
   /api/commissioning/members/{id}/send_invitation/:
     post:
       operationId: commissioning_members_send_invitation_create
@@ -16231,6 +16257,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Plot'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -16314,6 +16346,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Plot'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -16368,6 +16406,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Plot'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -18286,6 +18330,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -18378,6 +18428,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -18398,14 +18454,7 @@ paths:
           description: Error response.
     patch:
       operationId: commissioning_share_articles_partial_update
-      description: |-
-        ViewSet for managing share articles (vegetables, fruits, and other products).
-
-        Supports filtering by:
-        - Active status
-        - Purchase status
-        - Share option associations
-        - Price information
+      description: Update a share article and its share option assignments
       parameters:
       - in: path
         name: id
@@ -18435,13 +18484,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ShareArticle'
           description: ''
-        '401':
+        '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-          description: Error response.
-        '400':
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
           content:
             application/json:
               schema:
@@ -22526,6 +22581,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Storage'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -22611,6 +22672,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Storage'
           description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
         '401':
           content:
             application/json:
@@ -22666,6 +22733,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Storage'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
           description: ''
         '401':
           content:
@@ -22736,7 +22809,7 @@ paths:
     get:
       operationId: commissioning_subscription_member_emails_retrieve
       description: |-
-        Distinct e-mail addresses of members holding a confirmed, non-waiting-list subscription that matches the filter — a copyable e-mail distribution list for the AbosEmails page.
+        Distinct e-mail addresses of members holding a confirmed, non-waiting-list subscription that matches the filter — a copyable e-mail distribution list for the SubscriptionEmails page.
 
         Base filter: ``admin_confirmed=True``, ``on_waiting_list=False``, active in the window, and — where the window has a start — not cancelled effective before that start. Each bound of the active window applies on its own: ``date_from`` alone means 'still running on or after that date', ``date_to`` alone 'already started by that date', both together the overlap with ``[date_from, date_to]``, and neither collapses the window to today. Sending ``date_from`` after ``date_to`` is refused (400) rather than served as a backwards window. ``delivery_station_day`` and ``share_type`` narrow it further; combine freely. Each member's primary and secondary addresses (``email`` / ``email_2`` / ``email_3``) are all included; blanks, non-address junk, and duplicates are dropped.
       summary: Member e-mails for a subscription filter (distribution list)
@@ -24070,6 +24143,50 @@ paths:
                 $ref: '#/components/schemas/UnconfirmedCountResponse'
           description: ''
         '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+  /api/commissioning/upload_offer_pdf/:
+    post:
+      operationId: commissioning_upload_offer_pdf_create
+      description: Stores the PDF that ``bulk_send_offers_via_email`` attaches to
+        the reseller's email of that offer group and week. The newest upload counts;
+        a PDF that was sent stays as it is.
+      summary: Upload the PDF of a reseller's offer email
+      tags:
+      - commissioning
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadOfferPdfRequest'
+        required: true
+      security:
+      - tenantBoundJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Error response.
+        '403':
           content:
             application/json:
               schema:
@@ -28959,10 +29076,10 @@ paths:
     get:
       operationId: payments_billing_profiles_mandate_status_list
       description: 'Lightweight mandate-status list for overview tables (e.g. the
-        Abos SEPA column): whether each member has an active, usable SEPA mandate
-        (``has_active_sepa_mandate`` mirrors ``is_sepa_ready``) plus the mandate reference
-        and the signed / paper-received dates. Excludes IBAN / account holder, so
-        a bulk read neither decrypts nor exposes bank PII, so it emits no bank-identifier
+        Subscriptions SEPA column): whether each member has an active, usable SEPA
+        mandate (``has_active_sepa_mandate`` mirrors ``is_sepa_ready``) plus the mandate
+        reference and the signed / paper-received dates. Excludes IBAN / account holder,
+        so a bulk read neither decrypts nor exposes bank PII, so it emits no bank-identifier
         audit line. Office-only (mapped to ``write_permission`` — it is not one of
         the member-readable ``_READ_ACTIONS``).'
       summary: Per-member SEPA mandate status (no bank identifiers)
@@ -29346,7 +29463,8 @@ paths:
       operationId: payments_charge_schedules_income_by_month_list
       description: Sums the expected amount of every billed charge (PLANNED / ISSUED
         / PARTIAL / PAID — excludes WAIVED and FAILED) per due-date month within the
-        inclusive [date_from, date_to] window. Powers the DashboardAbos income chart.
+        inclusive [date_from, date_to] window. Powers the DashboardSubscriptions income
+        chart.
       summary: Monthly billed income (Office only)
       parameters:
       - in: query
@@ -30385,7 +30503,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WeeklyPlanGrid'
+                $ref: '#/components/schemas/WeeklyPlanCopyResult'
           description: ''
         '401':
           content:
@@ -31930,8 +32048,6 @@ components:
             $ref: '#/components/schemas/SarInvoiceReseller'
         email_log:
           $ref: '#/components/schemas/SarEmailLogSection'
-        login_history:
-          $ref: '#/components/schemas/SarLoginHistorySection'
         deletion_requests:
           type: array
           items:
@@ -31951,7 +32067,6 @@ components:
       - email_log
       - exported_at
       - format_version
-      - login_history
       - member
       - member_loans
       - reseller
@@ -31992,6 +32107,74 @@ components:
       - email
       - first_name
       - last_name
+    AdminUserListRow:
+      type: object
+      description: One row of the users page, with whether the user has 2FA on.
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+        last_name:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+        user_language:
+          type: string
+          nullable: true
+        account_status:
+          type: string
+        is_active:
+          type: boolean
+        date_joined:
+          type: string
+          format: date-time
+          nullable: true
+        last_login:
+          type: string
+          format: date-time
+          nullable: true
+        activated_at:
+          type: string
+          format: date-time
+          nullable: true
+        inactivated_at:
+          type: string
+          format: date-time
+          nullable: true
+        invitation_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        is_invitation_expired:
+          type: boolean
+        reseller_id:
+          type: string
+          nullable: true
+        has_two_factor:
+          type: boolean
+      required:
+      - account_status
+      - activated_at
+      - date_joined
+      - email
+      - first_name
+      - has_two_factor
+      - id
+      - inactivated_at
+      - invitation_expires_at
+      - is_active
+      - is_invitation_expired
+      - last_login
+      - last_name
+      - reseller_id
+      - roles
+      - user_language
     AdminUserRow:
       type: object
       description: |-
@@ -32637,6 +32820,43 @@ components:
       required:
       - ids
       - model
+    BulkEmailSendResult:
+      type: object
+      description: |-
+        What a bulk email endpoint sent within the request, where the deployment
+        runs no background jobs. The counts cover this request only; the client
+        sends another one with ``remaining_ids`` until none are left.
+
+        ``results`` and ``errors`` hold the rows a background job's ``result`` has:
+        one per reseller for offers, per order for documents and reminders.
+      properties:
+        total_processed:
+          type: integer
+        successful:
+          type: integer
+        failed:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        remaining_ids:
+          type: array
+          items:
+            type: string
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - errors
+      - failed
+      - remaining_ids
+      - results
+      - successful
+      - total_processed
     BulkFinalizeRequest:
       type: object
       properties:
@@ -33061,7 +33281,7 @@ components:
           type: string
         subscription_label:
           type: string
-          description: Clean label without the (physical/virtual) variation_type suffix.
+          description: Share type and size; a size without a name comes as its code.
           readOnly: true
         period_start:
           type: string
@@ -33109,7 +33329,7 @@ components:
     ChargeScheduleMonthlyIncome:
       type: object
       description: |-
-        One (month, billed income) point for the DashboardAbos income chart.
+        One (month, billed income) point for the DashboardSubscriptions income chart.
 
         ``amount`` is a 2dp money STRING (full precision survives the wire), not a
         JSON number — mirrors the money-on-the-wire convention.
@@ -33569,7 +33789,13 @@ components:
         is_active:
           type: boolean
           readOnly: true
+        can_be_revoked:
+          type: boolean
+          readOnly: true
+          description: False once revoked, and always for a contract's signature,
+            which ends by cancelling the contract.
       required:
+      - can_be_revoked
       - consented_at
       - document
       - id
@@ -33883,13 +34109,8 @@ components:
     Crate:
       type: object
       description: |-
-        Mixin to add ``can_be_deleted`` to serializers.
-
-        Works with ``fields = '__all__'`` by injecting the field in
-        ``get_fields()``. On list endpoints, the bulk
-        :class:`DeletableListSerializer` precomputes deletability with R
-        queries (one per reverse relation) instead of N*R — see
-        ``apps/payments/tests/test_query_count_locks.py`` for the lock.
+        A crate. While it is ``in_use``, rows outside the crate use it, and its
+        name can't change.
       properties:
         id:
           type: string
@@ -33927,9 +34148,13 @@ components:
         can_be_deleted:
           type: boolean
           readOnly: true
+        in_use:
+          type: boolean
+          readOnly: true
       required:
       - can_be_deleted
       - id
+      - in_use
       - name
       - price
       - tax_rate
@@ -34554,13 +34779,8 @@ components:
     CrateRequest:
       type: object
       description: |-
-        Mixin to add ``can_be_deleted`` to serializers.
-
-        Works with ``fields = '__all__'`` by injecting the field in
-        ``get_fields()``. On list endpoints, the bulk
-        :class:`DeletableListSerializer` precomputes deletability with R
-        queries (one per reverse relation) instead of N*R — see
-        ``apps/payments/tests/test_query_count_locks.py`` for the lock.
+        A crate. While it is ``in_use``, rows outside the crate use it, and its
+        name can't change.
       properties:
         is_active:
           type: boolean
@@ -35189,7 +35409,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         website:
           nullable: true
           oneOf:
@@ -35331,10 +35551,11 @@ components:
 
         ``error`` is the reason in the server's words. ``code`` is the stable error
         code the frontend translates, with ``details`` as the translation's values:
-        a ``JasminError``'s own code, or ``data_import.row_invalid`` (values that
-        failed validation), ``data_import.row_unreadable`` (a line the CSV parser
-        refused) or ``data_import.row_failed`` (any other failure). ``field`` names
-        the column at fault when there is exactly one.
+        a ``JasminError``'s own code, or ``data.value_taken`` (a value another
+        record already holds that must be unique), ``data_import.row_invalid``
+        (values that failed validation otherwise), ``data_import.row_unreadable``
+        (a line the CSV parser refused) or ``data_import.row_failed`` (any other
+        failure). ``field`` names the column at fault when there is exactly one.
       properties:
         row:
           type: integer
@@ -35838,6 +36059,8 @@ components:
           type: string
         share_type_variation_size:
           type: string
+        share_type_variation_size_name:
+          type: string
         note:
           type: string
       required:
@@ -35846,6 +36069,7 @@ components:
       - note
       - share_type_name
       - share_type_variation_size
+      - share_type_variation_size_name
       - year
     DeliveryExceptionPeriod:
       type: object
@@ -36113,7 +36337,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -36254,7 +36478,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -36356,7 +36580,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 100
+          maxLength: 200
         number:
           type: integer
           maximum: 2147483647
@@ -36789,7 +37013,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 100
+          maxLength: 200
         number:
           type: integer
           maximum: 2147483647
@@ -37579,7 +37803,7 @@ components:
           $ref: '#/components/schemas/ExternalCodeMappingKindEnum'
         external_code:
           type: string
-          maxLength: 128
+          maxLength: 300
         internal_id:
           type: string
           maxLength: 12
@@ -37610,7 +37834,7 @@ components:
         external_code:
           type: string
           minLength: 1
-          maxLength: 128
+          maxLength: 300
         internal_id:
           type: string
           minLength: 1
@@ -38539,10 +38763,14 @@ components:
         general_configuration:
           type: boolean
           readOnly: true
+        email_templates:
+          type: boolean
+          readOnly: true
       required:
       - about
       - commissioning_data_group
       - delivery_stations
+      - email_templates
       - gdpr
       - general_configuration
       - legal_notice
@@ -38963,7 +39191,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -39110,7 +39338,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -41043,7 +41271,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 40
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -41225,7 +41453,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 40
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -41316,11 +41544,16 @@ components:
           type: string
           format: date-time
           nullable: true
+        sent_pdf:
+          type: string
+          format: uri
+          nullable: true
       required:
       - id
       - name
       - sent
       - sent_at
+      - sent_pdf
     OfferSpotRequest:
       type: object
       properties:
@@ -41364,7 +41597,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -41869,7 +42102,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -42267,6 +42500,8 @@ components:
           type: string
         size:
           type: string
+        size_name:
+          type: string
         sort_order:
           type: integer
         share_type_id:
@@ -42284,6 +42519,7 @@ components:
       - share_type_short_name
       - share_type_sort_index
       - size
+      - size_name
       - sort_order
       - variation_id
     PackingBoxesMatrixColumn:
@@ -42298,6 +42534,8 @@ components:
           type: string
           nullable: true
         base_size:
+          type: string
+        base_size_name:
           type: string
         base_sort_order:
           type: integer
@@ -42328,6 +42566,7 @@ components:
       - base_share_type_short_name
       - base_share_type_sort_index
       - base_size
+      - base_size_name
       - base_sort_order
       - base_variation_id
       - count
@@ -42845,8 +43084,7 @@ components:
       description: |-
         Validated request body for ``CrateOrderContentViewSet.partial_update``.
 
-        The crate line comes from the URL (its line id, or a bare crate type id
-        for every line of the type); the period (year / delivery_week /
+        The crate line comes from the URL (its line id); the period (year / delivery_week /
         day_number / reseller) is required to scope the rows while the mutable
         line fields are optional (PATCH). Same rationale as the create serializer
         — keep malformed period ints off the 500 path.
@@ -42886,13 +43124,8 @@ components:
     PatchedCrateRequest:
       type: object
       description: |-
-        Mixin to add ``can_be_deleted`` to serializers.
-
-        Works with ``fields = '__all__'`` by injecting the field in
-        ``get_fields()``. On list endpoints, the bulk
-        :class:`DeletableListSerializer` precomputes deletability with R
-        queries (one per reverse relation) instead of N*R — see
-        ``apps/payments/tests/test_query_count_locks.py`` for the lock.
+        A crate. While it is ``in_use``, rows outside the crate use it, and its
+        name can't change.
       properties:
         is_active:
           type: boolean
@@ -43128,7 +43361,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -43262,7 +43495,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 100
+          maxLength: 200
         number:
           type: integer
           maximum: 2147483647
@@ -43479,7 +43712,7 @@ components:
         external_code:
           type: string
           minLength: 1
-          maxLength: 128
+          maxLength: 300
         internal_id:
           type: string
           minLength: 1
@@ -43677,7 +43910,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -44211,7 +44444,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 40
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -44321,7 +44554,7 @@ components:
         description:
           type: string
           nullable: true
-          maxLength: 200
+          maxLength: 500
         unit:
           $ref: '#/components/schemas/UnitEnum'
         size:
@@ -44928,13 +45161,8 @@ components:
     PatchedShareArticleRequest:
       type: object
       description: |-
-        Mixin to add ``can_be_deleted`` to serializers.
-
-        Works with ``fields = '__all__'`` by injecting the field in
-        ``get_fields()``. On list endpoints, the bulk
-        :class:`DeletableListSerializer` precomputes deletability with R
-        queries (one per reverse relation) instead of N*R — see
-        ``apps/payments/tests/test_query_count_locks.py`` for the lock.
+        A share article. While it is ``in_use``, rows outside the article use
+        it, and its name, unit, bought-in flag and organic status can't change.
       properties:
         share_option_list:
           type: array
@@ -45341,7 +45569,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 50
+          maxLength: 128
         description:
           type: string
           nullable: true
@@ -45430,6 +45658,9 @@ components:
           $ref: '#/components/schemas/VariationTypeEnum'
         size:
           $ref: '#/components/schemas/ShareTypeVariationSizeEnum'
+        size_name:
+          type: string
+          maxLength: 128
         picture:
           type: string
           format: binary
@@ -45723,7 +45954,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         email:
           nullable: true
           oneOf:
@@ -47500,7 +47731,12 @@ components:
           nullable: true
         revoked_reason:
           type: string
+        can_be_revoked:
+          type: boolean
+          description: False once revoked, and always for a contract's signature,
+            which ends by cancelling the contract.
       required:
+      - can_be_revoked
       - consented_at
       - document_locale
       - document_version
@@ -47814,33 +48050,6 @@ components:
       - entries
       - total_count
       - truncated
-    SarFailedAttempt:
-      type: object
-      description: |-
-        ``axes.models.AccessFailureLog`` — recorded on each failed
-        login attempt. ``locked_out`` flags whether the attempt
-        triggered an axes lockout.
-      properties:
-        username:
-          type: string
-          nullable: true
-        ip_address:
-          type: string
-          nullable: true
-        user_agent:
-          type: string
-        attempt_time:
-          type: string
-          format: date-time
-          nullable: true
-        locked_out:
-          type: boolean
-      required:
-      - attempt_time
-      - ip_address
-      - locked_out
-      - user_agent
-      - username
     SarInvoiceReseller:
       type: object
       description: |-
@@ -47933,24 +48142,6 @@ components:
       - note
       - paid_at
       - xml_file
-    SarLoginHistorySection:
-      type: object
-      description: Envelope around the two login-history lists.
-      properties:
-        truncated:
-          type: boolean
-        successful_logins:
-          type: array
-          items:
-            $ref: '#/components/schemas/SarSuccessfulLogin'
-        failed_attempts:
-          type: array
-          items:
-            $ref: '#/components/schemas/SarFailedAttempt'
-      required:
-      - failed_attempts
-      - successful_logins
-      - truncated
     SarMember:
       type: object
       description: |-
@@ -48438,32 +48629,6 @@ components:
       - valid_until
       - waiting_list_position
       - waiting_list_status
-    SarSuccessfulLogin:
-      type: object
-      description: '``axes.models.AccessLog`` — recorded on each successful login.'
-      properties:
-        username:
-          type: string
-          nullable: true
-        ip_address:
-          type: string
-          nullable: true
-        user_agent:
-          type: string
-        attempt_time:
-          type: string
-          format: date-time
-          nullable: true
-        logout_time:
-          type: string
-          format: date-time
-          nullable: true
-      required:
-      - attempt_time
-      - ip_address
-      - logout_time
-      - user_agent
-      - username
     SarUserInvitation:
       type: object
       description: |-
@@ -48789,10 +48954,16 @@ components:
         delivery_day_number:
           type: integer
           readOnly: true
+        share_type_id:
+          type: string
+          readOnly: true
         share_type_name:
           type: string
           readOnly: true
         share_type_variation_size:
+          type: string
+          readOnly: true
+        share_type_variation_size_name:
           type: string
           readOnly: true
         share_type_variation_target_weight:
@@ -48873,22 +49044,19 @@ components:
       - harvesting_day
       - id
       - packing_day
+      - share_type_id
       - share_type_name
       - share_type_variation
       - share_type_variation_size
+      - share_type_variation_size_name
       - share_type_variation_target_weight
       - washing_day
       - year
     ShareArticle:
       type: object
       description: |-
-        Mixin to add ``can_be_deleted`` to serializers.
-
-        Works with ``fields = '__all__'`` by injecting the field in
-        ``get_fields()``. On list endpoints, the bulk
-        :class:`DeletableListSerializer` precomputes deletability with R
-        queries (one per reverse relation) instead of N*R — see
-        ``apps/payments/tests/test_query_count_locks.py`` for the lock.
+        A share article. While it is ``in_use``, rows outside the article use
+        it, and its name, unit, bought-in flag and organic status can't change.
       properties:
         id:
           type: string
@@ -49210,6 +49378,9 @@ components:
         can_be_deleted:
           type: boolean
           readOnly: true
+        in_use:
+          type: boolean
+          readOnly: true
         harvest_share:
           type: boolean
           readOnly: true
@@ -49243,6 +49414,7 @@ components:
       - harvest_share_fruit
       - honey_share
       - id
+      - in_use
       - name
       - net_price_for_boxes_bunch
       - net_price_for_boxes_kg
@@ -49457,13 +49629,8 @@ components:
     ShareArticleRequest:
       type: object
       description: |-
-        Mixin to add ``can_be_deleted`` to serializers.
-
-        Works with ``fields = '__all__'`` by injecting the field in
-        ``get_fields()``. On list endpoints, the bulk
-        :class:`DeletableListSerializer` precomputes deletability with R
-        queries (one per reverse relation) instead of N*R — see
-        ``apps/payments/tests/test_query_count_locks.py`` for the lock.
+        A share article. While it is ``in_use``, rows outside the article use
+        it, and its name, unit, bought-in flag and organic status can't change.
       properties:
         share_option_list:
           type: array
@@ -49815,6 +49982,14 @@ components:
         washing_backup:
           type: boolean
           nullable: true
+        percentage_added_to_commissioning_list_packing:
+          type: integer
+          readOnly: true
+          nullable: true
+        percentage_added_to_bulk_packing_list:
+          type: integer
+          readOnly: true
+          nullable: true
         created_by:
           type: string
           readOnly: true
@@ -49846,6 +50021,8 @@ components:
       - finalized_by
       - id
       - is_finalized
+      - percentage_added_to_bulk_packing_list
+      - percentage_added_to_commissioning_list_packing
       - share
       - share_article
       - unit
@@ -50079,6 +50256,9 @@ components:
         share_type_variation_size:
           type: string
           readOnly: true
+        share_type_variation_size_name:
+          type: string
+          readOnly: true
         share_type_variation_type:
           type: string
           readOnly: true
@@ -50086,6 +50266,9 @@ components:
           type: string
           readOnly: true
         ordered_variation_name:
+          type: string
+          readOnly: true
+        ordered_variation_size_name:
           type: string
           readOnly: true
         ordered_variation_type:
@@ -50147,12 +50330,14 @@ components:
       - optin_locked
       - ordered_share_type_name
       - ordered_variation_name
+      - ordered_variation_size_name
       - ordered_variation_type
       - requires_optin
       - share
       - share_content
       - share_type_name
       - share_type_variation_size
+      - share_type_variation_size_name
       - share_type_variation_type
       - year
     ShareDeliveryDetailsRow:
@@ -50322,8 +50507,8 @@ components:
       type: object
       description: |-
         ``validation_report`` and ``validation_errors`` hold the same row
-        errors, keyed by the row number (``file`` for a file that can't be read):
-        the first as English text, the second coded.
+        errors, keyed by the row number (``file`` for a file that can't be read or
+        lacks columns): the first as English text, the second coded.
       properties:
         id:
           type: string
@@ -50347,6 +50532,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/ShareImportBatchStatusEnum'
           readOnly: true
+          default: uploaded
         row_count:
           type: integer
           readOnly: true
@@ -50490,6 +50676,30 @@ components:
           format: decimal
           pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
           nullable: true
+    ShareSize:
+      type: object
+      properties:
+        size:
+          type: string
+        size_name:
+          type: string
+      required:
+      - size
+      - size_name
+    ShareSizeComponent:
+      type: object
+      properties:
+        size:
+          type: string
+        size_name:
+          type: string
+        quantity:
+          type: number
+          format: double
+      required:
+      - quantity
+      - size
+      - size_name
     ShareTermEnum:
       enum:
       - share_type
@@ -50512,13 +50722,18 @@ components:
         id:
           type: string
           readOnly: true
+        active_sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareSize'
+          readOnly: true
+        share_type_variation_sizes_in_use:
+          type: string
+          readOnly: true
         amount_of_jokers:
           type: integer
         amount_of_donation_jokers:
           type: integer
-        share_type_variation_sizes_in_use:
-          type: string
-          readOnly: true
         variations_valid_until_max:
           type: string
           format: date
@@ -50545,7 +50760,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 50
+          maxLength: 128
         description:
           type: string
           nullable: true
@@ -50566,6 +50781,7 @@ components:
           type: boolean
           readOnly: true
       required:
+      - active_sizes
       - can_be_deleted
       - has_open_ended_variation
       - has_subscriptions
@@ -50620,7 +50836,7 @@ components:
         short_name:
           type: string
           nullable: true
-          maxLength: 50
+          maxLength: 128
         description:
           type: string
           nullable: true
@@ -50653,7 +50869,21 @@ components:
         id:
           type: string
           readOnly: true
+        is_component:
+          type: boolean
+          readOnly: true
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareSizeComponent'
+          readOnly: true
         active_price_per_delivery:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        active_net_price_per_delivery:
           type: string
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
@@ -50714,6 +50944,9 @@ components:
           $ref: '#/components/schemas/VariationTypeEnum'
         size:
           $ref: '#/components/schemas/ShareTypeVariationSizeEnum'
+        size_name:
+          type: string
+          maxLength: 128
         picture:
           type: string
           format: uri
@@ -50758,6 +50991,7 @@ components:
           type: string
           readOnly: true
       required:
+      - active_net_price_per_delivery
       - active_price_per_delivery
       - active_price_per_delivery_if_trial
       - active_price_sum_articles
@@ -50766,8 +51000,10 @@ components:
       - active_target_weight
       - can_be_deleted
       - capacity_by_week
+      - components
       - has_open_ended_subscription
       - id
+      - is_component
       - physical_components
       - share_type
       - share_type_name
@@ -50906,6 +51142,8 @@ components:
         size:
           type: string
           description: Variation size (S, M, L, etc.)
+        size_name:
+          type: string
         display_name:
           type: string
         key:
@@ -50918,6 +51156,7 @@ components:
       - share_type_id
       - share_type_name
       - size
+      - size_name
     ShareTypeVariationRequest:
       type: object
       description: |-
@@ -50940,6 +51179,9 @@ components:
           $ref: '#/components/schemas/VariationTypeEnum'
         size:
           $ref: '#/components/schemas/ShareTypeVariationSizeEnum'
+        size_name:
+          type: string
+          maxLength: 128
         picture:
           type: string
           format: binary
@@ -51054,13 +51296,12 @@ components:
 
         * Logical path (``physical_share_type_variations`` falsy) →
           ``get_total_quantity_of_share_type_variations``: emits
-          ``share__share_type_variation_id``, ``share__share_type_variation__size``
-          and ``total_quantity``. It does NOT emit
-          ``share__share_type_variation__name``.
+          ``share__share_type_variation_id``, ``share__share_type_variation__size``,
+          ``share__share_type_variation__size_name`` and ``total_quantity``. It
+          does NOT emit ``share__share_type_variation__name``.
         * Physical path (``physical_share_type_variations`` truthy) →
-          ``get_physical_share_type_variation_totals``: emits the same three keys
-          PLUS ``share__share_type_variation__name`` (which falls back to the
-          variation's size — ``ShareTypeVariation`` has no ``name`` attribute).
+          ``get_physical_share_type_variation_totals``: emits the same four keys
+          PLUS ``share__share_type_variation__name`` (the size code again).
 
         ``share__share_type_variation__name`` is therefore the only path-specific
         key and is declared ``required=False`` + ``allow_null=True``.
@@ -51072,6 +51313,8 @@ components:
           type: string
         share__share_type_variation__size:
           type: string
+        share__share_type_variation__size_name:
+          type: string
         share__share_type_variation__name:
           type: string
           nullable: true
@@ -51079,6 +51322,7 @@ components:
           type: integer
       required:
       - share__share_type_variation__size
+      - share__share_type_variation__size_name
       - share__share_type_variation_id
       - total_quantity
     ShareTypeVariationsTotalsResponse:
@@ -51119,6 +51363,8 @@ components:
             sort_order and size.'
         size:
           type: string
+        size_name:
+          type: string
         variation_rank:
           type: integer
           description: 'The variation''s place among the response''s variations: by
@@ -51144,6 +51390,7 @@ components:
       - share_type_rank
       - share_type_variation
       - size
+      - size_name
       - target_weight
       - variation_rank
       - week
@@ -51167,6 +51414,8 @@ components:
         share_type_name:
           type: string
         size:
+          type: string
+        size_name:
           type: string
         target_weight:
           type: string
@@ -51200,6 +51449,7 @@ components:
       - share_type_name
       - share_type_variation
       - size
+      - size_name
       - standard_deviation
       - target_weight
       - total_difference_from_target
@@ -51519,6 +51769,8 @@ components:
           type: string
         size:
           type: string
+        size_name:
+          type: string
         share_type_id:
           type: string
         share_type_name:
@@ -51537,6 +51789,7 @@ components:
       - share_type_id
       - share_type_name
       - size
+      - size_name
       - variation_id
     StationMemberMatrix:
       type: object
@@ -51999,8 +52252,6 @@ components:
             $ref: '#/components/schemas/SarInvoiceReseller'
         email_log:
           $ref: '#/components/schemas/SarEmailLogSection'
-        login_history:
-          $ref: '#/components/schemas/SarLoginHistorySection'
         deletion_requests:
           type: array
           items:
@@ -52020,7 +52271,6 @@ components:
       - email_log
       - exported_at
       - format_version
-      - login_history
       - member
       - member_loans
       - reseller
@@ -52084,6 +52334,9 @@ components:
           type: string
           readOnly: true
         share_type_variation_size:
+          type: string
+          readOnly: true
+        share_type_variation_size_name:
           type: string
           readOnly: true
         delivery_cycle:
@@ -52156,7 +52409,7 @@ components:
           description: |-
             Cancellation deadline = valid_until - N weeks. None when blank.
 
-            Computed server-side so Abos.tsx doesn't compute it per row per render
+            Computed server-side so Subscriptions.tsx doesn't compute it per row per render
             and the "when does this column light up" rule lives in one place.
 
             Skip cases (return None):
@@ -52335,6 +52588,7 @@ components:
       - share_type_name
       - share_type_variation
       - share_type_variation_size
+      - share_type_variation_size_name
       - share_type_variation_string
       - subscription_number
       - trial_end_reminder_sent_at
@@ -52395,7 +52649,8 @@ components:
       - valid_from
     SubscriptionMemberEmailsResponse:
       type: object
-      description: Distinct member e-mails for a subscription filter (AbosEmails page).
+      description: Distinct member e-mails for a subscription filter (SubscriptionEmails
+        page).
       properties:
         count:
           type: integer
@@ -52721,7 +52976,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         email:
           nullable: true
           oneOf:
@@ -53051,7 +53306,8 @@ components:
     TenantNonStaffRead:
       type: object
       description: |-
-        Narrowed tenant payload for non-staff reads (member, customer).
+        Narrowed tenant payload for reads outside the office tier (member,
+        customer, gardener).
 
         Carries everything those UIs actually consume:
 
@@ -53059,9 +53315,9 @@ components:
             ``description``, ``logo``, ``bio_logo``, ``is_active``
           * Locale / formatting: ``tenant_language``, ``currency``,
             ``timezone``, ``date_format``, ``time_format``, ``csv_format``,
-            ``number_locale``, ``fiscal_year_start_month``
-          * UX bootstrap: ``navigation``, ``ai``,
-            ``allow_upload_for_data_lists``
+            ``number_locale``
+          * UX bootstrap, inside ``settings``: ``navigation``, ``ai``,
+            ``allow_upload_for_data_lists``, ``uses_hr_system``
           * GDPR impressum (rendered by the default privacy-policy template):
             ``address``, ``zip_code``, ``city``, ``country``, ``email``,
             ``phone_number``, ``website``, ``privacy_policy_html``
@@ -53076,15 +53332,16 @@ components:
           * Settings overlay: ``settings`` / ``current_settings`` (so
             ``useTenant().getSetting(...)`` works the same as for staff)
 
-        Deliberately omitted (office/admin-only; no member or customer page
-        reads them off the tenant):
+        Deliberately omitted (office/admin-only; no member, customer or
+        gardener page reads them off the tenant), among them:
 
           * Banking: ``iban``, ``sepa_creditor_id``, ``sepa_creditor_name``,
             ``sepa_creditor_bic``
-          * Operational-internal: ``email_for_orders``, ``created_at``,
-            ``updated_at``
+          * Operational-internal: ``email_for_orders``,
+            ``fiscal_year_start_month``, the HR system addresses,
+            ``created_at``, ``updated_at``
 
-        If a future member/customer feature needs one of those, surface it
+        If a future member/customer/gardener feature needs one of those, surface it
         via a dedicated endpoint (e.g. an explicit "SEPA mandate context"
         response) rather than widening this serializer.
       properties:
@@ -53167,7 +53424,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         website:
           nullable: true
           oneOf:
@@ -53299,7 +53556,7 @@ components:
         phone_number:
           type: string
           nullable: true
-          maxLength: 20
+          maxLength: 50
         email:
           nullable: true
           oneOf:
@@ -54732,6 +54989,32 @@ components:
           type: string
       required:
       - message
+    UploadOfferPdfRequest:
+      type: object
+      properties:
+        offer_group:
+          type: string
+          minLength: 1
+        reseller:
+          type: string
+          minLength: 1
+        year:
+          type: integer
+          maximum: 2100
+          minimum: 1900
+        delivery_week:
+          type: integer
+          maximum: 53
+          minimum: 1
+        file:
+          type: string
+          format: binary
+      required:
+      - delivery_week
+      - file
+      - offer_group
+      - reseller
+      - year
     UserLanguageEnum:
       enum:
       - en
@@ -55083,6 +55366,8 @@ components:
           type: string
         variation_size:
           type: string
+        variation_size_name:
+          type: string
         delivery_station_name:
           type: string
         delivery_station_address:
@@ -55118,6 +55403,7 @@ components:
       - valid_until
       - variation_name
       - variation_size
+      - variation_size_name
     WaitingListReasonEnum:
       enum:
       - delivery_station_full
@@ -55426,6 +55712,43 @@ components:
       - from_week
       - to_week
       - year
+    WeeklyPlanCopyResult:
+      type: object
+      description: |-
+        The copied week's grid, and the employees the copy put back: each one
+        absent on a day of the source week, and not absent on it now, returns to
+        the cells they held on that weekday in the latest of the eight weeks before
+        the source that has them there. A cell another employee already holds moves
+        to the next free row of its category; ``not_restored`` names the cells no
+        row was left for.
+      properties:
+        year:
+          type: integer
+        week:
+          type: integer
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyPlanCategoryGrid'
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyPlanEmployee'
+        restored:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyPlanRestoredCell'
+        not_restored:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeeklyPlanNotRestoredCell'
+      required:
+      - categories
+      - employees
+      - not_restored
+      - restored
+      - week
+      - year
     WeeklyPlanEmployee:
       type: object
       description: |-
@@ -55482,6 +55805,19 @@ components:
       - employees
       - week
       - year
+    WeeklyPlanNotRestoredCell:
+      type: object
+      properties:
+        employee_id:
+          type: string
+        day:
+          type: integer
+        category_id:
+          type: string
+      required:
+      - category_id
+      - day
+      - employee_id
     WeeklyPlanReplaceRequest:
       type: object
       description: 'Whole-week replace-all: the full grid state for one ``(year, week)``.'
@@ -55502,6 +55838,22 @@ components:
       - assignments
       - week
       - year
+    WeeklyPlanRestoredCell:
+      type: object
+      properties:
+        employee_id:
+          type: string
+        day:
+          type: integer
+        category_id:
+          type: string
+        row_index:
+          type: integer
+      required:
+      - category_id
+      - day
+      - employee_id
+      - row_index
     WeeklyPlanRow:
       type: object
       properties:

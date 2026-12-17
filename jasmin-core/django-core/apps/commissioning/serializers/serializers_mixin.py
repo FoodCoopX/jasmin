@@ -14,7 +14,12 @@ from ..utils import (
     extract_selected_storage_id,
     extract_storage_fields_from_data,
 )
-from ..utils.deletion_utils import bulk_deletable_pks, can_delete_instance
+from ..utils.deletion_utils import (
+    bulk_deletable_pks,
+    bulk_in_use_pks,
+    can_delete_instance,
+    parent_in_use,
+)
 
 # Server-owned columns that a generic create/PATCH must never set. Shared so
 # every ``fields = "__all__"`` serializer over a model carrying the matching
@@ -85,6 +90,15 @@ def mask_capacity_for_anonymous(
         data.pop(field, None)
 
 
+def rows_being_serialized(serializer: serializers.BaseSerializer) -> list:
+    """The rows ``serializer`` answers with in this run, for a lookup in one
+    query: the whole list or page under ``many=True``, which its parent holds,
+    else its own instance."""
+    if serializer.parent is not None and serializer.parent.instance is not None:
+        return list(serializer.parent.instance)
+    return [serializer.instance]
+
+
 class DeletableListSerializer(serializers.ListSerializer):
     """ListSerializer that pre-computes ``can_be_deleted`` in bulk.
 
@@ -104,11 +118,16 @@ class DeletableListSerializer(serializers.ListSerializer):
     # Set on `self` once `to_representation` runs; child serializers read it.
     _bulk_deletable_pks: set | None = None
     _bulk_failed: bool = False
+    _bulk_in_use_pks: set | None = None
 
     def to_representation(self, data):
         instances = list(data)
         if instances:
             self._compute_bulk_deletable(instances)
+            if isinstance(self.child, InUseMixin):
+                self._bulk_in_use_pks = bulk_in_use_pks(
+                    type(instances[0]), [obj.pk for obj in instances]
+                )
         return super().to_representation(instances)
 
     def _compute_bulk_deletable(self, instances: list) -> None:
@@ -177,6 +196,28 @@ class DeletableMixin:
             obj, exclude_models=list(self.deletable_exclude)
         )
         return can_delete
+
+
+class InUseMixin:
+    """Adds ``in_use``: whether rows outside the record use it, by
+    :func:`parent_in_use`, the rule the serializer's own field locks apply, so
+    a grid locks the same cells. Unlike ``can_be_deleted`` it leaves out the
+    rows that go with the record, such as its prices. With
+    :class:`DeletableMixin`, a list computes it for all its rows at once."""
+
+    def get_fields(self):
+        fields = super().get_fields()
+        fields["in_use"] = serializers.SerializerMethodField()
+        return fields
+
+    def get_in_use(self, obj) -> bool:
+        parent = getattr(self, "parent", None)
+        if (
+            isinstance(parent, DeletableListSerializer)
+            and parent._bulk_in_use_pks is not None
+        ):
+            return obj.pk in parent._bulk_in_use_pks
+        return parent_in_use(obj)
 
 
 class NameFieldMixin:
@@ -260,7 +301,7 @@ class ShareTypeVariationStringMixin:
 
     @staticmethod
     def _format_variation_string(variation) -> str:
-        return f"{variation.share_type.name} - {variation.size}"
+        return f"{variation.share_type.name} - {variation.size_label}"
 
     def get_share_type_variation_string(self, obj) -> str:
         return self._format_variation_string(self._resolve_variation(obj))

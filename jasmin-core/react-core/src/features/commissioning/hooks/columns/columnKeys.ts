@@ -268,3 +268,13 @@ export function dayCellKeys(
       return [dayVariationKey({ dayId, variationId })];
   }
 }
+
+/** How many amount columns a size's header spans over `deliveryDays`. */
+export function amountColumnCount(
+  deliveryDays: readonly PlanningDayTiers[],
+  variationId: string | number,
+  planningMode: string,
+): number {
+  return deliveryDays.flatMap((day) => dayCellKeys(day, variationId, planningMode))
+    .length;
+}

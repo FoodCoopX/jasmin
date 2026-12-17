@@ -8,13 +8,14 @@ from unittest import mock
 import pytest
 from django.utils import timezone
 
-from apps.commissioning.models import ForecastOfferGroup, Offer
+from apps.commissioning.models import ForecastOfferGroup, Offer, ShareArticle
 from apps.commissioning.services.offer_service import OfferService, offer_period
 from apps.commissioning.tests.factories import (
     ForecastFactory,
     JasminUserFactory,
     OfferFactory,
     OfferGroupFactory,
+    OfferPdfFactory,
     OrderContentFactory,
     OrderFactory,
     ResellerFactory,
@@ -508,9 +509,9 @@ class TestCreateOffers:
             if "sharearticlenetprice" in q["sql"].lower()
         ]
         # One batched pricing query — NOT one per created offer (would be 6).
-        assert (
-            len(pricing_queries) <= 1
-        ), f"expected batched pricing, got {len(pricing_queries)} queries"
+        assert len(pricing_queries) <= 1, (
+            f"expected batched pricing, got {len(pricing_queries)} queries"
+        )
 
     @mock.patch(
         "apps.commissioning.services.stock_service.StockService.get_theoretical_current_stock",
@@ -821,6 +822,33 @@ class TestCreateOffers:
         assert offer.amount == Decimal("25") / Decimal("2.500")
         assert offer.amount_per_pu == Decimal("2.500")
 
+    # --- the article's description is copied whole ---
+
+    @mock.patch(
+        "apps.commissioning.services.stock_service.StockService.get_theoretical_current_stock",
+        side_effect=_mock_stock_empty,
+    )
+    def test_copies_the_longest_article_description(self, _mock, tenant):
+        """An offer takes the article's description at its full allowed length."""
+        description = "x" * ShareArticle._meta.get_field("description").max_length
+        article = self._make_article(
+            default_kg_per_pu_reseller=Decimal("2.500"), description=description
+        )
+        self._make_pricing(article)
+        OfferGroupFactory()
+        ForecastFactory(
+            share_article=article,
+            for_all_resellers=True,
+            amount=25,
+            unit="KG",
+            size="M",
+        )
+
+        result = OfferService.create_offers(2026, 15)
+
+        assert result["created_count"] == 1
+        assert Offer.objects.get().description == description
+
     # --- no PU conversion attribute → skipped ---
 
     @mock.patch(
@@ -851,7 +879,20 @@ class TestCreateOffers:
 # ---------------------------------------------------------------------------
 # bulk_send_offers_via_email — render-context contract
 # ---------------------------------------------------------------------------
+@pytest.fixture
+def media_root(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
+def _sendable_offer(offer_group, *resellers) -> None:
+    """An offer the resellers may see, and a PDF of it for each of them."""
+    OfferFactory(offer_group=offer_group, is_finalized=True, price_1=Decimal("2.50"))
+    for reseller in resellers:
+        OfferPdfFactory(offer_group=offer_group, reseller=reseller)
+
+
 @pytest.mark.django_db
+@pytest.mark.usefixtures("media_root")
 class TestBulkSendOffersViaEmailContext:
     """The offer template references ``tenant_name``, ``reseller.name``,
     ``offer.period`` and ``offer_url``. Lock the context the service hands to
@@ -864,7 +905,7 @@ class TestBulkSendOffersViaEmailContext:
     def test_context_has_tenant_name_reseller_dict_period_and_url(self, tenant):
         offer_group = OfferGroupFactory()
         reseller = ResellerFactory(offer_group=offer_group)
-        OfferFactory(year=2026, delivery_week=15, offer_group=offer_group)
+        _sendable_offer(offer_group, reseller)
 
         email_ctx = {
             "tenant_name": "Test Coop",
@@ -891,6 +932,9 @@ class TestBulkSendOffersViaEmailContext:
         kwargs = send_email.call_args.kwargs
         assert kwargs["slug"] == "commissioning.offer"
         assert kwargs["language"] == "de"
+        # Linked to the reseller, whose GDPR export and erasure it belongs to.
+        assert kwargs["related_object_type"] == "reseller"
+        assert kwargs["related_object_id"] == str(reseller.id)
         ctx = kwargs["context"]
         assert ctx["tenant_name"] == "Test Coop"
         assert ctx["reseller"] == {"name": reseller.contact.name}
@@ -917,6 +961,7 @@ class TestOfferPeriod:
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("media_root")
 class TestBulkSendOffersToANamelessReseller:
     EMAIL_CTX = {
         "tenant_name": "Test Coop",
@@ -933,7 +978,7 @@ class TestBulkSendOffersToANamelessReseller:
             contact__first_name="",
             contact__last_name="",
         )
-        OfferFactory(year=2026, delivery_week=15, offer_group=offer_group)
+        _sendable_offer(offer_group, reseller)
 
         with mock.patch(
             "apps.shared.tenants.email_service.EmailService.send_email",
@@ -974,6 +1019,7 @@ class TestBulkSendOffersToANamelessReseller:
 # bulk_send_offers_via_email — progress denominator reconciliation
 # ---------------------------------------------------------------------------
 @pytest.mark.django_db
+@pytest.mark.usefixtures("media_root")
 class TestBulkSendOffersProgress:
     """A requested reseller id that isn't in the offer group must still be
     counted (as a failed result) so the progress bar reaches 100% and the
@@ -984,7 +1030,7 @@ class TestBulkSendOffersProgress:
     ):
         offer_group = OfferGroupFactory()
         reseller = ResellerFactory(offer_group=offer_group)
-        OfferFactory(year=2026, delivery_week=15, offer_group=offer_group)
+        _sendable_offer(offer_group, reseller)
         # A reseller that exists but belongs to a DIFFERENT group → dropped by
         # the offer_group filter.
         other = ResellerFactory(offer_group=OfferGroupFactory())
@@ -1014,6 +1060,7 @@ class TestBulkSendOffersProgress:
         assert len(skipped) == 1
         assert skipped[0]["success"] is False
         assert skipped[0]["error"] == "Reseller not in this offer group"
+        assert skipped[0]["error_code"] == "not_in_offer_group"
 
         # The final emitted progress reaches 100% (processed == total).
         assert progress, "progress_cb should have been called"

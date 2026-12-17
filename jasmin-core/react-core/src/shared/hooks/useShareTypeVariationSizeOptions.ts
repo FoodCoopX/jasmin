@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { useCallback } from "react";
 
 import { createEnumOptionsHook } from "./internal/createEnumOptionsHook";
 
@@ -41,38 +42,32 @@ const { useEnumOptions, getLabelPure } = createEnumOptionsHook(
           .join(", "),
 );
 
+/**
+ * The label getters show a size to a person by its row's name, the
+ * variation's ``size_name``, where the office or a host gave it one, and by
+ * the translated size code otherwise. A name is shown as written: it never
+ * goes through the comma-separated lookup of several codes.
+ */
 export const useShareTypeVariationSizeOptions = () => {
   const { options, getLabel } = useEnumOptions();
+  const getShareTypeVariationSizeLabel = useCallback(
+    (size: string, sizeName?: string | null): string =>
+      sizeName ? sizeName : getLabel(size),
+    [getLabel],
+  );
   return {
     SHARE_TYPE_VARIATION_SIZE_OPTIONS,
     shareTypeVariationSizeOptions: options,
-    getShareTypeVariationSizeLabel: getLabel,
+    getShareTypeVariationSizeLabel,
   };
 };
 
-// The sizes from small to large, each scale on its own: a half and a whole
-// share don't compare with an S or an L, and one size compares with none.
-const SIZE_SCALES: readonly (readonly string[])[] = [
-  ["XS", "S", "M", "L", "XL", "XXL"],
-  ["HALF", "FULL"],
-];
-
-/** Whether a share of ``size`` is smaller than one of ``than``, so that a
- *  ``than`` can be packed from it. */
-export function isSmallerShareSize(
-  size: string | null | undefined,
-  than: string | null | undefined,
-): boolean {
-  return SIZE_SCALES.some((scale) => {
-    const position = scale.indexOf(size ?? "");
-    return position >= 0 && position < scale.indexOf(than ?? "");
-  });
-}
-
 /** Pure (non-hook) label getter — safe inside ``pdf()`` rendering, where
- * hooks can't run. Same label + multi-value handling as the hook version. */
+ * hooks can't run. Same name rule and multi-value handling as the hook
+ * version. */
 export const getShareTypeVariationSizeLabelPure = (
   value: string,
   t: TFunction,
-): string => getLabelPure(value, t);
+  sizeName?: string | null,
+): string => (sizeName ? sizeName : getLabelPure(value, t));
 

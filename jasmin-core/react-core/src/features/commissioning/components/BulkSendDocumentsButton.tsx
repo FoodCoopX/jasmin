@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { commissioningBulkSendDocumentsViaEmailCreate } from "@shared/api/generated/commissioning/commissioning";
 import type {
@@ -7,6 +7,7 @@ import type {
 } from "@shared/api/generated/models";
 import { BulkActionButton } from "@shared/ui";
 import { JobProgressDrawer } from "@shared/ui/JobProgressDrawer";
+import { useBulkEmailSend } from "../hooks/useBulkEmailSend";
 
 interface BulkSendDocumentsButtonProps {
   model: ModelEnum;
@@ -20,8 +21,8 @@ interface BulkSendDocumentsButtonProps {
 /**
  * Emails the invoices or delivery notes (``model``) of the selected orders to
  * their resellers. Only the orders whose document is finalized are sent, and
- * the button stays disabled until the selection holds one. The send runs as a
- * background job, followed in a drawer that lists each order's outcome.
+ * the button stays disabled until the selection holds one. The send is
+ * followed in a drawer that lists each order's outcome.
  */
 export default function BulkSendDocumentsButton({
   model,
@@ -30,7 +31,10 @@ export default function BulkSendDocumentsButton({
   onClose,
 }: BulkSendDocumentsButtonProps) {
   const { t } = useTranslation();
-  const [jobId, setJobId] = useState<string | null>(null);
+  const { send, drawer } = useBulkEmailSend(
+    (ids) => commissioningBulkSendDocumentsViaEmailCreate({ ids, model }),
+    onClose,
+  );
   const finalizedOrderIds = useMemo(
     () =>
       rows
@@ -53,24 +57,11 @@ export default function BulkSendDocumentsButton({
     <>
       <BulkActionButton
         selectedIds={finalizedOrderIds}
-        apiFunction={(payload) =>
-          commissioningBulkSendDocumentsViaEmailCreate({
-            ids: payload.ids,
-            model,
-          })
-        }
+        apiFunction={(payload) => send(payload.ids)}
         buttonText={label}
         buttonProps={{ type: "primary" }}
-        onSuccess={(response) => setJobId(response.job_id ?? null)}
       />
-      <JobProgressDrawer
-        jobId={jobId}
-        title={label}
-        onClose={() => {
-          setJobId(null);
-          onClose();
-        }}
-      />
+      <JobProgressDrawer {...drawer} title={label} />
     </>
   );
 }

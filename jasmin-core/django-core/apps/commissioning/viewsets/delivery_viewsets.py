@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from copy import copy
 from datetime import date
 from typing import Any
 
@@ -55,10 +56,7 @@ from ..serializers import (
     DeliveryTourResponseSerializer,
     DeliveryToursUpdateSerializer,
 )
-from ..services import (
-    DefaultShareContentService,
-    ResellerAndDeliveryStationService,
-)
+from ..services import ResellerAndDeliveryStationService
 from ..services.delivery_day_windows import (
     refuse_end_after_delivery_day,
     refuse_start_before_delivery_day,
@@ -71,6 +69,7 @@ from ..services.delivery_exceptions import (
 )
 from ..services.delivery_tours import tour_plan, update_tours
 from ..services.onboarding_policy import onboarding_mode_enabled
+from ..services.station_day_planning import plan_newly_covered_weeks
 from ..services.station_day_succession import (
     inherited_tour_placement,
     migrate_succession_children,
@@ -404,10 +403,6 @@ class DeliveryStationDayViewSet(
 
     @transaction.atomic
     def perform_create(self, serializer: DeliveryStationDaySerializer) -> None:
-        # A new station-day means a station starts delivering — fan the
-        # existing long-term plan out to it (future weeks only) so its shares
-        # are theoretically delivered at the new station without re-running
-        # planning by hand.
         valid_from = serializer.validated_data["valid_from"]
         today = timezone.localdate()
         if valid_from < today:
@@ -444,8 +439,15 @@ class DeliveryStationDayViewSet(
                 valid_from,
             )
         )
+        # Read before the save, which closes it: the weeks it covered are
+        # planned already, the others the station joins get their contents.
+        predecessor = DeliveryStationDay.objects.filter(
+            delivery_station=serializer.validated_data["delivery_station"],
+            delivery_day=delivery_day,
+            valid_until__isnull=True,
+        ).first()
         station_day = serializer.save(**placement)
-        DefaultShareContentService.materialize_for_new_station_day(station_day)
+        plan_newly_covered_weeks(station_day, before=predecessor)
 
         # Creating a station-day for an EXISTING (station, day) pair runs
         # TimeBoundMixin.handle_succession, which CLOSES the open predecessor at
@@ -456,6 +458,7 @@ class DeliveryStationDayViewSet(
         # Migrate post-boundary children onto the per-week-active successor.
         migrate_succession_children(station_day, valid_from)
 
+    @transaction.atomic
     def perform_update(self, serializer: DeliveryStationDaySerializer) -> None:
         # Mirror the SharesDeliveryDay guard for station-days: a standalone
         # close/shorten via a direct
@@ -539,7 +542,20 @@ class DeliveryStationDayViewSet(
                     new_valid_from=new_valid_from,
                     stranded_count=stranded,
                 )
+
+        # A row moved to another pair covers none of that pair's weeks yet.
+        # Copied, because the save changes the instance.
+        station = serializer.validated_data.get(
+            "delivery_station", instance.delivery_station
+        )
+        same_pair = (station.pk, delivery_day.pk) == (
+            instance.delivery_station_id,
+            instance.delivery_day_id,
+        )
+        before = copy(instance) if same_pair else None
         serializer.save()
+        if moved or end_widened or not same_pair:
+            plan_newly_covered_weeks(instance, before=before)
 
     def refuse_if_not_deletable(self, instance: DeliveryStationDay) -> None:
         # ShareDelivery.delivery_station_day CASCADEs — deleting a used pickup
@@ -760,8 +776,7 @@ class DeliveryExceptionPeriodViewSet(RolePermissionsMixin, viewsets.ModelViewSet
         # can't be bypassed by a code path that skips validation.
         if instance.has_started():
             raise DeliveryExceptionPeriodLocked(
-                "This delivery pause has already started and can no longer be "
-                "changed."
+                "This delivery pause has already started and can no longer be changed."
             )
         old_weeks = weeks_in_range(instance.valid_from, instance.valid_until)
         old_variation_id = instance.share_type_variation_id
@@ -797,8 +812,7 @@ class DeliveryExceptionPeriodViewSet(RolePermissionsMixin, viewsets.ModelViewSet
         # re-installs their future weeks' deliveries via the resync below).
         if instance.has_started():
             raise DeliveryExceptionPeriodLocked(
-                "This delivery pause has already started and can no longer be "
-                "deleted."
+                "This delivery pause has already started and can no longer be deleted."
             )
         variation_id = instance.share_type_variation_id
         freed = weeks_in_range(instance.valid_from, instance.valid_until)

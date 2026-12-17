@@ -1,5 +1,5 @@
 import type { Key, MutableRefObject } from "react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import type { TableRecord } from "./types";
 
 type UpdatedRows<T> = Map<Key, { replaced: T; row: T }>;
@@ -32,7 +32,9 @@ function withChanges<T extends TableRecord>(row: T, before: T, after: T): T {
  */
 export function useUpdatedRows<T extends TableRecord>(initialData: T[]) {
   const initialDataRef = useRef(initialData);
-  initialDataRef.current = initialData;
+  useLayoutEffect(() => {
+    initialDataRef.current = initialData;
+  });
   const updatedRowsRef = useRef<UpdatedRows<T>>(new Map());
   const rememberUpdatedRow = useCallback((row: T) => {
     const updatedRows = updatedRowsRef.current;
@@ -70,18 +72,22 @@ export function useInitialDataSync<T extends TableRecord>({
   // The ref still gives us the latest value when ``initialData`` does
   // legitimately change.
   const recentlyAddedIdsRef = useRef(recentlyAddedIds);
-  recentlyAddedIdsRef.current = recentlyAddedIds;
   // Same ref trick for deletions: a row deleted this mount must never be
   // re-introduced by a stale refetch that still contains it (the delete
   // flicker). Read via ref so updating it doesn't retrigger the sync effect.
   const recentlyDeletedIdsRef = useRef(recentlyDeletedIds);
-  recentlyDeletedIdsRef.current = recentlyDeletedIds;
   // The sync effect re-reads `initialData` only when `initialData` itself
   // changes. A new column set changes `setDataWithTransform` without bringing
   // newer rows (the hook re-resolves the rows it holds for that), and
   // re-reading then would put back rows from before a save.
   const setDataWithTransformRef = useRef(setDataWithTransform);
-  setDataWithTransformRef.current = setDataWithTransform;
+  // A layout effect runs before every passive effect, the sync effect's
+  // included, so the sync effect reads this render's values.
+  useLayoutEffect(() => {
+    recentlyAddedIdsRef.current = recentlyAddedIds;
+    recentlyDeletedIdsRef.current = recentlyDeletedIds;
+    setDataWithTransformRef.current = setDataWithTransform;
+  });
 
   useEffect(() => {
     const setDataWithTransform = setDataWithTransformRef.current;

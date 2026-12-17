@@ -101,6 +101,7 @@
   "error_saving": "Speichern fehlgeschlagen",
   "error_saving_data": "Daten konnten nicht gespeichert werden",
   "action_failed": "Aktion fehlgeschlagen",
+  "pdf_language_not_loaded": "Die Texte für das PDF konnten nicht geladen werden, darum wurde nichts geändert. Bitte die Seite neu laden und erneut versuchen.",
   "export_csv": "CSV exportieren",
   "generating_image": "Bild wird erstellt …",
   "image_downloaded": "Bild heruntergeladen",

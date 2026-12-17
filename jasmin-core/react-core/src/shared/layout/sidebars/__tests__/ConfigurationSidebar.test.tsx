@@ -22,7 +22,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ROLES } from "@shared/auth/roles";
 import type { RoleFlags } from "@shared/auth/useRoles";
@@ -378,6 +378,34 @@ describe("ConfigurationSidebar users page", () => {
     expect(
       document.querySelector('a[href="/configuration/email-templates/resellers"]'),
     ).not.toBeNull();
+  });
+});
+
+describe("ConfigurationSidebar email templates", () => {
+  beforeEach(() => {
+    settings.weeklyUpload = false;
+    settings.sellsToResellers = true;
+    delete capabilities.user_accounts;
+  });
+
+  afterEach(() => {
+    delete capabilities.email_templates;
+  });
+
+  it("drops every group's templates where they can't be edited, and keeps the email server", () => {
+    capabilities.email_templates = false;
+    renderSidebar();
+
+    expect(
+      screen.queryByText("configuration.email_templates"),
+    ).not.toBeInTheDocument();
+    expect(
+      document.querySelector('a[href="/configuration/email"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('a[href="/configuration/reseller-documents"]'),
+    ).not.toBeNull();
+    expect(screen.getByText("users.title")).toBeInTheDocument();
   });
 });
 

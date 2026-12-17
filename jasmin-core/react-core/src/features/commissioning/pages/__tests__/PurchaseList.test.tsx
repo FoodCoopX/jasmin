@@ -73,6 +73,12 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
 // hooks return benign empty configs; the option hooks return identity-ish
 // label getters; useNumberFormat returns a simple formatter. These stubs mean
 // the page never reaches the real useTenant via this barrel.
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 vi.mock("@hooks/index", async () => {
   const { useYearWeekState } = await import("@hooks/useYearWeekState");
   return {
@@ -565,19 +571,6 @@ describe("PurchaseList with next week included", () => {
     expect(api.partialUpdate).not.toHaveBeenCalled();
   });
 
-  it("takes the picked supplier over next week's for a next-week-only row", async () => {
-    renderPage();
-    await userEvent.click(screen.getByRole("button", { name: "pick supplier" }));
-    await includeNextWeek();
-    const beans = rowOf("art-b");
-
-    await save(beans, { ...beans, additional_theoretical_purchase: "1" });
-
-    expect(api.create).toHaveBeenCalledWith(
-      expect.objectContaining({ seller: "seller-picked" }),
-    );
-  });
-
   it("still updates a row of the selected week by its own id", async () => {
     renderPage();
     await includeNextWeek();
@@ -610,6 +603,63 @@ describe("PurchaseList with next week included", () => {
     expect(selectedWeekParams().length).toBeGreaterThan(0);
     for (const params of selectedWeekParams()) {
       expect(params).not.toHaveProperty("include_next_week");
+    }
+  });
+});
+
+describe("PurchaseList with an article from two suppliers", () => {
+  // Apples from two suppliers: 6 kg in stock for 5 and 3 kg planned.
+  const TWO_SUPPLIERS = settled([
+    summaryRow({
+      id: "cur-other",
+      share_article: "art-a",
+      share_article_name: "Apples",
+      seller: "seller-other",
+      theoretical_purchase_amount: 5,
+      theoretical_current_stock: 6,
+    }),
+    summaryRow({
+      id: "cur-picked",
+      share_article: "art-a",
+      share_article_name: "Apples",
+      seller: "seller-picked",
+      theoretical_purchase_amount: 3,
+      theoretical_current_stock: 6,
+    }),
+  ]);
+
+  beforeEach(() => {
+    api.summaryRetrieve.mockImplementation(
+      (_params: unknown, options?: { query?: { enabled?: boolean } }) =>
+        options === undefined ? TWO_SUPPLIERS : IDLE,
+    );
+  });
+
+  const stockAndToPurchase = () =>
+    rowsOf("art-a").map((row) => [
+      row.id,
+      row.computed_still_in_stock,
+      row.computed_to_purchase,
+    ]);
+
+  it("takes the stock off the article once, shared out over its suppliers' rows", async () => {
+    renderPage();
+    await screen.findByText("commissioning.purchase_list");
+
+    expect(stockAndToPurchase()).toEqual([
+      ["cur-other", 5, 0],
+      ["cur-picked", 1, 2],
+    ]);
+  });
+
+  it("shows the picked supplier's rows with their part of the stock", async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole("button", { name: "pick supplier" }));
+
+    expect(stockAndToPurchase()).toEqual([["cur-picked", 1, 2]]);
+    await includeNextWeek();
+    for (const params of [...selectedWeekParams(), lastNextWeekParams()]) {
+      expect(params).not.toHaveProperty("seller");
     }
   });
 });
@@ -693,7 +743,7 @@ describe("PurchaseList PDF", () => {
     await includeNextWeek();
 
     expect(pdfGenerator.props).toMatchObject({ nextWeek: { year: 2026, week: 42 } });
-    expect(pdf().getAttribute("data-filename")).toMatch(/_2026_commissioning\.KW41\+42$/);
+    expect(pdf().getAttribute("data-filename")).toMatch(/_2026_farm:commissioning\.KW41\+42$/);
   });
 
   it("names next week by its own year in the last week of a year", async () => {
@@ -709,11 +759,11 @@ describe("PurchaseList PDF", () => {
       nextWeek: { year: 2027, week: 1 },
     });
     expect(pdf().getAttribute("data-filename")).toMatch(
-      /_2026_commissioning\.KW53\+2027_commissioning\.KW1$/,
+      /_2026_farm:commissioning\.KW53\+2027_farm:commissioning\.KW1$/,
     );
   });
 
-  it("prints each row's article, amount per PU, PUs to order and note", async () => {
+  it("prints each row's article, amount per PU, PUs to order and note in the farm's language", async () => {
     renderPage();
     await screen.findByText("commissioning.purchase_list");
 
@@ -721,7 +771,7 @@ describe("PurchaseList PDF", () => {
     expect(rows.find((row) => row.article === "Apples")).toEqual({
       key: "cur-a",
       article: "Apples",
-      unitLabel: "KG",
+      unitLabel: "farm:commissioning.units.kg",
       // 2 kg per PU; 4 kg of apples are 2 PUs.
       amountPerPu: { whole: "2", fraction: "" },
       packagingUnits: { whole: "2", fraction: "" },

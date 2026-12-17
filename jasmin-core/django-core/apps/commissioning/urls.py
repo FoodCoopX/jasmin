@@ -35,6 +35,7 @@ from .views import (
     ShareTypeVariationAmountsForPlanningView,
     ShareTypeVariationsTotalsView,
     StorageLoggingView,
+    UploadOfferPdfView,
     active_share_options_list,
     bulk_finalize_current_stock,
     bulk_set_as_expected_current_stock,
@@ -551,6 +552,11 @@ urlpatterns = [
         "bulk_send_offers_via_email/",
         BulkSendOffersViaEmailView.as_view(),
         name="bulk_send_offers_via_email",
+    ),
+    path(
+        "upload_offer_pdf/",
+        UploadOfferPdfView.as_view(),
+        name="upload_offer_pdf",
     ),
     path(
         "my_member_data/",

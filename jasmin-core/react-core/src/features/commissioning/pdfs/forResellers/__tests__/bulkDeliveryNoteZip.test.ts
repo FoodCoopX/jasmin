@@ -27,18 +27,19 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
 }));
 
 vi.mock("../pdfDownload", () => ({
-  // ``<Label>-<prefix>-<number>.pdf`` — enough to assert the entry name.
+  // ``<label>-<prefix>-<number>.pdf`` — enough to assert the entry name.
   deliveryNotePdfFilename: (
-    _t: TFunction,
+    labelT: TFunction,
     prefix: unknown,
     number: unknown,
-  ) => `Lieferschein-${prefix}-${number}.pdf`,
+  ) => `${labelT("delivery_note")}-${prefix}-${number}.pdf`,
 }));
 
 import { downloadSelectedDeliveryNotePdfsZip } from "../bulkDeliveryNoteZip";
 
 // Bare-key translator; interpolation options are ignored (tests assert on key).
 const t = ((key: string) => key) as unknown as TFunction;
+const tenantT = ((key: string) => `farm:${key}`) as unknown as TFunction;
 
 function makeDeliveryNote(overrides: Record<string, unknown> = {}) {
   return {
@@ -64,7 +65,7 @@ afterEach(() => {
 
 describe("downloadSelectedDeliveryNotePdfsZip", () => {
   it("shows a subtle info notice and downloads nothing when no ids are given", async () => {
-    await downloadSelectedDeliveryNotePdfsZip([], t, "delivery_notes.zip");
+    await downloadSelectedDeliveryNotePdfsZip([], t, tenantT, "delivery_notes.zip");
 
     expect(notifyMock.info).toHaveBeenCalledWith(
       "download.bulk_zip_no_finalized_delivery_notes",
@@ -74,7 +75,7 @@ describe("downloadSelectedDeliveryNotePdfsZip", () => {
     expect(downloadBlobMock).not.toHaveBeenCalled();
   });
 
-  it("bundles the stored PDFs of qualifying delivery notes and triggers the ZIP download", async () => {
+  it("bundles the stored PDFs of qualifying delivery notes, named in the farm's language, and triggers the ZIP download", async () => {
     retrieveMock.mockImplementation(async (id: string) =>
       makeDeliveryNote({ id, number: id === "dn-2" ? 2 : 1 }),
     );
@@ -82,6 +83,7 @@ describe("downloadSelectedDeliveryNotePdfsZip", () => {
     await downloadSelectedDeliveryNotePdfsZip(
       ["dn-1", "dn-2"],
       t,
+      tenantT,
       "delivery_notes.zip",
     );
 
@@ -89,8 +91,8 @@ describe("downloadSelectedDeliveryNotePdfsZip", () => {
     expect(zipFilesToBlobMock).toHaveBeenCalledTimes(1);
     const entries = zipFilesToBlobMock.mock.calls[0][0] as { name: string }[];
     expect(entries.map((e) => e.name)).toEqual([
-      "Lieferschein-LS-1.pdf",
-      "Lieferschein-LS-2.pdf",
+      "farm:delivery_note-LS-1.pdf",
+      "farm:delivery_note-LS-2.pdf",
     ]);
     expect(downloadBlobMock).toHaveBeenCalledWith(
       expect.any(Blob),
@@ -109,6 +111,7 @@ describe("downloadSelectedDeliveryNotePdfsZip", () => {
     await downloadSelectedDeliveryNotePdfsZip(
       ["dn-1", "dn-2"],
       t,
+      tenantT,
       "delivery_notes.zip",
     );
 
@@ -122,7 +125,7 @@ describe("downloadSelectedDeliveryNotePdfsZip", () => {
   it("shows the info notice (not a download) when none of the finalized delivery notes have a stored PDF", async () => {
     retrieveMock.mockResolvedValue(makeDeliveryNote({ file: null }));
 
-    await downloadSelectedDeliveryNotePdfsZip(["dn-1"], t, "delivery_notes.zip");
+    await downloadSelectedDeliveryNotePdfsZip(["dn-1"], t, tenantT, "delivery_notes.zip");
 
     expect(zipFilesToBlobMock).not.toHaveBeenCalled();
     expect(downloadBlobMock).not.toHaveBeenCalled();

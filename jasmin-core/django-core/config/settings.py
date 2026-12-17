@@ -4,6 +4,7 @@ import sys
 import time
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 
 from config.spectacular import SPECTACULAR_SETTINGS  # noqa: F401
 
@@ -552,13 +553,13 @@ TENANT_APPS = [
     "rest_framework_simplejwt.token_blacklist",
     "axes",
     "auditlog",
-    # Two-factor auth. ``django_otp`` is in TENANT_APPS because the OTP
-    # device tables have a FK to AUTH_USER_MODEL (JasminUser) which is
-    # tenant-scoped. Super-admin users (public schema) are NOT covered
-    # by TOTP — instead the super-admin host is locked down by an IP
-    # allowlist enforced AT THE NGINX GATEWAY (a dedicated server block
-    # in nginx/nginx.conf.template that includes
-    # nginx/super_admin_allowed_ips.conf, terminating in ``deny all;``).
+    # Two-factor auth: ``django_otp`` supplies the base classes and TOTP of the
+    # tenant-scoped ``accounts.TwoFactorDevice``; the plugins' tables stay,
+    # emptied by accounts 0008, for an older release after a rollback.
+    # Super-admin users (public schema) are NOT covered by TOTP — instead the
+    # super-admin host is locked down by an IP allowlist enforced AT THE NGINX
+    # GATEWAY (a dedicated server block in nginx/nginx.conf.template that
+    # includes nginx/super_admin_allowed_ips.conf, terminating in ``deny all;``).
     # The ``gateway`` CI job (scripts/verify_super_admin_allowlist.sh)
     # asserts the block + allowlist stay wired so this exemption can't
     # silently become single-factor-password-only. As app-layer
@@ -842,7 +843,7 @@ REST_FRAMEWORK = {
         # for them — slow the iteration regardless. Keyed by IP.
         "gdpr_confirm_deletion": "10/minute",
         # SAR (Art. 15 bundle) is DB-expensive — joins across member,
-        # coop_shares, subscriptions, invoices, email_log, login_history.
+        # coop_shares, subscriptions, invoices, email_log.
         # Keyed PER AUTHENTICATED USER, so a caller can only ever fetch their
         # OWN bundle — one user pulling their own data isn't a meaningful DoS.
         # NOTE: the "My data" profile tab fetches this bundle on every open (for
@@ -1172,13 +1173,17 @@ BACKUP_MAX_AGE_HOURS = int(os.environ.get("BACKUP_MAX_AGE_HOURS", "36"))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # TASK SCHEDULER
-# Production / docker-compose: RedisHuey backed by the ``redis`` service
-# (``REDIS_URL=redis://:<password>@redis:6379/0`` is set in docker-compose;
-# the server runs with ``--requirepass``). Redis has ``--appendonly yes``
-# + a named volume, so pending tasks survive container restarts.
-# Local dev without redis (and CI): fall back to SqliteHuey so the
-# import-time decorators don't crash on missing connectivity.
+# docker-compose: RedisHuey on the ``redis`` service (password-protected,
+# appendonly volume, so pending tasks survive restarts); without Redis (local
+# dev, CI) SqliteHuey, so the import-time decorators don't need a connection.
+# The socket timeouts ride on the URL, which Huey and the cache both take (Huey
+# refuses a URL plus connection arguments): redis-py otherwise waits forever on
+# a frozen Redis, hanging every thread that touches it. The read timeout stays
+# above Huey's one-second blocking read.
+_REDIS_TIMEOUTS = {"socket_connect_timeout": 2, "socket_timeout": 5}
 _REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+if _REDIS_URL:
+    _REDIS_URL += ("&" if "?" in _REDIS_URL else "?") + urlencode(_REDIS_TIMEOUTS)
 # Consumer threads — bump above 1 so a long bulk-email job doesn't starve the
 # */15 security-alert periodic tasks. Django DB connections are thread-local,
 # so the extra worker threads don't share a connection. Env-tunable.
@@ -1192,54 +1197,35 @@ _HUEY_WORKERS = int(get_env("HUEY_WORKERS", default="4"))
 # prod is DEBUG=off. ``immediate`` executes the task synchronously at enqueue
 # (and, for on_commit-deferred tasks, right after the commit fires).
 _HUEY_IMMEDIATE = DEBUG and not _REDIS_URL and "pytest" not in sys.modules
-if _REDIS_URL:
-    HUEY = {
-        "huey_class": "huey.RedisHuey",
-        "name": "jasmin-huey",
-        "url": _REDIS_URL,
-        # Fire-and-forget tasks: every task returns None and no call site reads
-        # the Result handle, so storing results just leaks a never-read,
-        # never-expiring entry per invocation into the Redis result hash.
-        "results": False,
-        "store_none": False,
-        "immediate": _HUEY_IMMEDIATE,
-        # Match crontabs against local time (TIME_ZONE = Europe/Berlin), which is
-        # what every periodic-task docstring and schedule-ordering rationale
-        # assumes. With utc=True huey would match against UTC and fire every
-        # job 1-2h later local time than documented.
-        "utc": False,
-        "consumer": {
-            "workers": _HUEY_WORKERS,
-            "worker_type": "thread",
-            "initial_delay": 0.1,
-            "backoff": 1.15,
-            "max_delay": 10.0,
-            "scheduler_interval": 1,
-            "periodic": True,
-            "check_worker_health": True,
-            "health_check_interval": 1,
-        },
-    }
-else:
-    HUEY = {
-        "huey_class": "huey.SqliteHuey",
-        "name": "huey.sqlite",
-        "results": False,
-        "store_none": False,
-        "immediate": _HUEY_IMMEDIATE,
-        "utc": False,
-        "consumer": {
-            "workers": _HUEY_WORKERS,
-            "worker_type": "thread",
-            "initial_delay": 0.1,
-            "backoff": 1.15,
-            "max_delay": 10.0,
-            "scheduler_interval": 1,
-            "periodic": True,
-            "check_worker_health": True,
-            "health_check_interval": 1,
-        },
-    }
+HUEY = {
+    **(
+        {"huey_class": "huey.RedisHuey", "name": "jasmin-huey", "url": _REDIS_URL}
+        if _REDIS_URL
+        else {"huey_class": "huey.SqliteHuey", "name": "huey.sqlite"}
+    ),
+    # Fire-and-forget tasks: every task returns None and no call site reads
+    # the Result handle, so storing results just leaks a never-read,
+    # never-expiring entry per invocation into the Redis result hash.
+    "results": False,
+    "store_none": False,
+    "immediate": _HUEY_IMMEDIATE,
+    # Match crontabs against local time (TIME_ZONE = Europe/Berlin), which is
+    # what every periodic-task docstring and schedule-ordering rationale
+    # assumes. With utc=True huey would match against UTC and fire every
+    # job 1-2h later local time than documented.
+    "utc": False,
+    "consumer": {
+        "workers": _HUEY_WORKERS,
+        "worker_type": "thread",
+        "initial_delay": 0.1,
+        "backoff": 1.15,
+        "max_delay": 10.0,
+        "scheduler_interval": 1,
+        "periodic": True,
+        "check_worker_health": True,
+        "health_check_interval": 1,
+    },
+}
 
 
 # CACHE BACKEND

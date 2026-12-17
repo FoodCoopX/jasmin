@@ -25,6 +25,8 @@ from __future__ import annotations
 from unittest import mock
 
 import pytest
+from django.conf import settings as django_settings
+from django.core.mail import get_connection
 
 from apps.shared.tenants.email_service import EmailService
 from apps.shared.tenants.models import TenantEmailConfig
@@ -201,6 +203,54 @@ class TestNoPlatformCredentials:
         assert _logins(_connection(tenant)) == [
             mock.call("tenant-user", "tenant-secret")
         ]
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("platform_account")
+class TestConnectionSettings:
+    @pytest.mark.parametrize(("use_tls", "use_ssl"), [(True, False), (False, True)])
+    @pytest.mark.parametrize("port", [2525, None])
+    def test_it_connects_as_one_from_djangos_get_connection(
+        self, tenant, use_tls, use_ssl, port
+    ):
+        _config(
+            tenant,
+            smtp_host="smtp.example.org",
+            smtp_port=port,
+            smtp_username="tenant-user",
+            smtp_password="tenant-secret",
+            smtp_use_tls=use_tls,
+            smtp_use_ssl=use_ssl,
+        )
+        # Like _get_connection: with an alias, Django 6.1 reads no EMAIL_* setting.
+        expected = get_connection(
+            backend="django.core.mail.backends.smtp.EmailBackend",
+            alias="tenant",
+            host="smtp.example.org",
+            port=port,
+            username="tenant-user",
+            password="tenant-secret",
+            use_tls=use_tls,
+            use_ssl=use_ssl,
+            timeout=django_settings.EMAIL_TIMEOUT,
+        )
+
+        connection = _connection(tenant)
+
+        assert type(connection) is type(expected)
+        for name in (
+            "host",
+            "port",
+            "username",
+            "password",
+            "use_tls",
+            "use_ssl",
+            "timeout",
+            "ssl_keyfile",
+            "ssl_certfile",
+            "fail_silently",
+        ):
+            assert getattr(connection, name) == getattr(expected, name), name
 
 
 @pytest.mark.django_db

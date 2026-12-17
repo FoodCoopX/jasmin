@@ -4,21 +4,18 @@ import dayjs from "dayjs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  commissioningBulkCreateDocumentsFromOrdersCreate,
-  commissioningBulkCreateSummaryInvoiceFromOrdersCreate,
   commissioningBulkDeleteDocumentsCreate,
-  commissioningBulkFinalizeDocumentsCreate,
   getCommissioningOrdersOverviewListQueryKey,
   useCommissioningInvoicesCreateStornoCreate,
   useCommissioningOrdersOverviewList,
 } from "@shared/api/generated/commissioning/commissioning";
 import type {
-  BulkOperationResponse,
   CombinedOrderOverview,
   CommissioningOrdersOverviewListParams,
 } from "@shared/api/generated/models";
 import BulkSendDocumentsButton from "@features/commissioning/components/BulkSendDocumentsButton";
-import InvoiceNumberCell from "@features/commissioning/components/InvoiceNumberCell";
+import { useResellerDocumentColumns } from "@features/commissioning/hooks/columns/useResellerDocumentColumns";
+import { useInvoiceDocuments } from "@features/commissioning/hooks/useInvoiceDocuments";
 import { InvoiceModal } from "@features/commissioning/modals";
 import StornoInvoiceModal from "@features/commissioning/modals/StornoInvoiceModal";
 // ``InvoicePDFButtons`` is light (no @react-pdf import) — safe to
@@ -30,11 +27,7 @@ import StornoInvoiceModal from "@features/commissioning/modals/StornoInvoiceModa
 // PDF chunk out of Invoices.tsx's eager bundle.
 import { InvoicePDFButtons } from "@features/commissioning/pdfs";
 import { generateAndUploadInvoicePDF } from "@features/commissioning/pdfs/forResellers/generateInvoicePDF";
-import { uploadPdfsWarningOnFailure } from "@features/commissioning/pdfs/forResellers/uploadPdfsWarningOnFailure";
-import DeliveryNotePDFButtons from "@features/commissioning/pdfs/forResellers/DeliveryNotePDFButtons";
 import {
-  DownloadIcon,
-  FinalizedIcon,
   GroupByMonthIcon,
   GroupByWeekIcon,
   TableViewIcon,
@@ -62,6 +55,10 @@ import {
   useTableRowSelection,
   useTenant,
 } from "@hooks/index";
+import {
+  loadTenantLanguageT,
+  useTenantLanguageT,
+} from "@hooks/configuration/useTenantLanguageT";
 
 const { Text } = Typography;
 
@@ -97,6 +94,7 @@ export default function Invoices() {
   } = useTableRowSelection();
   const [selectedYear, setSelectedYear] = useState(() => dayjs().year());
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getSetting, tenant, logoUrl, bioLogoUrl } = useTenant();
   const { formatCurrency } = useCurrency();
   const queryClient = useQueryClient();
@@ -112,11 +110,15 @@ export default function Invoices() {
     string | null
   >(null);
   const [stornoTargetLabel, setStornoTargetLabel] = useState("");
+  const [creatingStorno, setCreatingStorno] = useState(false);
   const createStornoMutation = useCommissioningInvoicesCreateStornoCreate({
     mutation: { meta: { silent: true } },
   });
 
-  const { formatDate, monthFormat } = useDateFormat();
+  const { monthFormat } = useDateFormat();
+  const documentColumns = useResellerDocumentColumns({
+    withDeliveryNoteDownload: true,
+  });
 
   const listParams = useMemo<CommissioningOrdersOverviewListParams>(
     () => ({
@@ -159,31 +161,14 @@ export default function Invoices() {
   const { onSaveSuccess, onDeleteSuccess } =
     useInvalidateAfterTableMutation(invalidateData);
 
-  const handleFinalizeInvoicesSuccess = useCallback(
-    async (responseData: BulkOperationResponse) => {
-      const invoiceIds = responseData.results
-        .filter((r) => r.success && r.invoice_id)
-        .map((r) => r.invoice_id!);
-
-      await uploadPdfsWarningOnFailure(
-        invoiceIds.map(
-          (id) => () =>
-            generateAndUploadInvoicePDF(
-              id,
-              t,
-              tenant,
-              getSetting,
-              logoUrl,
-              bioLogoUrl,
-            ),
-        ),
-        t,
-      );
-
-      invalidateData();
-    },
-    [t, tenant, getSetting, logoUrl, bioLogoUrl, invalidateData],
-  );
+  const {
+    createInvoices,
+    createSummaryInvoice,
+    finalizeInvoices,
+    handleInvoicesCreated,
+    handleSummaryInvoiceCreated,
+    handleInvoicesFinalized,
+  } = useInvoiceDocuments(data, invalidateData);
 
   const filteredData = useMemo(() => {
     return data.filter((item) => item.delivery_note_id !== null);
@@ -211,9 +196,10 @@ export default function Invoices() {
     await downloadSelectedInvoiceEpdfsZip(
       selectedFinalizedInvoiceIds,
       t,
+      tenantT,
       `${generatePdfFilename([t("commissioning.invoices"), selectedYear])}.zip`,
     );
-  }, [selectedFinalizedInvoiceIds, t, selectedYear]);
+  }, [selectedFinalizedInvoiceIds, t, tenantT, selectedYear]);
 
   const groupedData = useMemo<Record<string, GroupData>>(() => {
     if (groupingMode === GROUPING_MODES.NONE) {
@@ -309,12 +295,15 @@ export default function Invoices() {
   const handleCreateStorno = useCallback(
     async (reason: string) => {
       if (!stornoTargetInvoiceId) return;
+      setCreatingStorno(true);
       try {
+        await loadTenantLanguageT(tenant);
         const storno = await createStornoMutation.mutateAsync({
           id: stornoTargetInvoiceId,
           data: { reason },
         });
         const stornoId = storno.id;
+        setCreatingStorno(false);
         setStornoModalVisible(false);
         setStornoTargetInvoiceId(null);
 
@@ -323,7 +312,6 @@ export default function Invoices() {
           try {
             await generateAndUploadInvoicePDF(
               stornoId,
-              t,
               tenant,
               getSetting,
               logoUrl,
@@ -339,6 +327,7 @@ export default function Invoices() {
 
         invalidateData();
       } catch (err) {
+        setCreatingStorno(false);
         // Surface the backend's domain error (e.g. "invoice cannot be
         // cancelled") instead of failing silently with the modal still open.
         notify.error(getErrorMessage(err, t("commissioning.storno_failed")));
@@ -358,136 +347,22 @@ export default function Invoices() {
 
   const normalColumns = useMemo<EditableColumnConfig<InvoiceOverviewRow>[]>(
     () => [
+      documentColumns.deliveryNoteDate,
+      documentColumns.deliveryNoteNumber,
+      documentColumns.orderDate,
+      documentColumns.orderNumber,
+      documentColumns.invoiceDate,
       {
-        title: t("resellers.delivery_note_date"),
-        dataIndex: "delivery_note_date",
-        key: "delivery_note_date",
-        width: "8em",
-        inputType: "date",
-
-        sortable: true,
-
-        render: (_: unknown, record) => formatDate(record.delivery_note_date),
-      },
-      {
-        title: t("resellers.delivery_note_number"),
-        dataIndex: "delivery_note_number",
-        key: "delivery_note_number",
-        width: "12em",
-        inputType: "text",
-
-        sortable: true,
-
-        render: (_: unknown, record) => (
-          <span className="dn-number-cell">
-            {record.delivery_note_is_finalized ? (
-              <>
-                <FinalizedIcon className="icon-check-success" />
-                <span className="sr-only">{t("commissioning.finalized")}</span>
-              </>
-            ) : (
-              <span className="sr-only">
-                {t("commissioning.not_finalized")}
-              </span>
-            )}
-            {record.delivery_note_number}
-            {record.delivery_note_id && (
-              <DeliveryNotePDFButtons
-                deliveryNoteId={record.delivery_note_id}
-                buttonSize="small"
-                buttonType="text"
-                buttonText=""
-                ariaLabel={t("commissioning.download_delivery_note_n", {
-                  number: record.delivery_note_number,
-                })}
-                icon={<DownloadIcon />}
-                className="dn-number-download"
-              />
-            )}
-          </span>
-        ),
-      },
-      {
-        title: <>{t("commissioning.order_date_short")}</>,
-        dataIndex: "order_date",
-        key: "order_date",
-        required: true,
-        width: "8em",
-        align: "left",
-        inputType: "date",
-
-        disabled: true,
-        sortable: true,
-
-        render: (_: unknown, record) => formatDate(record.order_date),
-      },
-      {
-        title: <>{t("resellers.order_number")}</>,
-        dataIndex: "order_number",
-        key: "order_number",
-        required: true,
-        width: "12em",
-        align: "left",
-        inputType: "text",
-
-        disabled: true,
-        sortable: true,
-
-        render: (_: unknown, record) => (
-          <>
-            {record.order_is_finalized ? (
-              <>
-                <FinalizedIcon className="icon-check-success" />
-                <span className="sr-only">{t("commissioning.finalized")}</span>
-              </>
-            ) : (
-              <span className="sr-only">
-                {t("commissioning.not_finalized")}
-              </span>
-            )}
-            {record.order_number}
-          </>
-        ),
-      },
-      {
-        title: <>{t("commissioning.invoice_date_short")}</>,
-        dataIndex: "invoice_date",
-        key: "invoice_date",
-        required: true,
-        width: "8em",
-        align: "left",
-        inputType: "date",
-
-        disabled: true,
-        sortable: true,
-        render: (_: unknown, record) => formatDate(record.invoice_date),
-      },
-      {
+        ...documentColumns.sumNetto,
+        // Only this page groups by week and month, which the hint explains.
         title: (
           <>
             {t("commissioning.invoice_total_amount_netto")}
             <ToolTipIcon title={t("tooltip.invoice_total_amount_netto")} />
           </>
         ),
-        dataIndex: "sum_netto",
-        key: "sum_netto",
-        width: "8em",
-        align: "right",
-        sortable: true,
-        render: (_: unknown, record) =>
-          formatCurrency(parseFloat(record.sum_netto || "0")),
       },
-      {
-        title: t("commissioning.invoice_number"),
-        dataIndex: "invoice_number",
-        key: "invoice_number",
-        width: "12em",
-        inputType: "text",
-
-        sortable: true,
-        render: (_: unknown, record) => <InvoiceNumberCell row={record} />,
-      },
-
+      documentColumns.invoiceNumber,
       {
         title: "",
         dataIndex: "actions",
@@ -507,19 +382,14 @@ export default function Invoices() {
               {!record.has_finalized_invoice && record.has_invoice && (
                 <BulkActionButton
                   selectedIds={[record.id]}
-                  apiFunction={(payload) =>
-                    commissioningBulkFinalizeDocumentsCreate({
-                      ids: payload.ids,
-                      model: "invoice" as const,
-                    })
-                  }
+                  apiFunction={finalizeInvoices}
                   buttonText={t("commissioning.finalize_invoice")}
                   buttonProps={{
                     type: "primary",
                     danger: false,
                     className: "bulk-action-button--flush",
                   }}
-                  onSuccess={handleFinalizeInvoicesSuccess}
+                  onSuccess={handleInvoicesFinalized}
                 />
               )}
               {!record.has_finalized_invoice && record.has_invoice && (
@@ -566,53 +436,31 @@ export default function Invoices() {
               {!record.has_invoice && (
                 <BulkActionButton
                   selectedIds={[record.id]}
-                  apiFunction={(payload) =>
-                    commissioningBulkCreateDocumentsFromOrdersCreate({
-                      ids: payload.ids,
-                      model: "invoice" as const,
-                    })
-                  }
+                  apiFunction={createInvoices}
                   buttonText={t("commissioning.create_invoice")}
                   buttonProps={{
                     type: "primary",
                     className: "bulk-action-button--flush",
                   }}
-                  onSuccess={invalidateData}
+                  onSuccess={handleInvoicesCreated}
                 />
               )}
             </>
           </div>
         ),
       },
-      {
-        title: (
-          <>
-            {t("resellers.sent_via_email")}{" "}
-            <ToolTipIcon title={t("tooltip.sent_via_email")} />
-          </>
-        ),
-        dataIndex: "invoice_has_been_sent_to_reseller",
-        inputType: "checkbox",
-        key: "invoice_has_been_sent_to_reseller",
-        disabled: true,
-        sortable: true,
-      },
-      {
-        title: <>{t("resellers.has_been_sent_to_accounting_at")}</>,
-        dataIndex: "invoice_has_been_sent_to_accounting",
-        key: "invoice_has_been_sent_to_accounting",
-        inputType: "checkbox",
-        disabled: true,
-        sortable: true,
-      },
+      documentColumns.invoiceSentToReseller,
+      documentColumns.invoiceSentToAccounting,
     ],
     [
       t,
-      formatCurrency,
-      formatDate,
+      documentColumns,
       handleOpenModal,
       handleOpenStornoModal,
-      handleFinalizeInvoicesSuccess,
+      createInvoices,
+      finalizeInvoices,
+      handleInvoicesCreated,
+      handleInvoicesFinalized,
       invalidateData,
     ],
   );
@@ -753,11 +601,7 @@ export default function Invoices() {
         {" "}
         <BulkActionButton
           selectedIds={selectedRowKeys}
-          apiFunction={(payload) =>
-            commissioningBulkCreateSummaryInvoiceFromOrdersCreate({
-              ids: payload.ids,
-            })
-          }
+          apiFunction={createSummaryInvoice}
           buttonText={t("commissioning.create_summary_invoice_for_selected")}
           buttonProps={{ type: "primary" }}
           disabled={
@@ -767,17 +611,12 @@ export default function Invoices() {
                 selectedRowKeys.includes(item.id) && item.has_finalized_invoice,
             )
           }
-          onSuccess={invalidateData}
+          onSuccess={handleSummaryInvoiceCreated}
         />
         <ToolTipIcon title={t("tooltip.create_summary_invoice_for_selected")} />
         <BulkActionButton
           selectedIds={selectedRowKeys}
-          apiFunction={(payload) =>
-            commissioningBulkCreateDocumentsFromOrdersCreate({
-              ids: payload.ids,
-              model: "invoice" as const,
-            })
-          }
+          apiFunction={createInvoices}
           buttonText={t("commissioning.create_invoice_for_selected")}
           buttonProps={{ type: "primary" }}
           disabled={
@@ -787,7 +626,7 @@ export default function Invoices() {
                 selectedRowKeys.includes(item.id) && item.has_finalized_invoice,
             )
           }
-          onSuccess={invalidateData}
+          onSuccess={handleInvoicesCreated}
         />
         <ToolTipIcon title={t("tooltip.create_invoice_for_selected")} />
       </div>
@@ -819,12 +658,7 @@ export default function Invoices() {
 
         <BulkActionButton
           selectedIds={selectedRowKeys}
-          apiFunction={(payload) =>
-            commissioningBulkFinalizeDocumentsCreate({
-              ids: payload.ids,
-              model: "invoice" as const,
-            })
-          }
+          apiFunction={finalizeInvoices}
           buttonText={t("commissioning.finalize_invoices")}
           buttonProps={{ type: "primary", danger: true }}
           disabled={
@@ -835,7 +669,7 @@ export default function Invoices() {
                 item.has_finalized_invoice === true,
             )
           }
-          onSuccess={handleFinalizeInvoicesSuccess}
+          onSuccess={handleInvoicesFinalized}
         />
         <ToolTipIcon title={t("tooltip.finalize_invoices")} />
       </div>
@@ -882,7 +716,7 @@ export default function Invoices() {
       <StornoInvoiceModal
         open={stornoModalVisible}
         invoiceLabel={stornoTargetLabel}
-        loading={createStornoMutation.isPending}
+        loading={creatingStorno}
         onCancel={() => {
           setStornoModalVisible(false);
           setStornoTargetInvoiceId(null);

@@ -186,6 +186,42 @@ function resolveLanguage(
   );
 }
 
+type SignedInUser = ReturnType<typeof useAuth>["user"];
+
+/** A language picked signed out in this tab that the user's profile doesn't
+ * hold yet. It wins over the profile's and is saved to it. */
+function carriedLanguagePick(user: SignedInUser): UserLanguageEnum | null {
+  const signedOutPick = user ? readSignedOutPick() : null;
+  return user && signedOutPick && signedOutPick !== user.user_language
+    ? signedOutPick
+    : null;
+}
+
+/** The preferences ``user`` starts with: the signed-in user's saved choices;
+ * signed out, the last ones made in this browser; and for the theme with
+ * neither, the device. */
+function readPreferences(user: SignedInUser, tenantLanguage: string | null) {
+  const userThemePreference = user?.theme;
+  const storedThemePreference = localStorage.getItem("theme");
+  let themePreference: ThemeEnum = ThemeEnum.system;
+  if (isThemePreference(userThemePreference)) {
+    themePreference = userThemePreference;
+  } else if (isThemePreference(storedThemePreference)) {
+    themePreference = storedThemePreference;
+  }
+  return {
+    language: resolveLanguage(
+      carriedLanguagePick(user) ?? user?.user_language,
+      tenantLanguage,
+    ),
+    themePreference,
+    sidebarCollapsed:
+      user?.sidebar_collapsed !== undefined
+        ? user.sidebar_collapsed
+        : localStorage.getItem("sidebarCollapsed") === "true",
+  };
+}
+
 /** Whether the device is set to dark, following it when that changes. */
 function useDeviceIsDark(): boolean {
   const [isDark, setIsDark] = useState(
@@ -258,16 +294,30 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   // decided again when the user signs in or out, and when ``tenantLanguage``
   // arrives with the anonymous tenant fetch — which changes the language only
   // for a visitor who picked none and whose browser names none the app offers.
+  // Theme and sidebar are decided again with it.
+  const [preferencesSource, setPreferencesSource] = useState<{
+    user: SignedInUser;
+    tenantLanguage: string | null;
+  } | null>(null);
+  if (
+    preferencesSource === null ||
+    preferencesSource.user !== user ||
+    preferencesSource.tenantLanguage !== tenantLanguage
+  ) {
+    setPreferencesSource({ user, tenantLanguage });
+    const preferences = readPreferences(user, tenantLanguage);
+    setLanguage(preferences.language);
+    setThemePreference(preferences.themePreference);
+    setSidebarCollapsed(preferences.sidebarCollapsed);
+  }
+
+  // A signed-out pick is dropped once the profile holds it, so a failed save
+  // is tried again the next time the user changes.
   useEffect(() => {
-    // A pick made signed out in this tab wins over the profile and is saved to
-    // it; it's dropped once the profile holds it, so a failed save is tried
-    // again the next time this effect runs.
-    const signedOutPick = user ? readSignedOutPick() : null;
-    if (user && signedOutPick === user.user_language) writeSignedOutPick(null);
-    const carriedPick =
-      user && signedOutPick && signedOutPick !== user.user_language
-        ? signedOutPick
-        : null;
+    if (user && readSignedOutPick() === user.user_language) {
+      writeSignedOutPick(null);
+    }
+    const carriedPick = carriedLanguagePick(user);
     if (user && carriedPick) {
       authPartialUpdate(String(user.id), { user_language: carriedPick })
         .then(() => updateUser({ user_language: carriedPick }))
@@ -275,36 +325,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
           console.warn("Failed to save the language picked before sign-in:", err),
         );
     }
-    const initialLanguage = resolveLanguage(
-      carriedPick ?? user?.user_language,
-      tenantLanguage,
-    );
-    let initialSidebarCollapsed = false;
-
-    // The signed-in user's saved choice; signed out, the last one made in this
-    // browser; and with neither, the device decides.
-    const userThemePreference = user?.theme;
-    const storedThemePreference = localStorage.getItem("theme");
-    let initialThemePreference: ThemeEnum = ThemeEnum.system;
-    if (isThemePreference(userThemePreference)) {
-      initialThemePreference = userThemePreference;
-    } else if (isThemePreference(storedThemePreference)) {
-      initialThemePreference = storedThemePreference;
-    }
-
-    if (user?.sidebar_collapsed !== undefined) {
-      initialSidebarCollapsed = user.sidebar_collapsed;
-    } else {
-      // Check localStorage for sidebar preference
-      const savedSidebarState = localStorage.getItem("sidebarCollapsed");
-      initialSidebarCollapsed = savedSidebarState === "true";
-    }
-
-    setLanguage(initialLanguage);
-    setThemePreference(initialThemePreference);
-    setSidebarCollapsed(initialSidebarCollapsed);
-    applyDayjsLocale(initialLanguage);
-  }, [user, tenantLanguage, updateUser]);
+  }, [user, updateUser]);
 
   // Update dayjs locale when language changes
   useEffect(() => {

@@ -7,8 +7,8 @@ import { splitAtDecimalMark } from "@features/commissioning/utils/splitNumber";
 
 import {
   ComboGroupRow,
-  comboAddOnLabel,
-  comboBaseLabel,
+  ComboAddOn,
+  ComboBaseSize,
   comboColumnWidth,
   comboEdge,
   formatComboCount,
@@ -235,12 +235,21 @@ function ColumnLabels({ layout, t }: { layout: TableLayout; t: TFunction }) {
       />
       {layout.columns.map((column) => (
         <View key={column.key} style={[styles.combo, ...comboCell(layout, column)]}>
-          <Text style={styles.comboSize}>{comboBaseLabel(column, t)}</Text>
+          <ComboBaseSize
+            column={column}
+            comboWidth={layout.comboWidth}
+            style={styles.comboSize}
+            t={t}
+          />
           <View style={styles.addOns}>
             {column.add_ons.map((addOn) => (
-              <Text key={addOn.variation_id} style={styles.addOn}>
-                {comboAddOnLabel(addOn, t)}
-              </Text>
+              <ComboAddOn
+                key={addOn.variation_id}
+                addOn={addOn}
+                comboWidth={layout.comboWidth}
+                style={styles.addOn}
+                t={t}
+              />
             ))}
           </View>
         </View>

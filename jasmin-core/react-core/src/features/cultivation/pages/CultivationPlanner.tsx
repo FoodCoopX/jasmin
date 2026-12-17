@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Select, Slider, Typography } from "antd";
 import type { TFunction } from "i18next";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   cultivationPlanSolutionsChooseCreate,
@@ -16,6 +16,7 @@ import {
 import type {
   CarryoverBlock,
   CultivationBatch,
+  CultivationPlanSolution,
   CultivationPlanSolutionDetail,
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
@@ -89,6 +90,17 @@ function carryoverPlacements(
   }));
 }
 
+/** The selected plan while the year's list holds it, else the chosen one,
+ *  else the newest. */
+function pickListedSolutionId(
+  solutions: readonly CultivationPlanSolution[] | undefined,
+  selectedId: string | undefined,
+): string | undefined {
+  if (!solutions?.length) return undefined;
+  if (solutions.some((s) => s.id === selectedId)) return selectedId;
+  return (solutions.find((s) => s.chosen) ?? solutions[0]).id;
+}
+
 export default function CultivationPlanner() {
   const { t } = useTranslation();
   const { canEditCultivation } = useRoles();
@@ -100,6 +112,7 @@ export default function CultivationPlanner() {
   const [solutionId, setSolutionId] = useState<string | undefined>();
   const [jobId, setJobId] = useState<string | null>(null);
   const [edits, setEdits] = useState<PlacementMap | null>(null);
+  const [editsSolutionId, setEditsSolutionId] = useState(solutionId);
   const [saving, setSaving] = useState(false);
 
   const { data: plots, isLoading: plotsLoading } = useCultivationPlotsList();
@@ -118,19 +131,14 @@ export default function CultivationPlanner() {
       query: { enabled: !!solutionId },
     });
 
-  // Pick the chosen plan (else the newest) whenever the year's list changes.
-  useEffect(() => {
-    if (!solutions?.length) {
-      setSolutionId(undefined);
-      return;
-    }
-    const stillThere = solutions.some((s) => s.id === solutionId);
-    if (stillThere) return;
-    setSolutionId((solutions.find((s) => s.chosen) ?? solutions[0]).id);
-  }, [solutions, solutionId]);
+  const listedSolutionId = pickListedSolutionId(solutions, solutionId);
+  if (listedSolutionId !== solutionId) setSolutionId(listedSolutionId);
 
   // A fresh solution wipes any unsaved hand edits.
-  useEffect(() => setEdits(null), [solutionId]);
+  if (editsSolutionId !== solutionId) {
+    setEditsSolutionId(solutionId);
+    setEdits(null);
+  }
 
   // Already scoped to this year + outdoor by the query above.
   const yearBatches = useMemo<CultivationBatch[]>(

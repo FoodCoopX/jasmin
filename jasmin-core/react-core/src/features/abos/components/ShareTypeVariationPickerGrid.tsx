@@ -126,12 +126,18 @@ export default function ShareTypeVariationPickerGrid({
                           />
                         ) : (
                           <div className="new-subscription-card-placeholder">
-                            {getShareTypeVariationSizeLabel(variation.size)}
+                            {/* A name is too long for the tile and stands
+                                beside it in full. */}
+                            {!variation.size_name &&
+                              getShareTypeVariationSizeLabel(variation.size)}
                           </div>
                         )}
                         <div className="flex-min">
                           <Text strong className="text-14">
-                            {getShareTypeVariationSizeLabel(variation.size)}
+                            {getShareTypeVariationSizeLabel(
+                              variation.size,
+                              variation.size_name,
+                            )}
                           </Text>
                           {variation.active_price_per_delivery && (
                             <div>

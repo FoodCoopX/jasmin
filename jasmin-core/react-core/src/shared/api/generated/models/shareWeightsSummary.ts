@@ -21,6 +21,7 @@ export interface ShareWeightsSummary {
   share_type_variation: string;
   share_type_name: string;
   size: string;
+  size_name: string;
   /**
    * The target of the size's variation that starts latest, in the last week of the range that variation was delivered in.
    * @nullable

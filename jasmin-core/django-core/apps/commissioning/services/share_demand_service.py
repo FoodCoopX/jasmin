@@ -347,11 +347,11 @@ class SubscriptionDemandBackend:
             .values("delivery_station_day_id", "year", "week")
             .annotate(count=Sum(Coalesce("subscription__quantity", 1)))
         )
-        for row in reservation_rows:
-            year_week = (row["year"], row["week"])
+        for reservation_row in reservation_rows:
+            year_week = (reservation_row["year"], reservation_row["week"])
             if year_week in wanted:
-                key = (row["delivery_station_day_id"], *year_week)
-                out[key] = out.get(key, 0) + int(row["count"])
+                key = (reservation_row["delivery_station_day_id"], *year_week)
+                out[key] = out.get(key, 0) + int(reservation_row["count"])
         return out
 
     def peak_occupied_from_week(
@@ -397,8 +397,9 @@ class SubscriptionDemandBackend:
             .values("year", "week")
             .annotate(count=Sum(Coalesce("subscription__quantity", 1)))
         )
-        for row in reservation_rows:
-            per_week[(row["year"], row["week"])] += int(row["count"])
+        for reservation_row in reservation_rows:
+            year_week = (reservation_row["year"], reservation_row["week"])
+            per_week[year_week] += int(reservation_row["count"])
 
         if not per_week:
             return (0, None, None)

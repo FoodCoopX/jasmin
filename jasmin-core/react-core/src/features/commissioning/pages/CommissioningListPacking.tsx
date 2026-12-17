@@ -15,10 +15,11 @@ import {
   useIsMobile,
   useNumberFormat,
   useTenant,
-  useUnitOptions,
-  useVegetableSizeOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import { useCommissioningHarvestSharePlanningList } from "@shared/api/generated/commissioning/commissioning";
 import type {
   CommissioningHarvestSharePlanningListParams,
@@ -211,6 +212,7 @@ function ShareOptionPackingTable({
  */
 export default function CommissioningListPacking() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   // One table per ACTIVE share option — this list is the total of everything
   // needed for packing AND bulk, so it covers every option (bulk or boxed),
   // not just the bulk-packed ones.
@@ -244,7 +246,7 @@ export default function CommissioningListPacking() {
     return day ? Number(day.day_number) : null;
   }, [shareDeliveryDays, selectedDeliveryDayId]);
   const dayName =
-    selectedDayNumber !== null ? getDayName(selectedDayNumber, t) : "";
+    selectedDayNumber !== null ? getDayName(selectedDayNumber, tenantT) : "";
 
   // Same column hooks the other harvest lists use, so the article / unit /
   // size cells render and align identically. Everything is read-only here
@@ -303,8 +305,6 @@ export default function CommissioningListPacking() {
   // PDF. ``handleRowsChange`` is stable and bails when a table reports the same
   // (memoised) rows reference, so it can't loop.
   const isMobile = useIsMobile();
-  const { getUnitLabel } = useUnitOptions();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { getSetting, tenantName, logoUrl } = useTenant();
   // Mirror the on-screen size column (``useAmountUnitSizeColumns``): hidden
   // unless the tenant's ``show_size_column`` setting is truthy.
@@ -322,14 +322,14 @@ export default function CommissioningListPacking() {
     () =>
       shareOptionValues
         .map((value) => ({
-          label: getShareOptionLabel(value, t),
+          label: getShareOptionLabel(value, tenantT),
           rows: (rowsByOption[value] ?? []).map((row) => ({
             id: row.id,
             share_article_name: row.share_article_name,
-            unit_label: row.unit ? getUnitLabel(row.unit) : "",
+            unit_label: row.unit ? getUnitLabelPure(row.unit, tenantT) : "",
             size_label:
               row.size && row.size !== "M"
-                ? getVegetableSizeLabel(row.size)
+                ? getVegetableSizeLabelPure(row.size, tenantT)
                 : "",
             total_amount_text: formatAmountForUnit(
               row.total_amount,
@@ -339,14 +339,7 @@ export default function CommissioningListPacking() {
           })),
         }))
         .filter((group) => group.rows.length > 0),
-    [
-      shareOptionValues,
-      rowsByOption,
-      t,
-      getUnitLabel,
-      getVegetableSizeLabel,
-      format,
-    ],
+    [shareOptionValues, rowsByOption, tenantT, format],
   );
 
   // The PDF covers every share option, so it waits for all of their rows; a
@@ -358,12 +351,12 @@ export default function CommissioningListPacking() {
   const generateFilename = useMemo(
     () =>
       generatePdfFilename([
-        t("commissioning.commissioning_list_packing"),
+        tenantT("commissioning.commissioning_list_packing"),
         selectedYear,
-        formatWeekLabel(selectedWeek, t),
-        formatDayLabel(selectedDayNumber, t),
+        formatWeekLabel(selectedWeek, tenantT),
+        formatDayLabel(selectedDayNumber, tenantT),
       ]),
-    [selectedYear, selectedWeek, selectedDayNumber, t],
+    [selectedYear, selectedWeek, selectedDayNumber, tenantT],
   );
 
   return (
@@ -397,7 +390,7 @@ export default function CommissioningListPacking() {
             showSize={showSize}
             filename={generateFilename}
             buttonText={t("download.commissioning_list_packing")}
-            t={t}
+            t={tenantT}
           />
         </div>
       )}

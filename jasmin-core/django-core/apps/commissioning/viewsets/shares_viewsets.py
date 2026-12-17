@@ -20,7 +20,7 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Concat
+from django.db.models.functions import Concat, NullIf, Round
 from django.http import StreamingHttpResponse
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
@@ -120,6 +120,7 @@ from ..utils.iso_week_utils import week_day_to_date
 from ..utils.lookup import get_or_404
 from ..utils.query_params import validate_query_params
 from ..utils.share_type_variation_amounts import succession_chains
+from ..utils.size_label import csv_size_label, size_label_expression
 from ..utils.sort_order import size_order_annotation
 from ..utils.weight import mean_weight, quantize_weight
 from .base_viewsets import BaseArchivableViewSet, CanBeDeletedDestroyMixin
@@ -204,7 +205,7 @@ class ShareTypeViewSet(
 
         # One query over the active variations instead of one per share type;
         # the serializer reads this map via context.
-        sizes_by_share_type: dict[str, list[str]] = {}
+        sizes_by_share_type: dict[str, list[dict[str, str]]] = {}
         seen_sizes_by_share_type: dict[str, set[str]] = {}
         # Ordered by the variations' ``sort_order`` (then id) so the sizes read
         # in the configured order, not an arbitrary DB order. Dedupe in Python
@@ -213,20 +214,18 @@ class ShareTypeViewSet(
         active_variation_rows = (
             ShareTypeVariation.current.active_at_date(today)
             .order_by("sort_order", "id")
-            .values_list("share_type_id", "size")
+            .values_list("share_type_id", "size", "size_name")
         )
-        for share_type_id, size in active_variation_rows:
+        for share_type_id, size, size_name in active_variation_rows:
             if not size:
                 continue
             seen = seen_sizes_by_share_type.setdefault(share_type_id, set())
             if size in seen:
                 continue
             seen.add(size)
-            sizes_by_share_type.setdefault(share_type_id, []).append(size)
-        sizes_in_use_by_share_type = {
-            share_type_id: ", ".join(sizes)
-            for share_type_id, sizes in sizes_by_share_type.items()
-        }
+            sizes_by_share_type.setdefault(share_type_id, []).append(
+                {"size": size, "size_name": size_name}
+            )
 
         # Per-share-type valid_until lower bound: the latest variation end + a
         # flag for any open-ended (never-ending) variation. One aggregate over
@@ -253,7 +252,7 @@ class ShareTypeViewSet(
             many=True,
             context={
                 **self.get_serializer_context(),
-                "sizes_in_use_by_share_type": sizes_in_use_by_share_type,
+                "active_sizes_by_share_type": sizes_by_share_type,
                 "variation_bounds_by_share_type": variation_bounds_by_share_type,
             },
         )
@@ -371,7 +370,9 @@ class ShareTypeVariationViewSet(
         return super().list(request, *args, **kwargs)
 
     def get_queryset(self) -> QuerySet[ShareTypeVariation]:
-        queryset = ShareTypeVariation.objects.select_related("share_type")
+        queryset = ShareTypeVariation.objects.select_related(
+            "share_type"
+        ).prefetch_related("physical_components")
 
         params = validate_query_params(
             self.request,
@@ -441,12 +442,22 @@ class ShareTypeVariationViewSet(
         # Newest-effective-wins is the caller's job (see ``active_on_date_q``):
         # without the explicit ordering the ``[:1]`` pick is non-deterministic
         # when validity windows overlap on the reference date.
-        active_price_subquery = (
+        active_prices = (
             ShareTypeVariationGrossPrice.current.active_at_date(lookup_date)
             .filter(share_type_variation=OuterRef("pk"))
             .order_by("-valid_from")
-            .values("price_per_delivery")[:1]
         )
+        active_price_subquery = active_prices.values("price_per_delivery")[:1]
+
+        # The gross price net of its tax rate, to the cent and rounded half up
+        # as the money helpers round: the planning compares it with the net
+        # article prices of a share where the size has no sum of them.
+        active_net_price_subquery = active_prices.annotate(
+            net_price_per_delivery=Round(
+                F("price_per_delivery") * 100 / NullIf(100 + F("tax_rate"), Decimal(0)),
+                2,
+            )
+        ).values("net_price_per_delivery")[:1]
 
         active_price_sum_articles_subquery = (
             ShareTypeVariationGrossPrice.current.active_at_date(lookup_date)
@@ -485,6 +496,7 @@ class ShareTypeVariationViewSet(
 
         queryset = queryset.annotate(
             active_price_per_delivery=Subquery(active_price_subquery),
+            active_net_price_per_delivery=Subquery(active_net_price_subquery),
             active_price_sum_articles=Subquery(active_price_sum_articles_subquery),
             active_solidarity_min_price_per_delivery=Subquery(
                 active_solidarity_min_subquery
@@ -1312,8 +1324,10 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
 
         queryset = queryset.annotate(
             delivery_day_number=F("delivery_day__day_number"),
+            share_type_id=F("share_type_variation__share_type"),
             share_type_name=F("share_type_variation__share_type__name"),
             share_type_variation_size=F("share_type_variation__size"),
+            share_type_variation_size_name=F("share_type_variation__size_name"),
             share_type_variation_target_weight=target_weight_in_row_week(
                 "share_type_variation", "year", "delivery_week"
             ),
@@ -1467,7 +1481,8 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             except ValueError:
                 continue
 
-        # Collect all unique variations (sorted). The "Soll" row shows a size's
+        # Collect all unique variations (sorted), keyed on the size, as two sizes
+        # may share a name. The header and the "Soll" row show a size's name and
         # target weight in the last week of the range it was delivered in:
         # ``filtered`` runs week by week, so the last share of a size wins.
         target_weights = target_weights_for(
@@ -1476,9 +1491,9 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         variations: dict[str, dict] = {}
         for share in filtered:
             variation = share.share_type_variation
-            key = f"{variation.share_type.name} {variation.get_size_display()}"
+            key = f"{variation.share_type.name} {variation.size}"
             variations[key] = {
-                "label": key,
+                "label": f"{variation.share_type.name} {csv_size_label(variation)}",
                 # Kept as Decimal (it's a DecimalField) and quantized by the
                 # CSV formatter; a float cast would introduce binary
                 # floating-point drift.
@@ -1500,7 +1515,7 @@ class ShareViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
         ] = {}
         for share in filtered:
             variation = share.share_type_variation
-            key = f"{variation.share_type.name} {variation.get_size_display()}"
+            key = f"{variation.share_type.name} {variation.size}"
             share_weight = mean_weight(
                 [share.weight1, share.weight2, share.weight3, share.weight4]
             )
@@ -1896,7 +1911,7 @@ class ShareDeliveryOverviewViewSet(
                 share_type_variation_string=Concat(
                     F("subscription__share_type_variation__share_type__name"),
                     Value(" - "),
-                    F("subscription__share_type_variation__size"),
+                    size_label_expression("subscription__share_type_variation"),
                     output_field=CharField(),
                 ),
                 quantity=F("subscription__quantity"),
@@ -2048,7 +2063,7 @@ class ShareDeliveryDetailsViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
             share_type_variation_string=Concat(
                 F("subscription__share_type_variation__share_type__name"),
                 Value(" - "),
-                F("subscription__share_type_variation__size"),
+                size_label_expression("subscription__share_type_variation"),
                 output_field=CharField(),
             ),
             quantity=F("subscription__quantity"),
@@ -2134,16 +2149,15 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
             error_cls=ShareTypeVariationNotFound,
         )
 
-        # Capture the OLD components' physical variations BEFORE the rewrite —
-        # changing this virtual variation's component config re-weights how its
-        # demand fans into its physical variations, so the materialised Shares
-        # of BOTH the old and the new physical variations go stale (demand input
-        # via batch_get_physical_variation_totals) and must be recomputed.
-        affected_physical_ids: set = set(
-            VirtualVariationComponent.objects.filter(
+        # The sizes whose demand this moves, and whose materialised Shares go
+        # stale with it: the composed size itself, its components so far (read
+        # BEFORE the rewrite) and the new ones.
+        affected_variation_ids: set[str] = {
+            virtual_variation.pk,
+            *VirtualVariationComponent.objects.filter(
                 virtual_variation_id=virtual_variation_id
-            ).values_list("physical_variation_id", flat=True)
-        )
+            ).values_list("physical_variation_id", flat=True),
+        }
 
         VirtualVariationComponent.objects.filter(
             virtual_variation_id=virtual_variation_id
@@ -2152,7 +2166,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
         if not components:
             virtual_variation.variation_type = ShareTypeVariation.VariationType.PHYSICAL
             virtual_variation.save()
-            recompute_chain_shares(affected_physical_ids)
+            recompute_chain_shares(affected_variation_ids)
             return Response(
                 {
                     "virtual_variation": virtual_variation_id,
@@ -2196,7 +2210,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 physical_variation=physical_variation,
                 quantity=quantity,
             )
-            affected_physical_ids.add(physical_variation.id)
+            affected_variation_ids.add(physical_variation.id)
             created_components.append(
                 {
                     "id": component.id,
@@ -2206,7 +2220,7 @@ class VirtualComponentsViewSet(RolePermissionsMixin, viewsets.ViewSet):
                 }
             )
 
-        recompute_chain_shares(affected_physical_ids)
+        recompute_chain_shares(affected_variation_ids)
         return Response(
             {
                 "virtual_variation": virtual_variation_id,

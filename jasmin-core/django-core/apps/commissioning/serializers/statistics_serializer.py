@@ -85,6 +85,7 @@ class ShareWeightsByWeekSerializer(serializers.Serializer):
         "variation's sort_order and size."
     )
     size = serializers.CharField()
+    size_name = serializers.CharField(allow_blank=True)
     variation_rank = serializers.IntegerField(
         help_text="The variation's place among the response's variations: by "
         "share type rank, then sort_order, then size."
@@ -137,6 +138,7 @@ class ShareWeightsSummarySerializer(serializers.Serializer):
     share_type_variation = serializers.CharField()
     share_type_name = serializers.CharField()
     size = serializers.CharField()
+    size_name = serializers.CharField(allow_blank=True)
     target_weight = serializers.DecimalField(
         max_digits=5,
         decimal_places=3,

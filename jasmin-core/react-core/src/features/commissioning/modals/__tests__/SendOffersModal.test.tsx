@@ -27,6 +27,7 @@ vi.mock("@shared/utils", async (importOriginal) => ({
   notify,
 }));
 
+import { TenantContext } from "@shared/contexts/TenantContext";
 import SendOffersModal from "../SendOffersModal";
 
 type Reseller = { id: string; name: string; sent: boolean; sent_at: string | null };
@@ -157,6 +158,24 @@ describe("SendOffersModal selection and sending", () => {
     expect(notify.info).toHaveBeenCalledWith("commissioning.offers_send_queued");
     expect(notify.success).not.toHaveBeenCalled();
     expect(notify.error).not.toHaveBeenCalled();
+  });
+
+  it("announces no queue where the emails go out within the request", async () => {
+    const user = userEvent.setup();
+    const tenantWithoutEmailRecords = {
+      tenant: { capabilities: { email_templates: false } },
+    } as unknown as React.ComponentProps<typeof TenantContext.Provider>["value"];
+    render(
+      <TenantContext.Provider value={tenantWithoutEmailRecords}>
+        {modal()}
+      </TenantContext.Provider>,
+    );
+
+    await user.click(sendButton());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(notify.info).not.toHaveBeenCalled();
   });
 
   it("sends only the resellers left ticked", async () => {

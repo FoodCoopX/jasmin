@@ -1,3 +1,8 @@
+from .bulk_email_views import (
+    BulkSendDocumentsViaEmailView,
+    BulkSendInvoiceRemindersViaEmailView,
+    BulkSendOffersViaEmailView,
+)
 from .data_import_views import DataImportView
 from .delivery_views import (
     DeliveryStationFeesView,
@@ -20,6 +25,7 @@ from .my_data_views import (
     MyMembershipCancelView,
     MySubscriptionSubscribeView,
 )
+from .offer_pdf_views import UploadOfferPdfView
 from .order_overview_views import CombinedOrderOverviewView
 from .reseller_views import (
     BulkCopyOffersToNextWeekView,
@@ -28,9 +34,6 @@ from .reseller_views import (
     BulkCreateSummaryInvoiceFromOrdersView,
     BulkDeleteDocumentsView,
     BulkFinalizeDocumentsView,
-    BulkSendDocumentsViaEmailView,
-    BulkSendInvoiceRemindersViaEmailView,
-    BulkSendOffersViaEmailView,
     BulkSetToPaidDocumentsView,
     CreateOffersView,
     DaysWithOrdersView,

@@ -1,5 +1,12 @@
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { notify, toApiDate } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
@@ -51,6 +58,21 @@ function buildTourData(tourPlans: StationSlot[][]) {
     .filter((tour) => tour.positions.length > 0);
 }
 
+/** The plan resized to the grid, keeping the stops that still fit. */
+function padTourPlans(
+  tourPlans: StationSlot[][],
+  numberOfTours: number,
+  totalPositions: number,
+): StationSlot[][] {
+  return Array(numberOfTours)
+    .fill(null)
+    .map((_, tourIndex) =>
+      Array(totalPositions)
+        .fill(null)
+        .map((_, i) => tourPlans[tourIndex]?.[i] || null),
+    );
+}
+
 export default function DeliveryTours() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
@@ -74,7 +96,9 @@ export default function DeliveryTours() {
   // Ref to avoid putting deliveryStations in the transform/handler deps (the
   // hook returns a new array ref every render).
   const deliveryStationsRef = useRef<DeliveryStationOption[]>([]);
-  deliveryStationsRef.current = deliveryStations;
+  useLayoutEffect(() => {
+    deliveryStationsRef.current = deliveryStations;
+  });
   const stationKey = deliveryStations.map((station) => station.value).join();
 
   const listParams = useMemo<CommissioningDeliveryToursListParams>(
@@ -111,25 +135,22 @@ export default function DeliveryTours() {
   // the refetch returns the same data and the query keeps its object.
   const [planReload, setPlanReload] = useState(0);
 
-  // Another day starts from an empty grid, not the last day's plan.
-  useEffect(() => {
-    setTourPlans([]);
-  }, [selectedDay]);
-
-  useEffect(() => {
-    if (deliveryStations.length > 0) {
-      const totalPositions = deliveryStations.length + 5;
-      setTourPlans((prev) =>
-        Array(numberOfTours)
-          .fill(null)
-          .map((_, tourIndex) =>
-            Array(totalPositions)
-              .fill(null)
-              .map((_, i) => prev[tourIndex]?.[i] || null),
-          ),
-      );
-    }
-  }, [deliveryStations.length, selectedDay, numberOfTours]);
+  // Another day starts from an empty grid, not the last day's plan, and the
+  // grid follows the number of stations and tours.
+  const gridShape = `${deliveryStations.length}:${numberOfTours}`;
+  const [shapedFor, setShapedFor] = useState<{
+    day: string | null;
+    shape: string;
+  } | null>(null);
+  if (shapedFor?.day !== selectedDay || shapedFor?.shape !== gridShape) {
+    setShapedFor({ day: selectedDay, shape: gridShape });
+    const kept = shapedFor?.day === selectedDay ? tourPlans : [];
+    setTourPlans(
+      deliveryStations.length > 0
+        ? padTourPlans(kept, numberOfTours, deliveryStations.length + 5)
+        : kept,
+    );
+  }
 
   const assignedStationIds = useMemo(() => {
     const assignedIds = new Set<string>();
@@ -200,12 +221,10 @@ export default function DeliveryTours() {
   // The opening day is the first of today's days, else of the later ones,
   // picked once both lists are in so the order they answer in can't change it.
   const openingDaysPending = currentlyActivePending || futurePending;
-  useEffect(() => {
-    if (openingDaysPending || selectedDay !== null) return;
-    if (distinctShareDeliveryDays.length > 0) {
-      setSelectedDay(distinctShareDeliveryDays[0].id ?? null);
-    }
-  }, [openingDaysPending, distinctShareDeliveryDays, selectedDay]);
+  const openingDay = distinctShareDeliveryDays[0]?.id ?? null;
+  if (!openingDaysPending && selectedDay === null && openingDay !== null) {
+    setSelectedDay(openingDay);
+  }
 
   // The day picker lists every day, ended ones too, and falls back to the
   // first of them; the page picks its own opening day instead, so only a day

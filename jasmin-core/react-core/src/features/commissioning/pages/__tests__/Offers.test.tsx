@@ -197,6 +197,10 @@ vi.mock("@features/commissioning/pdfs/forResellers/OfferPDFGenerator", () => ({
   },
 }));
 
+vi.mock("@features/commissioning/pdfs/forResellers/generateOfferPDF", () => ({
+  generateAndUploadOfferPDFs: () => Promise.resolve(),
+}));
+
 // The offers grid's props from its latest render.
 const table = vi.hoisted(() => ({ props: null as unknown }));
 

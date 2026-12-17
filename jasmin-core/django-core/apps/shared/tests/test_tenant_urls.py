@@ -64,6 +64,13 @@ class TestFrontendBaseUrl:
         with schema_context(tenant.schema_name):
             assert frontend_base_url() == "https://farm.example"
 
+    def test_a_host_application_may_set_no_base(self, tenant, settings):
+        del settings.FRONTEND_BASE_URL
+        assert frontend_base_url() == "https://testserver"
+
+        Domain.objects.filter(tenant=tenant).delete()
+        assert frontend_base_url(tenant) == ""
+
     def test_schema_context_lookup_is_one_select(self, tenant):
         with schema_context(tenant.schema_name):
             with CaptureQueriesContext(connection) as queries:

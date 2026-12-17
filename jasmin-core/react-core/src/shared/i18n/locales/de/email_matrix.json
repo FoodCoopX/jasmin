@@ -11,7 +11,8 @@
         "application_approved": "Mitglied eingetragen",
         "application_rejected": "Antrag abgelehnt",
         "welcome_user": "Willkommen",
-        "email_verification_code": "Bestätigungscode"
+        "email_verification_code": "Bestätigungscode",
+        "two_factor_enrolled": "2FA eingerichtet"
     },
     "commissioning": {
         "trial_converted": "Probe → Mitglied",

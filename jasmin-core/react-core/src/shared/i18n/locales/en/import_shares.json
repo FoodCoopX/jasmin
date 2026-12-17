@@ -62,7 +62,7 @@
   "explainer": {
     "title": "About this page",
     "apply_heading": "When applying",
-    "apply_body": "Year and week of every row must match the week picked above. Applying recalculates the week's planning and lists and copies its amounts into the following week as an estimate until that week's own file is applied. The same file can be uploaded only once for the same week.",
+    "apply_body": "Year and week of every row must match the week picked above. Applying recalculates the week's planning and lists and copies its amounts into the following week as an estimate until that week's own file is applied. The file in force for a week can't be uploaded again, a superseded one can. For a week without deliveries, upload a file with only the header row: that removes the estimate too.",
     "reimport_heading": "Re-importing the same week",
     "reimport_body": "You can upload a new file for the same week at any time. When you press 'Apply to database', the previous batch is automatically marked as superseded and the new quantities replace it. Nothing is overwritten before you click Apply.",
     "csv_heading": "CSV format",

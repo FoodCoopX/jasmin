@@ -6,8 +6,8 @@ run and the container start call ``export_gdpr_ledger || true``, which turns
 ``set -e`` off inside the function: every step has to check its own status, or
 a merge a full disk cut short replaces the ledger, and its off-host copy with
 it. These tests run the script's ledger section under ``sh`` in that state,
-with ``psql``, the encryption and the off-host push stubbed, and ``sort`` or
-``mv`` failing the way they fail on a full disk.
+with ``psql``, ``flock``, the encryption and the off-host push stubbed, and
+``sort``, ``mv`` or ``mktemp`` failing the way they fail on a full disk.
 """
 
 from __future__ import annotations
@@ -22,23 +22,45 @@ import pytest
 
 BACKUP_SH = Path(__file__).resolve().parents[5] / "backups" / "backup.sh"
 LEDGER_NAME = "gdpr-deletion-ledger.jsonl"
+UNPUSHED_NAME = f"{LEDGER_NAME}.gpg.unpushed"
+SCRATCH_PREFIX = ".gdpr-ledger-scratch."
 
 SEEDED = sorted(f'{{"id": "erasure-{n:04d}", "schema": "t1"}}' for n in range(40))
 NEW_ENTRY = '{"id": "new-0001", "schema": "t2"}'
 
 # Sets -e like the script and calls the export the way its callers do, so the
-# function body runs with -e off.
+# function body runs with -e off; LEDGER_STRICT=1 asks for the strict export.
+# The push fails, as push_offsite does, while the file push.fails exists.
 _HARNESS = """set -eu
 BACKUP_DIR="$1"
 DB_HOST=postgres DB_PORT=5432 DB_USER=backup DB_NAME=jasmin
+OFFSITE_FAILED=0
 encrypt_gpg() { cat > "$1"; }
-push_offsite() { cp "$1" "${BACKUP_DIR}/pushed.gpg"; }
+push_offsite() {
+    if [ -f "${BACKUP_DIR}/push.fails" ]; then
+        OFFSITE_FAILED=1
+    else
+        cp "$1" "${BACKUP_DIR}/pushed.gpg"
+    fi
+}
 @LEDGER_SECTION@
 status=0
-export_gdpr_ledger || status=$?
+export_gdpr_ledger ${LEDGER_STRICT:+strict} || status=$?
 echo "export returned ${status}"
 exit "$status"
 """
+
+# The script's own dispatch, set -e on, as restore.sh and cron call it:
+# ``sh -c <this> sh <backups dir> ledger [--strict]``.
+_DISPATCH_HARNESS = """set -eu
+BACKUP_DIR="$1"
+shift
+DB_HOST=postgres DB_PORT=5432 DB_USER=backup DB_NAME=jasmin
+OFFSITE_FAILED=0
+encrypt_gpg() { cat > "$1"; }
+push_offsite() { cp "$1" "${BACKUP_DIR}/pushed.gpg"; }
+@LEDGER_SECTION@
+@DISPATCH@"""
 
 # psql reads its SQL from stdin, kept in <schema>.sql (list.sql for the tenant
 # list), and gets the schema as the variable ``schema``. It prints the tenant
@@ -87,10 +109,12 @@ class Backups:
         path.write_text("#!/bin/sh\n" + body)
         path.chmod(0o755)
 
+    @property
+    def unpushed(self) -> Path:
+        return self.dir / UNPUSHED_NAME
+
     def leftovers(self) -> list[str]:
-        return [
-            p.name for p in self.dir.iterdir() if p.suffix in {".rows", ".part", ".new"}
-        ]
+        return [p.name for p in self.dir.iterdir() if p.name.startswith(SCRATCH_PREFIX)]
 
 
 @pytest.fixture
@@ -112,19 +136,35 @@ def backups(tmp_path: Path) -> Backups:
     backups.ledger.write_text(seeded)
     backups.encrypted.write_text(seeded)
     backups.stub("psql", _PSQL)
+    backups.stub("flock", "exit 0\n")
     backups.tenant_rows("t1", f"{SEEDED[0]}\n")
     backups.tenant_rows("t2", f"{NEW_ENTRY}\n")
     return backups
 
 
-def run_export(
-    backups: Backups, ledger_section: str
-) -> subprocess.CompletedProcess[str]:
-    env = {
-        **os.environ,
+def _env(backups: Backups, **extra: str) -> dict[str, str]:
+    return {
+        **{
+            key: value
+            for key, value in os.environ.items()
+            if key not in {"LEDGER_STRICT", "LEDGER_SKIPPED_FILE"}
+        },
         "PATH": f"{backups.bin}{os.pathsep}{os.environ['PATH']}",
         "LC_ALL": "C",
+        **extra,
     }
+
+
+def run_export(
+    backups: Backups,
+    ledger_section: str,
+    *,
+    strict: bool = False,
+    skipped_file: Path | None = None,
+) -> subprocess.CompletedProcess[str]:
+    extra = {"LEDGER_STRICT": "1"} if strict else {}
+    if skipped_file is not None:
+        extra["LEDGER_SKIPPED_FILE"] = str(skipped_file)
     return subprocess.run(
         [
             "sh",
@@ -133,7 +173,24 @@ def run_export(
             "sh",
             str(backups.dir),
         ],
-        env=env,
+        env=_env(backups, **extra),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def run_dispatch(
+    backups: Backups, ledger_section: str, *args: str, **extra: str
+) -> subprocess.CompletedProcess[str]:
+    script = BACKUP_SH.read_text()
+    dispatch = script[script.index('case "${1:-scheduled}" in') :]
+    harness = _DISPATCH_HARNESS.replace("@LEDGER_SECTION@", ledger_section).replace(
+        "@DISPATCH@", dispatch
+    )
+    return subprocess.run(
+        ["sh", "-c", harness, "sh", str(backups.dir), *args],
+        env=_env(backups, **extra),
         capture_output=True,
         text=True,
         timeout=60,
@@ -237,10 +294,10 @@ class TestLedgerExport:
         assert backups.ledger.read_text().splitlines() == sorted([*SEEDED, NEW_ENTRY])
         assert backups.leftovers() == []
 
-    def test_a_rows_file_it_cannot_write_fails_the_export_not_the_script(
+    def test_a_scratch_directory_it_cannot_create_fails_the_export_not_the_script(
         self, backups, ledger_section
     ):
-        (backups.dir / f"{LEDGER_NAME}.rows").mkdir()
+        backups.stub("mktemp", 'echo "mktemp: stub failure" >&2\nexit 1\n')
 
         result = run_export(backups, ledger_section)
 
@@ -248,6 +305,38 @@ class TestLedgerExport:
         assert "export returned 1" in result.stdout
         assert backups.ledger.read_text().splitlines() == SEEDED
         assert not backups.pushed.exists()
+
+    def test_a_lock_it_cannot_take_fails_the_export(self, backups, ledger_section):
+        backups.stub("flock", "exit 1\n")
+
+        result = run_export(backups, ledger_section)
+
+        assert result.returncode == 1
+        assert "cannot lock" in result.stderr
+        assert_ledger_untouched(backups)
+
+    def test_a_scratch_directory_a_killed_run_left_is_removed(
+        self, backups, ledger_section
+    ):
+        (backups.dir / f"{SCRATCH_PREFIX}killed").mkdir()
+        (backups.dir / f"{SCRATCH_PREFIX}killed" / "rows").write_text('{"id": "cut')
+
+        result = run_export(backups, ledger_section)
+
+        assert result.returncode == 0, result.stderr
+        assert backups.leftovers() == []
+
+    def test_scratch_files_an_older_script_left_are_removed(
+        self, backups, ledger_section
+    ):
+        for suffix in ("rows", "part", "new"):
+            (backups.dir / f"{LEDGER_NAME}.{suffix}").write_text('{"id": "cut')
+
+        result = run_export(backups, ledger_section)
+
+        assert result.returncode == 0, result.stderr
+        for suffix in ("rows", "part", "new"):
+            assert not (backups.dir / f"{LEDGER_NAME}.{suffix}").exists()
 
     def test_a_failed_replace_keeps_the_ledger(self, backups, ledger_section):
         backups.stub("mv", 'echo "mv: stub failure" >&2\nexit 1\n')
@@ -258,3 +347,129 @@ class TestLedgerExport:
         assert "cannot replace" in result.stderr
         assert "ledger updated" not in result.stdout
         assert_ledger_untouched(backups)
+
+
+class TestStrictExport:
+    def test_it_fails_on_a_tenant_it_could_not_read_after_merging_the_others(
+        self, backups, ledger_section
+    ):
+        backups.tenant_rows("t1", "", status=1)
+
+        result = run_export(backups, ledger_section, strict=True)
+
+        assert result.returncode == 3
+        assert "the strict export fails" in result.stderr
+        assert backups.ledger.read_text().splitlines() == sorted([*SEEDED, NEW_ENTRY])
+        assert backups.pushed.read_text() == backups.ledger.read_text()
+
+    def test_it_passes_when_every_tenant_was_read(self, backups, ledger_section):
+        result = run_export(backups, ledger_section, strict=True)
+
+        assert result.returncode == 0, result.stderr
+
+    def test_it_names_the_tenants_it_could_not_read(
+        self, backups, ledger_section, tmp_path
+    ):
+        backups.tenant_rows("t1", "", status=1)
+        backups.tenant_rows("t2", "", status=1)
+        skipped = tmp_path / "skipped"
+        skipped.write_text("")
+
+        result = run_export(backups, ledger_section, strict=True, skipped_file=skipped)
+
+        assert result.returncode == 3
+        assert skipped.read_text() == "t1\nt2\n"
+
+    def test_a_file_it_cannot_name_them_in_fails_it_outright(
+        self, backups, ledger_section, tmp_path
+    ):
+        backups.tenant_rows("t1", "", status=1)
+
+        result = run_export(
+            backups,
+            ledger_section,
+            strict=True,
+            skipped_file=tmp_path / "missing" / "skipped",
+        )
+
+        assert result.returncode == 1
+        assert "cannot write" in result.stderr
+
+
+class TestDispatch:
+    def test_ledger_strict_ends_the_script_with_3(
+        self, backups, ledger_section, tmp_path
+    ):
+        backups.tenant_rows("t1", "", status=1)
+        skipped = tmp_path / "skipped"
+
+        result = run_dispatch(
+            backups,
+            ledger_section,
+            "ledger",
+            "--strict",
+            LEDGER_SKIPPED_FILE=str(skipped),
+        )
+
+        assert result.returncode == 3
+        assert skipped.read_text() == "t1\n"
+        assert backups.ledger.read_text().splitlines() == sorted([*SEEDED, NEW_ENTRY])
+
+    def test_ledger_without_strict_carries_on_past_an_unreadable_tenant(
+        self, backups, ledger_section
+    ):
+        backups.tenant_rows("t1", "", status=1)
+
+        result = run_dispatch(backups, ledger_section, "ledger")
+
+        assert result.returncode == 0, result.stderr
+
+    def test_an_unknown_ledger_option_prints_the_usage(self, backups, ledger_section):
+        result = run_dispatch(backups, ledger_section, "ledger", "--bogus")
+
+        assert result.returncode == 2
+        assert "Usage: backup.sh ledger [--strict]" in result.stderr
+        assert_ledger_untouched(backups)
+
+
+class TestEncryptedCopyRetries:
+    def test_a_failed_push_is_retried_while_the_ledger_is_unchanged(
+        self, backups, ledger_section
+    ):
+        (backups.dir / "push.fails").touch()
+
+        failed = run_export(backups, ledger_section)
+
+        assert failed.returncode == 0, failed.stderr
+        assert backups.unpushed.exists()
+        (backups.dir / "push.fails").unlink()
+
+        retried = run_export(backups, ledger_section)
+
+        assert retried.returncode == 0, retried.stderr
+        assert backups.pushed.read_text() == backups.ledger.read_text()
+        assert not backups.unpushed.exists()
+
+    def test_a_copy_older_than_the_ledger_is_encrypted_again(
+        self, backups, ledger_section
+    ):
+        backups.tenant_rows("t2", f"{SEEDED[1]}\n")
+        backups.encrypted.write_text("an encryption cut short")
+        hour_ago = backups.ledger.stat().st_mtime - 3600
+        os.utime(backups.encrypted, (hour_ago, hour_ago))
+
+        result = run_export(backups, ledger_section)
+
+        assert result.returncode == 0, result.stderr
+        assert backups.encrypted.read_text() == backups.ledger.read_text()
+        assert backups.pushed.read_text() == backups.ledger.read_text()
+
+    def test_a_missing_copy_is_encrypted_again(self, backups, ledger_section):
+        backups.tenant_rows("t2", f"{SEEDED[1]}\n")
+        backups.encrypted.unlink()
+
+        result = run_export(backups, ledger_section)
+
+        assert result.returncode == 0, result.stderr
+        assert backups.encrypted.read_text() == backups.ledger.read_text()
+        assert backups.pushed.read_text() == backups.ledger.read_text()

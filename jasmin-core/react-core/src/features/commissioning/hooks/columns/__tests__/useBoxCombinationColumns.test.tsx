@@ -33,13 +33,15 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   return { useTenant: () => tenant };
 });
 
+import { textWidth } from "@shared/utils/nameColumnWidth";
 import { useBoxCombinationColumns } from "../useBoxCombinationColumns";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
-const addOn = (shortName: string, size: string, rank: number): PackingBoxesMatrixAddOn => ({
+const addOn = (shortName: string, size: string, rank: number, sizeName = ""): PackingBoxesMatrixAddOn => ({
   variation_id: `v-${shortName}-${size}`,
   size,
+  size_name: sizeName,
   sort_order: 0,
   share_type_id: `st-${shortName}`,
   share_type_short_name: shortName,
@@ -58,11 +60,13 @@ function combination(
   size: string,
   sortOrder: number,
   addOns: PackingBoxesMatrixAddOn[] = [],
+  sizeName = "",
 ): PackingBoxesMatrixColumn {
   return {
     key,
     base_variation_id: `v-${key}`,
     base_size: size,
+    base_size_name: sizeName,
     base_sort_order: sortOrder,
     base_share_type_id: base.id,
     base_share_type_name: base.shortName,
@@ -79,6 +83,7 @@ const orphan = (key: string, addOns: PackingBoxesMatrixAddOn[], baseCount: numbe
   key,
   base_variation_id: null,
   base_size: "",
+  base_size_name: "",
   base_sort_order: 0,
   base_share_type_id: null,
   base_share_type_name: "",
@@ -140,6 +145,17 @@ describe("useBoxCombinationColumns layout", () => {
     ]);
   });
 
+  it("labels a base size and an add-on by their names where they have one", () => {
+    const groups = columnsFor([
+      combination("c-veg-m-honey", VEG, "M", 1, [addOn("HONIG", "S", 0, "Jar")], "Family box"),
+      combination("c-veg-s-bread", VEG, "S", 0, [BREAD_L]),
+    ]);
+
+    expect(layout(groups)).toEqual([
+      ["GEM", ["commissioning.SBROT·commissioning.L", "Family boxHONIG·Jar"]],
+    ]);
+  });
+
   it("puts add-on boxes without a base under a 'no base' group after the real ones", () => {
     const groups = columnsFor([
       orphan("c-none-honey", [HONEY_M], 2),
@@ -159,6 +175,22 @@ describe("useBoxCombinationColumns layout", () => {
     const [group] = columnsFor([combination("combo_v1|", VEG, "M", 0)], { width: "7em" });
 
     expect(group.children?.[0]).toMatchObject({ key: "combo_v1|", dataIndex: "combo_v1|", align: "center", width: "7em" });
+  });
+
+  it("widens a combination for the names of its sizes only", () => {
+    const longName = "mittelmittelmittel";
+    const [group] = columnsFor([
+      combination("a-codes", VEG, "S", 0, [HONEY_M, BREAD_L]),
+      combination("b-base", VEG, "M", 1, [], longName),
+      combination("c-add-on", VEG, "L", 2, [addOn("HONIG", "M", 0, longName)]),
+    ]);
+    const [codes, namedBase, namedAddOn] = group.children ?? [];
+
+    expect(codes.width).toBe("5em");
+    expect(parseFloat(String(namedBase.width))).toBeGreaterThan(textWidth(longName));
+    expect(parseFloat(String(namedAddOn.width))).toBeGreaterThan(
+      textWidth("L") + 0.7 * textWidth(`HONIG·${longName}`),
+    );
   });
 
   it("has no columns for a scope without boxes", () => {

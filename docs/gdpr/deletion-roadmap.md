@@ -65,11 +65,13 @@ reseller, or any combination of them:
   `changes` and label wiped).
 - Files on disk: the SEPA export files and the reseller invoice and
   delivery-note PDFs/XML older than the ten-year window are deleted; files
-  still inside the window stay.
+  still inside the window stay. The offer PDFs sent to a reseller stay as well:
+  `cleanup_offer_pdfs` deletes them after six full calendar years, with or
+  without an erasure.
 - A `DeletionLog` row records the erasure.
 
-`anonymise_long_cancelled_members` (daily, 03:00) erases ex-members with a
-login ten years after their exit, tenant by tenant through
+`anonymise_long_cancelled_members` (daily, 03:00) erases ex-members ten years
+after their exit, with a login or without one, tenant by tenant through
 `apps.shared.tenants.sweep.for_each_tenant`. A login that also holds a staff or
 customer role outlives its member: the sweep erases the member alone and
 releases the login, which keeps its account and loses only the member role
@@ -98,6 +100,13 @@ in the header of `backups/restore.sh`; `scripts/restore_drill.sh` dry-runs the
 replay on every drill. A subject whose retention obligation came back with the
 restore is listed instead of erased, for the office to re-enter what the
 restore undid (a share paid back, an invoice settled) and then erase.
+
+A restore leaves full copies of the database that no later erasure reaches:
+the database it replaced (`<db>_pre_restore_<UTC time>`), a restored copy a
+run left unswapped (`<db>_restore`), and the restored copy a swap back sets
+aside (`<db>_restored_<UTC time>`). Each is kept only until the restored data
+has proven good, and `scripts/deploy.sh` lists them with their size on every
+deploy that finds the database running, until they are dropped.
 
 ---
 

@@ -24,6 +24,7 @@ import type {
 } from "@shared/api/generated/models";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { useInvalidateAfterTableMutation } from "@hooks/useInvalidateAfterTableMutation";
+import { offerResellerInfo } from "@features/commissioning/pdfs/forResellers/resellerPdfData";
 import { useOfferGroups } from "./useOfferGroups";
 import { useShareArticles } from "./useShareArticles";
 
@@ -141,14 +142,7 @@ export function useOffersData({
 
   const resellersForPdf = useMemo(() => {
     if (!usePersonalizedOffers || sendingStatus.length === 0) return undefined;
-    return sendingStatus.map((s) => ({
-      reseller_name: String(s.name ?? ""),
-      reseller_address: String(s.address ?? ""),
-      reseller_zip: String(s.zip_code ?? ""),
-      reseller_city: String(s.city ?? ""),
-      // reseller_country: s.country ? String(s.country) : undefined,
-      reseller_uid: s.uid ? String(s.uid) : undefined,
-    }));
+    return sendingStatus.map(offerResellerInfo);
   }, [usePersonalizedOffers, sendingStatus]);
 
   const allFinalized = useMemo(() => {

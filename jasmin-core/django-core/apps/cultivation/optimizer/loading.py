@@ -379,6 +379,9 @@ def load_carryover(
         year=year - 1, occupied_until_week__isnull=False
     ).select_related("vegetable", "cultivation_break_family")
     for planting in history:
+        until_week = planting.occupied_until_week
+        if until_week is None:  # the query leaves these out; narrows the type
+            continue
         # Hand-entered history need not name a vegetable; fall back to the
         # rotation family, which it always has.
         label = (
@@ -391,7 +394,7 @@ def load_carryover(
                 plot_id=planting.plot_id,
                 start_cell=planting.start_cell,
                 cell_count=planting.cell_count,
-                until_week=planting.occupied_until_week,
+                until_week=until_week,
                 label=label,
             )
         )

@@ -7,7 +7,7 @@
  * ("peak") ISO week's occupancy across that range, the capacity, the free
  * slots and which week is tightest. It reads the EXACT same per-week
  * ``capacity_by_week`` + ``termCapacity`` evaluator the new-subscription modal
- * and the Abos select use, so this panel is the visual single-source-of-truth:
+ * and the Subscriptions select use, so this panel is the visual single-source-of-truth:
  * if it says "full", a save for an overlapping term waiting_lists — and vice versa.
  *
  * The capacity window is fetched wide + fixed by the parent (this year + next);
@@ -175,6 +175,9 @@ export function CapacityOverview({
         disabled: true,
         align: "left",
         sortable: true,
+        className: variations.some((variation) => variation.size_name)
+          ? "text-nowrap"
+          : undefined,
       },
       {
         title: <>{t("abos.capacity_col_capacity")}</>,
@@ -258,7 +261,7 @@ export function CapacityOverview({
         },
       },
     ],
-    [t],
+    [t, variations],
   );
 
   // Drop quick-range presets that fall entirely outside the fetched window

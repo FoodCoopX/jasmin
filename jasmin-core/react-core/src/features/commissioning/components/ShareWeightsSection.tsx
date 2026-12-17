@@ -13,6 +13,7 @@ import type {
 } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
 import { ExportCsvShareWeights } from "@features/commissioning/modals";
+import OpenShareTypeVariationsButton from "./OpenShareTypeVariationsButton";
 import {
   EditableTable,
   gatedByPermissionOnlyEdit,
@@ -25,6 +26,7 @@ import type {
 } from "@shared/tables/BasicEditableTable/types";
 import { DownloadIcon } from "@shared/icons";
 import { ExplainerText } from "@shared/ui";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import {
   useInvalidateAfterTableMutation,
   useIsMobile,
@@ -117,14 +119,31 @@ export default function ShareWeightsSection({
         dataIndex: "share_type_name",
         key: "share_label",
         readOnly: true,
-        width: "14em",
+        width: widthForNames(
+          "14em",
+          data.map(
+            (row) =>
+              row.share_type_variation_size_name &&
+              `${row.share_type_name ?? ""} ${row.share_type_variation_size_name}`,
+          ),
+          { besideName: 2 },
+        ),
         render: (_: unknown, record: ShareRow) => {
           const typeName = record.share_type_name ?? "";
           const sizeLabel = getShareTypeVariationSizeLabel(
             record.share_type_variation_size ?? "",
+            record.share_type_variation_size_name,
           );
-          // lint-allow: no-raw-decimal — both args are display strings, not numbers.
-          return `${typeName} ${sizeLabel}`.trim();
+          return (
+            <>
+              {/* lint-allow: no-raw-decimal -- both are display strings, not numbers */}
+              {`${typeName} ${sizeLabel}`.trim()}
+              <OpenShareTypeVariationsButton
+                shareTypeId={record.share_type_id}
+                shareTypeName={typeName}
+              />
+            </>
+          );
         },
       },
       {
@@ -176,7 +195,7 @@ export default function ShareWeightsSection({
         },
       },
     ],
-    [t, getShareTypeVariationSizeLabel, format],
+    [t, getShareTypeVariationSizeLabel, format, data],
   );
 
   return (

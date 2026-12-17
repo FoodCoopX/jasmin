@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useRoles } from "@shared/auth";
 import { CleaningListPDFGenerator } from "@features/commissioning/pdfs";
 import AdditionalTheoreticalSummaryList from "@features/commissioning/components/AdditionalTheoreticalSummaryList";
 
 export default function CleaningList() {
+  const { t } = useTranslation();
   // The crew reads the list; only office and admin plan cleaning amounts.
   const { isOffice } = useRoles();
 
@@ -20,13 +22,11 @@ export default function CleaningList() {
       additionalTooltipKey="tooltip.additional_theoretical_clean_amount"
       amountColumnTitleKey="commissioning.amount_cleaning_list"
       totalAmountTextField="computed_total_clean_amount_text"
-      renderPdf={(data, { filename, t, ...documentProps }) => (
+      renderPdf={(data, documentProps) => (
         <CleaningListPDFGenerator
           {...documentProps}
           data={data}
-          filename={filename}
           buttonText={t("download.cleaning_list")}
-          t={t}
         />
       )}
     />

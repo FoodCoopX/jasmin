@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import {
   Fragment,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -113,6 +113,29 @@ const termsCategory = (
     },
   ],
 });
+
+/** The settings form as the stored tenant row fills it. */
+const tenantFormSettings = (tenant: Record<string, unknown>) => {
+  const currentSettings = tenantToUISettings(tenant);
+
+  // Fill the TenantSettings fields from the stored row (current_settings), because
+  // that row is what this form saves. The merged `settings` show the mode in effect,
+  // which a host such as Tapir can force on; saving that back would store a choice
+  // nobody made.
+  const tenantSettingsOverlay =
+    (tenant.current_settings as Record<string, unknown> | undefined) || {};
+  for (const overlayKey of TENANT_SETTINGS_OVERLAY_KEYS) {
+    if (overlayKey in tenantSettingsOverlay) {
+      currentSettings[overlayKey] = tenantSettingsOverlay[overlayKey];
+    }
+  }
+  // A word the farm hasn't picked stays out of the form, so no save stores
+  // the host's; its select shows that one as the default.
+  for (const termKey of ["station_term", "share_term"]) {
+    if (currentSettings[termKey] == null) delete currentSettings[termKey];
+  }
+  return currentSettings;
+};
 
 export default function ConfigurationApp() {
   const [tenantData, setTenantData] = useState<Record<string, unknown>>({});
@@ -394,69 +417,15 @@ export default function ConfigurationApp() {
     ],
   );
 
-  // Sync state from tenant data
-  const tenantIdRef = useRef(tenant?.id);
-  tenantIdRef.current = tenant?.id;
-
-  useEffect(() => {
-    if (!tenant?.id) {
-      setLoading(false);
-      return;
-    }
-
-    // Don't overwrite local changes
-    if (hasChanges || saving) return;
-
-    const currentSettings = tenantToUISettings(
-      tenant as Record<string, unknown>,
-    );
-
-    // Fill the TenantSettings fields from the stored row (current_settings), because
-    // that row is what this form saves. The merged `settings` show the mode in effect,
-    // which a host such as Tapir can force on; saving that back would store a choice
-    // nobody made.
-    const tenantSettingsOverlay =
-      ((tenant as Record<string, unknown>).current_settings as
-        | Record<string, unknown>
-        | undefined) || {};
-    for (const overlayKey of TENANT_SETTINGS_OVERLAY_KEYS) {
-      if (overlayKey in tenantSettingsOverlay) {
-        currentSettings[overlayKey] = tenantSettingsOverlay[overlayKey];
-      }
-    }
-    // A word the farm hasn't picked stays out of the form, so no save stores
-    // the host's; its select shows that one as the default.
-    for (const termKey of ["station_term", "share_term"]) {
-      if (currentSettings[termKey] == null) delete currentSettings[termKey];
-    }
-    // Dynamic: every saveable column on the Tenant payload flows through.
-    // Add a new column to ``apps/shared/tenants/models.Tenant`` → it appears
-    // here without an edit. The denylist of non-saveable keys (id, domains,
-    // logo URL, etc.) lives in ``tenantSettingsMapping``.
-    const currentTenantData: Record<string, unknown> = tenantToSaveablePayload(
-      tenant as Record<string, unknown> | null | undefined,
-    );
-
-    setSettings(currentSettings);
-    setTenantData(currentTenantData);
-    setLoading(false);
-    // Re-seed whenever the tenant OBJECT changes — not just on a different
-    // id — so the auth-gated ``settings`` overlay that arrives later via
-    // ``refreshTenantFull`` (the TENANT_SETTINGS_OVERLAY_KEYS block above) is
-    // picked up. Keying on ``tenant?.id`` alone misses it: the slim anonymous
-    // ``tenantsCurrentRetrieve`` sets the id first WITHOUT the overlay, and the
-    // later merge keeps the same id so an id-only dep never re-fires, leaving
-    // overlay-backed inputs on their stale defaults. The ``hasChanges ||
-    // saving`` guard above still protects in-progress edits. (TenantContext
-    // memoizes the value, so this only re-fires on a real data change.)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-seeds on tenant data, not on draft state
-  }, [tenant]);
-
   // Stable refs for save handler
+  const tenantIdRef = useRef(tenant?.id);
   const tenantDataRef = useRef(tenantData);
-  tenantDataRef.current = tenantData;
   const settingsStateRef = useRef(settings);
-  settingsStateRef.current = settings;
+  useLayoutEffect(() => {
+    tenantIdRef.current = tenant?.id;
+    tenantDataRef.current = tenantData;
+    settingsStateRef.current = settings;
+  });
 
   // Save handler — uses refs to avoid depending on tenantData/settings.
   // ``useAutoSave`` owns the ``saving`` / ``hasChanges`` flags around
@@ -514,6 +483,31 @@ export default function ConfigurationApp() {
     enabled: !loading && Boolean(tenant?.id),
     save: handleSave,
   });
+
+  // Re-seed the draft whenever the tenant OBJECT changes — not just on a
+  // different id — so the auth-gated ``settings`` overlay that arrives later
+  // via ``refreshTenantFull`` is picked up. Keying on ``tenant?.id`` alone
+  // misses it: the slim anonymous ``tenantsCurrentRetrieve`` sets the id first
+  // WITHOUT the overlay, and the later merge keeps the same id. In-progress
+  // edits are never overwritten, and merely toggling ``hasChanges``/``saving``
+  // never re-seeds. (TenantContext memoizes the value, so this only re-seeds on
+  // a real data change.)
+  const [seededTenant, setSeededTenant] = useState<typeof tenant>();
+  if (tenant !== seededTenant) {
+    setSeededTenant(tenant);
+    if (!tenant?.id) {
+      setLoading(false);
+    } else if (!hasChanges && !saving) {
+      const tenantRow = tenant as Record<string, unknown>;
+      setSettings(tenantFormSettings(tenantRow));
+      // Dynamic: every saveable column on the Tenant payload flows through.
+      // Add a new column to ``apps/shared/tenants/models.Tenant`` → it appears
+      // here without an edit. The denylist of non-saveable keys (id, domains,
+      // logo URL, etc.) lives in ``tenantSettingsMapping``.
+      setTenantData(tenantToSaveablePayload(tenantRow));
+      setLoading(false);
+    }
+  }
 
   const handleSettingChange = useCallback(
     (key: string, value: unknown, fieldType?: string) => {

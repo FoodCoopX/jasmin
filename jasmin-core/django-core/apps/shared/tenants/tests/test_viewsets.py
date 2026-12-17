@@ -1,4 +1,6 @@
-"""``update_current_settings`` validates the values a request CHANGES.
+"""The tenant's own fields, and how ``update_current_settings`` validates.
+
+``update_current_settings`` validates the values a request CHANGES.
 
 The configuration pages autosave by echoing the whole fetched settings row
 back, so every setting is present in every payload. Validation therefore keys
@@ -15,7 +17,9 @@ import datetime
 import pytest
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.test import APIClient
 
+from apps.commissioning.tests.factories import JasminUserFactory
 from apps.shared.tenants.models import TenantSettings
 
 INVALID_VALUE_CODE = "tenant_settings.invalid_value"
@@ -49,6 +53,23 @@ def _put(api_client, tenant, settings_payload):
 
 def _current(tenant) -> TenantSettings:
     return TenantSettings.objects.get(tenant=tenant, valid_until=None)
+
+
+@pytest.mark.django_db
+def test_phone_number_takes_a_written_out_one(tenant, tenant_host):
+    phone_number = "+49 (0)151 / 123 456 78 (Büro, Mo-Fr)"
+    admin_client = APIClient(HTTP_HOST=tenant_host)
+    admin_client.force_authenticate(user=JasminUserFactory(roles=["admin"]))
+
+    response = admin_client.patch(
+        f"/api/tenants/tenants/{tenant.id}/",
+        {"phone_number": phone_number},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK, response.data
+    tenant.refresh_from_db()
+    assert tenant.phone_number == phone_number
 
 
 @pytest.mark.django_db

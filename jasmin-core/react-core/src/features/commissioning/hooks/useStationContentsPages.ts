@@ -1,16 +1,15 @@
 import { useQueries } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import { getCommissioningPackingListStationContentsRetrieveQueryOptions } from "@shared/api/generated/commissioning/commissioning";
 import type { PackingModeEnum } from "@shared/api/generated/models";
 import {
   useNumberFormat,
   useOrganicGate,
-  useShareTypeVariationSizeOptions,
   useTenant,
-  useVegetableSizeOptions,
   useTenantLanguageT,
 } from "@hooks/index";
+import { getShareTypeVariationSizeLabelPure } from "@hooks/useShareTypeVariationSizeOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import { isWeekInPast, removePurchasedSuffix } from "@shared/utils";
 import {
   buildStationContentsCards,
@@ -36,14 +35,11 @@ export function useStationContentsPages(
   week: number,
   slots: StationContentsSlot[],
 ): StationContentsPage[] | null {
-  const { t } = useTranslation();
   const tenantT = useTenantLanguageT();
   const { getSetting } = useTenant();
   const { format } = useNumberFormat();
   const { sheetDate } = useStationSheetLabels(year, week);
   const { enabled: marksOrganic, controlNumber } = useOrganicGate();
-  const { getShareTypeVariationSizeLabel } = useShareTypeVariationSizeOptions();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const packingMode = getSetting("packing_mode", "BOXES") as PackingModeEnum;
   const showsSellers = Boolean(
     getSetting("show_seller_name_of_share_article_in_share_for_member_on_page"),
@@ -69,11 +65,13 @@ export function useStationContentsPages(
       showsSellers,
       // Members don't read that an article was bought in.
       articleName: (name: string) => removePurchasedSuffix(name, tenantT),
-      shareSizeLabel: getShareTypeVariationSizeLabel,
-      articleSizeLabel: getVegetableSizeLabel,
+      shareSizeLabel: (size: string) =>
+        getShareTypeVariationSizeLabelPure(size, tenantT),
+      articleSizeLabel: (size: string) =>
+        getVegetableSizeLabelPure(size, tenantT),
       // Every unit an amount can come in, grams too: the unit options offer
       // only the ones an article is planned in.
-      unitLabel: (unit: string) => t(`commissioning.units.${unit}`),
+      unitLabel: (unit: string) => tenantT(`commissioning.units.${unit}`),
       format,
     };
     return slots.flatMap((slot, index) => {
@@ -101,10 +99,7 @@ export function useStationContentsPages(
     showsSellers,
     controlNumber,
     sheetDate,
-    getShareTypeVariationSizeLabel,
-    getVegetableSizeLabel,
     format,
     tenantT,
-    t,
   ]);
 }

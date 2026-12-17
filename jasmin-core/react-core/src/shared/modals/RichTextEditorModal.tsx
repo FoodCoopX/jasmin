@@ -1,6 +1,6 @@
 import { Alert, Button, Modal, Space } from "antd";
 import DOMPurify from "dompurify";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
@@ -111,14 +111,15 @@ export default function RichTextEditorModal({
   // inside the modal — the parent's key bump handles the mount story.
   const [content, setContent] = useState(storedHtml);
   const [saving, setSaving] = useState(false);
-  const [validation, setValidation] = useState<ValidationState>({
-    lines: 0,
-    chars: 0,
-    valid: true,
-    warnings: [],
-  });
+  // Opening the editor, or a new value while it is open, starts it over from
+  // the stored text.
+  const [shown, setShown] = useState({ visible, storedHtml });
+  if (visible !== shown.visible || storedHtml !== shown.storedHtml) {
+    setShown({ visible, storedHtml });
+    if (visible) setContent(storedHtml);
+  }
 
-  const validateContent = useCallback((html: string) => {
+  const validateContent = useCallback((html: string): ValidationState => {
     const lines = countLines(html);
     const chars = getPlainTextLength(html);
     const maxLineLength = getMaxCharsPerLine(html);
@@ -182,8 +183,7 @@ export default function RichTextEditorModal({
       );
     }
 
-    setValidation({ lines, chars, maxLineLength, valid, warnings });
-    return valid;
+    return { lines, chars, maxLineLength, valid, warnings };
   }, [
     t,
     maxLines,
@@ -194,17 +194,10 @@ export default function RichTextEditorModal({
     warningCharsPerLine,
   ]);
 
-  useEffect(() => {
-    if (visible) {
-      setContent(storedHtml);
-      validateContent(storedHtml);
-    }
-  }, [visible, storedHtml, validateContent]);
-
-  const handleChange = (newContent: string) => {
-    setContent(newContent);
-    validateContent(newContent);
-  };
+  const validation = useMemo(
+    () => validateContent(content),
+    [validateContent, content],
+  );
 
   const handleSave = async () => {
     setSaving(true);
@@ -285,7 +278,7 @@ export default function RichTextEditorModal({
         <ReactQuill
           theme="snow"
           value={content}
-          onChange={handleChange}
+          onChange={setContent}
           modules={modules}
           formats={formats}
           placeholder={

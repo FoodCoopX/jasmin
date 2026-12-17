@@ -139,7 +139,7 @@ import ListExtraArticles from "../ListExtraArticles";
 const MODEL_DEFAULTS: Row = {
   is_active: true, is_extra: false, article_number: null, description: null, share_option: null,
   share_option2: null, share_option3: null, is_purchased: false, is_sold_to_resellers: false, for_markets: false,
-  organic_status: "conventional", can_be_deleted: true,
+  organic_status: "conventional", can_be_deleted: true, in_use: false,
 };
 
 const extra = (id: string, name: string, fields: Row = {}) =>
@@ -147,7 +147,7 @@ const extra = (id: string, name: string, fields: Row = {}) =>
 
 // Already booked by members, so the backend protects it.
 const COURSE = extra("extra-course", "Gardening course", {
-  article_number: "X-100", description: "Saturday morning, three hours", can_be_deleted: false,
+  article_number: "X-100", description: "Saturday morning, three hours", can_be_deleted: false, in_use: true,
 });
 // Its article number keeps its leading zeros.
 const JUTE_BAG = extra("extra-bag", "Jute bag", { article_number: "00042" });
@@ -443,11 +443,16 @@ describe("ListExtraArticles new extra", () => {
     expect(api.createArticle).not.toHaveBeenCalled();
   });
 
-  it("shows the server's reason when it refuses a new extra", async () => {
+  it("shows the server's refusal of an article number another article has", async () => {
     silenceConsoleErrors();
     const message = "share article with this article number already exists.";
     api.createArticle.mockRejectedValue(
-      httpError(400, { code: "validation_error", message, details: { article_number: [message] } }),
+      httpError(400, {
+        code: "data.value_taken",
+        message,
+        field: "article_number",
+        details: { article_number: [message] },
+      }),
     );
     const { user } = await renderLoaded();
 
@@ -456,7 +461,9 @@ describe("ListExtraArticles new extra", () => {
     await typeInto(user, NUMBER, "X-100");
     await saveRow(user);
 
-    expect(await screen.findByText(`${NUMBER}: ${message} — table.save_failed_hint`)).toBeVisible();
+    expect(
+      await screen.findByText(`${NUMBER}: ${germanErrors.data.value_taken} — table.save_failed_hint`),
+    ).toBeVisible();
     expect(input(NUMBER)).toBeInvalid();
     expect(input(NAME)).toHaveValue("Farm tour");
     expect(api.listArticles).toHaveBeenCalledTimes(1);

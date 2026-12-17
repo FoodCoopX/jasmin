@@ -13,11 +13,11 @@ import logging
 import time
 from collections.abc import Iterable
 
+from django.apps import apps as django_apps
 from django.conf import settings
 from rest_framework.permissions import BasePermission
 
 from apps.accounts.errors import SelfRegistrationDisabled, StepUpRequired
-from apps.shared.host_capabilities import step_up_is_required
 
 logger = logging.getLogger("authentication")
 
@@ -61,8 +61,7 @@ class RequiresStepUp(BasePermission):
     ``StepUpRequired``. The frontend axios interceptor catches the
     error code (``auth.step_up_required``), pops a password modal,
     re-validates, and retries the original request with the rotated
-    access token. Passes without a claim where the host has no step-up
-    (``step_up_is_required``).
+    access token.
 
     Compose with role permissions, not in place of them. The canonical
     shape on a function-based view::
@@ -91,7 +90,11 @@ class RequiresStepUp(BasePermission):
         if not request.user.is_authenticated:
             return False
 
-        if not step_up_is_required():
+        # A host that keeps the logins doesn't install this app: its users have
+        # no password or token claim to confirm with, so the role checks alone
+        # decide. Asking for the app rather than for ``JASMIN_HOST`` keeps a
+        # stray environment variable from switching the check off standalone.
+        if not django_apps.is_installed("apps.accounts"):
             return True
 
         # ``request.auth is None`` means the caller is authenticated but

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCommissioningDeliveryNotesRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import { useDateFormat } from "@hooks/index";
 import { useTenant } from "@hooks/configuration/useTenant";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import DeliveryNotePDF from "./DeliveryNotePDF";
 import { openStoredPdf } from "./pdfDownload";
 import { useResellerPdfContext } from "./resellerPdfContext";
@@ -36,6 +37,7 @@ export default function DeliveryNotePDFGenerator({
   viewMode = false,
 }: DeliveryNotePDFGeneratorProps) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
   const { dateFormat } = useDateFormat();
   const { tenantSettings, footerSettings, currencySymbol, lineSettings } =
@@ -86,7 +88,7 @@ export default function DeliveryNotePDFGenerator({
   const pdfComponent = (
     <DeliveryNotePDF
       data={pdfData}
-      t={t}
+      t={tenantT}
       footerSettings={footerSettings}
       lineSettings={lineSettings}
       tenantSettings={tenantSettings}

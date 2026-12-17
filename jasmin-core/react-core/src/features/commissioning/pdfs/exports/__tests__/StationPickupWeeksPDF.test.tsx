@@ -27,6 +27,7 @@ vi.mock("@react-pdf/renderer", async (importOriginal) => {
   };
 });
 
+import { styleOf } from "@features/commissioning/pdfs/__tests__/pdfDomPrimitives";
 import StationPickupWeeksPDF, {
   type PickupWeeksPageData,
 } from "../StationPickupWeeksPDF";
@@ -37,6 +38,7 @@ const column = (size: string): PackingBoxesMatrixColumn => ({
   key: `combo_veg-${size}|`,
   base_variation_id: `veg-${size}`,
   base_size: size,
+  base_size_name: "",
   base_sort_order: 1,
   base_share_type_id: "st-veg",
   base_share_type_name: "Vegetables",
@@ -82,8 +84,8 @@ const PAGE: PickupWeeksPageData = {
 
 const TENANT = { name: "Green Acres", logoUrl: null };
 
-function renderSheet() {
-  return render(<StationPickupWeeksPDF pages={[PAGE]} tenant={TENANT} t={t} />);
+function renderSheet(page = PAGE) {
+  return render(<StationPickupWeeksPDF pages={[page]} tenant={TENANT} t={t} />);
 }
 
 /** The texts of one member's row, left to right. */
@@ -129,5 +131,19 @@ describe("StationPickupWeeksPDF", () => {
       "",
       "commissioning.pickup_weeks_sheet.donation_joker",
     ]);
+  });
+
+  it("sets a size's name as large as its column takes, a code as ever", () => {
+    renderSheet({
+      ...PAGE,
+      columns: [SMALL, { ...MEDIUM, base_size_name: "Kleiner Gemüseanteil ohne Kartoffeln" }],
+    });
+
+    expect(rowTexts("Anna")[1]).toBe("commissioning.S");
+    expect(styleOf(screen.getByText("commissioning.S")).fontSize).toBe(9.75);
+    const [weekBox, usualBox] = screen.getAllByText("Kleiner Gemüseanteil ohne Kartoffeln");
+    expect(Number(styleOf(usualBox).fontSize)).toBeLessThan(9.75);
+    expect(Number(styleOf(usualBox).fontSize)).toBeGreaterThanOrEqual(6);
+    expect(styleOf(weekBox).fontSize).toBe(6);
   });
 });

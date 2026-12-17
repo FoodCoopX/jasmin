@@ -25,7 +25,7 @@ vi.mock("@shared/i18n", () => ({
   default: { t: (key: string) => key, language: "de", on: () => {} },
 }));
 
-import { pageTexts } from "../../__tests__/pdfPageText";
+import { pageTexts, printedTexts } from "../../__tests__/pdfPageText";
 import DeliveryStationsOverviewPDF from "../DeliveryStationsOverviewPDF";
 import PackingBoxesMatrixPDF from "../PackingBoxesMatrixPDF";
 
@@ -38,6 +38,9 @@ const LABELS: Record<string, string> = {
   "commissioning.done": "Done",
   "commissioning.box_count": "Boxes",
   "commissioning.delivery_station": "Depot",
+  "commissioning.S": "S",
+  "commissioning.M": "M",
+  "commissioning.L": "L",
 };
 const t = ((key: string) => LABELS[key] ?? key) as unknown as TFunction;
 const TENANT = { name: "Green Acres", logoUrl: null };
@@ -46,6 +49,7 @@ const column = (size: string, addOns: string[] = []): PackingBoxesMatrixColumn =
   key: `combo_veg-${size}|${addOns.join("-")}`,
   base_variation_id: `veg-${size}`,
   base_size: size,
+  base_size_name: "",
   base_sort_order: 1,
   base_share_type_id: "st-veg",
   base_share_type_name: "Vegetables",
@@ -55,6 +59,7 @@ const column = (size: string, addOns: string[] = []): PackingBoxesMatrixColumn =
   add_ons: addOns.map((shortName) => ({
     variation_id: `${shortName}-M`,
     size: "M",
+    size_name: "",
     sort_order: 1,
     share_type_id: `st-${shortName}`,
     share_type_short_name: shortName,
@@ -64,6 +69,18 @@ const column = (size: string, addOns: string[] = []): PackingBoxesMatrixColumn =
   count: 12,
 });
 const COLUMNS = [column("S"), column("M"), column("M", ["Bread"]), column("L", ["Bread", "Fruit"])];
+
+/** The columns with a name for every size but the first. */
+const NAMED_COLUMNS = COLUMNS.map((col, index) => ({
+  ...col,
+  base_size_name: [
+    "",
+    "Familienkiste",
+    "Kleiner Anteil ohne Kartoffeln",
+    "mittelmittelmittel",
+  ][index],
+  add_ons: col.add_ons.map((addOn) => ({ ...addOn, size_name: "klein" })),
+}));
 
 const articles = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
@@ -75,9 +92,9 @@ const articles = (count: number) =>
     ...Object.fromEntries(COLUMNS.map((col) => [col.key, "0,25"])),
   }));
 
-const packingList = (count: number) => (
+const packingList = (count: number, columns = COLUMNS) => (
   <PackingBoxesMatrixPDF
-    columns={COLUMNS}
+    columns={columns}
     data={articles(count)}
     tenant={TENANT}
     year={2026}
@@ -145,5 +162,22 @@ describe("box-combination sheet layout", () => {
       expect(page).toContain("veg");
     }
     expect(pages.at(-1)).toContain("station 2.39");
+  }, 30_000);
+
+  it("prints the packing list's size names in the lines they fit, a long word in two parts without a hyphen", async () => {
+    const texts = await printedTexts(packingList(2, NAMED_COLUMNS));
+    expect(texts).toContainEqual({ lines: ["S"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["Familienkiste"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["Kleiner", "Anteil", "ohne", "Kartoffeln"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["mittelmit", "telmittel"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["Bread·", "klein"], overflows: false });
+  }, 30_000);
+
+  it("prints the tour list's size names whole, its columns being wider", async () => {
+    const texts = await printedTexts(tourLists({ ...tour(1, 2), columns: NAMED_COLUMNS }));
+    expect(texts).toContainEqual({ lines: ["S"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["Familienkiste"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["Kleiner Anteil", "ohne Kartoffeln"], overflows: false });
+    expect(texts).toContainEqual({ lines: ["mittelmittelmittel"], overflows: false });
   }, 30_000);
 });

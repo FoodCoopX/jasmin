@@ -18,6 +18,7 @@ import {
   ExplainerText,
   PastWarningMessage,
   PageHeader,
+  ToolTipIcon,
 } from "@shared/ui";
 import { getErrorMessage } from "@shared/utils/apiError";
 import {
@@ -29,15 +30,17 @@ import {
   authAdminUsersCancelInvitationCreate,
   authAdminUsersPartialUpdate,
   authAdminUsersResendInvitationCreate,
+  authAdminUsersResetTwoFactorCreate,
   getAuthAdminUsersListQueryKey,
   useAuthAdminUsersList,
 } from "@shared/api/generated/auth/auth";
-import type { AdminUserRow } from "@shared/api/generated/models";
+import type { AdminUserListRow } from "@shared/api/generated/models";
+import { useAuth } from "@shared/contexts/AuthContext";
 import { notify } from "@shared/utils";
 
 const { Text } = Typography;
 
-type UserRow = Omit<AdminUserRow, "account_status"> &
+type UserRow = Omit<AdminUserListRow, "account_status"> &
   TableRecord & {
     account_status:
       | "active"
@@ -124,10 +127,12 @@ export default function ConfigurationUsers() {
   const { formatDate } = useDateFormat();
 
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
   const [createOpen, setCreateOpen] = useState(false);
 
   const [resendingId, setResendingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [resettingId, setResettingId] = useState<string | null>(null);
   // A member's portal invitation is not re-sent while onboarding mode is on.
   const onboardingMode = useOnboardingMode();
 
@@ -177,6 +182,21 @@ export default function ConfigurationUsers() {
       notify.error(getErrorMessage(error, t("users.cancel_invitation_failed")));
     } finally {
       setCancellingId(null);
+    }
+  }, [t, fetchUsers]);
+
+  // ---- Reset two-factor auth --------------------------------------------
+  // For a user who lost the authenticator and the recovery codes.
+  const handleResetTwoFactor = useCallback(async (userId: string) => {
+    setResettingId(userId);
+    try {
+      await authAdminUsersResetTwoFactorCreate(userId);
+      notify.success(t("users.two_factor_reset_done"));
+      fetchUsers();
+    } catch (error) {
+      notify.error(getErrorMessage(error, t("users.two_factor_reset_failed")));
+    } finally {
+      setResettingId(null);
     }
   }, [t, fetchUsers]);
 
@@ -245,7 +265,7 @@ export default function ConfigurationUsers() {
         dataIndex: "name",
         key: "name",
         inputType: "text",
-        width: "14em",
+        width: "16em",
         readOnly: true,
         render: (_: unknown, record: TableRecord) => {
           const u = record as UserRow;
@@ -265,7 +285,7 @@ export default function ConfigurationUsers() {
         dataIndex: "account_status",
         key: "account_status",
         inputType: "text",
-        width: "10em",
+        width: "12em",
         sortable: true,
         readOnly: true,
 
@@ -273,7 +293,12 @@ export default function ConfigurationUsers() {
           const status = s as UserRow["account_status"];
           const color = STATUS_BADGE_COLOR[status] ?? "default";
           const label = t(`users.status_${status}`);
-          return <Badge status={color as never} text={label} />;
+          return (
+            <>
+              <Badge status={color as never} text={label} />
+              <ToolTipIcon title={t(`users.status_${status}_description`)} />
+            </>
+          );
         },
       },
       {
@@ -429,6 +454,19 @@ export default function ConfigurationUsers() {
                     : t("users.activate")}
                 </Button>
               )}
+              {u.has_two_factor && u.id !== currentUser?.id && (
+                <Popconfirm
+                  title={t("users.reset_two_factor_confirm")}
+                  okText={t("users.reset_two_factor")}
+                  okButtonProps={{ danger: true }}
+                  cancelText={t("common.cancel")}
+                  onConfirm={() => handleResetTwoFactor(u.id)}
+                >
+                  <Button size="small" loading={resettingId === u.id}>
+                    {t("users.reset_two_factor")}
+                  </Button>
+                </Popconfirm>
+              )}
             </Space>
           );
         },
@@ -439,10 +477,13 @@ export default function ConfigurationUsers() {
       formatDate,
       resendingId,
       cancellingId,
+      resettingId,
+      currentUser?.id,
       onboardingMode,
       smtpConfigured,
       handleResend,
       handleCancelInvitation,
+      handleResetTwoFactor,
       handleToggleActive,
     ],
   );

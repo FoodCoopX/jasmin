@@ -237,13 +237,15 @@ export function usePlanningSummaryData({
     return subData;
   }, [activeCells]);
 
+  // A size without a sum of article prices is compared with its net price
+  // per delivery instead: the rows are priced net, too.
   const priceSumArticlesSubData = useMemo(() => {
     const subData: Record<string, number> = {};
     activeCells.forEach(({ key, variation }) => {
-      const priceSumArticles = parseFloat(
-        variation.active_price_sum_articles ?? "",
+      const comparisonPrice = parseFloat(
+        variation.active_price_sum_articles ?? variation.active_net_price_per_delivery ?? "",
       );
-      if (priceSumArticles) subData[key] = priceSumArticles;
+      if (comparisonPrice) subData[key] = comparisonPrice;
     });
     return subData;
   }, [activeCells]);

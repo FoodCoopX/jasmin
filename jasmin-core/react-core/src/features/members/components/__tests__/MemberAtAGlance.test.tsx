@@ -26,7 +26,8 @@ vi.mock("@hooks/index", () => ({
   }),
   useCurrency: () => ({ formatCurrency: (n: number) => `${n.toFixed(2)} €` }),
   useShareTypeVariationSizeOptions: () => ({
-    getShareTypeVariationSizeLabel: (size: string) => size,
+    getShareTypeVariationSizeLabel: (size: string, sizeName?: string | null) =>
+      sizeName || size,
   }),
 }));
 
@@ -127,6 +128,18 @@ describe("MemberAtAGlance", () => {
     // Week 11 of 2099 is not next week (10), so only the week is named.
     expect(screen.getByText(/^commissioning\.KW 11$/)).toBeInTheDocument();
     expect(screen.getByText("68.00 €")).toBeInTheDocument();
+  });
+
+  it("names a subscription's size by its name where it has one", () => {
+    renderGlance(
+      [
+        subscription({ id: "named", share_type_variation_size_name: "Family box" }),
+        subscription({ id: "unnamed", share_type_name: "Fruit", share_type_variation_size_name: "" }),
+      ],
+      [],
+    );
+    expect(screen.getByText("Veg Family box")).toBeInTheDocument();
+    expect(screen.getByText("Fruit L")).toBeInTheDocument();
   });
 
   it("names next week for a delivery in the week after this one", () => {

@@ -22,6 +22,7 @@ Used by:
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, password_validation
@@ -33,7 +34,11 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from apps.accounts.errors import InvalidResetLink, WeakPassword
 from apps.accounts.services.login_lockout import clear_all_failures
 
-JasminUser = get_user_model()
+if TYPE_CHECKING:
+    # Type-only: the runtime path goes through ``get_user_model()``, so this
+    # module works under a host whose ``AUTH_USER_MODEL`` is something else.
+    from apps.accounts.models import JasminUser
+
 logger = logging.getLogger("authentication")
 
 # Statuses for which password reset is *not* offered (the user has another
@@ -59,7 +64,8 @@ def request_password_reset(*, email: str) -> None:
 
     email = email.strip().lower()
     user = (
-        JasminUser.objects.filter(email__iexact=email, is_active=True)
+        get_user_model()
+        .objects.filter(email__iexact=email, is_active=True)
         .exclude(account_status__in=_BLOCKED_STATUSES)
         .first()
     )
@@ -89,10 +95,11 @@ def confirm_password_reset(*, uid: str, token: str, password: str) -> JasminUser
     if not uid or not token or not password:
         raise InvalidResetLink("Missing uid, token, or password.")
 
+    user_model = get_user_model()
     try:
         user_id = force_str(urlsafe_base64_decode(uid))
-        user = JasminUser.objects.get(pk=user_id)
-    except (TypeError, ValueError, OverflowError, JasminUser.DoesNotExist) as exc:
+        user = user_model.objects.get(pk=user_id)
+    except (TypeError, ValueError, OverflowError, user_model.DoesNotExist) as exc:
         raise InvalidResetLink("Invalid or expired reset link.") from exc
 
     if not user.is_active or user.account_status in _BLOCKED_STATUSES:

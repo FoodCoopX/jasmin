@@ -258,6 +258,9 @@ class ShareContentFrontendData(ShareContentStock):
             forecast_share_type_variation_ids = []
 
         share_article = share_content.share_article
+        frozen_packing_buffer = (
+            share_content.percentage_added_to_commissioning_list_packing
+        )
         return {
             "id": compose_slot_id(
                 share.year,
@@ -275,8 +278,11 @@ class ShareContentFrontendData(ShareContentStock):
             # picker grabs this much extra to cover spoilage. Surfaced on the row
             # (harmless to the harvest-planning grid, which ignores it) and
             # applied to the displayed amount client-side in CommissioningListPacking.
+            # A finalized row keeps the buffer it was finalized with.
             "percentage_added_to_commissioning_list_packing": (
-                share_article.percentage_added_to_commissioning_list_packing
+                frozen_packing_buffer
+                if frozen_packing_buffer is not None
+                else share_article.percentage_added_to_commissioning_list_packing
             ),
             "kg_per_piece_S": share_article.kg_per_piece_S,
             "kg_per_piece_M": share_article.kg_per_piece_M,
@@ -745,7 +751,7 @@ class ShareContentFrontendData(ShareContentStock):
             pricing = share_content.share_article.get_pricing_on_date(tuesday)
         if pricing is None:
             return None
-        unit_price_map = {
+        unit_price_map: dict[str, Decimal | None] = {
             UnitOptions.KG: pricing.net_price_for_boxes_kg,
             UnitOptions.PCS: pricing.net_price_for_boxes_pieces,
             UnitOptions.BUNCH: pricing.net_price_for_boxes_bunch,

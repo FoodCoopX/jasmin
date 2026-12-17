@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commissioningInvoicesRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import { DownloadIcon } from "@shared/icons";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { notify } from "@shared/utils";
 import { downloadZugferd, invoicePdfFilename, openStoredPdf } from "./pdfDownload";
 
@@ -31,6 +32,7 @@ export default function InvoicePDFButtons({
   buttonSize = "middle",
 }: InvoicePDFButtonsProps) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const [busy, setBusy] = useState<"none" | "pdf" | "zugferd">("none");
 
   const handlePDFDownload = async () => {
@@ -70,7 +72,7 @@ export default function InvoicePDFButtons({
       await downloadZugferd(
         storedFileUrl,
         storedXmlUrl,
-        invoicePdfFilename(t, invoice.prefix, invoice.number, invoice.document_type),
+        invoicePdfFilename(tenantT, invoice.prefix, invoice.number, invoice.document_type),
       );
     } catch {
       notify.error(t("common.error_loading_data"));

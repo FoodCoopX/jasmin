@@ -138,6 +138,10 @@ class TestMoney:
     def test_no_amount_is_empty(self, amount):
         assert DisplayFormats().format_money(amount) == ""
 
+    def test_a_number_has_no_currency(self):
+        assert DisplayFormats().format_number(Decimal("1234.5")) == "1.234,50"
+        assert DisplayFormats().format_number(None) == ""
+
 
 @pytest.mark.django_db
 class TestTheTenantsFormats:

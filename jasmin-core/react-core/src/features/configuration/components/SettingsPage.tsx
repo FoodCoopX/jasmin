@@ -1,5 +1,5 @@
 import { Button, Card, Col, Flex, Row, Space, Typography } from "antd";
-import { ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -351,6 +351,22 @@ interface TiersFieldProps {
   onChange: (value: (number | null)[]) => void;
 }
 
+interface TierKeys {
+  keys: number[];
+  next: number;
+}
+
+const EMPTY_TIER_KEYS: TierKeys = { keys: [], next: 0 };
+
+/** One key per tier: surplus keys dropped, missing ones minted at the end. */
+function reconcileTierKeys(tierKeys: TierKeys, length: number): TierKeys {
+  if (tierKeys.keys.length === length) return tierKeys;
+  const keys = tierKeys.keys.slice(0, length);
+  let next = tierKeys.next;
+  while (keys.length < length) keys.push(next++);
+  return { keys, next };
+}
+
 function TiersField({ setting, value, onChange }: TiersFieldProps) {
   const { t } = useTranslation();
   const tiers = Array.isArray(value) ? (value as (number | null)[]) : [];
@@ -358,19 +374,14 @@ function TiersField({ setting, value, onChange }: TiersFieldProps) {
   const tierPU = t("settings.reseller.offer_tier_pu");
   const tierLabel = t("settings.reseller.offer_tier_label");
 
-  // Stable React keys, one per tier, kept in a ref so the saved payload
-  // stays a plain ``(number | null)[]``. Index-based keys would make a removed
-  // middle tier reuse the wrong DOM node; these ids travel with the tier
-  // across add/remove/edit. The ref length is reconciled to the current
-  // tiers length on every render (handles external value changes too).
-  const tierKeys = useRef<number[]>([]);
-  const nextTierKey = useRef(0);
-  while (tierKeys.current.length < tiers.length) {
-    tierKeys.current.push(nextTierKey.current++);
-  }
-  if (tierKeys.current.length > tiers.length) {
-    tierKeys.current.length = tiers.length;
-  }
+  // Stable React keys, one per tier, kept beside the value so the saved
+  // payload stays a plain ``(number | null)[]``. Index-based keys would make a
+  // removed middle tier reuse the wrong DOM node; these ids travel with the
+  // tier across add/remove/edit. The keys are reconciled to the current tiers
+  // length on every render (handles added tiers and external value changes).
+  const [storedTierKeys, setTierKeys] = useState(EMPTY_TIER_KEYS);
+  const tierKeys = reconcileTierKeys(storedTierKeys, tiers.length);
+  if (tierKeys !== storedTierKeys) setTierKeys(tierKeys);
 
   const updateTier = (index: number, newVal: number | null) => {
     const updated = [...tiers];
@@ -380,13 +391,15 @@ function TiersField({ setting, value, onChange }: TiersFieldProps) {
 
   const addTier = () => {
     if (tiers.length < 3) {
-      tierKeys.current.push(nextTierKey.current++);
       onChange([...tiers, null]);
     }
   };
 
   const removeTier = (index: number) => {
-    tierKeys.current.splice(index, 1);
+    setTierKeys((prev) => ({
+      ...prev,
+      keys: prev.keys.filter((_, i) => i !== index),
+    }));
     onChange(tiers.filter((_, i) => i !== index));
   };
 
@@ -402,7 +415,7 @@ function TiersField({ setting, value, onChange }: TiersFieldProps) {
       )}
       <Flex vertical gap="8px">
         {tiers.map((tier, index) => (
-          <div key={tierKeys.current[index]} className="flex-center-y gap-8">
+          <div key={tierKeys.keys[index]} className="flex-center-y gap-8">
             <Text className="settings-tier-label">
               {tierLabel} {index + 1}:
             </Text>

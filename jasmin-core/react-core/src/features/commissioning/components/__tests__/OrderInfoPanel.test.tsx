@@ -25,10 +25,19 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
 }));
 
-const { notify, api } = vi.hoisted(() => ({
+const { notify, api, loadTenantLanguageT } = vi.hoisted(() => ({
   notify: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
   api: { create: vi.fn(), finalize: vi.fn(), destroy: vi.fn() },
+  loadTenantLanguageT: vi.fn(),
 }));
+
+vi.mock("@hooks/configuration/useTenant", async () => {
+  const { makeUseTenantMock } = await import("@/test/tenantMock");
+  const tenant = makeUseTenantMock({ tenant: { tenant_language: "fr" } });
+  return { useTenant: () => tenant };
+});
+
+vi.mock("@hooks/configuration/useTenantLanguageT", () => ({ loadTenantLanguageT }));
 
 vi.mock("@shared/utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@shared/utils")>()),
@@ -121,6 +130,7 @@ const callbacks = {
 beforeEach(() => {
   Object.values(notify).forEach((fn) => fn.mockReset());
   Object.values(callbacks).forEach((fn) => fn.mockReset());
+  loadTenantLanguageT.mockReset().mockResolvedValue((key: string) => key);
   api.create.mockReset().mockImplementation(async ({ model }: { model: string }) =>
     model === "invoice"
       ? success("invoice", { delivery_note_id: "dn-31", invoice_id: "inv-12" })
@@ -479,5 +489,29 @@ describe("OrderInfoPanel invoice", () => {
 
     await waitFor(() => expect(notify.error).toHaveBeenCalledWith("Too many finalizations today."));
     expect(callbacks.handleCreateInvoiceSuccess).not.toHaveBeenCalled();
+  });
+});
+
+// ── The farm's language ─────────────────────────────────────────────────────
+
+describe("OrderInfoPanel while the farm's language can't be loaded", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    loadTenantLanguageT.mockRejectedValue(new Error("no farm language"));
+  });
+
+  it.each([
+    ["finalizes no delivery note", NOTED, DELIVERY_NOTE, "commissioning.finalize_delivery_note"],
+    ["creates no invoice, which would finalize the delivery note", NOTED, INVOICE, "commissioning.create_invoice"],
+    ["finalizes no invoice", INVOICED, INVOICE, "commissioning.finalize_invoice"],
+  ])("%s and says why", async (_what, orderState, labelKey, name) => {
+    const { user } = renderPanel(orderState);
+
+    await user.click(button(labelKey, name));
+
+    await waitFor(() => expect(notify.error).toHaveBeenCalledWith("no farm language"));
+    expect(loadTenantLanguageT).toHaveBeenCalledWith({ tenant_language: "fr" });
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.finalize).not.toHaveBeenCalled();
   });
 });

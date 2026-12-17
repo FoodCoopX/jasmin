@@ -1,3 +1,5 @@
+# A host's user model imports this module while the apps are still loading, so it
+# must not import a model.
 from django.db import models
 
 

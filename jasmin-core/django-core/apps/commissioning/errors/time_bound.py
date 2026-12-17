@@ -57,14 +57,16 @@ class TimeBoundInvalidRange(BadRequestError):
 
 class TimeBoundOverlap(BadRequestError):
     """A time-bound record's validity shares a day with another record of its
-    overlap group (``overlap_unique_fields``). ``details.context`` is ``open``
-    when that record has no end date, so the message can say so."""
+    overlap group (``overlap_unique_fields``), named in ``details.existing``.
+    ``details.context`` is ``open`` when that record has no end date, so the
+    message can say so."""
 
     code = "time_bound.overlap"
 
     def __init__(self, existing) -> None:
         until = existing.valid_until
         details = {
+            "existing": str(existing),
             "existing_valid_from": str(existing.valid_from),
             "existing_valid_until": str(until) if until else None,
         }
@@ -92,18 +94,20 @@ class SuccessionStartBeforePredecessor(ConflictError):
     ``new_valid_from - 1 day``; when ``new_valid_from`` is earlier than the
     predecessor's own ``valid_from`` that would hand the predecessor an end
     date before its own start. Choose a start date on or after the existing
-    record's, or close the existing record first."""
+    record's, or close the existing record first. ``details.existing`` names
+    it."""
 
     code = "time_bound.succession_start_before_predecessor"
 
-    def __init__(self, *, new_valid_from, existing_valid_from) -> None:
+    def __init__(self, *, new_valid_from, existing) -> None:
         super().__init__(
             f"Cannot start a new record on {new_valid_from}: an existing open "
-            f"record already starts later, on {existing_valid_from}. Choose a "
+            f"record already starts later, on {existing.valid_from}. Choose a "
             f"start date on or after that, or close the existing record first.",
             details={
                 "new_valid_from": str(new_valid_from),
-                "existing_valid_from": str(existing_valid_from),
+                "existing": str(existing),
+                "existing_valid_from": str(existing.valid_from),
             },
         )
 

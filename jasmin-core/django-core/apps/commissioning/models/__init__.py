@@ -49,7 +49,7 @@ from .imports import (
     ShareImportBatch,
 )
 from .labels import LabelTemplate
-from .logs import OfferSending, ReminderSending
+from .logs import OfferPdf, OfferSending, ReminderSending
 from .markets import (
     Market,
     MarketArticle,
@@ -85,10 +85,9 @@ from .resellers import (
     OrganicCertificate,
     Reseller,
 )
+from .share_contents import DefaultShareContent, ShareContent
 from .shares import (
-    DefaultShareContent,
     Share,
-    ShareContent,
     ShareDelivery,
     ShareType,
     ShareTypeVariation,

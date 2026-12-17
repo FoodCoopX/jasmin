@@ -1,6 +1,6 @@
 import { Alert, Button } from "antd";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -41,6 +41,7 @@ import {
   usePackingStationCount,
   useShareContentGranularity,
   useShareDeliveryDays,
+  useListedDeliveryDay,
 } from "@features/commissioning/hooks";
 import type { ShareDeliveryDayOption } from "@features/commissioning/hooks/useShareDeliveryDays";
 import {
@@ -56,6 +57,7 @@ import {
   useTenant,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import {
   activeAtDateForWeek,
   amountCellText,
@@ -107,7 +109,7 @@ function usePackingScope({
   dayNumber: number | null;
   dayRecord: ShareDeliveryDayOption | undefined;
 }) {
-  const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const [selectedTour, setSelectedTour] = useState<number | "all" | null>("all");
   const { daysOk, toursOk } = useShareContentGranularity({
     year,
@@ -154,7 +156,7 @@ function usePackingScope({
   // The tour or station the list covers, where it covers only part of the day.
   const partOfDayLabel =
     effectiveTour !== undefined
-      ? t("commissioning.tour_number", { number: effectiveTour })
+      ? tenantT("commissioning.tour_number", { number: effectiveTour })
       : needsStation
         ? selectedStationName
         : undefined;
@@ -175,7 +177,7 @@ function usePackingScope({
 /** One packing station's articles, or every station's. The import matrix
  *  reads no station, so a farm uploading its share amounts gets no choice. */
 function usePackingStationChoice(usesExternalDemand: boolean) {
-  const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const packingStationCount = usePackingStationCount();
   const picksPackingStation = packingStationCount > 1 && !usesExternalDemand;
   const [selectedPackingStation, setSelectedPackingStation] = useState<
@@ -184,7 +186,7 @@ function usePackingStationChoice(usesExternalDemand: boolean) {
   const packingStation = picksPackingStation ? selectedPackingStation : null;
   const packingStationLabel =
     packingStation !== null
-      ? t("commissioning.packing_station_number", { number: packingStation })
+      ? tenantT("commissioning.packing_station_number", { number: packingStation })
       : undefined;
   return {
     packingStationCount,
@@ -214,6 +216,7 @@ function usePackingStationChoice(usesExternalDemand: boolean) {
  */
 export default function PackingListBoxes() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { getSetting, tenantName, logoUrl } = useTenant();
   const isMobile = useIsMobile();
 
@@ -237,9 +240,6 @@ export default function PackingListBoxes() {
     selectedWeek,
     setSelectedWeek,
   } = useYearWeekState();
-  const [selectedDeliveryDay, setSelectedDeliveryDay] = useState<number | null>(
-    () => dayjs().isoWeekday() - 1,
-  );
 
   const isPast = useMemo(
     () => isWeekInPast(selectedYear, selectedWeek),
@@ -266,17 +266,11 @@ export default function PackingListBoxes() {
     [shareDeliveryDays],
   );
 
-  // Keep the pick on a real delivery day, snapping to the first available.
-  useEffect(() => {
-    if (deliveryDayOptions.length === 0) return;
-    if (
-      selectedDeliveryDay !== null &&
-      deliveryDayOptions.includes(selectedDeliveryDay)
-    ) {
-      return;
-    }
-    setSelectedDeliveryDay(deliveryDayOptions[0]);
-  }, [deliveryDayOptions, selectedDeliveryDay]);
+  // Opens on today's weekday when it is a delivery day.
+  const [selectedDeliveryDay, setSelectedDeliveryDay] = useListedDeliveryDay(
+    deliveryDayOptions,
+    dayjs().isoWeekday() - 1,
+  );
 
   const selectedDayRecord = shareDeliveryDayOf(selectedDeliveryDay);
   const selectedDeliveryDayId = selectedDayRecord?.id ?? null;
@@ -408,12 +402,12 @@ export default function PackingListBoxes() {
   const apiFunctions = useMemo<ApiFunctions>(() => wrapApiFunctions({}), []);
 
   const dayName =
-    selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, t) : "";
+    selectedDeliveryDay !== null ? getDayName(selectedDeliveryDay, tenantT) : "";
   const pdfFilename = generatePdfFilename([
-    t("commissioning.packing_list_boxes"),
+    tenantT("commissioning.packing_list_boxes"),
     selectedYear,
-    formatWeekLabel(selectedWeek, t),
-    formatDayLabel(selectedDeliveryDay, t),
+    formatWeekLabel(selectedWeek, tenantT),
+    formatDayLabel(selectedDeliveryDay, tenantT),
     packingStationLabel,
   ]);
 
@@ -488,7 +482,7 @@ export default function PackingListBoxes() {
             decimalMark={separators.decimalChar}
             filename={pdfFilename}
             buttonText={t("download.packing_list")}
-            t={t}
+            t={tenantT}
           />
         </div>
       )}

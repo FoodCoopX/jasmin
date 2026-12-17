@@ -60,6 +60,17 @@ class TestShareTypeViewSet:
         assert resp.status_code == status.HTTP_200_OK
         assert resp.data == []
 
+    def test_short_name_takes_a_whole_synced_in_name(self, api_client, tenant):
+        short_name = "Gemüseanteil " * 9 + "im Sommer 1"
+        assert len(short_name) == 128
+        resp = api_client.post(
+            self.URL,
+            {"name": short_name, "short_name": short_name, "valid_from": "2026-01-05"},
+            format="json",
+        )
+        assert resp.status_code == status.HTTP_201_CREATED, resp.data
+        assert resp.data["short_name"] == short_name
+
     def test_list_returns_share_types(self, api_client, tenant):
         ShareTypeFactory()
         resp = api_client.get(self.URL)
@@ -335,6 +346,56 @@ class TestShareTypeVariationViewSet:
         assert item["active_price_per_delivery_if_trial"] == "6.00"
         assert item["active_solidarity_min_price_per_delivery_if_trial"] == "5.00"
 
+    @pytest.mark.parametrize(
+        ("gross", "tax_rate", "net"),
+        [
+            ("21.40", "7.00", "20.00"),
+            # 22.00 / 1.07 = 20.5607..., to the cent.
+            ("22.00", "7.00", "20.56"),
+            # 10.30 / 1.20 = 8.58333..., down; 10.31 / 1.20 = 8.591666..., up.
+            ("10.30", "20.00", "8.58"),
+            ("10.31", "20.00", "8.59"),
+            # 2.01 / 2 = 1.005: half a cent rounds up.
+            ("2.01", "100.00", "1.01"),
+            ("12.00", "0.00", "12.00"),
+            # A rate of -100 % leaves nothing to divide by, not a failed list.
+            ("12.00", "-100.00", None),
+        ],
+    )
+    def test_list_exposes_active_net_price(
+        self, api_client, tenant, gross, tax_rate, net
+    ):
+        price = ShareTypeVariationGrossPriceFactory(
+            price_per_delivery=Decimal(gross), tax_rate=Decimal(tax_rate)
+        )
+        resp = api_client.get(
+            self.URL,
+            {
+                "share_type_variation": str(price.share_type_variation.id),
+                "active_at_date": "2026-06-01",
+            },
+        )
+        item = next(
+            d for d in resp.data if d["id"] == str(price.share_type_variation.id)
+        )
+        assert item["active_net_price_per_delivery"] == net
+
+    def test_list_leaves_the_net_price_empty_without_a_gross_one(
+        self, api_client, tenant
+    ):
+        price = ShareTypeVariationGrossPriceFactory(price_per_delivery=None)
+        resp = api_client.get(
+            self.URL,
+            {
+                "share_type_variation": str(price.share_type_variation.id),
+                "active_at_date": "2026-06-01",
+            },
+        )
+        item = next(
+            d for d in resp.data if d["id"] == str(price.share_type_variation.id)
+        )
+        assert item["active_net_price_per_delivery"] is None
+
     def test_list_exposes_subscription_valid_until_bounds(self, api_client, tenant):
         # The datepicker floor: a variation can't end before its LATEST
         # subscription. (Subscriptions are never open-ended — the model forbids
@@ -510,7 +571,7 @@ class TestShareTypeVariationViewSet:
             valid_from=datetime.date(2026, 1, 5),
             valid_until=datetime.date(2026, 6, 28),
         )
-        ShareTypeVariationFactory(
+        second = ShareTypeVariationFactory(
             share_type=st,
             size="M",
             valid_from=datetime.date(2026, 6, 29),
@@ -525,6 +586,7 @@ class TestShareTypeVariationViewSet:
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
         assert resp.data["code"] == "time_bound.overlap"
         assert resp.data["details"] == {
+            "existing": str(second),
             "existing_valid_from": "2026-06-29",
             "existing_valid_until": None,
             "context": "open",
@@ -680,6 +742,20 @@ class TestShareViewSet:
         ShareFactory()
         resp = api_client.get(self.URL)
         assert len(resp.data) >= 1
+
+    def test_a_share_names_its_share_type(self, api_client, tenant):
+        share = ShareFactory()
+
+        resp = api_client.get(
+            self.URL, {"share_type_variation": share.share_type_variation_id}
+        )
+
+        [row] = resp.data
+        share_type = share.share_type_variation.share_type
+        assert (row["share_type_id"], row["share_type_name"]) == (
+            share_type.pk,
+            share_type.name,
+        )
 
     def test_filter_by_year_and_week(self, api_client, tenant):
         _share = ShareFactory(year=2026, delivery_week=15)
@@ -2005,6 +2081,51 @@ class TestVirtualComponentsViewSet:
             shares[(2027, 2)].id,
         }
 
+    @time_machine.travel(datetime.datetime(2026, 2, 2, 12, 0), tick=False)
+    def test_composing_changing_and_dissolving_recompute_the_size_itself(
+        self, api_client, tenant
+    ):
+        """Its own contents hold the demand that moves to the components and
+        back. Week 5 is the first one still written to."""
+        small, medium, large = (ShareTypeVariationFactory() for _ in range(3))
+        day = SharesDeliveryDayFactory()
+        shares = {
+            (size.pk, week): ShareFactory(
+                year=2026,
+                delivery_week=week,
+                delivery_day=day,
+                share_type_variation=size,
+            ).pk
+            for size in (small, medium, large)
+            for week in (4, 5, 10)
+        }
+
+        for components, recomputed_sizes in (
+            ([small], {large, small}),
+            ([medium], {large, small, medium}),
+            ([], {large, medium}),
+        ):
+            with mock.patch(
+                "apps.commissioning.services.recompute.recompute_shares"
+            ) as recompute_shares:
+                resp = api_client.post(
+                    self.URL,
+                    {
+                        "virtual_variation": large.pk,
+                        "components": [
+                            {"physical_variation": size.pk, "quantity": 2}
+                            for size in components
+                        ],
+                    },
+                    format="json",
+                )
+
+            assert resp.status_code in (status.HTTP_200_OK, status.HTTP_201_CREATED)
+            recompute_shares.assert_called_once()
+            assert set(recompute_shares.call_args.args[0]) == {
+                shares[(size.pk, week)] for size in recomputed_sizes for week in (5, 10)
+            }
+
     def test_the_column_default_is_a_decimal(self):
         """The round-trip above cannot tell the defaults apart — Postgres
         normalises a float and a Decimal to the same stored value. An unsaved
@@ -2510,11 +2631,12 @@ class TestShareDeliveryExceptionGaps:
             admin_confirmed=True,
         )
 
-    def test_returns_paused_weeks_as_gaps(self, api_client, tenant):
+    @pytest.mark.parametrize("size_name", ["", "Familienkiste"])
+    def test_returns_paused_weeks_as_gaps(self, api_client, tenant, size_name):
         from isoweek import Week
 
         member = MemberFactory()
-        variation = ShareTypeVariationFactory()
+        variation = ShareTypeVariationFactory(size_name=size_name)
         self._confirmed_subscription(member, variation)
         pause = Week(2026, 40)
         DeliveryExceptionPeriod.objects.create(
@@ -2532,6 +2654,8 @@ class TestShareDeliveryExceptionGaps:
         assert gap["delivery_week"] == 40
         assert gap["note"] == "Herbstpause"
         assert gap["share_type_name"] == variation.share_type.name
+        assert gap["share_type_variation_size"] == variation.size
+        assert gap["share_type_variation_size_name"] == size_name
         assert gap["delivery_day_number"] == 2
 
     def test_no_exceptions_returns_empty(self, api_client, tenant):

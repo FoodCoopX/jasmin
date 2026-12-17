@@ -29,6 +29,7 @@ import {
   type CrudResource,
   permissionsWithDeletable,
   useCrudListPage,
+  userStatusColumn,
 } from "@shared/tables";
 import type {
   EditableColumnConfig,
@@ -39,10 +40,9 @@ import {
   HideInactiveSwitch,
   LinkButton,
   PageHeader,
-  StatusButton,
 } from "@shared/ui";
 import { CsvImportButton } from "@shared/modals";
-import { useTenant, useUserInfoModal } from "@hooks/index";
+import { useCapability, useTenant, useUserInfoModal } from "@hooks/index";
 import { useOfferGroups } from "@features/commissioning/hooks";
 import {
   type ResellerRow,
@@ -96,6 +96,8 @@ export default function ListResellers() {
   const { t } = useTranslation();
   const { isOffice } = useRoles();
   const { getSetting } = useTenant();
+  // Where a host keeps the logins, a reseller has none in jasmin.
+  const offersUserAccounts = useCapability("user_accounts");
   const queryClient = useQueryClient();
   const permissions = useMemo(
     () => permissionsWithDeletable(isOffice),
@@ -280,35 +282,26 @@ export default function ListResellers() {
     [t],
   );
 
-  const userStatusColumn = useMemo<EditableColumnConfig<ResellerRow>>(
-    () => ({
-      title: (
-        <div className="checkbox-column-title">
-          {t("members.user_status")}
-        </div>
-      ),
-      dataIndex: "user_status",
-      key: "user_status",
-      align: "center",
-      width: "4em",
-      disabled: true,
-      render: (_: unknown, record: TableRecord) => {
-        if (isUnsavedNewRow(record)) return null;
-        return (
-          <StatusButton
-            variant={getUserStatus(record).variant}
-            onClick={() => handleOpenUserInfoModal(record)}
-          />
-        );
-      },
-      sorter: getUserStatusSorter,
-    }),
-    [getUserStatus, getUserStatusSorter, handleOpenUserInfoModal, t],
-  );
-
   const pageColumns = useMemo(
-    () => ({ leading: leadingColumns, userStatus: userStatusColumn }),
-    [leadingColumns, userStatusColumn],
+    () => ({
+      leading: leadingColumns,
+      userStatus: offersUserAccounts
+        ? userStatusColumn<ResellerRow>({
+            t,
+            getUserStatus,
+            onOpen: handleOpenUserInfoModal,
+            sorter: getUserStatusSorter,
+          })
+        : null,
+    }),
+    [
+      leadingColumns,
+      offersUserAccounts,
+      t,
+      getUserStatus,
+      handleOpenUserInfoModal,
+      getUserStatusSorter,
+    ],
   );
   const columns = useResellerListColumns(pageColumns);
 
@@ -349,42 +342,47 @@ export default function ListResellers() {
         keyboardAddShortcut={true}
       />
 
-      <UserInfoModal
-        isOpen={isUserInfoModalOpen}
-        onClose={handleCloseUserInfoModal}
-        record={selectedUserRecord}
-        onSendInvitation={handleSendInvitation}
-        onResendInvitation={handleResendInvitation}
-        onActivateUser={handleActivateUser}
-        onDeactivateUser={handleDeactivateUser}
-        extra={<ResellerDataProtection reseller={selectedUserRecord} />}
-      />
+      {/* Even closed, the login dialog loads the mail server's settings. */}
+      {offersUserAccounts && (
+        <>
+          <UserInfoModal
+            isOpen={isUserInfoModalOpen}
+            onClose={handleCloseUserInfoModal}
+            record={selectedUserRecord}
+            onSendInvitation={handleSendInvitation}
+            onResendInvitation={handleResendInvitation}
+            onActivateUser={handleActivateUser}
+            onDeactivateUser={handleDeactivateUser}
+            extra={<ResellerDataProtection reseller={selectedUserRecord} />}
+          />
 
-      <InviteUserModal
-        open={!!inviteForReseller}
-        onClose={() => setInviteForReseller(null)}
-        onCreated={() => {
-          setInviteForReseller(null);
-          list.invalidate();
-        }}
-        title={t("users.invite_title")}
-        defaultRoles={[ROLES.CUSTOMER]}
-        lockedRoles={[ROLES.CUSTOMER]}
-        allowedRoles={[ROLES.CUSTOMER]}
-        initialValues={
-          inviteForReseller
-            ? {
-                first_name:
-                  (inviteForReseller.first_name as string | undefined) ?? "",
-                last_name:
-                  (inviteForReseller.last_name as string | undefined) ?? "",
-                email: (inviteForReseller.email as string | undefined) ?? "",
-                reseller_id:
-                  (inviteForReseller.id as string | undefined) ?? null,
-              }
-            : undefined
-        }
-      />
+          <InviteUserModal
+            open={!!inviteForReseller}
+            onClose={() => setInviteForReseller(null)}
+            onCreated={() => {
+              setInviteForReseller(null);
+              list.invalidate();
+            }}
+            title={t("users.invite_title")}
+            defaultRoles={[ROLES.CUSTOMER]}
+            lockedRoles={[ROLES.CUSTOMER]}
+            allowedRoles={[ROLES.CUSTOMER]}
+            initialValues={
+              inviteForReseller
+                ? {
+                    first_name:
+                      (inviteForReseller.first_name as string | undefined) ?? "",
+                    last_name:
+                      (inviteForReseller.last_name as string | undefined) ?? "",
+                    email: (inviteForReseller.email as string | undefined) ?? "",
+                    reseller_id:
+                      (inviteForReseller.id as string | undefined) ?? null,
+                  }
+                : undefined
+            }
+          />
+        </>
+      )}
       <ExportCsv
         open={csvModalVisible}
         onClose={() => setCsvModalVisible(false)}
@@ -395,7 +393,11 @@ export default function ListResellers() {
         filename={t("resellers.list_resellers")}
       />
       <ExplainerText title={t("common.info")}>
-        {t("explainers.list_resellers")}
+        {t(
+          offersUserAccounts
+            ? "explainers.list_resellers"
+            : "explainers.list_resellers_without_logins",
+        )}
       </ExplainerText>
 
       <CsvImportButton

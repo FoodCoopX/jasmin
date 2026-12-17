@@ -34,6 +34,7 @@ export function useRowSelectionState<T extends TableRecord>({
   useEffect(() => {
     const ticked = rows.filter((row) => selectedKeys.includes(row.key));
     if (ticked.length < selectedKeys.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- changeSelection also tells the page through onSelectedRowsChange, which sets the page's state and must not run while this table renders; the table's own keys change in the same call so both stay in step
       changeSelection(
         ticked.map((row) => row.key),
         ticked,

@@ -49,6 +49,7 @@ const column = (
   key,
   base_variation_id: `veg-${size}`,
   base_size: size,
+  base_size_name: "",
   base_sort_order: 1,
   base_share_type_id: "st-veg",
   base_share_type_name: "Vegetables",
@@ -58,6 +59,7 @@ const column = (
   add_ons: addOns.map((shortName) => ({
     variation_id: `${shortName}-var`,
     size: shortName === "Honey" ? "ONE_SIZE" : "S",
+    size_name: "",
     sort_order: 1,
     share_type_id: `st-${shortName}`,
     share_type_short_name: shortName,
@@ -69,6 +71,25 @@ const column = (
 
 const SMALL = column("small", "S", [], 28);
 const MEDIUM_BREAD = column("medium-bread", "M", ["Bread", "Honey"], 9);
+
+/** The same combination, its base and its bread going by names. */
+const MEDIUM_BREAD_NAMED: PackingBoxesMatrixColumn = {
+  ...MEDIUM_BREAD,
+  base_size_name: "Familienkiste",
+  add_ons: MEDIUM_BREAD.add_ons.map((addOn) =>
+    addOn.share_type_short_name === "Bread" ? { ...addOn, size_name: "klein" } : addOn,
+  ),
+};
+
+/** A page's column labels: their widths, and the font size of a text. */
+function columnLabels(page: HTMLElement) {
+  const [, labels] = fixedRows(page);
+  return {
+    widths: Array.from(labels.children, (cell) => styleOf(cell).width),
+    fontSizeOf: (text: string) =>
+      Number(styleOf(within(labels).getByText(text)).fontSize),
+  };
+}
 
 /** The rows that don't break across pages, each as its printed texts. */
 const unbrokenRows = (container: HTMLElement) =>
@@ -165,6 +186,25 @@ describe("PackingBoxesMatrixPDF", () => {
     expect(styleOf(comboOf("commissioning.M")).borderLeftColor).toBe(sheet.guide);
   });
 
+  it("sets a size's name smaller than a code, in a column as wide as before", () => {
+    const { container: coded, unmount } = renderPackingList();
+    const codedLabels = columnLabels(coded);
+    expect(codedLabels.fontSizeOf("commissioning.M")).toBe(13.5);
+    expect(codedLabels.fontSizeOf("Bread·commissioning.S")).toBe(7.5);
+    unmount();
+
+    const { container: named } = renderPackingList({
+      columns: [SMALL, MEDIUM_BREAD_NAMED],
+    });
+    const namedLabels = columnLabels(named);
+    expect(namedLabels.fontSizeOf("commissioning.S")).toBe(13.5);
+    expect(namedLabels.fontSizeOf("Familienkiste")).toBeLessThanOrEqual(10);
+    expect(namedLabels.fontSizeOf("Familienkiste")).toBeGreaterThanOrEqual(6);
+    // The add-on's size stands on a line of its own.
+    expect(namedLabels.fontSizeOf("Bread· klein")).toBe(7.5);
+    expect(namedLabels.widths).toEqual(codedLabels.widths);
+  });
+
   it("prints each article's amount per box cut at the decimal mark, a box to tick, and the boxes of each combination", () => {
     const { container } = renderPackingList();
 
@@ -210,10 +250,12 @@ const tour = (tourNumber: number, stations: string[]) => ({
   })),
 });
 
-function renderTourLists() {
+function renderTourLists(
+  tours = [tour(1, ["Farm shop", "Kindergarten", "Town hall"]), tour(2, ["Market"])],
+) {
   return render(
     <DeliveryStationsOverviewPDF
-      tours={[tour(1, ["Farm shop", "Kindergarten", "Town hall"]), tour(2, ["Market"])]}
+      tours={tours}
       tenant={TENANT}
       year={2026}
       week={41}
@@ -254,6 +296,22 @@ describe("DeliveryStationsOverviewPDF", () => {
     expect(labels.textContent).toBe(
       "commissioning.delivery_stationcommissioning.Scommissioning.MBread·commissioning.SHoney",
     );
+  });
+
+  it("sets a size's name smaller than a code, in a column as wide as before", () => {
+    const { container: coded, unmount } = renderTourLists([tour(1, ["Market"])]);
+    const codedLabels = columnLabels(coded);
+    expect(codedLabels.fontSizeOf("commissioning.M")).toBe(15);
+    unmount();
+
+    const { container: named } = renderTourLists([
+      { ...tour(1, ["Market"]), columns: [SMALL, MEDIUM_BREAD_NAMED] },
+    ]);
+    const namedLabels = columnLabels(named);
+    expect(namedLabels.fontSizeOf("commissioning.S")).toBe(15);
+    expect(namedLabels.fontSizeOf("Familienkiste")).toBeLessThanOrEqual(10);
+    expect(namedLabels.fontSizeOf("Familienkiste")).toBeGreaterThanOrEqual(6);
+    expect(namedLabels.widths).toEqual(codedLabels.widths);
   });
 
   it("draws the route through the stops, from the first to the last", () => {

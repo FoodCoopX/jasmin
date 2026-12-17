@@ -55,6 +55,13 @@ BACKUP_ENCRYPTION_KEY="${BACKUP_ENCRYPTION_KEY:?BACKUP_ENCRYPTION_KEY must be se
 # RCLONE_CONFIG=/backups/rclone.conf set in .env, every freshly written,
 # already-encrypted artifact is copied off-host. Unset -> local-only backups.
 RCLONE_REMOTE="${RCLONE_REMOTE:-}"
+# Set by push_offsite when an off-host copy fails; report_to_monitor turns it
+# into a "down" heartbeat.
+OFFSITE_FAILED=0
+
+# Optional Uptime Kuma push monitor, e.g. http://uptime-kuma:3001/api/push/<token>
+# (any query string is dropped and rebuilt). Unset -> no heartbeat.
+KUMA_PUSH_BACKUP_URL="${KUMA_PUSH_BACKUP_URL:-}"
 
 # ── Helpers ────────────────────────────────────────────────────
 # The passphrase reaches gpg on a pipe, never on its command line, which ``ps``
@@ -84,7 +91,24 @@ push_offsite() {
     # loudly instead — provisioning + verifying the first real push is the
     # operator go-live step.
     rclone copyto "$1" "${RCLONE_REMOTE}/$(basename "$1")" \
-        || echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2
+        || { echo "[$(date)] WARN: off-host push of $(basename "$1") failed" >&2; OFFSITE_FAILED=1; }
+}
+
+# Heartbeat to the Uptime Kuma push monitor: "up" after a verified backup
+# whose off-host pushes all went through, "down" when one of them failed. A
+# failed run sends nothing (set -e ends a nightly run first; the startup run
+# reports only when it wrote a dump or archive and every step succeeded), so
+# the monitor alerts once its interval passes. The push itself is best-effort: a short
+# timeout, and a failure is a warning, never a failed backup.
+report_to_monitor() {
+    [ -n "$KUMA_PUSH_BACKUP_URL" ] || return 0
+    if [ "$OFFSITE_FAILED" -eq 0 ]; then
+        query="status=up&msg=OK"
+    else
+        query="status=down&msg=off-host%20push%20failed"
+    fi
+    wget -q -T 10 -O /dev/null "${KUMA_PUSH_BACKUP_URL%%\?*}?${query}" 2>/dev/null \
+        || echo "[$(date)] WARN: heartbeat to the backup monitor failed" >&2
 }
 
 # ── DB backup ──────────────────────────────────────────────────
@@ -162,6 +186,12 @@ do_backup() {
 # restore took it out of the database. The email column leaves only as its
 # SHA-256; an encrypted copy goes off-host whenever the ledger changed.
 LEDGER_FILE="${BACKUP_DIR}/gdpr-deletion-ledger.jsonl"
+# Held for the whole export: the nightly run, the 10-minute one and restore.sh
+# each start one, and two at once would interleave their writes.
+LEDGER_LOCK="${BACKUP_DIR}/.gdpr-deletion-ledger.lock"
+# There while the newest encrypted copy has not reached the off-host remote, so
+# the next run pushes it again even when the ledger is unchanged.
+LEDGER_UNPUSHED="${LEDGER_FILE}.gpg.unpushed"
 
 # The tables below hold rows the app writes, in a database the app owns. Each
 # is read in a transaction that locks it first, so nothing can drop, rename or
@@ -220,10 +250,37 @@ merged_ledger() {
     } | sort -u
 }
 
-export_gdpr_ledger() {
-    rows="${LEDGER_FILE}.rows"
-    part="${LEDGER_FILE}.part"
-    merged="${LEDGER_FILE}.new"
+# Encrypts the ledger and copies that off-host. The encryption is written in
+# the scratch directory $1 and moved into place only once complete, so a failed
+# one leaves the older copy, which the next run then finds behind the ledger.
+publish_ledger() {
+    if ! encrypt_gpg "$1/ledger.gpg" < "$LEDGER_FILE" \
+            || ! chmod 644 "$1/ledger.gpg" \
+            || ! mv "$1/ledger.gpg" "${LEDGER_FILE}.gpg"; then
+        echo "[$(date)] ERROR: GDPR ledger: encryption failed; no off-host copy this run" >&2
+        return 1
+    fi
+    failed_before=$OFFSITE_FAILED
+    OFFSITE_FAILED=0
+    push_offsite "${LEDGER_FILE}.gpg"
+    if [ "$OFFSITE_FAILED" -eq 0 ]; then
+        rm -f "$LEDGER_UNPUSHED"
+    elif ! true > "$LEDGER_UNPUSHED"; then
+        echo "[$(date)] WARN: GDPR ledger: cannot write ${LEDGER_UNPUSHED}; the push is retried only once the ledger changes" >&2
+    fi
+    OFFSITE_FAILED=$((failed_before | OFFSITE_FAILED))
+}
+
+# Writes the ledger through the scratch directory $1. With $2 "strict", a
+# tenant whose log could not be read fails the export, once what could be read
+# is merged, and LEDGER_SKIPPED_FILE, when set, receives those schemas, one
+# per line.
+write_gdpr_ledger() {
+    rows="$1/rows"
+    part="$1/part"
+    merged="$1/merged"
+    skipped=0
+    skipped_schemas=""
     # Nothing here relies on set -e, which the callers that carry on after a
     # failed export (export_gdpr_ledger || true) turn off. A write a full disk
     # cut short must never replace the ledger: its copy goes off-host too, and
@@ -235,7 +292,7 @@ export_gdpr_ledger() {
     fi
     schemas=$(tenant_schemas_sql | psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
         -q -At -v ON_ERROR_STOP=1) \
-        || { echo "[$(date)] ERROR: GDPR ledger: cannot list tenant schemas" >&2; rm -f "$rows"; return 1; }
+        || { echo "[$(date)] ERROR: GDPR ledger: cannot list tenant schemas" >&2; return 1; }
     while read -r schema; do
         [ -n "$schema" ] || continue
         # UTC, so a timestamp prints the same way on every run. A psql that
@@ -244,42 +301,88 @@ export_gdpr_ledger() {
         if ! ledger_sql | PGTZ=UTC psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
                 -q -At -v ON_ERROR_STOP=1 -v schema="$schema" > "$part"; then
             echo "[$(date)] WARN: GDPR ledger: could not read ${schema}.gdpr_deletionlog; its new entries wait for the next run" >&2
+            skipped=1
+            skipped_schemas="${skipped_schemas}${schema}
+"
         elif ! cat "$part" >> "$rows"; then
             echo "[$(date)] ERROR: GDPR ledger: cannot write ${rows}; the ledger stays as it is" >&2
-            rm -f "$rows" "$part"
             return 1
         fi
     done <<EOF
 $schemas
 EOF
-    rm -f "$part"
     # A merge the disk cut short fails, or differs from a second one that
     # writes nothing.
     if ! merged_ledger "$rows" > "$merged" || ! merged_ledger "$rows" | cmp -s - "$merged"; then
         echo "[$(date)] ERROR: GDPR ledger: cannot write the merged ledger; the ledger stays as it is" >&2
-        rm -f "$rows" "$merged"
         return 1
     fi
-    rm -f "$rows"
     if [ -f "$LEDGER_FILE" ] && cmp -s "$merged" "$LEDGER_FILE"; then
-        rm -f "$merged"
-        return 0
+        # Unchanged, but an encryption or a push that failed before is
+        # tried again.
+        if [ ! -f "${LEDGER_FILE}.gpg" ] || [ "$LEDGER_FILE" -nt "${LEDGER_FILE}.gpg" ] \
+                || [ -f "$LEDGER_UNPUSHED" ]; then
+            publish_ledger "$1" || true
+        fi
+    else
+        # 644 like the dumps: the host user reads it for the restore drill,
+        # and it holds ids and hashes, no names or addresses.
+        chmod 644 "$merged"
+        if ! mv "$merged" "$LEDGER_FILE"; then
+            echo "[$(date)] ERROR: GDPR ledger: cannot replace ${LEDGER_FILE}; it stays as it is" >&2
+            return 1
+        fi
+        echo "[$(date)] GDPR deletion ledger updated: $(wc -l < "$LEDGER_FILE") entries"
+        publish_ledger "$1" || true
     fi
-    # 644 like the dumps: the host user reads it for the restore drill, and it
-    # holds ids and hashes, no names or addresses.
-    chmod 644 "$merged"
-    if ! mv "$merged" "$LEDGER_FILE"; then
-        echo "[$(date)] ERROR: GDPR ledger: cannot replace ${LEDGER_FILE}; it stays as it is" >&2
-        rm -f "$merged"
+    # 3, not 1: what could be read is merged, which restore.sh tells apart
+    # from an export that wrote nothing. It compares the schemas with those
+    # its first refresh skipped, so a 3 without them would let a newly
+    # unreadable tenant through: that is a 1.
+    if [ "$skipped" -eq 1 ] && [ "$2" = "strict" ]; then
+        echo "[$(date)] ERROR: GDPR ledger: a tenant's log could not be read (above); the strict export fails" >&2
+        if [ -n "${LEDGER_SKIPPED_FILE:-}" ] \
+                && ! printf '%s' "$skipped_schemas" > "$LEDGER_SKIPPED_FILE"; then
+            echo "[$(date)] ERROR: GDPR ledger: cannot write ${LEDGER_SKIPPED_FILE}" >&2
+            return 1
+        fi
+        return 3
+    fi
+}
+
+# $1, optional: "strict" (see write_gdpr_ledger).
+export_gdpr_ledger() {
+    # Opened by a regular built-in first: a redirect that fails on the
+    # compound command below would end the whole script.
+    if ! true >> "$LEDGER_LOCK"; then
+        echo "[$(date)] ERROR: GDPR ledger: cannot open ${LEDGER_LOCK}; the ledger stays as it is" >&2
         return 1
     fi
-    echo "[$(date)] GDPR deletion ledger updated: $(wc -l < "$LEDGER_FILE") entries"
-    if encrypt_gpg "${LEDGER_FILE}.gpg" < "$LEDGER_FILE"; then
-        chmod 644 "${LEDGER_FILE}.gpg"
-        push_offsite "${LEDGER_FILE}.gpg"
-    else
-        echo "[$(date)] ERROR: GDPR ledger: encryption failed; no off-host copy this run" >&2
-    fi
+    ledger_status=0
+    # fd 9 is open only inside the braces, so crond, exec'd after the startup
+    # export, holds no lock.
+    {
+        if ! flock -n 9; then
+            echo "[$(date)] GDPR ledger: another export is running; waiting for it"
+        fi
+        if ! flock 9; then
+            echo "[$(date)] ERROR: GDPR ledger: cannot lock ${LEDGER_LOCK}; the ledger stays as it is" >&2
+            ledger_status=1
+        else
+            # Under the lock, scratch files still here are ones a killed run
+            # left, or the fixed-name ones an older backup image writes.
+            rm -rf "${BACKUP_DIR}"/.gdpr-ledger-scratch.*
+            rm -f "${LEDGER_FILE}.rows" "${LEDGER_FILE}.part" "${LEDGER_FILE}.new"
+            if ! scratch=$(mktemp -d "${BACKUP_DIR}/.gdpr-ledger-scratch.XXXXXX"); then
+                echo "[$(date)] ERROR: GDPR ledger: cannot create a scratch directory in ${BACKUP_DIR}; the ledger stays as it is" >&2
+                ledger_status=1
+            else
+                write_gdpr_ledger "$scratch" "${1:-}" || ledger_status=$?
+                rm -rf "$scratch"
+            fi
+        fi
+    } 9>> "$LEDGER_LOCK"
+    return "$ledger_status"
 }
 
 # ── Media backup ───────────────────────────────────────────────
@@ -418,11 +521,21 @@ case "${1:-scheduled}" in
         do_backup
         do_media_backup
         export_gdpr_ledger || true
+        report_to_monitor
         ;;
     ledger)
         # Refresh the GDPR deletion ledger (cron, and restore.sh before it
-        # restores).
-        export_gdpr_ledger
+        # restores and before it swaps). --strict, restore.sh's, exits 3 when
+        # a tenant's log could not be read but the rest was merged, and names
+        # those tenants in LEDGER_SKIPPED_FILE.
+        case "${2:-}" in
+            '') export_gdpr_ledger ;;
+            --strict) export_gdpr_ledger strict ;;
+            *)
+                echo "Usage: backup.sh ledger [--strict]" >&2
+                exit 2
+                ;;
+        esac
         ;;
     predeploy)
         # The database right before a deploy migrates it
@@ -437,20 +550,28 @@ case "${1:-scheduled}" in
         wait_for_db \
             || echo "[$(date)] WARN: ${DB_HOST}:${DB_PORT} still refuses connections; trying the startup backup anyway" >&2
         ok=1
+        wrote=0
         # A restart or a deploy adds no copy of what a backup from the last 20
         # hours already holds; a deploy's predeploy dump counts as one.
         if recent=$(recent_backup "${DB_NAME}_*.sql.gz.gpg" dump_is_complete); then
             echo "[$(date)] $(basename "$recent") is recent and verifies; no startup DB dump"
         else
+            wrote=1
             do_backup || ok=0
         fi
         if recent=$(recent_backup "${DB_NAME}_media_*.tar.gz.gpg" archive_is_complete); then
             echo "[$(date)] $(basename "$recent") is recent and verifies; no startup media archive"
         else
+            wrote=1
             do_media_backup || ok=0
         fi
         export_gdpr_ledger || true
-        if [ "$ok" -eq 0 ]; then
+        if [ "$ok" -eq 1 ]; then
+            # A pass that only reused recent backups has nothing to report:
+            # an "up" would cover a failed off-host push of the run that wrote
+            # them.
+            [ "$wrote" -eq 0 ] || report_to_monitor
+        else
             echo "[$(date)] ERROR: startup backup FAILED (see above); starting cron anyway, the run at '${SCHEDULE}' tries again" >&2
         fi
         echo "${SCHEDULE} ${SELF} now >> /var/log/backup.log 2>&1" > /etc/crontabs/root
@@ -462,7 +583,7 @@ case "${1:-scheduled}" in
         ;;
     *)
         # Not a fallback to "scheduled": that one never returns.
-        echo "Usage: backup.sh [now | ledger | predeploy | scheduled]" >&2
+        echo "Usage: backup.sh [now | ledger [--strict] | predeploy | scheduled]" >&2
         exit 2
         ;;
 esac

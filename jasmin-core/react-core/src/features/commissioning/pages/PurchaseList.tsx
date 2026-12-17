@@ -39,10 +39,12 @@ import {
   useNoteColumn,
   useNumberFormat,
   useTenant,
-  useVegetableSizeOptions,
   useUnitOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import {
   useAmountUnitSizeColumns,
   useSellers,
@@ -112,7 +114,6 @@ export default function PurchaseList() {
   const { getUnitLabel } = useUnitOptions();
   const { format, separators } = useNumberFormat();
   const { tenantName, logoUrl } = useTenant();
-  const { getVegetableSizeLabel } = useVegetableSizeOptions();
   const { sellers } = useSellers();
   const { noteColumn } = useNoteColumn();
   const selectedResellerLabel = useMemo(() => {
@@ -125,6 +126,7 @@ export default function PurchaseList() {
   }, [selectedReseller, sellers]);
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { isOffice } = useRoles();
 
@@ -155,7 +157,8 @@ export default function PurchaseList() {
   });
 
   // Next week comes from a query of its own below, so ticking the box leaves
-  // this one's key as it is.
+  // this one's key as it is. Both load every supplier's rows; the merge keeps
+  // the picked supplier's.
   const listParams =
     useMemo<CommissioningDocumentationSummarySummaryRetrieveParams>(
       () => ({
@@ -163,10 +166,9 @@ export default function PurchaseList() {
         delivery_week: selectedWeek,
         is_past: isPast,
         model: "purchase",
-        seller: selectedReseller ?? undefined,
         is_preparation_lists: true,
       }),
-      [selectedYear, selectedWeek, selectedReseller, isPast],
+      [selectedYear, selectedWeek, isPast],
     );
 
   const nextWeekParams =
@@ -177,10 +179,9 @@ export default function PurchaseList() {
         delivery_week: nextWeek.week,
         is_past: isWeekInPast(nextWeek.year, nextWeek.week),
         model: "purchase",
-        seller: selectedReseller ?? undefined,
         is_preparation_lists: true,
       };
-    }, [selectedYear, selectedWeek, selectedReseller]);
+    }, [selectedYear, selectedWeek]);
 
   const { data: rawCurrentWeek, isFetching: currentWeekFetching } =
     useCommissioningDocumentationSummarySummaryRetrieve(listParams);
@@ -202,8 +203,9 @@ export default function PurchaseList() {
         includeNextWeek
           ? (rawNextWeek as DocumentationSummaryRecord[] | undefined)
           : undefined,
+        selectedReseller,
       ),
-    [rawCurrentWeek, rawNextWeek, includeNextWeek],
+    [rawCurrentWeek, rawNextWeek, includeNextWeek, selectedReseller],
   );
 
   // A purchase this week changes the stock next week starts from, so a save
@@ -236,14 +238,13 @@ export default function PurchaseList() {
     return data.map((record) => {
       const theoretical = parseNumber(record.theoretical_purchase_amount);
       const nextWeekTheoretical = parseNumber(record.next_week_theoretical);
-      const inStock = parseNumber(record.theoretical_current_stock);
       const amountPerPu = parseNumber(record.amount_per_pu);
       const additionalPurchase = parseNumber(
         record.additional_theoretical_purchase_amount,
       );
 
-      // Calculate amounts (current week only for stock-related)
-      const stillInStockAmount = Math.max(inStock, 0);
+      // The row's part of its line's stock, so the line's rows take it off once
+      const stillInStockAmount = record.stock_taken ?? 0;
       const toPurchaseAmount = Math.max(theoretical - stillInStockAmount, 0);
 
       // Combined = current + next week
@@ -293,10 +294,10 @@ export default function PurchaseList() {
           ? `${format(totalPurchaseListAmount, 2)} ${t("commissioning.pu")}`
           : "";
 
-      // Article name with its size, for the PDF
+      // Article name with its size and the unit, for the PDF
       const sizeLabel =
         record.size && record.size !== "M"
-          ? ` (${getVegetableSizeLabel(record.size as string)})`
+          ? ` (${getVegetableSizeLabelPure(record.size as string, tenantT)})`
           : "";
       const articleWithSize = `${record.share_article_name}${sizeLabel}`;
 
@@ -317,10 +318,10 @@ export default function PurchaseList() {
         computed_additional_purchase_in_pu_text: additionalPurchaseInPuText,
         computed_total_purchase_list_amount_text: totalPurchaseListAmountText,
         computed_article_with_size: articleWithSize,
-        computed_unit_label: getUnitLabel(record.unit as string),
+        computed_unit_label: getUnitLabelPure(record.unit as string, tenantT),
       };
     });
-  }, [data, getUnitLabel, getVegetableSizeLabel, t, parseNumber, format]);
+  }, [data, getUnitLabel, t, tenantT, parseNumber, format]);
 
   const customSave = useCallback(
     (transformedData: Record<string, unknown>, record: TableRecord) => {
@@ -510,10 +511,7 @@ export default function PurchaseList() {
       align: "center",
       disabled: true,
     },
-    {
-      ...noteColumn,
-      inputType: "optional",
-    },
+    noteColumn,
   ];
 
   const nextWeek = useMemo(
@@ -535,14 +533,14 @@ export default function PurchaseList() {
   const generateFilename = useMemo(
     () =>
       pdfFilename({
-        title: t("commissioning.purchase_list"),
+        title: tenantT("commissioning.purchase_list"),
         resellerLabel: selectedResellerLabel,
         year: selectedYear,
         week: selectedWeek,
         nextWeek,
-        t,
+        t: tenantT,
       }),
-    [selectedYear, selectedWeek, nextWeek, t, selectedResellerLabel],
+    [selectedYear, selectedWeek, nextWeek, tenantT, selectedResellerLabel],
   );
 
   // The table saves a next-week-only row through ``update`` under its key. The
@@ -616,7 +614,7 @@ export default function PurchaseList() {
         supplier={selectedResellerLabel}
         filename={generateFilename}
         buttonText={t("download.purchase_list")}
-        t={t}
+        t={tenantT}
       />
 
       {isPast && (

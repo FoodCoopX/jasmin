@@ -3,8 +3,7 @@ import type {
   PackingBoxesMatrixColumn,
   StationPickupMember,
 } from "@shared/api/generated/models";
-import { getShareTypeVariationSizeLabelPure } from "@hooks/useShareTypeVariationSizeOptions";
-import { getShareSizeLabelOrEmpty } from "./sizeLabel";
+import { getShareSizeLabelOrEmptyPure } from "./sizeLabel";
 
 // The landscape A4 sheet's widths in pt: the content between the 40pt page
 // margins, the member's name at its narrowest, their box, and one week, which
@@ -20,11 +19,6 @@ export const PICKUP_WEEKS_PER_SHEET = Math.floor(
     PICKUP_WEEKS_WEEK_WIDTH,
 );
 
-const sizeLabel = (size: string, t: TFunction) =>
-  getShareSizeLabelOrEmpty(size, (code) =>
-    getShareTypeVariationSizeLabelPure(code, t),
-  );
-
 /** One combination as a member's box: the base share type where the farm has
  *  several, its size, and the add-ons packed in ("Gemüse M + Brot M"). */
 function combinationLabel(
@@ -35,13 +29,13 @@ function combinationLabel(
   const base = column.base_variation_id
     ? [
         namesShareType ? column.base_share_type_short_name : "",
-        sizeLabel(column.base_size, t),
+        getShareSizeLabelOrEmptyPure(column.base_size, t, column.base_size_name),
       ]
         .filter(Boolean)
         .join(" ")
     : "";
   const addOns = column.add_ons.map((addOn) =>
-    [addOn.share_type_short_name, sizeLabel(addOn.size, t)]
+    [addOn.share_type_short_name, getShareSizeLabelOrEmptyPure(addOn.size, t, addOn.size_name)]
       .filter(Boolean)
       .join(" "),
   );

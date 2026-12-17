@@ -121,30 +121,31 @@ def recompute_shares(
         raise
 
 
-def writable_chain_shares(physical_variation_ids: Iterable[str]) -> QuerySet[Share]:
-    """The shares, in the weeks not yet read-only, of every physical size in
-    the succession chains of ``physical_variation_ids``: a virtual size's
-    demand lands on the member of a chain running in the week, so it moves
-    between them when a component or a member's window changes."""
+def writable_chain_shares(variation_ids: Iterable[str]) -> QuerySet[Share]:
+    """The shares, in the weeks not yet read-only, of ``variation_ids`` and of
+    every physical size in their succession chains: a virtual size's demand
+    lands on the member of a chain running in the week, so it moves between
+    them when a component or a member's window changes. A virtual size is on no
+    chain and counts with its own shares, whose demand moves to its components
+    when it is composed and back when it is dissolved."""
     from apps.shared.iso_week_filters import iso_week_bound
 
     from ..models import Share
     from ..utils.read_only_week import first_writable_week
     from ..utils.share_type_variation_amounts import succession_chains
 
+    ids = set(variation_ids)
     first_week = first_writable_week()
     return Share.objects.filter(
         iso_week_bound((first_week.year, first_week.week), "gte"),
-        share_type_variation_id__in=list(
-            succession_chains(set(physical_variation_ids))
-        ),
+        share_type_variation_id__in=[*succession_chains(ids), *ids],
     )
 
 
-def recompute_chain_shares(physical_variation_ids: Iterable[str]) -> None:
+def recompute_chain_shares(variation_ids: Iterable[str]) -> None:
     """Rebuild the :func:`writable_chain_shares`. A read-only week's stock
     ledger keeps its figures."""
-    ids = set(physical_variation_ids)
+    ids = set(variation_ids)
     if ids:
         recompute_shares(list(writable_chain_shares(ids).values_list("id", flat=True)))
 

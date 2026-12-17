@@ -9,6 +9,9 @@ import {
   commissioningBulkDeleteDocumentsCreate,
   commissioningBulkFinalizeDocumentsCreate,
 } from "@shared/api/generated/commissioning/commissioning";
+import type { BulkDocumentRequest } from "@shared/api/generated/models";
+import { useTenant } from "@hooks/configuration/useTenant";
+import { loadTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import type { OrderState } from "@features/commissioning/hooks/useOrdersData";
 import { DeliveryNotePDFButtons, InvoicePDFButtons } from "@features/commissioning/pdfs";
 
@@ -40,6 +43,18 @@ export function OrderInfoPanel({
   onOrderNoteChange,
 }: OrderInfoPanelProps) {
   const { t } = useTranslation();
+  const { tenant } = useTenant();
+
+  const finalizeDocuments = async (payload: BulkDocumentRequest) => {
+    await loadTenantLanguageT(tenant);
+    return commissioningBulkFinalizeDocumentsCreate(payload);
+  };
+
+  // Creating the invoice finalizes the delivery note it is made from.
+  const createInvoice = async (payload: BulkDocumentRequest) => {
+    await loadTenantLanguageT(tenant);
+    return commissioningBulkCreateDocumentsFromOrdersCreate(payload);
+  };
 
   const {
     orderId,
@@ -189,9 +204,7 @@ export function OrderInfoPanel({
           {!isDeliveryNoteFinalized && deliveryNoteNumber && (
             <BulkActionButton
               selectedIds={orderId ? [orderId] : []}
-              apiFunction={(payload) =>
-                commissioningBulkFinalizeDocumentsCreate(payload)
-              }
+              apiFunction={finalizeDocuments}
               buttonText={t("commissioning.finalize_delivery_note")}
               buttonProps={{
                 type: "primary",
@@ -255,9 +268,7 @@ export function OrderInfoPanel({
           {!invoiceNumber && (
             <BulkActionButton
               selectedIds={orderId ? [orderId] : []}
-              apiFunction={(payload) =>
-                commissioningBulkCreateDocumentsFromOrdersCreate(payload)
-              }
+              apiFunction={createInvoice}
               buttonText={t("commissioning.create_invoice")}
               buttonProps={{
                 type: "primary",
@@ -271,9 +282,7 @@ export function OrderInfoPanel({
           {!hasFinalizedInvoice && invoiceNumber && (
             <BulkActionButton
               selectedIds={orderId ? [orderId] : []}
-              apiFunction={(payload) =>
-                commissioningBulkFinalizeDocumentsCreate(payload)
-              }
+              apiFunction={finalizeDocuments}
               buttonText={t("commissioning.finalize_invoice")}
               buttonProps={{
                 type: "primary",

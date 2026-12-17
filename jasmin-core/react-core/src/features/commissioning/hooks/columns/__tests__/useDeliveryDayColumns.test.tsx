@@ -11,6 +11,7 @@ import {
   baseParams,
   carrotRow,
   friday,
+  large,
   small,
   subscriberCounts,
   tuesday,
@@ -52,6 +53,7 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   };
 });
 
+import { textWidth } from "@shared/utils/nameColumnWidth";
 import { useDeliveryDayColumns } from "../useDeliveryDayColumns";
 
 type Params = Parameters<typeof useDeliveryDayColumns>[0];
@@ -93,6 +95,21 @@ describe("useDeliveryDayColumns day by day", () => {
 
     expect(smallColumn.title).toBe("commissioning.S");
     expect(largeColumn.title).toBe("commissioning.L");
+  });
+
+  it("titles a variation column by its size's name where it has one, day by day, days together and per week", () => {
+    const named = { ...large, size_name: "Family box" };
+    const titles = (columns: Column[]) => columns.map((column) => column.title);
+
+    expect(titles(build({ shareTypeVariations: [small, named] })[0].children ?? [])).toEqual(
+      expect.arrayContaining(["commissioning.S", "Family box"]),
+    );
+    expect(titles(build({ shareTypeVariations: [small, named], showDaysTogether: true }))).toEqual([
+      "commissioning.S",
+      "Family box",
+    ]);
+    const [week] = build({ shareTypeVariations: [small, named], planningMode: "weeks" });
+    expect(titles(week.children ?? [])).toEqual(["commissioning.S", "Family box"]);
   });
 
   it("starts the day's first column a group and each further variation a new variation", () => {
@@ -240,6 +257,53 @@ describe("useDeliveryDayColumns days together", () => {
     expect(
       (first.children?.[0].children ?? []).map((c) => c.title),
     ).toEqual(["Hof", "Markt"]);
+  });
+});
+
+describe("useDeliveryDayColumns widths under a size's name", () => {
+  const LONG_NAME = "mittelmittelmittel";
+  const variations = [small, { ...large, size_name: LONG_NAME }];
+
+  const leavesOf = (column: Column): Column[] =>
+    column.children?.length ? column.children.flatMap(leavesOf) : [column];
+
+  /** The widths of a size's amount columns, across all the days. */
+  const widths = (variationId: string, overrides: Partial<Params>) =>
+    build({ shareTypeVariations: variations, ...overrides })
+      .flatMap(leavesOf)
+      .filter((leaf) => String(leaf.key).includes(`_variation_${variationId}`))
+      .map((leaf) => parseFloat(String(leaf.width)));
+
+  it.each([
+    { planningMode: "basic", expected: [5.5] },
+    { planningMode: "tours", expected: [5.5] },
+    // The day without stations has one plain amount column.
+    { planningMode: "stations", expected: [8, 5.5] },
+    { planningMode: "weeks", expected: [5.5] },
+  ])(
+    "keeps the amount columns of a size without a name in $planningMode planning",
+    ({ planningMode, expected }) => {
+      expect(new Set(widths("var-s", { planningMode }))).toEqual(new Set(expected));
+      expect(new Set(widths("var-s", { planningMode, showDaysTogether: true }))).toEqual(
+        new Set(expected),
+      );
+    },
+  );
+
+  it("widens the one column a name heads, per day and per week", () => {
+    const perDay = widths("var-l", { planningMode: "basic" });
+
+    expect(perDay).toHaveLength(2);
+    perDay.forEach((width) => expect(width).toBeGreaterThan(textWidth(LONG_NAME)));
+    expect(widths("var-l", { planningMode: "weeks" })).toEqual([perDay[0]]);
+  });
+
+  it("shares the name's width among the days standing under it", () => {
+    const together = widths("var-l", { planningMode: "basic", showDaysTogether: true });
+
+    expect(together).toHaveLength(2);
+    expect(together[0] + together[1]).toBeGreaterThan(textWidth(LONG_NAME));
+    expect(together[0]).toBeLessThan(textWidth(LONG_NAME));
   });
 });
 

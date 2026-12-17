@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
-import { useTranslation } from "react-i18next";
 import { useNumberFormat, useOrganicGate, useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import type { LabelFarm } from "@features/commissioning/utils/labelLayout";
 
 /** The fewest decimals, up to three, that show ``amount`` as it is. */
@@ -17,7 +17,7 @@ function exactDecimals(amount: number): number {
  * "0,125 kg").
  */
 export function useLabelFarm() {
-  const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenantName, logoUrl, bioLogoUrl } = useTenant();
   const { enabled, controlNumber } = useOrganicGate();
   const { format } = useNumberFormat();
@@ -27,9 +27,9 @@ export function useLabelFarm() {
       name: tenantName ?? "",
       controlNumber,
       organicEnabled: enabled,
-      organicPrefix: t("commissioning.organic.organic"),
+      organicPrefix: tenantT("commissioning.organic.organic"),
     }),
-    [tenantName, controlNumber, enabled, t],
+    [tenantName, controlNumber, enabled, tenantT],
   );
 
   const amountText = useCallback(

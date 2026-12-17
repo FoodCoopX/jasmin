@@ -21,10 +21,28 @@ set -eu
 # was. No other database on the server is touched, GlitchTip's included.
 # The server needs room for a second full copy of the database, and the
 # container's own filesystem ($TMPDIR, default /tmp) room for the decrypted
-# dump while the script runs.
+# dump while the script runs. Before it creates the copy, the script refuses
+# a disk with less room free than the live database and the dump together
+# (-e ALLOW_LOW_DISK=1 overrides it), and a dump that drops, creates or
+# connects to whole databases (pg_dump --create, pg_dumpall), which backup.sh
+# never writes. One restore runs at a time: a second refuses to start.
 #
 # The whole procedure, from the repo root on the host:
 #
+#   0. Only when the restore undoes a deploy (the newest *_predeploy_* dump,
+#      after a bad migration): first switch back to the release that ran
+#      before it, with ./scripts/rollback.sh <release>. In the list a bare
+#      ./scripts/rollback.sh prints, newest first, it is the release right
+#      below the one marked "← running". Don't go by the dump's time:
+#      deploy.sh tags the new build before it takes the predeploy dump, so
+#      the release tagged just before the dump is the bad one itself. The
+#      prompt lists the bad release's migrations as unknown and warns about
+#      dropped or renamed columns: answer y, since the restore replaces that
+#      database, and go on with step 1 at once, because the switch starts
+#      backend and huey on the damaged database. Without the switch, the
+#      replay in step 4 migrates with the image huey runs, and the backend
+#      migrates when it starts, so the bad release would apply its
+#      migrations to the restored database again.
 #   1. docker compose stop backend huey
 #      Nothing may write to the database while it is replaced or stay
 #      connected to it through the swap, and nothing may serve the personal
@@ -45,8 +63,13 @@ set -eu
 #      connects in the few seconds it then watches. Once the app is stopped,
 #      -e TERMINATE_SESSIONS=1 ends the sessions left, such as a psql shell
 #      or the nightly pg_dump. Right before the swap the ledger is refreshed
-#      once more; if that fails after the first refresh worked, the swap
-#      refuses too.
+#      once more, and the swap refuses when that reaches less than the first
+#      refresh did: a tenant whose deletion log could be read at the start
+#      and no longer can, or a refresh that fails outright after one that
+#      worked (backup.sh ledger --strict, which names the tenants it could
+#      not read; the backup.sh of an older image, such as a rollback starts,
+#      can't, and the script warns that it then can't tell). A restored copy
+#      without tables is never swapped in.
 #   3. Only when the media volume is lost or damaged: unpack the media archive
 #      taken with that backup (<db>_media_<timestamp>.tar.gz.gpg), BEFORE
 #      step 4 — the erasure replay deletes the files of everyone erased since:
@@ -63,7 +86,9 @@ set -eu
 #      (nginx resolves the backend once, at startup, and it may come back on
 #      a new address).
 #   6. Once the restored data has proven good, drop the replaced database
-#      with the command printed at the end.
+#      with the command printed at the end. It holds personal data no later
+#      erasure reaches, as does a copy a run left unswapped or a swap back
+#      kept; every deploy lists them until they are dropped.
 #
 # GDPR: the restore rolls every tenant's ``gdpr_deletionlog`` back with the
 # data, so the replay reads the copy kept outside the database,
@@ -94,13 +119,18 @@ if [ -n "${APP_DB_USER:-}" ] && [ -z "${APP_DB_PASSWORD:-}" ]; then
     exit 1
 fi
 
-LEDGER_FILE="/backups/gdpr-deletion-ledger.jsonl"
+BACKUP_DIR="/backups"
+LEDGER_FILE="${BACKUP_DIR}/gdpr-deletion-ledger.jsonl"
 
 # The database the dump goes into, and the name the swap gives the live one.
 RESTORE_DB="${DB_NAME}_restore"
 REPLACED_DB="${DB_NAME}_pre_restore_$(date -u +%Y%m%d_%H%M%S)"
+# Where the printed swap back puts the restored copy: a name no run drops,
+# since the copy then holds what the app wrote to it.
+SWAPPED_BACK_DB="${DB_NAME}_restored_$(date -u +%Y%m%d_%H%M%S)"
 # Postgres cuts a longer name to 63 bytes with no more than a notice, and the
 # commands printed at the end would then name a database that doesn't exist.
+# SWAPPED_BACK_DB is the shorter of the two.
 if [ "${#REPLACED_DB}" -gt 63 ]; then
     echo "[$(date)] ERROR: the database name ${DB_NAME} is too long for ${REPLACED_DB}" >&2
     exit 1
@@ -110,6 +140,15 @@ fi
 ADMIN_DB="postgres"
 if [ "$DB_NAME" = "postgres" ]; then
     ADMIN_DB="template1"
+fi
+
+# Held until the script ends: a second run would drop the copy this one fills
+# or is about to swap in, and fill it with its own dump.
+RESTORE_LOCK="${BACKUP_DIR}/.restore.lock"
+exec 8>> "$RESTORE_LOCK"
+if ! flock -n 8; then
+    echo "[$(date)] ERROR: another restore is running (it holds ${RESTORE_LOCK}); nothing done." >&2
+    exit 1
 fi
 
 # ── Helpers ────────────────────────────────────────────────────
@@ -194,6 +233,55 @@ SQL
 drop_restore_database() {
     admin_psql -v name="$RESTORE_DB" <<'SQL'
 DROP DATABASE IF EXISTS :"name" WITH (FORCE);
+SQL
+}
+
+# Fails, with the numbers, when the disk lacks room for the copy of the
+# staged dump $1. The copy grows to about the live database's size; counting
+# the dump's on top leaves room for the indexes and the WAL the load writes.
+# BACKUP_DIR's filesystem stands in for the database volume's, which it
+# usually shares; a size it cannot measure only warns. A disk that fills
+# during the load can stop the live Postgres on it too.
+restore_space_ok() {
+    live_kb=0
+    if database_exists "$DB_NAME"; then
+        live_kb=$(admin_psql -At -v name="$DB_NAME" <<'SQL'
+SELECT pg_database_size(:'name') / 1024;
+SQL
+) || live_kb=""
+    fi
+    dump_kb=$(du -k "$1" 2>/dev/null | cut -f1)
+    free_kb=$(df -Pk "$BACKUP_DIR" 2>/dev/null | awk 'NR == 2 { print $4 }')
+    # A malformed operand in the arithmetic below would end the script.
+    for kb in "$live_kb" "$dump_kb" "$free_kb"; do
+        case "$kb" in
+            '' | *[!0-9]*)
+                echo "[$(date)] WARN: cannot measure the room for ${RESTORE_DB}; restoring unchecked" >&2
+                return 0
+                ;;
+        esac
+    done
+    needed_kb=$((live_kb + dump_kb))
+    if [ "$free_kb" -lt "$needed_kb" ]; then
+        if [ "${ALLOW_LOW_DISK:-0}" = "1" ]; then
+            echo "[$(date)] WARN: ${free_kb} KiB free on the disk of ${BACKUP_DIR}, ${needed_kb} KiB wanted;" >&2
+            echo "  restoring anyway (ALLOW_LOW_DISK=1)" >&2
+            return 0
+        fi
+        echo "[$(date)] ERROR: ${free_kb} KiB free on the disk of ${BACKUP_DIR}; ${RESTORE_DB} needs about" >&2
+        echo "  ${needed_kb} KiB (${DB_NAME} ${live_kb} KiB, the dump ${dump_kb} KiB). Nothing restored;" >&2
+        echo "  ${DB_NAME} is unchanged. When the database lives on another disk, or the" >&2
+        echo "  dump counted here already takes room on it, -e ALLOW_LOW_DISK=1 goes ahead." >&2
+        return 1
+    fi
+}
+
+# Prints the number of tables the database $1 holds outside the system schemas.
+table_count() {
+    run_psql "$1" -At <<'SQL'
+SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p')
+  AND n.nspname NOT IN ('information_schema', 'pg_catalog', 'pg_toast');
 SQL
 }
 
@@ -301,15 +389,56 @@ SQL
 
 # ── GDPR deletion ledger ───────────────────────────────────────
 # Capture the erasures made since the last ledger run while the live database
-# still has them. A database too broken to read leaves the ledger as it was.
-# The swap refreshes it once more.
-echo "[$(date)] Refreshing the GDPR deletion ledger from the live database..."
-ledger_refreshed=0
-if /usr/local/bin/backup.sh ledger; then
-    ledger_refreshed=1
-else
-    echo "[$(date)] WARN: could not refresh the ledger; using the last copy" >&2
+# still has them. A database too broken to read leaves the ledger as it was,
+# and a tenant whose log can't be read adds nothing. The swap refreshes it
+# once more.
+# backup.sh ledger --strict exits 0 for a full refresh and 3 when it merged
+# every tenant but those it couldn't read, which it names; the swap holds the
+# second refresh to what the first one reached.
+# Sets refresh_status and refresh_skipped (those schemas, one per line).
+refresh_ledger() {
+    refresh_skipped=""
+    refresh_status=0
+    if skipped_file=$(mktemp "${TMPDIR:-/tmp}/ledger-skipped.XXXXXX"); then
+        LEDGER_SKIPPED_FILE="$skipped_file" /usr/local/bin/backup.sh ledger --strict \
+            || refresh_status=$?
+        refresh_skipped=$(cat "$skipped_file" 2>/dev/null || true)
+        rm -f "$skipped_file"
+    else
+        # Merged all the same; only a tenant it skips goes unnamed.
+        echo "[$(date)] WARN: cannot create a file for the ledger refresh to name skipped tenants in" >&2
+        /usr/local/bin/backup.sh ledger --strict || refresh_status=$?
+    fi
+    # A 3 that names no tenant can't be compared with the other refresh.
+    if [ "$refresh_status" = "3" ] && [ -z "$refresh_skipped" ]; then
+        refresh_status=1
+    fi
+}
+
+# The backup.sh of an image older than this script (after rollback.sh, step
+# 0) reads past a tenant it can't read and says nothing about it, so the
+# swap can't tell such a tenant from one it read.
+if ! grep -q LEDGER_SKIPPED_FILE /usr/local/bin/backup.sh; then
+    echo "[$(date)] WARN: this image's backup.sh doesn't name the tenants it can't read: a tenant" >&2
+    echo "  whose deletion log can't be read before the swap goes unnoticed, and the erasures" >&2
+    echo "  it made since the first refresh stay only in the database the swap replaces." >&2
 fi
+
+echo "[$(date)] Refreshing the GDPR deletion ledger from the live database..."
+refresh_ledger
+ledger_status=$refresh_status
+first_skipped=$refresh_skipped
+case "$ledger_status" in
+    0) ledger_refreshed=full ;;
+    3)
+        ledger_refreshed=partial
+        echo "[$(date)] WARN: a tenant's deletion log could not be read (above); the ledger holds the rest" >&2
+        ;;
+    *)
+        ledger_refreshed=none
+        echo "[$(date)] WARN: could not refresh the ledger (above); using what it holds" >&2
+        ;;
+esac
 
 if [ ! -f "$LEDGER_FILE" ] && [ "${ALLOW_MISSING_GDPR_LEDGER:-0}" != "1" ]; then
     echo "[$(date)] ERROR: ${LEDGER_FILE} is missing. Without it, erasures made after" >&2
@@ -385,10 +514,22 @@ if ! tail -n 5 "$TMP_SQL" | grep -q 'PostgreSQL database dump complete'; then
     exit 1
 fi
 
+# A dump made with --create drops and creates its database and connects to
+# it: loaded here, it would drop the live database by name, and the copy
+# would stay empty.
+if grep -Eq '^(DROP DATABASE|CREATE DATABASE|\\connect)' "$TMP_SQL"; then
+    echo "[$(date)] ERROR: $(basename "$BACKUP_FILE") drops, creates or connects to whole databases" >&2
+    echo "  (pg_dump --create or pg_dumpall), which backup.sh never writes; nothing restored." >&2
+    echo "  ${DB_NAME} is unchanged." >&2
+    exit 1
+fi
+
 if database_exists "$RESTORE_DB"; then
     echo "[$(date)] Dropping ${RESTORE_DB}, left over from an earlier restore..."
     drop_restore_database
 fi
+
+restore_space_ok "$TMP_SQL"
 
 echo "[$(date)] Restoring into the new database ${RESTORE_DB}..."
 create_restore_database
@@ -413,6 +554,16 @@ RESTORE_STATE="restored"
 echo "[$(date)] The dump is restored into ${RESTORE_DB}."
 
 # ── Check, confirm, swap ───────────────────────────────────────
+# A dump with no table in it loads without an error, and the swap would put an
+# empty database in place of the live one.
+restored_tables=$(table_count "$RESTORE_DB") || restored_tables=""
+case "$restored_tables" in
+    '' | 0)
+        echo "[$(date)] ERROR: ${RESTORE_DB} holds no tables, or can't be read; not swapping." >&2
+        echo "  ${DB_NAME} is unchanged, and ${RESTORE_DB} stays for a look until the next run drops it." >&2
+        exit 1
+        ;;
+esac
 echo ""
 echo "Restored copy, ${RESTORE_DB}, from $(basename "$BACKUP_FILE"):"
 if ! summarize "$RESTORE_DB"; then
@@ -509,19 +660,45 @@ if [ "$live_found" = "1" ]; then
     # Erasures made since the refresh at the start are in the live database
     # only, and once the names swap the ledger is read from the restored
     # copy. With nothing connected any more, this refresh catches them all.
-    # Only a live database the ledger could not be read from at the start
-    # either goes ahead without it.
+    # It has to reach at least what the first refresh reached: only what the
+    # live database didn't let either of them read goes ahead without it.
     echo "[$(date)] Refreshing the GDPR deletion ledger once more before the swap..."
-    if ! /usr/local/bin/backup.sh ledger; then
-        if [ "$ledger_refreshed" = "1" ]; then
-            echo "[$(date)] ERROR: could not refresh the GDPR deletion ledger; not swapping. The" >&2
-            echo "  erasures made since its refresh at the start would be lost with the swap." >&2
-            echo "  ${DB_NAME} is unchanged, and ${RESTORE_DB} keeps the restored copy until the" >&2
-            echo "  next run drops it." >&2
+    refresh_ledger
+    swap_ledger_status=$refresh_status
+    # Tenants this refresh skipped that the first one read.
+    newly_skipped=""
+    while read -r schema; do
+        [ -n "$schema" ] || continue
+        case "
+${first_skipped}
+" in
+            *"
+${schema}
+"*) ;;
+            *) newly_skipped="${newly_skipped} ${schema}" ;;
+        esac
+    done <<EOF
+$refresh_skipped
+EOF
+    if [ "$swap_ledger_status" != "0" ]; then
+        if [ "$ledger_refreshed" = "full" ] \
+                || { [ "$ledger_refreshed" = "partial" ] \
+                    && { [ "$swap_ledger_status" != "3" ] || [ -n "$newly_skipped" ]; }; }; then
+            if [ -n "$newly_skipped" ]; then
+                echo "[$(date)] ERROR: the deletion log of${newly_skipped} could be read at the start and no longer can" >&2
+            fi
+            echo "[$(date)] ERROR: could not refresh the GDPR deletion ledger as far as at the start" >&2
+            echo "  (above); not swapping. The erasures it could not read since then would be lost" >&2
+            echo "  with the swap. ${DB_NAME} is unchanged, and ${RESTORE_DB} keeps the restored" >&2
+            echo "  copy until the next run drops it. Fix what the errors above name and run the" >&2
+            echo "  restore again. A tenant whose log still can't be read then no longer stops it:" >&2
+            echo "  that run swaps with a warning, and the erasures the ledger misses stay only in" >&2
+            echo "  the database it replaces." >&2
             exit 1
         fi
-        echo "[$(date)] WARN: could not refresh the GDPR deletion ledger before the swap either;" >&2
-        echo "  it holds the erasures up to its last successful run" >&2
+        echo "[$(date)] WARN: could not refresh the GDPR deletion ledger in full before the swap either;" >&2
+        echo "  for what it could not read it holds the erasures up to its last successful run," >&2
+        echo "  and later ones stay only in ${REPLACED_DB}" >&2
     fi
 fi
 
@@ -573,10 +750,21 @@ if [ "$live_found" = "1" ]; then
     echo ""
     echo "     docker compose exec postgres dropdb -U ${DB_USER} ${REPLACED_DB}"
     echo ""
-    echo " To go back to it instead, stop backend and huey, then swap"
-    echo " the names back (both renames in one transaction):"
+    echo " To go back to it instead: stop backend and huey, refresh the"
+    echo " ledger with the erasures made on the restored data, swap the"
+    echo " names back (both renames in one transaction; the restored copy"
+    echo " is kept under a name no restore drops), and then, before"
+    echo " starting the app, run the replay above again:"
     echo ""
-    echo "     docker compose exec postgres psql -U ${DB_USER} -d ${ADMIN_DB} -c \\"
-    echo "       'ALTER DATABASE \"${DB_NAME}\" RENAME TO \"${RESTORE_DB}\"; ALTER DATABASE \"${REPLACED_DB}\" RENAME TO \"${DB_NAME}\"'"
+    echo "     docker compose stop backend huey"
+    echo "     docker compose exec backup /usr/local/bin/backup.sh ledger --strict"
+    echo ""
+    echo " Exit 3 means a tenant's log couldn't be read (named above) and the"
+    echo " rest is merged: swap back only once you know what it erased."
+    echo " Any other failure merged nothing; fix it first."
+    echo ""
+    echo "     docker compose exec -e PGOPTIONS='-c search_path=pg_catalog' postgres \\"
+    echo "       psql -U ${DB_USER} -d ${ADMIN_DB} -c \\"
+    echo "       'ALTER DATABASE \"${DB_NAME}\" RENAME TO \"${SWAPPED_BACK_DB}\"; ALTER DATABASE \"${REPLACED_DB}\" RENAME TO \"${DB_NAME}\"'"
 fi
 echo "============================================================"
