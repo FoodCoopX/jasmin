@@ -35,15 +35,18 @@ long, we agree on a disclosure date with you.
 
 ## Supported versions
 
-Jasmin has no versioned releases. Fixes land on `main`, and the hosted platform
-is deployed from it.
+Fixes land on `main`, and the hosted platform is deployed from it. Releases are
+dated tags on `main` (`vYYYY.MM.DD`), and [CHANGELOG.md](CHANGELOG.md) lists what
+changed between them. A fix ships with the next release; older releases get no
+backports.
 
 | Version | Security fixes |
 | ------- | -------------- |
 | `main` | yes |
-| any older commit | no — update to the latest `main` |
+| the latest release | with the next release |
+| any older release or commit | no — update to the latest release or `main` |
 
-If you run your own copy, keep it on the latest `main`.
+If you run your own copy, keep it on the latest release or on `main`.
 
 ## Testing rules
 
@@ -79,8 +82,7 @@ Out of scope:
 - a vulnerability in a dependency that doesn't affect Jasmin — report it
   upstream. If it does affect Jasmin, a heads-up is welcome;
 - scanner output without a demonstrated impact, such as missing hardening
-  headers. The Content Security Policy runs in report-only mode for now, which
-  is known;
+  headers;
 - attacks that need control of the victim's device or browser to begin with.
 
 Questions about hardening your own installation, with no vulnerability behind

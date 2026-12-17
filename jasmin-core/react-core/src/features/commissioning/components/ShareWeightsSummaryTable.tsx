@@ -43,6 +43,7 @@ export default function ShareWeightsSummaryTable({
       {
         title: t("commissioning.statistics_share_weights_summary_size"),
         key: "size",
+        className: rows.some((row) => row.size_name) ? "text-nowrap" : undefined,
         render: (_, row) => (
           <span className="flex-center-y gap-8">
             <svg width="10" height="10" aria-hidden="true">
@@ -55,7 +56,7 @@ export default function ShareWeightsSummaryTable({
             </svg>
             {variationLabel(
               row.share_type_name,
-              getShareTypeVariationSizeLabel(row.size),
+              getShareTypeVariationSizeLabel(row.size, row.size_name),
             )}
           </span>
         ),
@@ -88,7 +89,7 @@ export default function ShareWeightsSummaryTable({
         render: (_, row) => signedKilos(row.total_difference_from_target),
       },
     ];
-  }, [t, format, getShareTypeVariationSizeLabel, colorByVariation]);
+  }, [t, format, getShareTypeVariationSizeLabel, colorByVariation, rows]);
 
   return (
     <ReadOnlyReportTable<ShareWeightsSummary>

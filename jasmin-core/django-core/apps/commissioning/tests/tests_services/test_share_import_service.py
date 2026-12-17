@@ -7,27 +7,44 @@ external-code-mapping plumbing they depend on.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from django.db import connection
+from django.db.models import Sum
 from django.test.utils import CaptureQueriesContext
 
-from apps.commissioning.errors import ShareImportBatchInTerminalStatus
+from apps.commissioning.errors import (
+    ShareImportBatchInTerminalStatus,
+    ShareImportFileAlreadyUsed,
+)
 from apps.commissioning.models import (
     ExternalCodeMapping,
     ExternalShareDemand,
+    MovementShareArticle,
     Share,
     ShareImportBatch,
+    ShareType,
+    TheoreticalHarvest,
 )
+from apps.commissioning.models.choices import (
+    DeliveryCycleOptions,
+    MovementTypeOptions,
+)
+from apps.commissioning.services.recompute import recompute_shares
 from apps.commissioning.services.share_import_service import (
     ShareImportService,
 )
 from apps.commissioning.tests.factories import (
     DeliveryStationDayFactory,
     DeliveryStationFactory,
+    ForecastFactory,
     JasminUserFactory,
+    ShareArticleFactory,
+    ShareContentFactory,
     SharesDeliveryDayFactory,
     ShareTypeVariationFactory,
+    StorageFactory,
 )
 from core.errors import JasminError
 
@@ -52,6 +69,55 @@ def _csv_bytes(rows: list[dict]) -> bytes:
         for r in rows
     )
     return f"{header}\n{body}\n".encode()
+
+
+def _week_csv(quantity: int | None, *, week: int, year: int = 2026) -> bytes:
+    """The week's file with one row, or with the header alone for ``None``."""
+    if quantity is None:
+        return _csv_bytes([])
+    return _csv_bytes(
+        [
+            {
+                "year": year,
+                "delivery_week": week,
+                "delivery_station_code": "STN-1",
+                "delivery_day_code": "WED",
+                "variation_code": "VEG-M",
+                "quantity": quantity,
+            }
+        ]
+    )
+
+
+def _ingest(data: bytes, *, week: int, year: int = 2026) -> ShareImportBatch:
+    return ShareImportService.ingest_upload(
+        file_bytes=data,
+        original_filename=f"w{week}.csv",
+        year=year,
+        delivery_week=week,
+        uploaded_by=JasminUserFactory(roles=["office"]),
+    )
+
+
+def _apply_batch(batch: ShareImportBatch) -> ShareImportBatch:
+    """Validate, preview and apply, as the import page and a host do."""
+    outcome = ShareImportService.parse_and_validate(batch)
+    assert outcome.is_ok, outcome.errors
+    ShareImportService.build_preview(batch, outcome.rows)
+    return ShareImportService.apply(batch, outcome.rows, applied_by=batch.created_by)
+
+
+def _import(data: bytes, *, week: int, year: int = 2026) -> ShareImportBatch:
+    return _apply_batch(_ingest(data, week=week, year=year))
+
+
+def _demand(week: int, year: int = 2026) -> list[tuple[int, bool]]:
+    """``(quantity, is_estimate)`` of the week's demand rows."""
+    return list(
+        ExternalShareDemand.objects.filter(year=year, delivery_week=week).values_list(
+            "quantity", "is_estimate"
+        )
+    )
 
 
 @pytest.fixture()
@@ -162,6 +228,22 @@ class TestShareImportPipeline:
                 },
                 "message": "unknown delivery_station_code: 'STN-DOES-NOT-EXIST'",
             }
+        ]
+
+    def test_code_of_two_long_names_resolves_to_its_size(self, import_world):
+        external_code = f"{'T' * 128} / {'P' * 128}"
+        ExternalCodeMapping.objects.filter(external_code="VEG-M").update(
+            external_code=external_code
+        )
+        batch = _ingest(
+            _week_csv(4, week=15).replace(b"VEG-M", external_code.encode()), week=15
+        )
+
+        outcome = ShareImportService.parse_and_validate(batch)
+
+        assert outcome.is_ok, outcome.errors
+        assert [row.variation_id for row in outcome.rows] == [
+            import_world["variation"].pk
         ]
 
     def test_validate_rejects_mismatched_year_or_week(self, import_world):
@@ -348,14 +430,72 @@ class TestShareImportPipeline:
 
         assert not outcome.is_ok
         assert batch.status == ShareImportBatch.STATUS_FAILED
-        assert outcome.errors["1"] == [
-            {
-                "code": "missing_columns",
-                "params": {"columns": "quantity"},
-                "message": "Missing columns: ['quantity']",
-            }
-        ]
+        assert outcome.errors == {
+            "file": [
+                {
+                    "code": "missing_columns",
+                    "params": {"columns": "quantity"},
+                    "message": "Missing columns: ['quantity']",
+                }
+            ]
+        }
         assert batch.validation_report == outcome.errors
+
+    @pytest.mark.parametrize(
+        ("data", "missing"),
+        [
+            (
+                b"year,delivery_week,delivery_station_code,"
+                b"delivery_day_code,variation_code\r\n",
+                "quantity",
+            ),
+            (
+                b"year\tdelivery_week\tdelivery_station_code\t"
+                b"delivery_day_code\tvariation_code\tquantity\r\n",
+                "delivery_day_code, delivery_station_code, delivery_week, "
+                "quantity, variation_code, year",
+            ),
+            (
+                b"\r\n",
+                "delivery_day_code, delivery_station_code, delivery_week, "
+                "quantity, variation_code, year",
+            ),
+        ],
+        ids=["a_column_missing", "another_separator", "no_header"],
+    )
+    def test_a_file_without_rows_still_needs_the_full_header(
+        self, import_world, data, missing
+    ):
+        batch = _ingest(data, week=15)
+
+        outcome = ShareImportService.parse_and_validate(batch)
+
+        assert outcome.rows == []
+        (error,) = outcome.errors["file"]
+        assert error["code"] == "missing_columns"
+        assert error["params"] == {"columns": missing}
+        batch.refresh_from_db()
+        assert batch.status == ShareImportBatch.STATUS_FAILED
+
+    @pytest.mark.parametrize(
+        "data",
+        [
+            b"year,delivery_week,delivery_station_code,"
+            b"delivery_day_code,variation_code,quantity\r\n",
+            # What a host application writes for a week it marks with a note.
+            b"year,delivery_week,delivery_station_code,"
+            b"delivery_day_code,variation_code,quantity,note\r\n",
+            b"Year;Delivery_Week;Delivery_Station_Code;"
+            b"Delivery_Day_Code;Variation_Code;Quantity",
+        ],
+        ids=["plain", "with_note", "semicolon_without_line_break"],
+    )
+    def test_a_file_with_only_the_header_row_applies(self, import_world, data):
+        batch = _import(data, week=15)
+
+        assert batch.status == ShareImportBatch.STATUS_APPLIED
+        assert batch.row_count == 0
+        assert _demand(15) == []
 
     def test_validate_flags_non_integer_quantity(self, import_world):
         user = JasminUserFactory(roles=["office"])
@@ -489,7 +629,7 @@ class TestShareImportPipeline:
             delivery_station=station2,
             delivery_day=import_world["day"],
         )
-        variation2 = ShareTypeVariationFactory()
+        variation2 = ShareTypeVariationFactory(size_name="Familienkiste")
         ExternalCodeMapping.objects.bulk_create(
             [
                 ExternalCodeMapping(
@@ -577,7 +717,7 @@ class TestShareImportPipeline:
         assert diff.updated[0]["station_name"] == (station.short_name or str(station))
         assert diff.updated[0]["delivery_day_number"] == day_number
         assert diff.removed[0]["variation_label"] == (
-            f"{variation2.share_type.name} - {variation2.size}"
+            f"{variation2.share_type.name} - Familienkiste"
         )
         assert diff.removed[0]["station_name"] == (station2.short_name or str(station2))
         assert diff.removed[0]["delivery_day_number"] == day_number
@@ -828,8 +968,8 @@ class TestForwardSeedNextWeek:
     """``apply`` copies the applied amounts into the NEXT ISO week as an
     estimate (``is_estimate=True``) so a workflow running ahead of next
     week's real upload already has a number to plan against. The seed is
-    skipped when next week already holds a real upload, and is replaced
-    when next week's own real file is later applied.
+    skipped once an import of next week is applied, an empty one included,
+    and is replaced when next week's own file is later applied.
     """
 
     def _apply(self, *, year: int, week: int, quantity: int, filename: str):
@@ -912,6 +1052,98 @@ class TestForwardSeedNextWeek:
         row = ExternalShareDemand.objects.get(year=2026, delivery_week=16)
         assert row.is_estimate is False  # untouched
         assert row.quantity == 20  # not overwritten by week 15's 9
+
+    @pytest.mark.parametrize("delivery_cycle", [DeliveryCycleOptions.WEEKLY, None])
+    def test_seed_skipped_when_next_week_was_imported_empty(
+        self, import_world, delivery_cycle
+    ):
+        ShareType.objects.filter(pk=import_world["variation"].share_type.pk).update(
+            delivery_cycle=delivery_cycle
+        )
+        _import(_week_csv(None, week=16), week=16)
+
+        _import(_week_csv(9, week=15), week=15)
+
+        assert _demand(16) == []
+        assert _demand(15) == [(9, False)]
+
+    def test_seed_skipped_again_after_another_correction(self, import_world):
+        _import(_week_csv(9, week=15), week=15)
+        assert _demand(16) == [(9, True)]
+        _import(_week_csv(None, week=16), week=16)
+        assert _demand(16) == []
+
+        _import(_week_csv(12, week=15), week=15)
+
+        assert _demand(16) == []
+        assert _demand(15) == [(12, False)]
+
+    @pytest.mark.parametrize(
+        "status",
+        [
+            ShareImportBatch.STATUS_UPLOADED,
+            ShareImportBatch.STATUS_FAILED,
+            ShareImportBatch.STATUS_VALIDATED,
+            ShareImportBatch.STATUS_PREVIEW_READY,
+        ],
+    )
+    def test_an_import_not_applied_does_not_hold_the_estimate_back(
+        self, import_world, status
+    ):
+        ShareImportBatch.objects.create(
+            file="share_imports/w16.csv",
+            file_checksum="0" * 64,
+            year=2026,
+            delivery_week=16,
+            status=status,
+        )
+
+        _import(_week_csv(9, week=15), week=15)
+
+        assert _demand(16) == [(9, True)]
+
+    def test_an_empty_week_stays_empty_across_the_year(self, import_world):
+        _import(_week_csv(None, week=1, year=2027), week=1, year=2027)
+
+        _import(_week_csv(4, week=53), week=53)
+
+        assert _demand(1, year=2027) == []
+
+    def test_a_week_filled_again_after_being_empty_keeps_its_amounts(
+        self, import_world
+    ):
+        _import(_week_csv(None, week=16), week=16)
+        _import(_week_csv(5, week=16), week=16)
+
+        _import(_week_csv(9, week=15), week=15)
+
+        assert _demand(16) == [(5, False)]
+
+    @pytest.mark.parametrize(
+        ("delivery_cycle", "seeded"),
+        [
+            # A host that can't name a cycle sends none: that means every week.
+            (None, True),
+            (DeliveryCycleOptions.ODD_WEEKS, False),
+            (DeliveryCycleOptions.EVEN_WEEKS, True),
+            (DeliveryCycleOptions.ALL_FOUR_WEEKS, False),
+        ],
+    )
+    def test_seed_follows_the_delivery_cycle(
+        self, import_world, delivery_cycle, seeded
+    ):
+        # Week 16 is even: a share in odd weeks, or in every fourth week from
+        # week 1, has no delivery in it.
+        ShareType.objects.filter(pk=import_world["variation"].share_type.pk).update(
+            delivery_cycle=delivery_cycle
+        )
+
+        self._apply(year=2026, week=15, quantity=9, filename="w15.csv")
+
+        assert (
+            ExternalShareDemand.objects.filter(year=2026, delivery_week=16).exists()
+            is seeded
+        )
 
     def test_seed_leaves_out_a_variation_that_ends_this_week(self, import_world):
         # Replaced from week 16 on: an estimate on the old variation would put
@@ -1453,3 +1685,243 @@ class TestTerminalBatchStatus:
             year=2026, delivery_week=15, is_estimate=False
         )
         assert demand.quantity == 4
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("clock_before_the_planned_weeks")
+class TestEstimatesLeftInImportedWeeks:
+    """An estimate in a week whose own import is applied is demand nobody
+    delivers; the next upload of any week removes it."""
+
+    @staticmethod
+    def _estimate(world, *, week: int) -> ExternalShareDemand:
+        """An estimate of 9 in ``week``, copied from the week before."""
+        return ExternalShareDemand.objects.create(
+            batch=ShareImportBatch.objects.create(
+                file="share_imports/before.csv",
+                file_checksum="0" * 64,
+                year=2026,
+                delivery_week=week - 1,
+                status=ShareImportBatch.STATUS_APPLIED,
+            ),
+            year=2026,
+            delivery_week=week,
+            delivery_station_day=world["station_day"],
+            share_type_variation=world["variation"],
+            quantity=9,
+            is_estimate=True,
+        )
+
+    def test_an_unchanged_file_refused_as_applied_still_removes_it(self, import_world):
+        applied = _import(_week_csv(None, week=16), week=16)
+        self._estimate(import_world, week=16)
+
+        with pytest.raises(ShareImportFileAlreadyUsed) as exc_info:
+            _ingest(_week_csv(None, week=16), week=16)
+
+        assert exc_info.value.details == {
+            "batch_id": applied.pk,
+            "status": ShareImportBatch.STATUS_APPLIED,
+        }
+        assert _demand(16) == []
+
+    def test_an_upload_of_another_week_removes_it(self, import_world):
+        _import(_week_csv(None, week=16), week=16)
+        self._estimate(import_world, week=16)
+
+        _ingest(_week_csv(3, week=20), week=20)
+
+        assert _demand(16) == []
+
+    def test_an_estimate_stays_in_a_week_without_an_applied_import(self, import_world):
+        self._estimate(import_world, week=16)
+        ShareImportBatch.objects.create(
+            file="share_imports/w16.csv",
+            file_checksum="1" * 64,
+            year=2026,
+            delivery_week=16,
+            status=ShareImportBatch.STATUS_FAILED,
+        )
+
+        _ingest(_week_csv(3, week=20), week=20)
+
+        assert _demand(16) == [(9, True)]
+
+    def test_a_read_only_week_keeps_it(self, import_world):
+        # The clock stands in week 10: week 9 can still be written, 8 can't.
+        for week in (8, 9):
+            _import(_week_csv(None, week=week), week=week)
+        for week in (8, 9):
+            ExternalShareDemand.objects.create(
+                batch=ShareImportBatch.objects.get(delivery_week=8),
+                year=2026,
+                delivery_week=week,
+                delivery_station_day=import_world["station_day"],
+                share_type_variation=import_world["variation"],
+                quantity=9,
+                is_estimate=True,
+            )
+
+        _ingest(_week_csv(3, week=20), week=20)
+
+        assert _demand(8) == [(9, True)]
+        assert _demand(9) == []
+
+    def test_the_weeks_harvest_and_stock_go_back_to_nothing(
+        self, import_world, settings
+    ):
+        settings.JASMIN_HOST = "tapir"
+        article = ShareArticleFactory()
+        share_content = ShareContentFactory(
+            share__year=2026,
+            share__delivery_week=16,
+            share__delivery_day=import_world["day"],
+            share__share_type_variation=import_world["variation"],
+            share_article=article,
+            delivery_station=import_world["station"],
+            amount=Decimal("5"),
+            unit="KG",
+            size="M",
+            forecast=ForecastFactory(
+                year=2026,
+                delivery_week=16,
+                share_article=article,
+                unit="KG",
+                size="M",
+                storage=StorageFactory(is_short_term_harvest_storage=True),
+            ),
+        )
+
+        def planned_harvest() -> Decimal:
+            return TheoreticalHarvest.objects.filter(
+                share_content=share_content
+            ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
+
+        def taken_from_stock() -> Decimal:
+            return MovementShareArticle.objects.filter(
+                share_content=share_content, movement_type=MovementTypeOptions.SHARE
+            ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
+
+        _import(_week_csv(None, week=16), week=16)
+        self._estimate(import_world, week=16)
+        recompute_shares([share_content.share_id])
+        assert planned_harvest() == Decimal("45")
+        assert abs(taken_from_stock()) == Decimal("45")
+
+        with pytest.raises(ShareImportFileAlreadyUsed):
+            _ingest(_week_csv(None, week=16), week=16)
+
+        assert planned_harvest() == Decimal("0")
+        assert taken_from_stock() == Decimal("0")
+        # The plan itself stays, in case the week gets deliveries after all.
+        share_content.refresh_from_db()
+        assert share_content.amount == Decimal("5")
+
+    def test_nothing_is_recomputed_without_such_an_estimate(
+        self, import_world, monkeypatch
+    ):
+        _import(_week_csv(5, week=16), week=16)
+        recomputed: list[list[str]] = []
+        monkeypatch.setattr(
+            "apps.commissioning.services.recompute.recompute_shares", recomputed.append
+        )
+
+        _ingest(_week_csv(3, week=20), week=20)
+
+        assert recomputed == []
+
+
+@pytest.mark.django_db
+class TestAReplacedFileComesBack:
+    """Only the file in force for a week is refused. One that a later file
+    replaced starts over as a batch of its own, however often the amounts
+    change back and forth."""
+
+    @staticmethod
+    def _synchronise(data: bytes, *, week: int = 15) -> None:
+        """What a host application does on every sync."""
+        try:
+            batch = _ingest(data, week=week)
+        except ShareImportFileAlreadyUsed as error:
+            assert error.details["status"] == ShareImportBatch.STATUS_APPLIED
+            return
+        _apply_batch(batch)
+
+    @staticmethod
+    def _statuses() -> list[str]:
+        return sorted(
+            ShareImportBatch.objects.filter(year=2026, delivery_week=15).values_list(
+                "status", flat=True
+            )
+        )
+
+    def test_a_change_taken_back_is_imported_once(self, import_world):
+        for quantity in (4, 9, 4, 4, 4, 4):
+            self._synchronise(_week_csv(quantity, week=15))
+
+        assert self._statuses() == ["applied", "superseded", "superseded"]
+        assert _demand(15) == [(4, False)]
+
+    def test_the_replaced_batch_keeps_its_history(self, import_world):
+        first = _import(_week_csv(4, week=15), week=15)
+        _import(_week_csv(9, week=15), week=15)
+
+        again = _ingest(_week_csv(4, week=15), week=15)
+        ShareImportService.parse_and_validate(again)
+
+        assert again.pk != first.pk
+        assert again.status == ShareImportBatch.STATUS_VALIDATED
+        applied_at = first.applied_at
+        first.refresh_from_db()
+        assert first.status == ShareImportBatch.STATUS_SUPERSEDED
+        assert first.applied_at == applied_at
+
+    @pytest.mark.parametrize(
+        "status",
+        [ShareImportBatch.STATUS_VALIDATED, ShareImportBatch.STATUS_FAILED],
+    )
+    def test_the_file_of_an_undecided_batch_returns_that_batch(
+        self, import_world, status
+    ):
+        batch = _ingest(_week_csv(4, week=15), week=15)
+        batch.status = status
+        batch.save(update_fields=["status"])
+
+        assert _ingest(_week_csv(4, week=15), week=15).pk == batch.pk
+
+    def test_a_week_held_by_the_file_with_a_note_settles(self, import_world):
+        plain = _week_csv(4, week=15)
+        with_note = plain.replace(b"quantity\n", b"quantity,note\n").replace(
+            b",4\n", b",4,sync\n"
+        )
+        for data in (plain, _week_csv(9, week=15), with_note):
+            _import(data, week=15)
+
+        _import(plain, week=15)
+
+        with pytest.raises(ShareImportFileAlreadyUsed) as exc_info:
+            _ingest(plain, week=15)
+        assert exc_info.value.details["status"] == ShareImportBatch.STATUS_APPLIED
+        assert _demand(15) == [(4, False)]
+
+    def test_a_week_becomes_empty_any_number_of_times(self, import_world):
+        for quantity in (None, 5, None, 5, None, 5, None):
+            self._synchronise(_week_csv(quantity, week=15))
+
+        assert self._statuses() == ["applied", *["superseded"] * 6]
+        assert _demand(15) == []
+        with pytest.raises(ShareImportFileAlreadyUsed) as exc_info:
+            _ingest(_week_csv(None, week=15), week=15)
+        assert exc_info.value.details["status"] == ShareImportBatch.STATUS_APPLIED
+
+    def test_a_week_whose_empty_files_were_all_replaced_empties_again(
+        self, import_world
+    ):
+        empty = _week_csv(None, week=15)
+        empty_with_note = empty.replace(b"quantity", b"quantity,note")
+        for data in (empty, empty_with_note, _week_csv(5, week=15)):
+            _import(data, week=15)
+
+        _import(empty, week=15)
+
+        assert _demand(15) == []

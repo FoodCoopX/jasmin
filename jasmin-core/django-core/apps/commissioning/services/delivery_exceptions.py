@@ -203,6 +203,7 @@ def member_exception_gaps(member_id: str, years: set[int]) -> list[dict]:
                     "delivery_day_number": day_number,
                     "share_type_name": variation.share_type.name,
                     "share_type_variation_size": variation.size,
+                    "share_type_variation_size_name": variation.size_name,
                     "note": note,
                 }
             )

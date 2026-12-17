@@ -74,7 +74,8 @@
   },
   "member": {
     "already_confirmed": "This member is already confirmed.",
-    "already_rejected": "This member was rejected. Sending them a new invitation re-admits them.",
+    "already_rejected": "This member was rejected. Re-open the application or send a new invitation before confirming them.",
+    "not_rejected": "This member isn't rejected, so there's no application to re-open.",
     "link_conflict": "Cannot link — this user is already attached to a different member.",
     "user_already_linked": "This user is already linked to a member.",
     "linking_staff_login_needs_admin": "This email address belongs to a staff or customer login. Only an admin can link it to a member, when creating the member.",
@@ -111,7 +112,10 @@
     "rejected_kept": "A rejected application is kept for the statistics and can't be deleted.",
     "in_use": "This member is still in use (by subscriptions, consents, cooperative shares or a billing profile, say) and can't be deleted.",
     "exit_before_transfer": "The exit date is before a coop share transfer of this member ({{transfer_date}}). A member can't leave before their own transfer: if the exit really is earlier, the transfer was recorded wrongly.",
-    "number_unknown": "No member has member number {{member_number}}."
+    "number_unknown": "No member has member number {{member_number}}.",
+    "import": {
+      "already_imported": "A member with these names, email addresses and birth date already exists. The row was skipped (already imported). If it is a different person, add them in the member list."
+    }
   },
   "coop_share": {
     "contract_agreement_required": "Please agree to the cooperative-share contract to subscribe cooperative shares.",
@@ -120,7 +124,10 @@
     "confirmed_immutable": "A confirmed cooperative share can't be deleted — cancel the share (or the member) instead.",
     "confirmed_fields_locked": "The amount, member, due date and increase flag of a confirmed cooperative share can no longer be changed — cancel the share and record a new one instead.",
     "not_pending": "Only a pending cooperative share (not confirmed, not canceled) can be confirmed.",
-    "not_from_a_transfer": "This share was not created by a transfer."
+    "not_from_a_transfer": "This share was not created by a transfer.",
+    "import": {
+      "already_imported": "Member {{member_number}} already had cooperative shares. The row was skipped (already imported). Add further shares in the cooperative shares list."
+    }
   },
   "coop_share_transfer": {
     "same_member": "Cooperative shares can't be transferred to the same member.",
@@ -150,6 +157,7 @@
     "net_price_in_use": "This price has already begun and can't be deleted because the article is already in use. Add a new price with a later start date instead.",
     "net_price_ended": "This price has ended and can't be changed anymore because the article is already in use.",
     "field_locked": "The name, unit, bought-in flag and organic status can't be changed because the article is already in use.",
+    "already_exists": "An active article with this name, unit and bought-in flag already exists; deactivate it first.",
     "in_use": "This article is still in use (in share contents or with prices, say) and can't be deleted."
   },
   "share_type": {
@@ -185,6 +193,7 @@
     "capacity_below_occupancy": "Capacity can't be lowered below what's already subscribed for a current or upcoming week.",
     "gross_price_in_use": "This price can't be deleted because the size already has subscriptions.",
     "in_use": "This size is still in use (by subscriptions, with prices or as part of a composite size, say) and can't be deleted.",
+    "part_of_composed_size": "This size is part of \"{{composed_sizes}}\", so it can't be composite itself. Take it out there first.",
     "size_unknown": "Share type \"{{share_type}}\" has no size \"{{size}}\" active on {{date}}.",
     "size_ambiguous": "Share type \"{{share_type}}\" has {{matches}} sizes \"{{size}}\" active on {{date}}."
   },
@@ -321,6 +330,7 @@
   },
   "storage": {
     "not_found": "Storage not found.",
+    "already_exists": "An active storage with this name already exists; deactivate it first.",
     "in_use": "This storage is still in use (by forecasts or documentation entries, say) and can't be deleted."
   },
   "market_product_group": {
@@ -360,7 +370,8 @@
     "not_found": "Admin user not found.",
     "invalid": "Invalid admin user input.",
     "not_pending_invitation": "No pending invitation exists for this user.",
-    "roles_required": "Select at least one role for the new user."
+    "roles_required": "Select at least one role for the new user.",
+    "own_two_factor_reset": "Disable your own two-factor authentication in your profile."
   },
   "auth": {
     "error": "Authentication failed.",
@@ -416,7 +427,8 @@
     "invalid_param": "Invalid request parameter — please check your input and try again."
   },
   "data": {
-    "value_invalid": "A value is too long, out of range or in the wrong format — please check your input."
+    "value_invalid": "A value is too long, out of range or in the wrong format — please check your input.",
+    "value_taken": "Another entry already has this value; it must be unique."
   },
   "bulk": {
     "ids_invalid": "ids may only contain non-empty string IDs.",
@@ -518,6 +530,7 @@
   },
   "consent": {
     "already_revoked": "This consent has already been revoked.",
+    "not_revocable": "A contract can't be revoked. It ends when it is cancelled.",
     "revoke_reason_reserved": "This reason is reserved for consents replaced by a new signature. Please enter a different reason.",
     "document_in_use": "This consent document is already in use and cannot be deleted — publish a new version instead.",
     "document_not_found": "Consent document not found.",
@@ -527,6 +540,8 @@
   },
   "crate": {
     "not_found": "Crate not found.",
+    "already_exists": "An active crate with this name already exists; deactivate it first.",
+    "field_locked": "The name can't be changed because the crate is already in use.",
     "net_price_in_use": "This currently valid price can't be deleted because the crate is already in use. Add a new price with a later start date instead.",
     "in_use": "This crate is still in use (with prices or in deliveries, say) and can't be deleted."
   },
@@ -570,6 +585,7 @@
   },
   "virtual_component": {
     "not_physical": "This size is itself composite and can't be part of another.",
+    "composed": "\"{{component}}\" is composite itself for part of this period, so it can't be part of another size.",
     "physical_variation_not_found": "The given size could not be found."
   },
   "bulk_copy_offers": {
@@ -614,7 +630,7 @@
   "share_import": {
     "apply_failed": "The import could not be applied.",
     "batch_in_terminal_status": "This import has already been applied, or replaced by a newer one, and cannot be validated or applied again. Upload a new file instead.",
-    "file_already_used": "This file has already been imported for this week (status: {{status}}) and cannot be applied again. Upload a changed or newly exported file to correct the week.",
+    "file_already_used": "This file is already in force for this week. Upload a changed or newly exported file to correct the week.",
     "invalid_status": "The import batch is in a status that cannot be applied (needs preview_ready or validated).",
     "mapping_target_missing": "The internal id belongs to no object of the chosen kind. Check the id of the delivery station, size or delivery day.",
     "validation_failed": "Some rows in the file are invalid, so the import was not applied. The per-row report shows which rows are affected and what to fix."
@@ -719,6 +735,7 @@
     "email_missing": "No accounting email is configured — please add one in the email configuration."
   },
   "plot": {
+    "already_exists": "An active plot with this name already exists; deactivate it first.",
     "in_use": "This plot is still in use (by forecasts, say) and can't be deleted."
   },
   "orders_delivery_day": {

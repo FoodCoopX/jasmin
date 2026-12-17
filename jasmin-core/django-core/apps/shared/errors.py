@@ -8,7 +8,7 @@ the right HTTP status. The shared sub-apps (``tenants``, ``super_admin``,
 
 from __future__ import annotations
 
-from core.errors import ForbiddenError
+from core.errors import ConflictError, ForbiddenError
 
 
 class CrossOriginRequestRefused(ForbiddenError):
@@ -22,4 +22,11 @@ class CrossOriginRequestRefused(ForbiddenError):
     code = "auth.cross_origin_refused"
 
 
-__all__ = ["CrossOriginRequestRefused"]
+class JobAlreadyRunning(ConflictError):
+    """A job of this kind is still queued or running; a second one would send
+    again what the first hasn't recorded as sent yet."""
+
+    code = "background_job.already_running"
+
+
+__all__ = ["CrossOriginRequestRefused", "JobAlreadyRunning"]

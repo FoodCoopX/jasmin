@@ -40,6 +40,7 @@ function matrixColumn(
     key,
     base_variation_id: baseVariationId,
     base_size: "M",
+    base_size_name: "",
     base_sort_order: 0,
     base_share_type_id: baseVariationId ? "st-veg" : null,
     base_share_type_name: baseVariationId ? "Vegetables" : "",

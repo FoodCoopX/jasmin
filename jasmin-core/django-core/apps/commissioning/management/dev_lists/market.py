@@ -22,7 +22,7 @@ from .catalogue import PRODUCE
 from .structure import TAX_RATE_FOOD, FarmSetup
 
 # The gross price of a PLU that has never had one.
-FIRST_PRICES = {
+FIRST_PRICES: dict[str, Decimal] = {
     UnitOptions.KG: Decimal("3.90"),
     UnitOptions.PCS: Decimal("2.50"),
     UnitOptions.BUNCH: Decimal("1.90"),

@@ -1091,9 +1091,19 @@ class OfferSendingStatusSerializer(serializers.Serializer):
     uid = serializers.CharField(allow_null=True, required=False)
     sent = serializers.BooleanField()
     sent_at = serializers.DateTimeField(allow_null=True)
+    # Null until the email is out, and for one sent without a PDF.
+    sent_pdf = serializers.URLField(allow_null=True)
 
 
 # --- Bulk Send Offers ---
+
+
+class UploadOfferPdfRequestSerializer(serializers.Serializer):
+    offer_group = serializers.CharField()
+    reseller = serializers.CharField()
+    year = serializers.IntegerField(min_value=1900, max_value=2100)
+    delivery_week = serializers.IntegerField(min_value=1, max_value=53)
+    file = serializers.FileField()
 
 
 class BulkSendOffersRequestSerializer(serializers.Serializer):

@@ -34,7 +34,8 @@ vi.mock("@hooks/index", async () => {
         v ? dayjs(v as dayjs.ConfigType).format(format || "DD.MM.YYYY") : null,
     }),
     useShareTypeVariationSizeOptions: () => ({
-      getShareTypeVariationSizeLabel: (size: string) => size,
+      getShareTypeVariationSizeLabel: (size: string, sizeName?: string | null) =>
+        sizeName || size,
     }),
     useUnitOptions: () => ({ getUnitLabel: (unit: string) => unit }),
     useTenantLanguageT: () => (key: string) => key,
@@ -134,6 +135,47 @@ describe("DeliveriesCard", () => {
     ).toHaveLength(2);
     expect(screen.getByText("members.pause_tag")).toBeInTheDocument();
     expect(screen.getByText(/Holidays/)).toBeInTheDocument();
+  });
+
+  it("names the sizes by their names where they have one, by their sizes otherwise", () => {
+    renderCard(
+      [
+        // This week: a virtual family box packed as a named and an unnamed size.
+        delivery({
+          id: "now-s",
+          share_type_variation_size: "S",
+          share_type_variation_size_name: "Small box",
+          ordered_variation_name: "XL",
+          ordered_variation_size_name: "Family box",
+          ordered_variation_type: "virtual",
+        }),
+        delivery({
+          id: "now-m",
+          share_type_variation_size: "M",
+          share_type_variation_size_name: "",
+          ordered_variation_name: "XL",
+          ordered_variation_size_name: "Family box",
+          ordered_variation_type: "virtual",
+        }),
+        delivery({ id: "named", delivery_week: 11, ordered_variation_size_name: "Big box" }),
+        delivery({ id: "unnamed", delivery_week: 13, share_type_name: "Fruit", ordered_share_type_name: "Fruit" }),
+      ],
+      [
+        {
+          year: 2099,
+          delivery_week: 12,
+          share_type_name: "Veg",
+          share_type_variation_size: "L",
+          share_type_variation_size_name: "Big box",
+          note: "",
+        } as unknown as DeliveryExceptionGap,
+      ],
+    );
+
+    expect(screen.getByText("Veg Family box")).toBeInTheDocument();
+    expect(screen.getByText("Small box + M")).toBeInTheDocument();
+    expect(screen.getAllByText(/Veg Big box/)).toHaveLength(2);
+    expect(screen.getByText("Fruit L")).toBeInTheDocument();
   });
 
   it("shows earlier weeks on request, without an edit button", async () => {

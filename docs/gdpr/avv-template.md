@@ -153,7 +153,8 @@ measures, including:
 
 - **Encryption in transit:** TLS 1.2+ via gateway nginx
 - **Encryption at rest:** `django-encrypted-model-fields` (Fernet)
-  on the IBAN and account-holder columns. This is column-level, not
+  on the IBAN and account-holder columns and on the two-factor secrets
+  and recovery codes. This is column-level, not
   database-wide: audit-log rows (`auditlog_logentry`) are stored
   unencrypted, with the sensitive fields declared in `mask_fields`
   at registration so the change diff holds a fixed placeholder

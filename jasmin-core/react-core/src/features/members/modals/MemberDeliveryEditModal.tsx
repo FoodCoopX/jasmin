@@ -130,16 +130,22 @@ const MemberDeliveryEditModal: FC<MemberDeliveryEditModalProps> = ({
     selfService ? subscription : undefined,
   );
 
+  const deliveryYear = delivery?.year;
+  const deliveryWeek = delivery?.delivery_week;
+  const deliveryDayNumber = delivery?.delivery_day_number;
+  const currentStationDay = delivery?.delivery_station_day;
+  const currentStationName = delivery?.delivery_station_name;
+
   // Compute the delivery date from year + week + day_number to filter the
   // active delivery station days
   const deliveryDate = useMemo(() => {
-    if (!delivery?.year || !delivery.delivery_week) return undefined;
-    const d = mondayOfIsoWeek(delivery.year, delivery.delivery_week).add(
-      delivery.delivery_day_number ?? 0,
+    if (!deliveryYear || !deliveryWeek) return undefined;
+    const d = mondayOfIsoWeek(deliveryYear, deliveryWeek).add(
+      deliveryDayNumber ?? 0,
       "day",
     );
     return toApiDate(d)!;
-  }, [delivery?.year, delivery?.delivery_week, delivery?.delivery_day_number]);
+  }, [deliveryYear, deliveryWeek, deliveryDayNumber]);
 
   // Pass the delivery's own year/week so ``capacity_by_week`` is keyed for
   // exactly the week we look up below (``num_weeks: 1``). Without this the
@@ -158,22 +164,20 @@ const MemberDeliveryEditModal: FC<MemberDeliveryEditModalProps> = ({
       num_weeks?: number;
     } = {};
     if (deliveryDate) params.active_at_date = deliveryDate;
-    if (delivery?.year && delivery.delivery_week) {
-      params.year = delivery.year;
-      params.delivery_week = delivery.delivery_week;
+    if (deliveryYear && deliveryWeek) {
+      params.year = deliveryYear;
+      params.delivery_week = deliveryWeek;
       params.num_weeks = 1;
     }
     return params;
-  }, [deliveryDate, delivery?.year, delivery?.delivery_week]);
+  }, [deliveryDate, deliveryYear, deliveryWeek]);
 
   const { deliveryStationDays, loading: deliveryStationDaysLoading } =
     useDeliveryStationDays(deliveryStationDayParams);
 
   // Build week key for capacity lookup
   const weekKey =
-    delivery?.year && delivery.delivery_week
-      ? `${delivery.year}-${delivery.delivery_week}`
-      : undefined;
+    deliveryYear && deliveryWeek ? `${deliveryYear}-${deliveryWeek}` : undefined;
 
   // Every station-day running that week — across ALL weekdays, not just the
   // delivery's current day — so a delivery can be moved to a different day
@@ -203,18 +207,18 @@ const MemberDeliveryEditModal: FC<MemberDeliveryEditModalProps> = ({
         label: stationDay.label,
         free: cap?.free,
         // Grey out full station-days — but never the one already assigned.
-        disabled: isFull && stationDay.value !== delivery?.delivery_station_day,
+        disabled: isFull && stationDay.value !== currentStationDay,
       };
     });
     // If loading and current value isn't in options yet, add a placeholder option
     if (
       deliveryStationDaysLoading &&
-      delivery?.delivery_station_day &&
-      !mapped.some((o) => o.value === delivery.delivery_station_day)
+      currentStationDay &&
+      !mapped.some((o) => o.value === currentStationDay)
     ) {
       mapped.unshift({
-        value: delivery.delivery_station_day,
-        label: delivery.delivery_station_name ?? t("common.loading"),
+        value: currentStationDay,
+        label: currentStationName ?? t("common.loading"),
         free: undefined,
         disabled: false,
       });
@@ -223,8 +227,8 @@ const MemberDeliveryEditModal: FC<MemberDeliveryEditModalProps> = ({
   }, [
     filteredOptions,
     deliveryStationDaysLoading,
-    delivery?.delivery_station_day,
-    delivery?.delivery_station_name,
+    currentStationDay,
+    currentStationName,
     weekKey,
     t,
   ]);

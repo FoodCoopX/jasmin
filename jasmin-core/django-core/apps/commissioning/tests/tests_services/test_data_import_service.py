@@ -48,7 +48,11 @@ from apps.commissioning.services.data_import import (
     get_serializer_for_model,
     import_rows_from_csv,
 )
-from apps.commissioning.tests.factories import JasminUserFactory, OfferGroupFactory
+from apps.commissioning.tests.factories import (
+    JasminUserFactory,
+    OfferGroupFactory,
+    ShareArticleFactory,
+)
 from apps.shared.tenants.models import RateLimitedAction
 from apps.shared.tenants.rate_limits import remaining_weekly_quota
 
@@ -767,6 +771,74 @@ class TestSharedEmailImport:
 
 
 @pytest.mark.django_db
+class TestMemberReUpload:
+    """A member row whose identifying fields and birth date equal an existing
+    member's is skipped as already imported, however the file names them."""
+
+    @staticmethod
+    def _csv(*rows: str) -> bytes:
+        header = "first_name,last_name,pickup_name,email,birth_date"
+        return (
+            f"{header}\n{header}\ntext,text,text,email,date\n"
+            + "".join(f"{row}\n" for row in rows)
+        ).encode("utf-8")
+
+    def test_a_re_uploaded_file_adds_no_member_twice(self, tenant):
+        csv = self._csv(
+            "Anna,Mueller,,anna@example.org,1980-05-01",
+            "Hans,Mueller,,anna@example.org,1978-02-11",
+        )
+        assert import_rows_from_csv("member", csv).failed == 0
+
+        again = import_rows_from_csv("member", csv)
+
+        assert again.successful == 0
+        assert {error["code"] for error in again.errors} == {
+            "member.import.already_imported"
+        }
+        assert Member.objects.filter(email="anna@example.org").count() == 2
+
+    def test_case_and_spaces_do_not_make_a_new_member(self, tenant):
+        import_rows_from_csv("member", self._csv("Anna,Mueller,,anna@example.org,"))
+
+        again = import_rows_from_csv(
+            "member", self._csv(" anna , MUELLER ,,Anna@Example.org,")
+        )
+
+        assert again.errors[0]["code"] == "member.import.already_imported"
+        assert Member.objects.filter(last_name__iexact="mueller").count() == 1
+
+    def test_a_person_listed_twice_in_one_file_is_caught_in_the_preview(self, tenant):
+        csv = self._csv(
+            "Anna,Mueller,,anna@example.org,1980-05-01",
+            "Anna,Mueller,,anna@example.org,1980-05-01",
+        )
+
+        preview = import_rows_from_csv("member", csv, dry_run=True)
+
+        assert (preview.successful, preview.failed) == (1, 1)
+        assert preview.errors[0]["code"] == "member.import.already_imported"
+
+    def test_another_birth_date_is_another_member(self, tenant):
+        result = import_rows_from_csv(
+            "member",
+            self._csv(
+                "Hans,Mueller,,,1950-03-01",
+                "Hans,Mueller,,,1980-07-15",
+            ),
+        )
+
+        assert result.failed == 0, result.errors
+
+    def test_members_known_only_by_pickup_name_are_told_apart(self, tenant):
+        result = import_rows_from_csv(
+            "member", self._csv(",,Family Berg,,", ",,Family Tal,,")
+        )
+
+        assert result.failed == 0, result.errors
+
+
+@pytest.mark.django_db
 class TestInviteOnASharedEmail:
     """Inviting the SECOND member on a shared inbox must fail cleanly.
 
@@ -1306,6 +1378,41 @@ class TestImportFixedValues:
 
 
 @pytest.mark.django_db
+class TestShareArticleTwinsInTheImport:
+    """The import creates only: a row naming an active article that exists,
+    with its unit and bought-in flag and ignoring upper and lower case, is
+    refused, and the article stays as it was."""
+
+    def test_a_row_naming_an_existing_article_leaves_it_as_it_was(self, tenant):
+        ShareArticleFactory(
+            name="Carrots", default_movement_unit="KG", description="Orange"
+        )
+
+        result = import_rows_from_csv(
+            "share_article",
+            b"name,default_movement_unit,description\ncarrots,KG,Purple\n",
+        )
+
+        assert result.successful == 0
+        assert result.errors[0]["code"] == "share_article.already_exists"
+        carrots = ShareArticle.objects.get(name__iexact="carrots")
+        assert carrots.description == "Orange"
+
+    @pytest.mark.parametrize("dry_run", [False, True])
+    def test_a_name_twice_in_one_file_is_taken_once(self, tenant, dry_run):
+        result = import_rows_from_csv(
+            "share_article",
+            b"Name,Unit\nname,default_movement_unit\nstring,KG|PCS\n"
+            b"Leeks,KG\nLEEKS,KG\n",
+            dry_run=dry_run,
+        )
+
+        assert result.successful == 1
+        assert [row_error["row"] for row_error in result.errors] == [5]
+        assert result.errors[0]["code"] == "share_article.already_exists"
+
+
+@pytest.mark.django_db
 class TestRowErrorCodes:
     """Each failed row carries a stable ``code`` (and the ``field`` and
     ``details`` when the failure names them) beside its readable ``error``, so
@@ -1336,6 +1443,19 @@ class TestRowErrorCodes:
         assert row_error["field"] == "name"
         assert row_error["error"].startswith("name: ")
         assert row_error["details"] == {"message": row_error["error"]}
+
+    def test_a_taken_unique_value_carries_the_shared_code_and_its_field(self, tenant):
+        ShareArticleFactory(article_number="SA-300")
+
+        result = import_rows_from_csv(
+            "share_article",
+            b"name,article_number,default_movement_unit\nCarrots,SA-300,KG\n",
+        )
+
+        row_error = result.errors[0]
+        assert row_error["code"] == "data.value_taken"
+        assert row_error["field"] == "article_number"
+        assert ShareArticle.objects.filter(article_number="SA-300").count() == 1
 
     def test_errors_on_several_fields_name_no_single_field(self, tenant):
         result = import_rows_from_csv("crate", self._CRATE_TEMPLATE + b",abc\n")

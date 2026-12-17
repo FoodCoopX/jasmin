@@ -22,15 +22,19 @@ Pipeline stages:
      * forward-seed the NEXT ISO week with a copy of the applied amounts,
        flagged ``ExternalShareDemand.is_estimate=True``, so a workflow
        running ahead of next week's real upload already has a number to
-       plan against. The seed is skipped when next week already holds a
-       REAL (non-estimate) upload, and is itself replaced when next week's
-       real file is later applied. "Next week" steps the ISO calendar
+       plan against. The seed is skipped once an import of next week is
+       applied, an empty one included, and is itself replaced when next
+       week's file is later applied. Only rows whose variation and station
+       day still run next week, and whose share type's delivery cycle
+       delivers in it, are copied. "Next week" steps the ISO calendar
        forward 7 days, so the year / 53-week rollover is handled.
    Status -> ``applied``.
 
-The pipeline is **idempotent**: same checksum + same week is rejected at
-ingest. A re-upload with a new file fully replaces the week's demand
-inside one transaction.
+A file with only the header row is valid: nothing is delivered that week.
+
+The pipeline is **idempotent**: the file in force for a week is refused at
+ingest. Another file, also one replaced earlier, fully replaces the week's
+demand inside one transaction.
 
 CSV columns (header row required, case-insensitive; comma- or
 semicolon-separated)::
@@ -53,8 +57,11 @@ from typing import Any, TypedDict
 
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 from isoweek import Week
+
+from apps.shared.iso_week_filters import iso_week_bound
 
 from ..errors import (
     CommissioningError,
@@ -71,6 +78,8 @@ from ..models import (
 )
 from ..models.managers import active_on_date_q
 from ..models.mixin import TimeBoundMixin
+from ..utils.read_only_week import first_writable_week
+from .delivery_cycle import filter_weeks_by_delivery_cycle
 
 logger = logging.getLogger(__name__)
 
@@ -226,7 +235,7 @@ class ShareImportService:
 
     @classmethod
     def assert_file_not_already_used(cls, batch: ShareImportBatch) -> None:
-        """Refuse an upload whose bytes belong to an already-decided batch."""
+        """Refuse an upload of the file in force for its week."""
         if batch.status in cls.TERMINAL_STATUSES:
             raise ShareImportFileAlreadyUsed(
                 f"This file was already imported for {batch.year} week "
@@ -247,16 +256,27 @@ class ShareImportService:
         delivery_week: int,
         uploaded_by,
     ) -> ShareImportBatch:
+        # Here rather than in ``apply``: a host application uploads each week's
+        # file on every sync, and an unchanged one is refused below without
+        # reaching ``apply``.
+        cls._drop_estimates_of_imported_weeks()
+
         checksum = hashlib.sha256(file_bytes).hexdigest()
 
-        existing = ShareImportBatch.objects.filter(
-            year=year, delivery_week=delivery_week, file_checksum=checksum
-        ).first()
+        # A replaced file may come back, as when a change is undone: it becomes
+        # a batch of its own, and the superseded one stays as history.
+        existing = (
+            ShareImportBatch.objects.filter(
+                year=year, delivery_week=delivery_week, file_checksum=checksum
+            )
+            .exclude(status=ShareImportBatch.STATUS_SUPERSEDED)
+            .first()
+        )
         if existing is not None:
             # Idempotent: the same bytes for the same week are the same batch.
-            # Once that batch has decided the week, though, handing it back
-            # reads as a fresh upload while every later stage refuses it — a
-            # green toast in front of a dead Apply button. Say so instead.
+            # Once that batch is applied, though, handing it back reads as a
+            # fresh upload while every later stage refuses it — a green toast
+            # in front of a dead Apply button. Say so instead.
             cls.assert_file_not_already_used(existing)
             return existing
 
@@ -289,7 +309,7 @@ class ShareImportService:
         # error. Anything outside this set (programmer bug, OOM, etc.)
         # propagates so it's visible.
         try:
-            raw_rows = list(cls._read_rows(batch))
+            header, raw_rows = cls._read_file(batch)
         except (
             csv.Error,
             UnicodeDecodeError,
@@ -303,6 +323,20 @@ class ShareImportService:
             outcome.errors["file"] = [
                 _row_error(
                     "unreadable_file", f"Could not parse file: {exc}", reason=str(exc)
+                )
+            ]
+            cls._persist_validation(batch, outcome, ok=False)
+            return outcome
+
+        # Checked on the header itself, not row by row: a wrong file without
+        # rows would otherwise pass as a week without deliveries.
+        missing = REQUIRED_COLUMNS - {column.strip().lower() for column in header}
+        if missing:
+            outcome.errors["file"] = [
+                _row_error(
+                    "missing_columns",
+                    f"Missing columns: {sorted(missing)}",
+                    columns=", ".join(sorted(missing)),
                 )
             ]
             cls._persist_validation(batch, outcome, ok=False)
@@ -331,18 +365,6 @@ class ShareImportService:
 
             row_errors: list[RowError] = []
             data = {k.strip().lower(): (v or "").strip() for k, v in raw.items()}
-
-            missing = REQUIRED_COLUMNS - data.keys()
-            if missing:
-                row_errors.append(
-                    _row_error(
-                        "missing_columns",
-                        f"Missing columns: {sorted(missing)}",
-                        columns=", ".join(sorted(missing)),
-                    )
-                )
-                outcome.errors[str(line_no)] = row_errors
-                continue
 
             # Numeric fields.
             try:
@@ -506,7 +528,7 @@ class ShareImportService:
             pk__in={row["variation_id"] for row in rows}
         ).select_related("share_type")
         variation_labels = {
-            variation.pk: f"{variation.share_type.name} - {variation.size}"
+            variation.pk: f"{variation.share_type.name} - {variation.size_label}"
             for variation in variations
         }
         station_days = DeliveryStationDay.objects.filter(
@@ -625,7 +647,9 @@ class ShareImportService:
         )
 
     @staticmethod
-    def _recompute_week(year: int, week: int, *, batch: ShareImportBatch) -> None:
+    def _recompute_week(
+        year: int, week: int, *, batch: ShareImportBatch | None = None
+    ) -> None:
         """Propagate the week's new demand into every downstream
         ShareContent / theoretical / movement.
 
@@ -633,8 +657,8 @@ class ShareImportService:
         silently leave the planning view at the OLD numbers.
         ``recompute_shares`` is idempotent and
         short-circuits on an empty id set, so weeks with no live Shares
-        cost nothing. Called inside ``apply``'s ``@transaction.atomic`` so a
-        recompute failure rolls the whole import back rather than leaving a
+        cost nothing. Called inside the caller's ``@transaction.atomic`` so a
+        recompute failure rolls the whole change back rather than leaving a
         half-applied state where demand changed but planning didn't.
         """
         from .recompute import recompute_shares
@@ -646,7 +670,7 @@ class ShareImportService:
         )
         logger.info(
             "share_import.apply.recompute batch=%s year=%s week=%s shares=%s",
-            batch.pk,
+            batch.pk if batch else None,
             year,
             week,
             len(share_ids),
@@ -667,20 +691,21 @@ class ShareImportService:
     ) -> None:
         """Seed the next ISO week with an estimate copy of ``rows``.
 
-        Skips entirely when next week already holds a REAL (non-estimate)
-        applied upload — a correction or re-apply of this week must never
-        clobber confirmed next-week demand. When next week is empty or holds
-        only a prior estimate, that estimate is replaced with the fresh copy.
+        Skips entirely when an import of next week is applied — a correction
+        of this week must never clobber what that import says, also when it has
+        no rows because nothing is delivered then. Otherwise a prior estimate
+        is replaced with the fresh copy.
         """
         next_year, next_week = cls._next_iso_week(batch.year, batch.delivery_week)
 
-        real_exists = ExternalShareDemand.objects.filter(
-            year=next_year, delivery_week=next_week, is_estimate=False
-        ).exists()
-        if real_exists:
+        if ShareImportBatch.objects.filter(
+            year=next_year,
+            delivery_week=next_week,
+            status=ShareImportBatch.STATUS_APPLIED,
+        ).exists():
             logger.info(
                 "share_import.seed.skip batch=%s next_year=%s next_week=%s "
-                "reason=real_demand_present",
+                "reason=next_week_imported",
                 batch.pk,
                 next_year,
                 next_week,
@@ -690,13 +715,17 @@ class ShareImportService:
         # Only the versions still running next week: copying a variation or
         # station-day replaced from next week on would put the estimate on the
         # closed version. Next week's real upload brings those rows on the new.
+        # And only the share types delivered next week: a share every other
+        # week has no share in the week after its delivery.
         next_monday = Week(next_year, next_week).monday()
-        running_variations = set(
-            ShareTypeVariation.objects.filter(
+        running_variations = {
+            variation_id
+            for variation_id, delivery_cycle in ShareTypeVariation.objects.filter(
                 active_on_date_q(next_monday),
                 pk__in={row.variation_id for row in rows},
-            ).values_list("pk", flat=True)
-        )
+            ).values_list("pk", "share_type__delivery_cycle")
+            if filter_weeks_by_delivery_cycle([(next_year, next_week)], delivery_cycle)
+        }
         running_station_days = set(
             DeliveryStationDay.objects.filter(
                 active_on_date_q(next_monday),
@@ -712,7 +741,7 @@ class ShareImportService:
         if len(next_rows) < len(rows):
             logger.info(
                 "share_import.seed.left_out batch=%s next_year=%s next_week=%s "
-                "rows=%s reason=version_ends",
+                "rows=%s reason=version_ends_or_not_delivered",
                 batch.pk,
                 next_year,
                 next_week,
@@ -734,9 +763,35 @@ class ShareImportService:
         )
         cls._recompute_week(next_year, next_week, batch=batch)
 
+    @classmethod
+    @transaction.atomic
+    def _drop_estimates_of_imported_weeks(cls) -> None:
+        """An estimate stands in for a week until that week's own import is
+        applied. One lying in an imported week is demand nobody delivers: it
+        goes, and the week's shares are recomputed. A read-only week keeps its
+        figures."""
+        first_week = first_writable_week()
+        outdated = ExternalShareDemand.objects.filter(
+            iso_week_bound((first_week.year, first_week.week), "gte"),
+            Exists(
+                ShareImportBatch.objects.filter(
+                    year=OuterRef("year"),
+                    delivery_week=OuterRef("delivery_week"),
+                    status=ShareImportBatch.STATUS_APPLIED,
+                )
+            ),
+            is_estimate=True,
+        )
+        for year, week in list(
+            outdated.values_list("year", "delivery_week").distinct()
+        ):
+            outdated.filter(year=year, delivery_week=week).delete()
+            logger.info("share_import.estimate.dropped year=%s week=%s", year, week)
+            cls._recompute_week(year, week)
+
     @staticmethod
-    def _read_rows(batch: ShareImportBatch) -> Iterable[dict[str, str]]:
-        """Yield dict rows from the uploaded file. CSV only for now;
+    def _read_file(batch: ShareImportBatch) -> tuple[list[str], list[dict[str, str]]]:
+        """The uploaded file's header and its rows as dicts. CSV only for now;
         extend with openpyxl for .xlsx as needed. The columns may be
         separated by commas or semicolons; the header row tells which."""
         with batch.file.open("rb") as fh:
@@ -747,7 +802,7 @@ class ShareImportService:
                 delimiter=_delimiter_of(header),
                 restkey=_EXTRA_CELLS_KEY,
             )
-            yield from reader
+            return list(reader.fieldnames or []), list(reader)
 
     @classmethod
     def _week_lookups(cls, batch: ShareImportBatch) -> _WeekLookups:

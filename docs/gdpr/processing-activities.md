@@ -114,11 +114,11 @@ implements all of them — paths refer to `apps/` packages.
 | Purpose                     | Authentication; brute-force protection (Art. 32 security); audit-trail (Art. 5(2) accountability)                    |
 | Legal basis                 | Art. 6(1)(f) legitimate interest in platform security                                                                |
 | Categories of data subjects | All authenticated users                                                                                              |
-| Categories of personal data | Username, IP, user-agent, success/failure, timestamp                                                                 |
-| Source                      | Auto-captured by `django-axes` + auditlog                                                                            |
-| Recipients                  | Office staff (read-only)                                                                                             |
-| Retention                   | django-axes: per platform config; auditlog: same as member retention                                                 |
-| Security measures           | JWT auth; rate limiting on /login (20/min) + /register (10/h); failed sign-ins recorded per email and IP address (django-axes), with a lockout after 5 that each deployment switches on (off by default) |
+| Categories of personal data | Username, IP, user-agent, success/failure, timestamp; two-factor secret and recovery codes                           |
+| Source                      | Auto-captured by `django-axes` + auditlog; the two-factor data set up by the user                                    |
+| Recipients                  | Office staff (read-only); the two-factor data is read by no one                                                      |
+| Retention                   | django-axes: per platform config; auditlog: same as member retention; two-factor data until it is turned off, reset by an admin, or the user is erased |
+| Security measures           | JWT auth; rate limiting on /login (20/min) + /register (10/h); failed sign-ins recorded per email and IP address (django-axes), with a lockout after 5 that each deployment switches on (off by default); two-factor secrets and recovery codes encrypted at rest |
 | Code locations              | `apps/accounts/`, `apps/authz/`                                                                                      |
 
 ### 3.5 Member-rights workflows (GDPR Art. 15 / 16 / 17 / 20)
@@ -143,8 +143,9 @@ Concrete platform measures that satisfy Art. 32 — all already in code:
 
 - **In transit:** TLS via gateway nginx + Let's Encrypt wildcard;
   deployment details are documented internally
-- **At rest:** PostgreSQL with `django-encrypted-model-fields` for IBAN,
-  signed JWTs, hashed passwords (Django default + zxcvbn validator)
+- **At rest:** PostgreSQL with `django-encrypted-model-fields` for IBAN
+  and the two-factor secrets and recovery codes, signed JWTs, hashed
+  passwords (Django default + zxcvbn validator)
 - **Access control:** role-based (`member` / `office` / `admin`);
   per-tenant schema isolation prevents cross-tenant reads
 - **Audit:** `django-auditlog` on writes; throttle-scope enforcement

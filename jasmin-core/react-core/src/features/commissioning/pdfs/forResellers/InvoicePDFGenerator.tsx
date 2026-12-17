@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCommissioningInvoicesRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import { useDateFormat } from "@hooks/index";
 import { useTenant } from "@hooks/configuration/useTenant";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { generatePaymentQRCode } from "../qrcodeGenerator";
 import {
@@ -48,6 +49,7 @@ export default function InvoicePDFGenerator({
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string | null>(null);
 
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
   const { dateFormat } = useDateFormat();
   const { tenantSettings, footerSettings, currencySymbol, lineSettings } =
@@ -95,13 +97,13 @@ export default function InvoicePDFGenerator({
           total_brutto: pdfData.totals.brutto,
         },
         bankDetails,
-        t,
+        tenantT,
       );
       setQrCodeDataUrl(qrCode);
     };
 
     processAsync();
-  }, [pdfData, bankDetails, t]);
+  }, [pdfData, bankDetails, tenantT]);
 
   if (loading) return <Spin />;
 
@@ -116,7 +118,7 @@ export default function InvoicePDFGenerator({
   if (!pdfData) return null;
 
   const fileName = invoicePdfFilename(
-    t,
+    tenantT,
     pdfData.invoice.prefix,
     pdfData.invoice.invoice_number,
     pdfData.invoice.document_type,
@@ -128,7 +130,7 @@ export default function InvoicePDFGenerator({
   const pdfDocument = (
     <InvoicePDF
       data={pdfData}
-      t={t}
+      t={tenantT}
       qrCodeDataUrl={qrCodeDataUrl}
       bankDetails={bankDetails}
       footerSettings={footerSettings}

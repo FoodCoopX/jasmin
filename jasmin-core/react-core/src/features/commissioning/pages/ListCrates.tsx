@@ -29,9 +29,10 @@ import {
   PageHeader,
   ToolTipIcon,
 } from "@shared/ui";
-import { useNoteColumn, useTenant } from "@hooks/index";
+import { isLockedWhileInUse } from "@shared/utils";
+import { useIsActiveColumn, useNoteColumn, useTenant } from "@hooks/index";
 import {
-  useIsActiveColumn,
+  useNumberColumn,
   useShareArticlePriceColumn,
 } from "@features/commissioning/hooks";
 
@@ -48,8 +49,9 @@ const cratesResource: CrudResource<CrateRow> = {
 export default function ListCrates() {
   const { t } = useTranslation();
   const { canEdit } = useRoles();
-  const { noteColumn } = useNoteColumn();
+  const { noteColumn } = useNoteColumn({ fillRow: true });
   const isActiveColumn = useIsActiveColumn();
+  const numberColumn = useNumberColumn();
   const { getSetting } = useTenant();
   // A crate's price is charged to resellers only.
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
@@ -87,24 +89,18 @@ export default function ListCrates() {
   const columns = useMemo<any[]>(
     () => [
       isActiveColumn,
+      numberColumn,
       {
-        title: "#",
-        dataIndex: "number",
-        key: "number",
-        inputType: "positive_integer",
-        required: false,
-        width: "4em",
-        align: "center",
-      },
-      {
-        title: <>{t("resellers.name")}</>,
+        title: <>{t("commissioning.name")}</>,
         dataIndex: "name",
         key: "name",
         inputType: "text",
         required: true,
-        width: "12em",
+        width: "16em",
         align: "left",
         sortable: true,
+        // Delivery notes and invoices read the name from the crate.
+        disabled: isLockedWhileInUse,
       },
       {
         title: (
@@ -117,19 +113,20 @@ export default function ListCrates() {
         key: "short_name",
         inputType: "text",
         required: false,
-        width: "10em",
+        width: "12em",
         align: "left",
       },
       ...(sellsToResellers ? [priceModalColumn] : []),
-      {
-        ...noteColumn,
-        title: <>{t("resellers.note")}</>,
-        inputType: "text",
-        width: undefined,
-        align: "left",
-      },
+      noteColumn,
     ],
-    [isActiveColumn, t, priceModalColumn, noteColumn, sellsToResellers],
+    [
+      isActiveColumn,
+      numberColumn,
+      t,
+      priceModalColumn,
+      noteColumn,
+      sellsToResellers,
+    ],
   );
 
   return (
@@ -168,13 +165,10 @@ export default function ListCrates() {
         apiFunctions={list.apiFunctions}
         focusIndex="number"
         initialData={list.filteredData}
-        uniqueCheckRows={list.data}
         loading={list.isLoading}
         onSaveSuccess={list.onSaveSuccess}
         onDeleteSuccess={list.onDeleteSuccess}
         customEdit={list.customEdit}
-        uniqueCheck={["name"]}
-        uniqueCheckMessage={t("validation.unique.name")}
         permissions={list.permissions}
         keyboardAddShortcut={true}
       />

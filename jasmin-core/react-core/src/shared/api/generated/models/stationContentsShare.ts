@@ -13,6 +13,7 @@ import type { StationContentsItem } from './stationContentsItem';
 export interface StationContentsShare {
   variation_id: string;
   size: string;
+  size_name: string;
   share_type_id: string;
   share_type_name: string;
   /** Whether the variation is packed loose rather than pre-packed; the farm's packing mode follows from its variations'. */

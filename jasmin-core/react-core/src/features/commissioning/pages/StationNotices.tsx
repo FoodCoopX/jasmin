@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DownloadScopeSection,
@@ -9,6 +9,7 @@ import {
   useDeliveryStations,
   useShareDeliveryDays,
   useWeekStationSlots,
+  useListedDeliveryDay,
 } from "@features/commissioning/hooks";
 import { DeliveryStationSelector } from "@features/commissioning/selectors";
 import { useCapability, useYearWeekState } from "@hooks/index";
@@ -24,9 +25,6 @@ export default function StationNotices() {
   const { t } = useTranslation();
   const { selectedYear, setSelectedYear, selectedWeek, setSelectedWeek } =
     useYearWeekState();
-  const [selectedDeliveryDay, setSelectedDeliveryDay] = useState<number | null>(
-    null,
-  );
   const offersDeliveryStations = useCapability("delivery_stations");
 
   const shareDeliveryDaysFilters = useMemo(
@@ -38,15 +36,8 @@ export default function StationNotices() {
   const { shareDeliveryDays, dayNumbers, shareDeliveryDayOf } =
     useShareDeliveryDays(shareDeliveryDaysFilters);
 
-  // Keep the selection on one of the week's delivery days.
-  useEffect(() => {
-    if (
-      dayNumbers.length > 0 &&
-      !dayNumbers.some((day) => day === selectedDeliveryDay)
-    ) {
-      setSelectedDeliveryDay(dayNumbers[0]);
-    }
-  }, [dayNumbers, selectedDeliveryDay]);
+  const [selectedDeliveryDay, setSelectedDeliveryDay] =
+    useListedDeliveryDay(dayNumbers);
 
   const selectedDeliveryDayId =
     shareDeliveryDayOf(selectedDeliveryDay)?.id ?? null;

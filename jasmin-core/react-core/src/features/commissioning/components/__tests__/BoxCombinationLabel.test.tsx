@@ -44,6 +44,24 @@ describe("BoxCombinationLabel", () => {
     });
   });
 
+  it("shows a size's name in place of its code, an unnamed size by its code", () => {
+    const { container } = render(
+      <BoxCombinationLabel
+        baseSize="M"
+        baseSizeName="Family box"
+        addOns={[
+          { share_type_short_name: "HONEY", size: "ONE_SIZE", size_name: "Jar" },
+          { share_type_short_name: "BREAD", size: "L", size_name: "" },
+        ]}
+      />,
+    );
+
+    expect(parts(container)).toEqual({
+      base: "Family box",
+      addOns: ["HONEY·Jar", "BREAD·commissioning.L"],
+    });
+  });
+
   it("keeps two identical add-ons as two badges", () => {
     const { container } = render(
       <BoxCombinationLabel

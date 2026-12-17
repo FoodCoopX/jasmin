@@ -16,6 +16,7 @@ export interface ShareTypeVariationMetadata {
   share_type_name: string;
   /** Variation size (S, M, L, etc.) */
   size: string;
+  size_name: string;
   display_name: string;
   /** Key in station objects (e.g., variation_k3m9P2nQx7YZ) */
   key: string;

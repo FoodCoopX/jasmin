@@ -176,4 +176,32 @@ describe("ActiveSubscriptionsCard", () => {
     );
     expect(screen.getAllByText("members.jokers_taken")).toHaveLength(1);
   });
+
+  it("names a subscription's size by its name where it has one, by its size otherwise", () => {
+    render(
+      <ActiveSubscriptionsCard
+        subscriptions={[
+          sub({ id: "n", share_type_name: "Veg", share_type_variation_size_name: "Family box" }),
+          sub({ id: "u", share_type_name: "Fruit", share_type_variation_size_name: "" }),
+        ]}
+      />,
+    );
+    expect(screen.getByText("Veg Family box")).toBeInTheDocument();
+    expect(screen.getByText("Fruit commissioning.M")).toBeInTheDocument();
+  });
+
+  it("marks a trial subscription as such", () => {
+    render(
+      <ActiveSubscriptionsCard
+        subscriptions={[
+          sub({ id: "t", share_type_name: "TrialShare", is_trial: true }),
+          sub({ id: "f", share_type_name: "FullShare", is_trial: false }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText(/members\.trial_subscription/)).toHaveLength(1);
+    expect(
+      screen.getByText(/TrialShare/).closest(".subscription-row"),
+    ).toHaveTextContent("members.trial_subscription");
+  });
 });

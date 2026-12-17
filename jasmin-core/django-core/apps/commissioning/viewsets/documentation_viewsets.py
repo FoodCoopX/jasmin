@@ -9,6 +9,7 @@ from drf_spectacular.utils import (
     OpenApiResponse,
     OpenApiTypes,
     extend_schema,
+    extend_schema_view,
     inline_serializer,
 )
 from isoweek import Week
@@ -274,8 +275,8 @@ def _optional_summary_scope(instance: Any) -> dict[str, Any]:
     scope: dict[str, Any] = {}
     if instance.day_number is not None:
         scope["day_number"] = instance.day_number
-    if getattr(instance, "seller", None) is not None:
-        scope["seller"] = instance.seller
+    if getattr(instance, "seller_id", None) is not None:
+        scope["seller"] = instance.seller_id
     return scope
 
 
@@ -309,6 +310,14 @@ def _summary_echo_response(
     return Response(row, status=status_code)
 
 
+# The 409s are ``PlotAlreadyExists``.
+@extend_schema_view(
+    create=extend_schema(responses={201: PlotSerializer, 409: ErrorResponseSerializer}),
+    update=extend_schema(responses={200: PlotSerializer, 409: ErrorResponseSerializer}),
+    partial_update=extend_schema(
+        responses={200: PlotSerializer, 409: ErrorResponseSerializer}
+    ),
+)
 class PlotViewSet(
     CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
 ):
@@ -694,7 +703,7 @@ class PurchaseViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
             purchase,
             "purchase",
             status.HTTP_201_CREATED,
-            extra={"seller": purchase.seller},
+            extra={"seller": purchase.seller_id},
         )
 
     @extend_schema(
@@ -716,7 +725,7 @@ class PurchaseViewSet(_MovementSourceDestroyMixin, BaseArchivableViewSet):
             purchase,
             "purchase",
             status.HTTP_200_OK,
-            extra={"seller": purchase.seller},
+            extra={"seller": purchase.seller_id},
         )
 
     @extend_schema(

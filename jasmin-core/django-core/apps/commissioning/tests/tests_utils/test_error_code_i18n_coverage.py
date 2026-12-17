@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pytest
 
+from apps.commissioning.services.send_failures import SendFailure
+
 # Anchor on django-core itself (this file is
 # apps/commissioning/tests/tests_utils/<file>, i.e. parents[4]) and derive the
 # sibling react-core. Anchoring on a fixed directory instead of counting up to
@@ -263,6 +265,12 @@ def test_every_backend_error_code_has_i18n_entry(lang: str) -> None:
         + "\nAdd them so users see authored, localized error text instead of "
         "the raw backend message."
     )
+
+
+@pytest.mark.parametrize("lang", REQUIRED_LANGS)
+def test_every_bulk_send_failure_has_i18n_entry(lang: str) -> None:
+    texts = json.loads((I18N_LOCALES_DIR / lang / "job_progress.json").read_text())
+    assert set(texts["reasons"]) == set(SendFailure.values)
 
 
 def test_discovery_finds_every_known_errors_module() -> None:

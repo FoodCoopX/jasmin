@@ -41,7 +41,7 @@ vi.mock("react-i18next", () => {
 
 vi.mock("@hooks/configuration/useTenant", async () => {
   const { makeUseTenantMock } = await import("@/test/tenantMock");
-  const tenant = makeUseTenantMock();
+  const tenant = makeUseTenantMock({ tenant: { tenant_language: "fr" } });
   return { useTenant: () => tenant };
 });
 
@@ -528,6 +528,31 @@ describe("useOrdersData order note", () => {
 });
 
 describe("useOrdersData PDFs after finalizing", () => {
+  it.each([
+    "handleFinalizeInvoicesSuccess",
+    "handleFinalizeDeliveryNotesSuccess",
+    "handleCreateInvoiceSuccess",
+  ] as const)("stores the farm's PDFs of what was finalized (%s)", async (handler) => {
+    const { result } = renderOrders();
+
+    await act(async () => {
+      await result.current[handler]({
+        results: [{ success: true, delivery_note_id: "dn-1", invoice_id: "inv-1" }],
+      });
+    });
+
+    const stored = [
+      ...vi.mocked(generateAndUploadDeliveryNotePDF).mock.calls,
+      ...vi.mocked(generateAndUploadInvoicePDF).mock.calls,
+    ].map(([id, tenant]) => [id, tenant]);
+    const farm = { tenant_language: "fr" };
+    expect(stored).toEqual(
+      handler === "handleFinalizeInvoicesSuccess"
+        ? [["dn-1", farm], ["inv-1", farm]]
+        : [["dn-1", farm]],
+    );
+  });
+
   it("generates every PDF and says how many failed", async () => {
     vi.mocked(generateAndUploadDeliveryNotePDF).mockRejectedValueOnce(
       new Error("render failed"),

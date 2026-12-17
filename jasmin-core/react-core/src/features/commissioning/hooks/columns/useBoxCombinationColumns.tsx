@@ -9,6 +9,7 @@ import type {
   TableRecord,
 } from "@shared/tables/BasicEditableTable/types";
 import { useNumberFormat } from "@hooks/index";
+import { columnWidthFor, textWidth } from "@shared/utils/nameColumnWidth";
 
 import BoxCombinationLabel from "../../components/BoxCombinationLabel";
 
@@ -19,8 +20,37 @@ const sizeRanks = new Map<string, number>(
 );
 const sizeRank = (size: string) => sizeRanks.get(size) ?? sizeRanks.size;
 
+/** The badges' font size and the space around each, in em of the base size
+ *  (`.box-combo__addon`). */
+const BADGE_FONT_SIZE = 0.7;
+const BADGE_SPACING = 0.7;
+
+/** The width `minWidth` grows to where the combination shows a size's name. */
+function combinationWidth(
+  minWidth: string,
+  column: PackingBoxesMatrixColumn,
+  noBaseLabel: string,
+): string {
+  if (!column.base_size_name && !column.add_ons.some((addOn) => addOn.size_name)) {
+    return minWidth;
+  }
+  const base = column.base_variation_id
+    ? column.base_size_name || column.base_size
+    : noBaseLabel;
+  const badges = column.add_ons.map(
+    ({ share_type_short_name, size, size_name }) =>
+      textWidth(`${share_type_short_name}·${size_name || size}`) * BADGE_FONT_SIZE +
+      BADGE_SPACING,
+  );
+  return columnWidthFor(
+    minWidth,
+    badges.reduce((width, badge) => width + badge, textWidth(base)),
+  );
+}
+
 interface UseBoxCombinationColumnsOptions {
-  /** Width of each combination (leaf) column. */
+  /** Width of each combination (leaf) column, more where a size's name
+   *  needs it. */
   width?: string;
   /** Cell renderer. Defaults to hide-zeros + integer format. */
   renderCell?: (value: unknown, record: TableRecord, index: number) => ReactNode;
@@ -92,6 +122,7 @@ export function useBoxCombinationColumns(
                 title: (
                   <BoxCombinationLabel
                     baseSize={col.base_variation_id ? col.base_size : null}
+                    baseSizeName={col.base_size_name}
                     addOns={col.add_ons}
                     noBaseLabel={t("commissioning.no_base_combination")}
                   />
@@ -99,7 +130,11 @@ export function useBoxCombinationColumns(
                 dataIndex: col.key,
                 key: col.key,
                 align: "center",
-                width,
+                width: combinationWidth(
+                  width,
+                  col,
+                  t("commissioning.no_base_combination"),
+                ),
                 render: cellRender,
               }),
             ),

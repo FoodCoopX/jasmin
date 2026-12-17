@@ -31,10 +31,9 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.errors import (
@@ -45,7 +44,11 @@ from apps.accounts.errors import (
 
 from . import two_factor_service
 
-JasminUser = get_user_model()
+if TYPE_CHECKING:
+    # Type-only: a host that doesn't install this app imports this module too,
+    # and the model can't be imported there.
+    from apps.accounts.models import JasminUser
+
 logger = logging.getLogger("authentication")
 
 

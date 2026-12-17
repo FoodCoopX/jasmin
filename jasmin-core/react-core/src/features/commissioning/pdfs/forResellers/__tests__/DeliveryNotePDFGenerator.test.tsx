@@ -61,6 +61,12 @@ vi.mock("@hooks/configuration/useTenant", async () => {
   return { useTenant: () => ({ ...tenant, bioLogoUrl: null }) };
 });
 
+// The farm's language, which PDFs are written in, told apart by its prefix.
+vi.mock("@hooks/configuration/useTenantLanguageT", () => {
+  const farmT = (key: string) => `farm:${key}`;
+  return { useTenantLanguageT: () => farmT };
+});
+
 vi.mock("../resellerPdfContext", () => ({
   useResellerPdfContext: () => pdfContext,
 }));
@@ -192,7 +198,7 @@ describe("DeliveryNotePDFGenerator", () => {
     expect(openStoredPdfMock).not.toHaveBeenCalled();
   });
 
-  it("shows the document in the viewer with the tenant's settings and date format", () => {
+  it("shows the document in the viewer in the farm's language, with its settings and date format", () => {
     render(<DeliveryNotePDFGenerator deliveryNoteId="dn-1" viewMode />);
     expect(screen.getByTestId("pdf-viewer")).toContainElement(
       screen.getByTestId("delivery-note-pdf"),
@@ -205,6 +211,10 @@ describe("DeliveryNotePDFGenerator", () => {
       currencySymbol: "CHF",
       dateFormat: "YYYY/MM/DD",
     });
+    const t = pdfProps.last!.t as (key: string) => string;
+    expect(t("commissioning.delivery_note")).toBe(
+      "farm:commissioning.delivery_note",
+    );
     expect(pdfProps.last!.data).toMatchObject({
       deliveryNote: {
         prefix: "LS",

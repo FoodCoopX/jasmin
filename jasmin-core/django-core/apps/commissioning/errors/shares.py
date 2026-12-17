@@ -42,6 +42,14 @@ class ShareArticleFieldLocked(ConflictError):
     code = "share_article.field_locked"
 
 
+class ShareArticleAlreadyExists(ConflictError):
+    """Another active share article has the same name, ignoring upper and lower
+    case, movement unit and bought-in flag. The lists tell articles apart by
+    these, so the second one would show as the same article."""
+
+    code = "share_article.already_exists"
+
+
 class ShareTypeVariationNotFound(NotFoundError):
     code = "share_type_variation.not_found"
 
@@ -60,6 +68,36 @@ class VirtualComponentNotPhysical(BadRequestError):
     physical — only physical variations may be components."""
 
     code = "virtual_component.not_physical"
+
+
+class VirtualComponentComposed(ConflictError):
+    """A size can't be part of a composed size while a row of its share type
+    and size is composed itself in weeks the composed size runs: its part would
+    be planned nowhere in those weeks."""
+
+    code = "virtual_component.composed"
+
+    def __init__(self, *, component: str) -> None:
+        super().__init__(
+            f"Size '{component}' is composed itself in weeks the composed size "
+            "runs, so it can't be part of it.",
+            details={"component": component},
+        )
+
+
+class ShareTypeVariationPartOfComposedSize(ConflictError):
+    """A size that is part of a composed size running at the same time can't
+    be composed itself: planning follows a composed size one level deep, so
+    its part would be planned nowhere. Take it out of the composed size
+    first."""
+
+    code = "share_type_variation.part_of_composed_size"
+
+    def __init__(self, *, composed_sizes: str) -> None:
+        super().__init__(
+            f"This size is part of {composed_sizes}, so it can't be composed itself.",
+            details={"composed_sizes": composed_sizes},
+        )
 
 
 class ShareContentError(BadRequestError):
@@ -121,6 +159,13 @@ class InventoryEntryFinalized(ConflictError):
 
 class ForecastNotFound(NotFoundError):
     code = "forecast.not_found"
+
+
+class PlotAlreadyExists(ConflictError):
+    """Another active plot has the same name, ignoring upper and lower case:
+    forecasts and the harvest lists tell plots apart by name."""
+
+    code = "plot.already_exists"
 
 
 # --------------------------------------------------------------------------- #
@@ -278,11 +323,10 @@ class ExternalCodeMappingTargetMissing(BadRequestError):
 
 
 class ShareImportFileAlreadyUsed(ConflictError):
-    """The uploaded bytes belong to a batch for that week whose status already
-    records what it did to the demand (``applied`` / ``superseded``). Ingest is
-    idempotent on (year, week, checksum), so handing that batch back would read
-    as a fresh upload while preview and apply both refuse it. ``details``
-    carries ``batch_id`` and ``status``."""
+    """The uploaded bytes are the file in force for that week: their batch is
+    ``applied``. Handing it back would read as a fresh upload while preview and
+    apply both refuse it. A superseded batch's file isn't refused, it starts a
+    new batch. ``details`` carries ``batch_id`` and ``status``."""
 
     code = "share_import.file_already_used"
 

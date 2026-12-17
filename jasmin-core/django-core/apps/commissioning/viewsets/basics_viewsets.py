@@ -94,11 +94,18 @@ class SeasonViewSet(RolePermissionsMixin, viewsets.ModelViewSet):
     queryset = Season.objects.all()
 
 
+# The 409s are ``StorageAlreadyExists``.
 @extend_schema_view(
-    create=extend_schema(responses=StorageSerializer),
+    create=extend_schema(
+        responses={201: StorageSerializer, 409: ErrorResponseSerializer}
+    ),
     retrieve=extend_schema(responses=StorageSerializer),
-    update=extend_schema(responses=StorageSerializer),
-    partial_update=extend_schema(responses=StorageSerializer),
+    update=extend_schema(
+        responses={200: StorageSerializer, 409: ErrorResponseSerializer}
+    ),
+    partial_update=extend_schema(
+        responses={200: StorageSerializer, 409: ErrorResponseSerializer}
+    ),
 )
 class StorageViewSet(
     CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
@@ -131,6 +138,19 @@ class StorageViewSet(
         return queryset
 
 
+# A PATCH runs ``update`` with the same body and answer, so it documents them too.
+@extend_schema_view(
+    partial_update=extend_schema(
+        description="Update a share article and its share option assignments",
+        responses={
+            200: ShareArticleSerializer,
+            # ``CommissioningError`` — invalid share_option_list values.
+            400: ErrorResponseSerializer,
+            # ``ShareArticleFieldLocked`` / ``ShareArticleAlreadyExists``.
+            409: ErrorResponseSerializer,
+        },
+    ),
+)
 class ShareArticleViewSet(
     CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
 ):
@@ -192,6 +212,8 @@ class ShareArticleViewSet(
             201: ShareArticleSerializer,
             # ``CommissioningError`` — invalid share_option_list values.
             400: ErrorResponseSerializer,
+            # ``ShareArticleAlreadyExists``.
+            409: ErrorResponseSerializer,
         },
     )
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -216,6 +238,8 @@ class ShareArticleViewSet(
             200: ShareArticleSerializer,
             # ``CommissioningError`` — invalid share_option_list values.
             400: ErrorResponseSerializer,
+            # ``ShareArticleFieldLocked`` / ``ShareArticleAlreadyExists``.
+            409: ErrorResponseSerializer,
         },
     )
     def update(self, request: Request, *args: Any, **kwargs: Any) -> Response:
@@ -520,6 +544,18 @@ class ShareArticleNetPriceViewSet(
         )
 
 
+# The 409s are ``CrateAlreadyExists`` and, on a change, ``CrateFieldLocked``.
+@extend_schema_view(
+    create=extend_schema(
+        responses={201: CrateSerializer, 409: ErrorResponseSerializer}
+    ),
+    update=extend_schema(
+        responses={200: CrateSerializer, 409: ErrorResponseSerializer}
+    ),
+    partial_update=extend_schema(
+        responses={200: CrateSerializer, 409: ErrorResponseSerializer}
+    ),
+)
 class CrateViewSet(
     CanBeDeletedDestroyMixin, RolePermissionsMixin, viewsets.ModelViewSet
 ):

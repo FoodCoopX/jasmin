@@ -39,6 +39,7 @@ export default function MemberOpenItems({
           subscription.share_type_name,
           getShareTypeVariationSizeLabel(
             subscription.share_type_variation_size ?? "",
+            subscription.share_type_variation_size_name,
           ),
         ]
           .filter(Boolean)

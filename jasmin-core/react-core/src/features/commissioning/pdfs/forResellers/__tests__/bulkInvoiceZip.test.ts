@@ -34,18 +34,19 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
 
 vi.mock("../pdfDownload", () => ({
   buildZugferdBlob: buildZugferdBlobMock,
-  // ``<Label>-<prefix>-<number>.pdf`` — enough to assert the entry name.
+  // ``<label>-<prefix>-<number>.pdf`` — enough to assert the entry name.
   invoicePdfFilename: (
-    _t: TFunction,
+    labelT: TFunction,
     prefix: unknown,
     number: unknown,
-  ) => `Rechnung-${prefix}-${number}.pdf`,
+  ) => `${labelT("invoice")}-${prefix}-${number}.pdf`,
 }));
 
 import { downloadSelectedInvoiceEpdfsZip } from "../bulkInvoiceZip";
 
 // Bare-key translator; interpolation options are ignored (tests assert on key).
 const t = ((key: string) => key) as unknown as TFunction;
+const tenantT = ((key: string) => `farm:${key}`) as unknown as TFunction;
 
 function makeInvoice(overrides: Record<string, unknown> = {}) {
   return {
@@ -67,7 +68,7 @@ beforeEach(() => {
 
 describe("downloadSelectedInvoiceEpdfsZip", () => {
   it("shows a subtle info notice and downloads nothing when no ids are given", async () => {
-    await downloadSelectedInvoiceEpdfsZip([], t, "invoices.zip");
+    await downloadSelectedInvoiceEpdfsZip([], t, tenantT, "invoices.zip");
 
     expect(notifyMock.info).toHaveBeenCalledWith("download.bulk_zip_no_finalized");
     expect(retrieveMock).not.toHaveBeenCalled();
@@ -75,19 +76,19 @@ describe("downloadSelectedInvoiceEpdfsZip", () => {
     expect(downloadBlobMock).not.toHaveBeenCalled();
   });
 
-  it("bundles the e-PDFs of qualifying invoices and triggers the ZIP download", async () => {
+  it("bundles the e-PDFs of qualifying invoices, named in the farm's language, and triggers the ZIP download", async () => {
     retrieveMock.mockImplementation(async (id: string) =>
       makeInvoice({ id, number: id === "inv-2" ? 2 : 1 }),
     );
 
-    await downloadSelectedInvoiceEpdfsZip(["inv-1", "inv-2"], t, "invoices.zip");
+    await downloadSelectedInvoiceEpdfsZip(["inv-1", "inv-2"], t, tenantT, "invoices.zip");
 
     expect(buildZugferdBlobMock).toHaveBeenCalledTimes(2);
     expect(zipFilesToBlobMock).toHaveBeenCalledTimes(1);
     const entries = zipFilesToBlobMock.mock.calls[0][0] as { name: string }[];
     expect(entries.map((e) => e.name)).toEqual([
-      "Rechnung-RE-1.pdf",
-      "Rechnung-RE-2.pdf",
+      "farm:invoice-RE-1.pdf",
+      "farm:invoice-RE-2.pdf",
     ]);
     expect(downloadBlobMock).toHaveBeenCalledWith(expect.any(Blob), "invoices.zip");
     expect(notifyMock.warning).not.toHaveBeenCalled();
@@ -100,7 +101,7 @@ describe("downloadSelectedInvoiceEpdfsZip", () => {
         : makeInvoice({ id }),
     );
 
-    await downloadSelectedInvoiceEpdfsZip(["inv-1", "inv-2"], t, "invoices.zip");
+    await downloadSelectedInvoiceEpdfsZip(["inv-1", "inv-2"], t, tenantT, "invoices.zip");
 
     expect(buildZugferdBlobMock).toHaveBeenCalledTimes(1);
     expect(downloadBlobMock).toHaveBeenCalledTimes(1);
@@ -110,7 +111,7 @@ describe("downloadSelectedInvoiceEpdfsZip", () => {
   it("shows the info notice (not a download) when none of the finalized invoices have an e-PDF", async () => {
     retrieveMock.mockResolvedValue(makeInvoice({ file: null, xml_file: null }));
 
-    await downloadSelectedInvoiceEpdfsZip(["inv-1"], t, "invoices.zip");
+    await downloadSelectedInvoiceEpdfsZip(["inv-1"], t, tenantT, "invoices.zip");
 
     expect(zipFilesToBlobMock).not.toHaveBeenCalled();
     expect(downloadBlobMock).not.toHaveBeenCalled();

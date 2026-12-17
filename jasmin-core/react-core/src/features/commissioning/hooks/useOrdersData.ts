@@ -1,6 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningCrateContentsCreate,
@@ -26,6 +33,7 @@ import type {
   CrateOrderContentCreateRequest,
   CrateOrderSummary,
   OrderContentListItem,
+  OrderContentListResponse,
   OrderContentRequest,
 } from "@shared/api/generated/models";
 // Direct import from the helper-only files keeps @react-pdf/renderer
@@ -123,6 +131,77 @@ export interface OddDefaults {
   default_cleaning_day: number | null;
 }
 
+const NO_ORDER_STATE: OrderState = {
+  orderId: null,
+  orderNumber: null,
+  usedOrderNumberPrefix: null,
+  isOrderFinalized: false,
+  deliveryNoteId: null,
+  deliveryNoteNumber: null,
+  deliveryNotePrefix: null,
+  isDeliveryNoteFinalized: false,
+  invoiceId: null,
+  invoiceNumber: null,
+  invoicePrefix: null,
+  hasInvoice: false,
+  hasFinalizedInvoice: false,
+};
+
+/** The editable draft a fetched order list seeds. */
+function draftFromOrderData(rawOrderData: OrderContentListResponse) {
+  const data: OrderContentRow[] = rawOrderData.items;
+  const defaults = rawOrderData.orders_delivery_day_defaults;
+  const oddDefaults: OddDefaults = {
+    default_harvesting_day: defaults.default_harvesting_day ?? null,
+    default_packing_day: defaults.default_packing_day ?? null,
+    default_washing_day: defaults.default_washing_day ?? null,
+    default_cleaning_day: defaults.default_cleaning_day ?? null,
+  };
+  // Seed from the top-level ``order`` block (present for crates-only orders
+  // too), NOT ``items[0]`` — see ``hasOrder`` in ``useOrdersData``.
+  const order = rawOrderData.order;
+  if (!order?.order_id) {
+    return {
+      data,
+      oddDefaults,
+      orderState: NO_ORDER_STATE,
+      orderNote: "",
+      orderDays: {
+        harvesting_day: oddDefaults.default_harvesting_day,
+        packing_day: oddDefaults.default_packing_day,
+        washing_day: oddDefaults.default_washing_day,
+        cleaning_day: oddDefaults.default_cleaning_day,
+      },
+    };
+  }
+  return {
+    data,
+    oddDefaults,
+    orderState: {
+      orderId: order.order_id,
+      orderNumber: order.order_number,
+      usedOrderNumberPrefix: order.order_number_prefix,
+      isOrderFinalized: order.order_is_finalized,
+      deliveryNoteId: order.delivery_note_id,
+      deliveryNoteNumber: order.delivery_note_number,
+      deliveryNotePrefix: order.delivery_note_prefix,
+      isDeliveryNoteFinalized: order.delivery_note_is_finalized,
+      invoiceId: order.invoice_id,
+      invoiceNumber: order.invoice_number,
+      invoicePrefix: order.invoice_prefix,
+      hasInvoice: order.has_invoice,
+      hasFinalizedInvoice: order.has_finalized_invoice,
+    },
+    orderNote: order.order_note,
+    orderDays: {
+      harvesting_day: order.harvesting_day,
+      packing_day: order.packing_day,
+      washing_day: order.washing_day,
+      cleaning_day: order.cleaning_day,
+    },
+  };
+}
+
 export function useOrdersData() {
   // Computed at hook-run time (lazy initialisers), not at module load, so a
   // long-lived tab open across a day/week/year boundary still starts on the
@@ -144,24 +223,17 @@ export function useOrdersData() {
   // ``orderNote`` is seeded from the query (and after a successful
   // autosave). The autosave effect persists only when ``orderNote``
   // diverges from this, so server-originated values never trigger a
-  // write-back.
+  // write-back. A ref, so a save that resolves late never re-runs the
+  // autosave against whatever note is on screen by then. ``seededNote``
+  // carries a value seeded during render into it; a new object each time,
+  // so the same text seeded again still overrides a saved value.
   const lastServerNote = useRef("");
+  const [seededNote, setSeededNote] = useState({ note: "" });
+  useLayoutEffect(() => {
+    lastServerNote.current = seededNote.note;
+  }, [seededNote]);
 
-  const [orderState, setOrderState] = useState<OrderState>({
-    orderId: null,
-    orderNumber: null,
-    usedOrderNumberPrefix: null,
-    isOrderFinalized: false,
-    deliveryNoteId: null,
-    deliveryNoteNumber: null,
-    deliveryNotePrefix: null,
-    isDeliveryNoteFinalized: false,
-    invoiceId: null,
-    invoiceNumber: null,
-    invoicePrefix: null,
-    hasInvoice: false,
-    hasFinalizedInvoice: false,
-  });
+  const [orderState, setOrderState] = useState<OrderState>(NO_ORDER_STATE);
 
   const [orderDays, setOrderDays] = useState<OrderDays>({
     harvesting_day: null,
@@ -310,6 +382,7 @@ export function useOrdersData() {
 
   const apiFunctions = useMemo<ApiFunctions>(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- wrapApiFunctions only wraps the closures; dataRef is read when the table calls update, never during render
       wrapApiFunctions<OrderContentRequest & TableRecord>({
       create: async (payload) => {
         const res = await commissioningOrderContentsCreate(payload);
@@ -347,21 +420,7 @@ export function useOrdersData() {
           // The parent Order was cascade-deleted server-side. Clear the
           // derived state immediately so the panel updates this render —
           // don't wait for the refetch round-trip.
-          setOrderState({
-            orderId: null,
-            orderNumber: null,
-            usedOrderNumberPrefix: null,
-            isOrderFinalized: false,
-            deliveryNoteId: null,
-            deliveryNoteNumber: null,
-            deliveryNotePrefix: null,
-            isDeliveryNoteFinalized: false,
-            invoiceId: null,
-            invoiceNumber: null,
-            invoicePrefix: null,
-            hasInvoice: false,
-            hasFinalizedInvoice: false,
-          });
+          setOrderState(NO_ORDER_STATE);
           setDataCrates([]);
           lastServerNote.current = "";
           setOrderNote("");
@@ -432,94 +491,48 @@ export function useOrdersData() {
   // mutates `data` locally before the user saves, and the saved mutation
   // refetches the query which re-seeds the draft. Don't convert to useMemo
   // without splitting "loaded vs draft" first.
-  useEffect(() => {
-    if (!rawOrderData) return;
-    const orderData: OrderContentRow[] = rawOrderData.items;
-    const defaults = rawOrderData.orders_delivery_day_defaults;
-
-    setData(orderData);
-    setOddDefaults({
-      default_harvesting_day: defaults.default_harvesting_day ?? null,
-      default_packing_day: defaults.default_packing_day ?? null,
-      default_washing_day: defaults.default_washing_day ?? null,
-      default_cleaning_day: defaults.default_cleaning_day ?? null,
-    });
-
-    // Seed from the top-level ``order`` block (present for crates-only orders
-    // too), NOT ``items[0]`` — see ``hasOrder`` above.
-    const order = rawOrderData.order;
-
-    if (order?.order_id) {
-      setOrderState({
-        orderId: order.order_id,
-        orderNumber: order.order_number,
-        usedOrderNumberPrefix: order.order_number_prefix,
-        isOrderFinalized: order.order_is_finalized,
-        deliveryNoteId: order.delivery_note_id,
-        deliveryNoteNumber: order.delivery_note_number,
-        deliveryNotePrefix: order.delivery_note_prefix,
-        isDeliveryNoteFinalized: order.delivery_note_is_finalized,
-        invoiceId: order.invoice_id,
-        invoiceNumber: order.invoice_number,
-        invoicePrefix: order.invoice_prefix,
-        hasInvoice: order.has_invoice,
-        hasFinalizedInvoice: order.has_finalized_invoice,
-      });
-
-      const serverNote = order.order_note;
-      lastServerNote.current = serverNote;
-      setOrderNote(serverNote);
-
-      setOrderDays({
-        harvesting_day: order.harvesting_day,
-        packing_day: order.packing_day,
-        washing_day: order.washing_day,
-        cleaning_day: order.cleaning_day,
-      });
-    } else {
-      setDataCrates([]);
-      setOrderState({
-        orderId: null,
-        orderNumber: null,
-        usedOrderNumberPrefix: null,
-        isOrderFinalized: false,
-        deliveryNoteId: null,
-        deliveryNoteNumber: null,
-        deliveryNotePrefix: null,
-        isDeliveryNoteFinalized: false,
-        invoiceId: null,
-        invoiceNumber: null,
-        invoicePrefix: null,
-        hasInvoice: false,
-        hasFinalizedInvoice: false,
-      });
-      lastServerNote.current = "";
-      setOrderNote("");
-      setOrderDays({
-        harvesting_day: defaults.default_harvesting_day ?? null,
-        packing_day: defaults.default_packing_day ?? null,
-        washing_day: defaults.default_washing_day ?? null,
-        cleaning_day: defaults.default_cleaning_day ?? null,
-      });
+  const [seededOrderData, setSeededOrderData] =
+    useState<OrderContentListResponse>();
+  if (rawOrderData !== seededOrderData) {
+    setSeededOrderData(rawOrderData);
+    if (rawOrderData) {
+      const draft = draftFromOrderData(rawOrderData);
+      setData(draft.data);
+      setOddDefaults(draft.oddDefaults);
+      setOrderState(draft.orderState);
+      setSeededNote({ note: draft.orderNote });
+      setOrderNote(draft.orderNote);
+      setOrderDays(draft.orderDays);
+      if (!draft.orderState.orderId) setDataCrates([]);
     }
-  }, [rawOrderData]);
+  }
 
   // Sync crates data from query to local state
-  useEffect(() => {
+  const [seededCrates, setSeededCrates] = useState<{
+    rawCratesData: typeof rawCratesData;
+    hasOrder: boolean;
+    defaultTaxRateCrates: typeof defaultTaxRateCrates;
+  }>();
+  if (
+    !seededCrates ||
+    seededCrates.rawCratesData !== rawCratesData ||
+    seededCrates.hasOrder !== hasOrder ||
+    seededCrates.defaultTaxRateCrates !== defaultTaxRateCrates
+  ) {
+    setSeededCrates({ rawCratesData, hasOrder, defaultTaxRateCrates });
     if (!hasOrder) {
       setDataCrates([]);
-      return;
+    } else if (rawCratesData) {
+      // Fetched rows carry a backend-computed Decimal ``line_netto`` string —
+      // display it as-is instead of recomputing in JS float. ``withLineTotals``
+      // parses it into the row's number field.
+      setDataCrates(
+        rawCratesData.map((item) =>
+          withLineTotals({ ...item, key: item.id }, defaultTaxRateCrates, true),
+        ),
+      );
     }
-    if (!rawCratesData) return;
-    // Fetched rows carry a backend-computed Decimal ``line_netto`` string —
-    // display it as-is instead of recomputing in JS float. ``withLineTotals``
-    // parses it into the row's number field.
-    setDataCrates(
-      rawCratesData.map((item) =>
-        withLineTotals({ ...item, key: item.id }, defaultTaxRateCrates, true),
-      ),
-    );
-  }, [rawCratesData, hasOrder, withLineTotals, defaultTaxRateCrates]);
+  }
 
   const invalidateData = useCallback(() => {
     queryClient.invalidateQueries({
@@ -652,8 +665,8 @@ export function useOrdersData() {
       const deliveryNoteIds = successResults.flatMap((r) => (r.delivery_note_id ? [r.delivery_note_id] : []));
       const invoiceIds = successResults.flatMap((r) => (r.invoice_id ? [r.invoice_id] : []));
       await uploadPdfsWarningOnFailure([
-        ...deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
-        ...invoiceIds.map((id) => () => generateAndUploadInvoicePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
+        ...deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, tenant, getSetting, logoUrl, bioLogoUrl)),
+        ...invoiceIds.map((id) => () => generateAndUploadInvoicePDF(id, tenant, getSetting, logoUrl, bioLogoUrl)),
       ], t);
 
       // Invalidate all detail queries so PDF buttons pick up uploaded files
@@ -685,7 +698,7 @@ export function useOrdersData() {
         .filter((r) => r.success && r.delivery_note_id)
         .map((r) => r.delivery_note_id);
       await uploadPdfsWarningOnFailure(
-        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
+        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, tenant, getSetting, logoUrl, bioLogoUrl)),
         t,
       );
       // Invalidate detail queries so PDF buttons pick up uploaded files
@@ -708,7 +721,7 @@ export function useOrdersData() {
         .filter((r) => r.success && r.delivery_note_id)
         .map((r) => r.delivery_note_id);
       await uploadPdfsWarningOnFailure(
-        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, t, tenant, getSetting, logoUrl, bioLogoUrl)),
+        deliveryNoteIds.map((id) => () => generateAndUploadDeliveryNotePDF(id, tenant, getSetting, logoUrl, bioLogoUrl)),
         t,
       );
       await Promise.all(

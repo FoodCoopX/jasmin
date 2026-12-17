@@ -2,7 +2,7 @@ import { Alert, Button, Drawer, Progress, Space, Tag, Typography } from "antd";
 import type { FC, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useJob } from "@hooks/useJob";
+import { useJob, type BackgroundJob } from "@hooks/useJob";
 import { LoadingIcon } from "@shared/icons";
 import ReadOnlyReportTable from "@shared/tables/ReadOnlyReportTable";
 import LoadingState from "./LoadingState";
@@ -20,6 +20,8 @@ interface PerItemResult {
   document_number?: string;
   already_sent?: boolean;
   error?: string;
+  /** Names a known reason, so it can be shown in the reader's language. */
+  error_code?: string;
 }
 
 interface JobResult {
@@ -45,9 +47,27 @@ interface ProgressShape {
   total?: number;
 }
 
+/** The numbers of the counter line: the progress a job reports along the way,
+ * else those of its result. */
+const countersOf = (progress: ProgressShape, result: JobResult) => ({
+  processed: progress.processed ?? result.successful ?? 0,
+  total: progress.total ?? result.total_processed ?? 0,
+  successful: progress.successful ?? result.successful ?? 0,
+  failed: progress.failed ?? result.failed ?? 0,
+});
+
+/** What the drawer shows of a job. */
+export type FollowedJob = Pick<
+  BackgroundJob,
+  "status" | "progress" | "result" | "error"
+>;
+
 interface JobProgressDrawerProps {
-  /** Job to poll. ``null`` → drawer is closed. */
+  /** Job to poll. ``null`` without a ``job`` → drawer is closed. */
   jobId: string | null;
+  /** Work the page itself carries on, request by request, shown instead of a
+   * polled job. It ends with the drawer, which says so while it runs. */
+  job?: FollowedJob | null;
   /** Optional explicit close trigger; falls back to the drawer's own X. */
   onClose: () => void;
   /**
@@ -60,8 +80,9 @@ interface JobProgressDrawerProps {
 
 /**
  * Generic polling drawer for any ``BackgroundJob``. Shows a progress
- * bar in flight and a per-item result table once the worker writes
- * the final result blob.
+ * bar in flight and a per-item result table once there are results: a
+ * worker writes them when it is done, a ``job`` of the page's own brings
+ * them along as it goes.
  *
  * Designed to be kind-agnostic — the drawer reads ``result.results`` and
  * ``result.errors`` and renders a small set of columns it knows how to format
@@ -71,11 +92,15 @@ interface JobProgressDrawerProps {
  */
 export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
   jobId,
+  job: ownJob,
   onClose,
   title,
 }) => {
   const { t } = useTranslation();
-  const { data: job, isLoading } = useJob(jobId);
+  const { data: polledJob, isLoading } = useJob(jobId);
+  const job = ownJob ?? polledJob;
+  // Closing ends such a send, so only the X closes it, not a stray click.
+  const pageIsSending = ownJob?.status === "running";
 
   const progress: ProgressShape = (job?.progress ?? {}) as ProgressShape;
   const result = (job?.result ?? {}) as JobResult;
@@ -110,8 +135,10 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
 
   return (
     <Drawer
-      open={!!jobId}
+      open={!!jobId || !!ownJob}
       onClose={onClose}
+      maskClosable={!pageIsSending}
+      keyboard={!pageIsSending}
       width={640}
       destroyOnHidden
       title={
@@ -146,15 +173,7 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
 
           <div role="status" aria-live="polite" aria-atomic="true">
             <Paragraph type="secondary" className="mb-0">
-              {t(
-                "job_progress.counters",
-                {
-                  processed: progress.processed ?? result.successful ?? 0,
-                  total: progress.total ?? result.total_processed ?? 0,
-                  successful: progress.successful ?? result.successful ?? 0,
-                  failed: progress.failed ?? result.failed ?? 0,
-                },
-              )}
+              {t("job_progress.counters", countersOf(progress, result))}
             </Paragraph>
           </div>
 
@@ -170,6 +189,14 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
             </span>
           )}
 
+          {pageIsSending && (
+            <Alert
+              type="info"
+              showIcon
+              message={t("job_progress.keep_open")}
+            />
+          )}
+
           {job.status === "failed" && job.error && (
             <Alert
               type="error"
@@ -179,7 +206,7 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
             />
           )}
 
-          {job.status === "done" && rows.length > 0 && (
+          {rows.length > 0 && (
             <>
               <Title level={5} className="mb-0">
                 {t("job_progress.per_item_results")}
@@ -227,7 +254,16 @@ export const JobProgressDrawer: FC<JobProgressDrawerProps> = ({
                   {
                     title: t("job_progress.col_detail"),
                     render: (_v, row) =>
-                      row.error ? <Text type="danger">{row.error}</Text> : null,
+                      row.error ? (
+                        <Text type="danger">
+                          {row.error_code
+                            ? t(`job_progress.reasons.${row.error_code}`, {
+                                // A backend newer than this tab may know more.
+                                defaultValue: row.error,
+                              })
+                            : row.error}
+                        </Text>
+                      ) : null,
                   },
                 ]}
               />

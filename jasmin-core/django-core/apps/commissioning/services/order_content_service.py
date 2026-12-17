@@ -18,6 +18,7 @@ from ..errors import (
     NotEnoughStock,
     OrderContentNotFound,
     OrderContentOfferChangeRefused,
+    RequiredFieldMissing,
 )
 from ..models import (
     CrateOrderContent,
@@ -33,6 +34,7 @@ from ..models import (
     TheoreticalPurchase,
     TheoreticalWashAmount,
 )
+from ..models.choices import VegetableSizeOptions
 from ..utils.iso_week_utils import date_from_order
 from ..utils.tax_rate_utils import resolve_article_tax_rate, resolve_crate_tax_rate
 from .delivery_note_invoices import current_invoices_by_delivery_note
@@ -86,6 +88,29 @@ _UPDATABLE_ORDER_CONTENT_FIELDS = frozenset(
         "comes_from_long_term_storage",
     }
 )
+
+
+def _new_line_item_fields(
+    offer: Offer | None, unit: str | None, size: str | None, sort: str | None
+) -> tuple[str, str, str | None]:
+    """The unit, size and sort a new order line stores: what the caller sent,
+    else its offer's. A line without an offer must name its unit; a missing size
+    takes the column's default, since an explicit None would be written as NULL.
+    """
+    if offer:
+        if unit is None:
+            unit = offer.unit
+        if size is None:
+            size = offer.size
+        if sort is None:
+            sort = offer.sort
+    if size is None:
+        size = VegetableSizeOptions.M
+    if unit is None:
+        raise RequiredFieldMissing(
+            "An order line without an offer needs a unit.", field="unit"
+        )
+    return unit, size, sort
 
 
 class OrderContentService:
@@ -286,14 +311,7 @@ class OrderContentService:
         sort: str | None = None,
         **kwargs,
     ) -> dict[str, Any]:
-        # Default fields from offer when not explicitly provided
-        if offer:
-            if unit is None:
-                unit = offer.unit
-            if size is None:
-                size = offer.size
-            if sort is None:
-                sort = offer.sort
+        unit, size, sort = _new_line_item_fields(offer, unit, size, sort)
 
         # ``OrderContent.amount`` is ``null=True``, so the ModelSerializer marks
         # it ``required=False, allow_null=True`` and a create body may omit it.

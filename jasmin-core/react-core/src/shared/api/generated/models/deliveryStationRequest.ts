@@ -16,7 +16,7 @@ import type { DeliveryStationRequestOrderEmail } from './deliveryStationRequestO
 export interface DeliveryStationRequest {
   is_active?: boolean;
   /**
-   * @maxLength 100
+   * @maxLength 200
    * @nullable
    */
   short_name?: string | null;

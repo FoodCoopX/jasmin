@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal, overload
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import IntegrityError, models
@@ -83,10 +83,19 @@ class JasminModel(models.Model):
         return "-".join(chunks)
 
 
-def week_field(**kwargs) -> models.PositiveSmallIntegerField:
+@overload
+def week_field(
+    *, null: Literal[True], **kwargs: Any
+) -> models.PositiveSmallIntegerField[float | int | str | None, int | None]: ...
+@overload
+def week_field(
+    *, null: Literal[False] = False, **kwargs: Any
+) -> models.PositiveSmallIntegerField: ...
+def week_field(**kwargs: Any) -> models.PositiveSmallIntegerField[Any, Any]:
     """The ISO ``delivery_week`` field with its 1..53 range validators. Extra
     kwargs (e.g. ``db_index=True``) pass straight through, so every week field
-    shares the validators and differs only in those."""
+    shares the validators and differs only in those. The overloads give a
+    ``null=True`` column its nullable type."""
     return models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(53)],
         **kwargs,

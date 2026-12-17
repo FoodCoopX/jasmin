@@ -1,5 +1,5 @@
 import { Input, Modal, Space, Typography } from "antd";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CancelIcon } from "@shared/icons";
@@ -10,7 +10,7 @@ interface StornoInvoiceModalProps {
   open: boolean;
   /** Human-readable invoice number shown in the body. */
   invoiceLabel: string;
-  /** Whether the storno create+upload is in flight. */
+  /** Whether the storno is being created. */
   loading: boolean;
   onCancel: () => void;
   /** Called with the (non-empty) correction reason when confirmed. */
@@ -32,9 +32,11 @@ export default function StornoInvoiceModal({
   const [reason, setReason] = useState("");
 
   // Reset the reason every time the dialog opens.
-  useEffect(() => {
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) setReason("");
-  }, [open]);
+  }
 
   return (
     <Modal
@@ -45,7 +47,9 @@ export default function StornoInvoiceModal({
           {t("commissioning.create_storno")}
         </Space>
       }
-      onCancel={onCancel}
+      // Closing the dialog wouldn't stop a cancellation already on its way.
+      onCancel={loading ? undefined : onCancel}
+      cancelButtonProps={{ disabled: loading }}
       onOk={() => onConfirm(reason)}
       confirmLoading={loading}
       okText={t("commissioning.create_storno")}

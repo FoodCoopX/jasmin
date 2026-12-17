@@ -10,9 +10,9 @@ from __future__ import annotations
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_tenants.utils import schema_context
 
+from apps.accounts.models import TwoFactorDevice
 from apps.commissioning.management.commands.seed_e2e_commissioning import (
     MEMBER_PERSONA_EMAIL,
     SHARE_ARTICLE_NAME,
@@ -70,7 +70,7 @@ def test_seeds_english_personas_without_two_factor_and_is_idempotent(debug_on):
     first = E2E_TENANTS[0]
     with schema_context(first.schema):
         office = get_user_model().objects.get(email="test-office@example.com")
-        TOTPDevice.objects.create(user=office, name="phone", confirmed=True)
+        TwoFactorDevice.objects.create(user=office, name="phone", confirmed=True)
         user_count = get_user_model().objects.count()
 
     _seed()
@@ -80,7 +80,7 @@ def test_seeds_english_personas_without_two_factor_and_is_idempotent(debug_on):
     ).count() == len(E2E_TENANTS)
     with schema_context(first.schema):
         assert get_user_model().objects.count() == user_count
-        assert not TOTPDevice.objects.filter(user=office.pk).exists()
+        assert not TwoFactorDevice.objects.filter(user=office.pk).exists()
         assert ShareType.objects.filter(name=SHARE_TYPE_NAME).count() == 1
         assert DeliveryStationDay.objects.count() == 1
     current = TenantSettings.get_current_settings(

@@ -121,10 +121,11 @@ import ExternalCodeMappingsModal from "../ExternalCodeMappingsModal";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
-// The small vegetable box ran until the end of 2025, when a new one took over.
+// The small vegetable box ran until the end of 2025, when a new one took over,
+// named "Family box"; the modal labels it by that name.
 const VARIATIONS: ShareTypeVariation[] = [
   makeShareTypeVariation({ id: "var-veg-s", share_type: "st-veg", share_type_name: "Vegetables", size: "S", valid_from: "2025-01-06", valid_until: "2025-12-28" }),
-  makeShareTypeVariation({ id: "var-veg-s-2026", share_type: "st-veg", share_type_name: "Vegetables", size: "S", valid_from: "2025-12-29", valid_until: null }),
+  makeShareTypeVariation({ id: "var-veg-s-2026", share_type: "st-veg", share_type_name: "Vegetables", size: "S", size_name: "Family box", valid_from: "2025-12-29", valid_until: null }),
   makeShareTypeVariation({ id: "var-veg-l", share_type: "st-veg", share_type_name: "Vegetables", size: "L", valid_from: "2025-01-06" }),
   makeShareTypeVariation({ id: "var-bread", share_type: "st-bread", share_type_name: "Bread", size: "ONE_SIZE", valid_from: "2025-01-06" }),
 ];
@@ -145,7 +146,7 @@ const DELIVERY_DAYS: SharesDeliveryDay[] = [
 
 // The internal objects as the modal labels them, dated in the default format.
 const VEG_S = "var-veg-s — Vegetables · commissioning.S · 06.01.2025 → 28.12.2025";
-const VEG_S_2026 = "var-veg-s-2026 — Vegetables · commissioning.S · 29.12.2025";
+const VEG_S_2026 = "var-veg-s-2026 — Vegetables · Family box · 29.12.2025";
 const VEG_L = "var-veg-l — Vegetables · commissioning.L · 06.01.2025";
 const BREAD = "var-bread — Bread · commissioning.ONE_SIZE · 06.01.2025";
 const MILL = "station-mill — Mill · Vienna";
@@ -539,7 +540,7 @@ describe("ExternalCodeMappingsModal contents", () => {
     await editMapping("VEG-S");
     expect((await optionsOf(INTERNAL)).slice(0, 2)).toEqual([
       "var-veg-s — Vegetables · commissioning.S · 01/06/2025 → 12/28/2025",
-      "var-veg-s-2026 — Vegetables · commissioning.S · 12/29/2025",
+      "var-veg-s-2026 — Vegetables · Family box · 12/29/2025",
     ]);
   });
 

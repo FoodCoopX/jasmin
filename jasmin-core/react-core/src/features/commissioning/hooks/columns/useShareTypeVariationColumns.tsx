@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useDateFormat } from "@hooks/index";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import { todayApiDate } from "@shared/utils/apiDate";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import { useShareTypeVariationSizeOptions } from "@hooks/useShareTypeVariationSizeOptions";
 import { variationColumnKey } from "./columnKeys";
 
@@ -35,8 +36,9 @@ export interface UseShareTypeVariationColumnsConfig {
     record: TableRecord,
     variation: ShareTypeVariationOption,
   ) => ReactNode;
-  /** Column width per variation cell. Defaults to `"5em"`. */
-  width?: string | number;
+  /** Column width per variation cell, more where a size's name needs it.
+   *  Defaults to `"5em"`. */
+  width?: string;
   /**
    * Make cells editable with this input type. Omit (default) for a read-only
    * display column — e.g. `DeliveryStationsDetails` just renders counts.
@@ -151,7 +153,10 @@ export const useShareTypeVariationColumns = (
           return {
             title: (
               <span className="text-label-sm">
-                {getShareTypeVariationSizeLabel(variation.size)}
+                {getShareTypeVariationSizeLabel(
+                  variation.size,
+                  variation.size_name,
+                )}
                 {/* The space keeps the size and its dates apart in the
                   input labels, which are built from the title's text. */}
                 {validity && " "}
@@ -163,7 +168,7 @@ export const useShareTypeVariationColumns = (
             dataIndex: variationColumnKey(variation.id!),
             key: variationColumnKey(variation.id!),
             align: "center",
-            width,
+            width: widthForNames(width, [variation.size_name]),
             ...(inputType ? { inputType, required: false } : {}),
             className:
               childIdx === 0 ? "column-group-start" : "column-variation-start",

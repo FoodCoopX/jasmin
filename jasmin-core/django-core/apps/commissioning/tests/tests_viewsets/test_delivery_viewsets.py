@@ -16,6 +16,8 @@ from apps.commissioning.tests.factories import (
     DefaultShareContentFactory,
     DeliveryStationDayFactory,
     DeliveryStationFactory,
+    ShareArticleFactory,
+    ShareContentFactory,
     ShareDeliveryFactory,
     ShareFactory,
     SharesDeliveryDayFactory,
@@ -74,6 +76,18 @@ class TestDeliveryStationViewSet:
         DeliveryStationFactory(is_active=False)
         resp = api_client.get(self.URL, {"is_active": "true"})
         assert all(s["is_active"] for s in resp.data)
+
+    def test_short_name_takes_150_characters(self, api_client, tenant):
+        created = api_client.post(self.URL, {"short_name": "A" * 150}, format="json")
+        assert created.status_code == status.HTTP_201_CREATED, created.data
+        assert created.data["short_name"] == "A" * 150
+
+        url = reverse("delivery_station-detail", kwargs={"pk": created.data["id"]})
+        changed = api_client.patch(url, {"short_name": "B" * 150}, format="json")
+        assert changed.status_code == status.HTTP_200_OK, changed.data
+        assert DeliveryStation.objects.get(pk=created.data["id"]).short_name == (
+            "B" * 150
+        )
 
     def test_retrieve_station(self, api_client, tenant):
         ds = DeliveryStationFactory()
@@ -808,6 +822,151 @@ class TestDeliveryStationDayCreate:
             delivery_station=station,
         )
         assert content.amount == Decimal("3.000")
+
+
+# ---------------------------------------------------------------------------
+# DeliveryStationDayViewSet — the planned contents of the weeks it newly covers
+# ---------------------------------------------------------------------------
+@pytest.mark.django_db
+class TestDeliveryStationDayPlannedWeeks:
+    """Two stations of a day are planned the same, with 1 kg of one article and
+    2 kg of another. Wednesday 4 February 2026 lies in ISO week 6."""
+
+    URL = reverse("delivery_station_day-list")
+    WEEKS = (5, 6, 7, 11)
+
+    @pytest.fixture(autouse=True)
+    def _frozen_clock(self):
+        with time_machine.travel(datetime.datetime(2026, 2, 4, 12, 0), tick=False):
+            yield
+
+    @pytest.fixture
+    def delivery_day(self, tenant):
+        delivery_day = SharesDeliveryDayFactory()
+        size = ShareTypeVariationFactory()
+        articles = ShareArticleFactory.create_batch(2)
+        stations = [
+            DeliveryStationDayFactory(delivery_day=delivery_day).delivery_station
+            for _ in range(2)
+        ]
+        for week in self.WEEKS:
+            share = ShareFactory(
+                year=2026,
+                delivery_week=week,
+                delivery_day=delivery_day,
+                share_type_variation=size,
+            )
+            for station in stations:
+                for amount, article in enumerate(articles, start=1):
+                    ShareContentFactory(
+                        share=share,
+                        share_article=article,
+                        delivery_station=station,
+                        amount=amount,
+                    )
+        return delivery_day
+
+    @staticmethod
+    def _planned_weeks(station):
+        """The station's amounts by week, the empty weeks left out."""
+        amounts = {}
+        for week, amount in (
+            ShareContent.objects.filter(delivery_station=station)
+            .order_by("amount")
+            .values_list("share__delivery_week", "amount")
+        ):
+            amounts.setdefault(week, []).append(amount)
+        return amounts
+
+    def _create(self, api_client, station, delivery_day, valid_from, **fields):
+        resp = api_client.post(
+            self.URL,
+            {
+                "delivery_station": station.pk,
+                "delivery_day": delivery_day.pk,
+                "valid_from": valid_from,
+                **fields,
+            },
+            format="json",
+        )
+        assert resp.status_code == status.HTTP_201_CREATED, resp.data
+        return DeliveryStationDay.objects.get(pk=resp.data["id"])
+
+    @staticmethod
+    def _patch(api_client, station_day, **fields):
+        resp = api_client.patch(
+            reverse("delivery_station_day-detail", args=[station_day.pk]),
+            fields,
+            format="json",
+        )
+        assert resp.status_code == status.HTTP_200_OK, resp.data
+
+    def test_a_new_station_joins_the_planned_weeks(self, api_client, delivery_day):
+        station = DeliveryStationFactory()
+
+        self._create(api_client, station, delivery_day, "2026-02-09")
+
+        assert self._planned_weeks(station) == {7: [1, 2], 11: [1, 2]}
+        resp = api_client.get(
+            reverse("granularity"), {"year": 2026, "delivery_week": 11}
+        )
+        assert resp.data["days_ok"] is True
+
+    def test_a_start_moved_back_to_this_week_fills_it_too(
+        self, api_client, delivery_day
+    ):
+        station = DeliveryStationFactory()
+        station_day = self._create(api_client, station, delivery_day, "2026-02-09")
+
+        self._patch(api_client, station_day, valid_from="2026-02-02")
+
+        assert self._planned_weeks(station) == {6: [1, 2], 7: [1, 2], 11: [1, 2]}
+
+    def test_a_start_moved_into_past_weeks_leaves_them_alone(
+        self, api_client, delivery_day, onboarding_mode
+    ):
+        station = DeliveryStationFactory()
+        station_day = self._create(api_client, station, delivery_day, "2026-02-09")
+
+        self._patch(api_client, station_day, valid_from="2026-01-19")
+
+        assert set(self._planned_weeks(station)) == {6, 7, 11}
+
+    def test_a_reopened_station_day_fills_the_weeks_after_its_end(
+        self, api_client, delivery_day
+    ):
+        """Week 7 ran before and was left empty at the station."""
+        station_day = DeliveryStationDayFactory(
+            delivery_day=delivery_day, valid_until=datetime.date(2026, 2, 15)
+        )
+
+        self._patch(api_client, station_day, valid_until=None)
+
+        assert self._planned_weeks(station_day.delivery_station) == {11: [1, 2]}
+
+    def test_a_successor_leaves_the_weeks_of_its_open_predecessor_alone(
+        self, api_client, delivery_day
+    ):
+        station = DeliveryStationDayFactory(delivery_day=delivery_day).delivery_station
+
+        self._create(api_client, station, delivery_day, "2026-02-09", capacity=80)
+
+        assert self._planned_weeks(station) == {}
+
+    def test_an_edit_of_its_capacity_or_times_adds_nothing(
+        self, api_client, delivery_day
+    ):
+        station_day = DeliveryStationDayFactory(delivery_day=delivery_day)
+
+        self._patch(
+            api_client,
+            station_day,
+            capacity=80,
+            pickup_time_begin="15:00",
+            tour_number=2,
+        )
+
+        assert self._planned_weeks(station_day.delivery_station) == {}
 
 
 # ---------------------------------------------------------------------------

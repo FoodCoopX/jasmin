@@ -359,7 +359,6 @@ const SORT_ORDER = "commissioning.sort_order";
 const CAPACITY = "commissioning.capacity";
 // The components button names whether the size is virtual.
 const PHYSICAL_SIZE_COMPONENTS = "commissioning.virtual_components_button.physical";
-const VIRTUAL_SIZE_COMPONENTS = "commissioning.virtual_components_button.virtual";
 
 async function startNewVariation() {
   await userEvent.click(
@@ -437,11 +436,9 @@ describe("ShareTypeVariationModal loading", () => {
     await loaded();
 
     expect(api.list).toHaveBeenCalledWith({ share_type: "st-veg" });
-    expect(
-      within(screen.getByRole("dialog")).getByText(
-        "commissioning.variations Vegetables",
-      ),
-    ).toBeInTheDocument();
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText("commissioning.variations Vegetables")).toBeInTheDocument();
+    expect(dialog.getByText("commissioning.sizes_intro")).toBeInTheDocument();
     const medium = rowWithCapacity(100);
     expect(within(medium).getByText("commissioning.M")).toBeInTheDocument();
     expect(within(medium).getByText("Euro")).toBeInTheDocument();
@@ -522,9 +519,8 @@ describe("ShareTypeVariationModal loading", () => {
       .join("|");
     expect(headers).not.toMatch(/commissioning\.capacity/);
     expect(headers).not.toMatch(/commissioning\.description|commissioning\.picture/);
-    expect(headers).not.toMatch(
-      /commissioning\.allowed_for_trial_subscription/,
-    );
+    expect(headers).not.toMatch(/commissioning\.allowed_for_trial_subscription/);
+    expect(screen.getByText("commissioning.sizes_intro_weekly_upload")).toBeInTheDocument();
     for (const name of [
       "commissioning.configure_prices",
       "commissioning.edit_description",
@@ -536,6 +532,15 @@ describe("ShareTypeVariationModal loading", () => {
     expect(
       screen.getAllByRole("button", { name: "commissioning.configure_target_weights" }),
     ).not.toHaveLength(0);
+  });
+
+  it("keeps the prices where a host brings the sizes and their weekly amounts", async () => {
+    tenantSettings.values = { uploads_weekly_share_amount: true };
+    capabilities.withheld = { share_types: true };
+    renderModal();
+    const prices = await screen.findAllByRole("button", { name: "commissioning.configure_prices" });
+    expect(prices).toHaveLength(serverRows.length);
+    expect(screen.getByText("commissioning.sizes_intro_host")).toBeInTheDocument();
   });
 
   it("leaves the crate out where a host runs the delivery stations", async () => {
@@ -842,30 +847,6 @@ describe("ShareTypeVariationModal details", () => {
     expect(screen.getByTestId("components-modal")).toHaveAttribute("data-size", "M");
   });
 
-  it("offers no components to a size with no smaller one beside it, unless it has some", async () => {
-    const composition = { name: /^commissioning\.virtual_components_button\./ };
-    serverRows = [
-      ...serverRows,
-      variation({ id: "v-xs", size: "XS", sort_order: 0, capacity: 20, variation_type: "virtual" }),
-    ];
-    renderModal();
-    await loaded();
-
-    // The small sizes have no physical size below them; the virtual XS keeps
-    // its button to take its components out.
-    for (const capacity of [60, 50]) {
-      expect(within(rowWithCapacity(capacity)).queryByRole("button", composition)).toBeNull();
-    }
-    for (const capacity of [100, 40]) {
-      expect(
-        within(rowWithCapacity(capacity)).getByRole("button", { name: PHYSICAL_SIZE_COMPONENTS }),
-      ).toBeInTheDocument();
-    }
-    expect(
-      within(rowWithCapacity(20)).getByRole("button", { name: VIRTUAL_SIZE_COMPONENTS }),
-    ).toBeInTheDocument();
-  });
-
   it("reloads the packing mode once components turn a size virtual or physical", async () => {
     renderModal();
     await loaded();
@@ -972,6 +953,30 @@ describe("ShareTypeVariationModal deleting and roles", () => {
     expect(
       screen.getAllByRole("button", { name: "table.edit" }),
     ).not.toHaveLength(0);
+  });
+
+  it.each([
+    ["locks both dates of a size", true, 0],
+    ["leaves both dates of a size open", false, 1],
+  ])("%s (synced in by a host: %s)", async (_, synced, dateInputs) => {
+    capabilities.withheld = { share_types: synced };
+    renderModal();
+    await loaded();
+
+    await userEvent.click(
+      within(rowWithCapacity(40)).getByRole("button", { name: "table.edit" }),
+    );
+    expect(within(editingRow()).queryAllByLabelText(VALID_FROM)).toHaveLength(dateInputs);
+    expect(within(editingRow()).queryAllByLabelText(VALID_UNTIL)).toHaveLength(dateInputs);
+    await typeInto(CAPACITY, "45");
+    await save();
+
+    await waitFor(() =>
+      expect(api.update).toHaveBeenCalledWith(
+        "v-l-2025",
+        expect.objectContaining({ valid_from: "2025-01-06", valid_until: "2025-12-28", capacity: "45" }),
+      ),
+    );
   });
 
   it("shows the variations read-only to staff without the office role", async () => {

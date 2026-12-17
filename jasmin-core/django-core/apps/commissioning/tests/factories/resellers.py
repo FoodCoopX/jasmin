@@ -11,6 +11,7 @@ from apps.commissioning.models import (
     InvoiceReseller,
     Offer,
     OfferGroup,
+    OfferPdf,
     Order,
     OrderContent,
     Reseller,
@@ -51,6 +52,17 @@ class OfferFactory(factory.django.DjangoModelFactory):
     amount_per_pu = Decimal("1.000")
     amount = Decimal("100.000")
     offer_group = factory.SubFactory(OfferGroupFactory)
+
+
+class OfferPdfFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = OfferPdf
+
+    year = 2026
+    delivery_week = 15
+    offer_group = factory.SubFactory(OfferGroupFactory)
+    reseller = factory.SubFactory(ResellerFactory)
+    file = factory.django.FileField(filename="2026-15.pdf", data=b"%PDF-1.4 offer")
 
 
 class OrderFactory(factory.django.DjangoModelFactory):

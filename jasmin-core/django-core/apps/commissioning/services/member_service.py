@@ -32,6 +32,7 @@ from ..errors import (
     MemberEmailHeldByNonMemberLogin,
     MemberHasNoEmail,
     MemberLoginHasOtherRoles,
+    MemberNotRejected,
     MemberUserAlreadyActive,
     UserAlreadyLinked,
     UserInBlockedStatus,
@@ -192,7 +193,8 @@ class MemberService:
             raise MemberAlreadyConfirmed("Member is already confirmed")
         if member.admin_rejected_at is not None:
             raise MemberAlreadyRejected(
-                "The member was rejected; a new invitation re-admits them."
+                "The member was rejected; re-open the application or send a "
+                "new invitation to re-admit them."
             )
 
         # Never admit a member who has initiated their exit (cancelled_at set).
@@ -325,6 +327,33 @@ class MemberService:
         return member
 
     @staticmethod
+    @transaction.atomic
+    def reopen_application(member: Member) -> Member:
+        """Lift the office's rejection of `member`, whose application is then
+        pending again and confirmed the normal way.
+
+        Only the member's own rejection stamp and reason go. The subscriptions
+        the rejection rejected stay rejected, and the login it deactivated or
+        unlinked stays so: the office re-activates or re-invites it when it
+        wants the member back in the portal. No email goes out; the approval
+        mail follows the confirmation.
+        """
+        member.refresh_from_db(from_queryset=Member.objects.select_for_update())
+        if member.admin_rejected_at is None:
+            raise MemberNotRejected("Only a rejected member's application re-opens.")
+        member.admin_rejected_at = None
+        member.admin_rejection_reason = None
+        member.admin_confirmed_by = None
+        member.save(
+            update_fields=[
+                "admin_rejected_at",
+                "admin_rejection_reason",
+                "admin_confirmed_by",
+            ]
+        )
+        return member
+
+    @staticmethod
     def _reject_open_subscriptions(
         member: Member, *, admin_user: JasminUser, reason: str | None
     ) -> None:
@@ -422,8 +451,7 @@ class MemberService:
         )
 
         logger.info(
-            "member.reject_deactivated_user member=%s user=%s "
-            "previous_status=%s by=%s",
+            "member.reject_deactivated_user member=%s user=%s previous_status=%s by=%s",
             member.id,
             user.id,
             previous_status,
@@ -540,8 +568,7 @@ class MemberService:
             # (``link_to_user`` → ``assert_user_can_be_linked``).
             if holder is None:
                 raise MemberEmailHeldByNonMemberLogin(
-                    "This email address already has a login without a member "
-                    "profile."
+                    "This email address already has a login without a member profile."
                 )
 
         user, _invitation = create_user_with_invitation(

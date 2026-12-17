@@ -1,5 +1,9 @@
+import type { TFunction } from "i18next";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { formatAmountForUnit } from "@shared/utils";
+import { getSizeLabelOrEmpty } from "./sizeLabel";
 import { splitAtDecimalMark, type SplitNumber } from "./splitNumber";
 
 /**
@@ -78,12 +82,17 @@ function sideAmount(
 function sheetRow(
   record: TableRecord,
   numbers: SheetNumberFormat,
+  t: TFunction,
 ): HarvestSheetRow {
+  const name = String(record.share_article_name ?? "");
+  const size = getSizeLabelOrEmpty(record.size as string | null, (code) =>
+    getVegetableSizeLabelPure(code, t),
+  );
   const amountPerPu = Number(record.computed_amount_per_pu);
   return {
     key: String(record.id),
-    article: String(record.computed_article_with_size ?? ""),
-    unitLabel: String(record.computed_unit_label ?? ""),
+    article: size ? `${name} (${size})` : name,
+    unitLabel: getUnitLabelPure(String(record.unit ?? ""), t),
     shares: sideAmount(record, "_share_content", numbers),
     resellers: sideAmount(record, "_order_content", numbers),
     amountPerPu:
@@ -98,12 +107,14 @@ function sheetRow(
   };
 }
 
-/** The sheet's rows from the harvest list's computed rows, in their order. */
+/** The sheet's rows from the harvest list's computed rows, in their order,
+ *  worded with the sheet's ``t`` rather than with the page's labels. */
 export function buildHarvestSheetRows(
   records: TableRecord[],
   numbers: SheetNumberFormat,
+  t: TFunction,
 ): HarvestSheetRow[] {
-  return records.map((record) => sheetRow(record, numbers));
+  return records.map((record) => sheetRow(record, numbers, t));
 }
 
 /** The rows of one plot, "" for those whose forecast names none. */

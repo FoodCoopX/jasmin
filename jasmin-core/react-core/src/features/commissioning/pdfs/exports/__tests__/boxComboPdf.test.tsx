@@ -56,6 +56,7 @@ const column = (
   key: "col-1",
   base_variation_id: "var-1",
   base_size: "M",
+  base_size_name: "",
   base_sort_order: 0,
   base_share_type_id: "type-veg",
   base_share_type_name: "Vegetables",
@@ -67,10 +68,11 @@ const column = (
   ...overrides,
 });
 
-const addOn = (shortName: string, size: string) =>
+const addOn = (shortName: string, size: string, sizeName = "") =>
   ({
     share_type_short_name: shortName,
     size,
+    size_name: sizeName,
   }) as PackingBoxesMatrixColumn["add_ons"][number];
 
 // A4 content widths: page width minus 2×40pt padding.
@@ -284,6 +286,20 @@ describe("combination labels", () => {
     expect(comboBaseLabel(column({ base_size: "L" }), t)).toBe("large");
     expect(comboBaseLabel(column({ base_size: "S,L" }), t)).toBe("small, large");
     expect(comboBaseLabel(column({ base_variation_id: null }), t)).toBe("—");
+  });
+
+  it("names a size by its name where it has one, a named add-on in one size too", () => {
+    expect(comboAddOnLabel(addOn("FRU", "S", "Bowl"), t)).toBe("FRU·Bowl");
+    expect(comboAddOnLabel(addOn("EGG", "ONE_SIZE", "Dozen"), t)).toBe("EGG·Dozen");
+    expect(
+      comboBaseLabel(column({ base_size: "L", base_size_name: "Family box" }), t),
+    ).toBe("Family box");
+    expect(
+      comboBaseLabel(
+        column({ base_variation_id: null, base_size_name: "Family box" }),
+        t,
+      ),
+    ).toBe("—");
   });
 });
 

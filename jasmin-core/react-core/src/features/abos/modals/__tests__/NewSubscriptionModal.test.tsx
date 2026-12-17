@@ -138,13 +138,16 @@ const VARIATION = {
   // regular-mode assertions untouched.
   active_price_per_delivery_if_trial: "6.00",
   active_solidarity_min_price_per_delivery_if_trial: "5.00",
+  size_name: "",
 };
+/** The variation the picker offers; a test may give its size a name. */
+let offered = VARIATION;
 
 vi.mock("@hooks/index", () => ({
   useShareTypes: () => ({
     shareTypes: [{ id: "st-1", value: "st-1", delivery_cycle: null }],
   }),
-  useAllShareTypeVariations: () => ({ shareTypeVariations: [VARIATION] }),
+  useAllShareTypeVariations: () => ({ shareTypeVariations: [offered] }),
   usePaymentCycles: () => ({
     paymentCycles: [{ value: "cycle-1", label: "Monatlich" }],
   }),
@@ -166,7 +169,8 @@ vi.mock("@hooks/index", () => ({
       d ? d.format("YYYY-MM-DD") : null,
   }),
   useShareTypeVariationSizeOptions: () => ({
-    getShareTypeVariationSizeLabel: (s: string) => s,
+    getShareTypeVariationSizeLabel: (s: string, sizeName?: string | null) =>
+      sizeName || s,
   }),
   useTenant: () => ({ getSetting: getSettingMock }),
   useSubscriptionTerm: (options?: { allowPastStart?: boolean }) => {
@@ -314,6 +318,7 @@ function fillRequiredFields(price?: string) {
 }
 
 beforeEach(() => {
+  offered = VARIATION;
   rolesMock.mockReset();
   getSettingMock.mockReset();
   consentDocuments.list = [];
@@ -459,6 +464,28 @@ describe("NewSubscriptionModal — quantity", () => {
     selectVariation();
 
     expect(field("quantity")).toHaveAttribute("data-precision", "0");
+  });
+});
+
+describe("NewSubscriptionModal — size names", () => {
+  it.each([
+    ["Family box", "Family box", ""],
+    ["", "M", "M"],
+  ])("names the size %j on the card and in the title as %j", (sizeName, shown, onTile) => {
+    offered = { ...VARIATION, size_name: sizeName };
+    rolesMock.mockReturnValue({ isMemberOnly: false });
+    getSettingMock.mockImplementation((_k: string, fb?: unknown) => fb);
+
+    renderModal();
+    const title = screen.getByText(shown, { selector: "strong" });
+    const card = title.closest(".ant-card")!;
+    // Only a size code fits the colored tile beside the title.
+    expect(card.querySelector(".new-subscription-card-placeholder")!.textContent).toBe(onTile);
+    fireEvent.click(card);
+
+    expect(document.querySelector(".ant-modal-title")).toHaveTextContent(
+      `Gemüse – ${shown}`,
+    );
   });
 });
 

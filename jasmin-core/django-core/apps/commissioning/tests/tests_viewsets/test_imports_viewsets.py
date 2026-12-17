@@ -138,6 +138,22 @@ class TestExternalCodeMappingViewSet:
             kind=ExternalCodeMapping.KIND_STATION, external_code="STN-2"
         ).exists()
 
+    def test_create_mapping_for_a_code_of_two_long_names(self, api_client, world):
+        """A host application builds a size's code from the names of its type
+        and its product, up to 128 characters each."""
+        external_code = f"{'T' * 128} / {'P' * 128}"
+        resp = api_client.post(
+            self.URL,
+            {
+                "kind": ExternalCodeMapping.KIND_VARIATION,
+                "external_code": external_code,
+                "internal_id": str(world["variation"].id),
+            },
+            format="json",
+        )
+        assert resp.status_code == status.HTTP_201_CREATED, resp.data
+        assert resp.data["external_code"] == external_code
+
     def test_create_duplicate_external_code_rejected(self, api_client, world):
         # (kind, external_code) is unique — re-creating must 400.
         payload = {
@@ -632,6 +648,27 @@ class TestShareImportBatchTerminalStatus:
             ).quantity
             == 9
         )
+
+    def test_the_file_of_a_superseded_batch_uploads_and_applies_again(
+        self, api_client, world
+    ):
+        """Undoing a correction: the first file comes back as a new batch."""
+        first_id = self._upload(api_client, name="first.csv", quantity=7)
+        self._preview_and_apply(api_client, first_id)
+        second_id = self._upload(api_client, name="second.csv", quantity=12)
+        self._preview_and_apply(api_client, second_id)
+
+        again_id = self._upload(api_client, name="first.csv", quantity=7)
+
+        assert again_id not in {first_id, second_id}
+        assert (
+            self._preview_and_apply(api_client, again_id).status_code
+            == status.HTTP_200_OK
+        )
+        demand = ExternalShareDemand.objects.get(
+            year=2026, delivery_week=15, is_estimate=False
+        )
+        assert demand.quantity == 7
 
     def test_a_superseded_batch_cannot_be_reapplied(self, api_client, world):
         first_id = self._upload(api_client, name="first.csv", quantity=7)

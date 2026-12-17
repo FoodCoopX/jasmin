@@ -71,9 +71,11 @@ const row = (
   id: string,
   size: string,
   total_quantity: number,
+  sizeName = "",
 ): ShareTypeVariationTotalRow => ({
   share__share_type_variation_id: id,
   share__share_type_variation__size: size,
+  share__share_type_variation__size_name: sizeName,
   total_quantity,
 });
 
@@ -125,6 +127,20 @@ describe("VariationsTotalsCard", () => {
     expect(server.totalsRequests).toEqual([
       { year: 2026, delivery_week: 41, delivery_day: "day-tue" },
       { year: 2026, delivery_week: 41, delivery_day: "day-fri" },
+    ]);
+  });
+
+  it("names a size by its name where it has one, by its size otherwise", async () => {
+    server.totalsByDay = {
+      "day-tue": [row("veg-s", "S", 12), row("veg-m", "M", 7, "Family box")],
+    };
+
+    renderCard({ filters: { year: 2026, delivery_week: 41, delivery_day: "day-tue" } });
+
+    await waitFor(() => expect(listedRows()).toHaveLength(2));
+    expect(listedRows()).toEqual([
+      "Vegetables commissioning.S: 12",
+      "Vegetables Family box: 7",
     ]);
   });
 

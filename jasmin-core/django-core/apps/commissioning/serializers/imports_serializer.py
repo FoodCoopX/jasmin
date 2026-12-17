@@ -52,8 +52,8 @@ class ShareImportRowErrorSerializer(serializers.Serializer):
 
 class ShareImportBatchSerializer(serializers.ModelSerializer):
     """``validation_report`` and ``validation_errors`` hold the same row
-    errors, keyed by the row number (``file`` for a file that can't be read):
-    the first as English text, the second coded."""
+    errors, keyed by the row number (``file`` for a file that can't be read or
+    lacks columns): the first as English text, the second coded."""
 
     validation_report = serializers.SerializerMethodField()
     validation_errors = serializers.SerializerMethodField()
@@ -171,10 +171,11 @@ class DataImportErrorItemSerializer(serializers.Serializer):
 
     ``error`` is the reason in the server's words. ``code`` is the stable error
     code the frontend translates, with ``details`` as the translation's values:
-    a ``JasminError``'s own code, or ``data_import.row_invalid`` (values that
-    failed validation), ``data_import.row_unreadable`` (a line the CSV parser
-    refused) or ``data_import.row_failed`` (any other failure). ``field`` names
-    the column at fault when there is exactly one.
+    a ``JasminError``'s own code, or ``data.value_taken`` (a value another
+    record already holds that must be unique), ``data_import.row_invalid``
+    (values that failed validation otherwise), ``data_import.row_unreadable``
+    (a line the CSV parser refused) or ``data_import.row_failed`` (any other
+    failure). ``field`` names the column at fault when there is exactly one.
     """
 
     row = serializers.IntegerField()

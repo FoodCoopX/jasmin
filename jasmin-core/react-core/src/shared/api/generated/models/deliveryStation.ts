@@ -22,7 +22,7 @@ export interface DeliveryStation {
   readonly iban_stored: boolean;
   is_active?: boolean;
   /**
-   * @maxLength 100
+   * @maxLength 200
    * @nullable
    */
   short_name?: string | null;

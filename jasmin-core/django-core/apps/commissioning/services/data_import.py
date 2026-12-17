@@ -41,7 +41,7 @@ from rest_framework import serializers as drf_serializers
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.settings import api_settings as drf_api_settings
 
-from core.errors import JasminError
+from core.errors import JasminError, ValueTaken, taken_value_field
 
 from ..errors import DataImportInvalid, MemberLinkConflict
 from ..serializers import (
@@ -303,10 +303,12 @@ def _error_code(
 
 
 def _validation_error_code(errors: Any) -> dict[str, Any]:
-    """A row whose values failed validation: ``data_import.row_invalid``, with
-    the flattened validation messages as the ``message`` detail."""
+    """A row whose values failed validation: ``data.value_taken`` when another
+    record already holds the value of its one refused field, else
+    ``data_import.row_invalid``, with the flattened validation messages as the
+    ``message`` detail."""
     return _error_code(
-        "data_import.row_invalid",
+        ValueTaken.code if taken_value_field(errors) else "data_import.row_invalid",
         field=_only_field(errors),
         details={"message": _flatten_drf_errors(errors)},
     )
@@ -662,6 +664,9 @@ def import_rows_from_csv(
         )
     bool_fields = _collect_bool_fields(serializer_cls)
     result = DataImportResult(model_name=model_name)
+    # Shared by every row of the upload, so a serializer can note what was
+    # there before its first row (``CoopShareImportSerializer``).
+    upload_state: dict[str, Any] = {}
 
     with _dry_run_scope(dry_run):
         for offset, line in _rows_in_import_order(model_name, headers, data_lines):
@@ -687,7 +692,9 @@ def import_rows_from_csv(
                 # Blank line in the middle of the file — silently skip.
                 continue
             payload.update(options.fixed_values)
-            serializer = serializer_cls(data=payload)
+            serializer = serializer_cls(
+                data=payload, context={"upload_state": upload_state}
+            )
             try:
                 if serializer.is_valid():
                     if dry_run:

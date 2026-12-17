@@ -14,12 +14,12 @@ import pytest
 import time_machine
 from django.conf import settings
 from django_otp.oath import totp
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from redis.exceptions import ConnectionError as RedisConnectionError
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.errors import InvalidToken
+from apps.accounts.models import TwoFactorDevice
 from apps.accounts.services import (
     blacklist_refresh,
     end_replaced_sign_in,
@@ -73,6 +73,39 @@ class TestSessionMaxAge:
             rotated = RefreshToken(_refresh(old_token, tenant))
 
         assert rotated[AUTH_TIME_CLAIM] == int(first_refresh.timestamp())
+
+
+class TestAccessTokenClaims:
+    """An access token carries its sign-in's claims from the first one on, as
+    every refreshed one does."""
+
+    @staticmethod
+    def _session_claims(token: str) -> dict:
+        claims = jwt.decode(token, options={"verify_signature": False})
+        return {
+            name: claims.get(name)
+            for name in (
+                "tenant_id",
+                "tenant_name",
+                "user_role",
+                "session_generation",
+                AUTH_TIME_CLAIM,
+                SESSION_ID_CLAIM,
+            )
+        }
+
+    def test_the_sign_in_access_token_matches_a_refreshed_one(self, tenant):
+        user = JasminUserFactory()
+        signed_in = issue_post_two_factor_tokens(user=user, tenant=tenant)
+        refreshed = refresh_access_token(
+            refresh_token=signed_in.refresh,
+            tenant_schema=tenant.schema_name,
+            tenant_name=tenant.name,
+        )
+
+        first = self._session_claims(signed_in.access)
+        assert None not in first.values()
+        assert first == self._session_claims(refreshed["access"])
 
 
 class TestRefreshTokenReplay:
@@ -308,12 +341,15 @@ class TestLogoutAndSignInEndTheSignIn:
         user.set_password("Relog!Pass42xyz")
         user.save(update_fields=["password"])
         two_factor_service.start_enrollment(user=user, issuer="Test")
-        device = TOTPDevice.objects.get(user=user, confirmed=False)
+        device = TwoFactorDevice.objects.get(user=user, confirmed=False)
         owners, copy = self._rotated_away(user, tenant)
         browser = APIClient()
         browser.cookies[TENANT_REFRESH_COOKIE] = owners
 
-        with time_machine.travel(SIGNED_IN + timedelta(minutes=2), tick=False):
+        with (
+            time_machine.travel(SIGNED_IN + timedelta(minutes=2), tick=False),
+            patch("apps.accounts.tasks.send_sign_in_email"),
+        ):
             two_factor_service.confirm_enrollment(user=user, code=_code(device))
             device.refresh_from_db()
             device.last_t = -1
@@ -355,7 +391,7 @@ class TestLogoutAndSignInEndTheSignIn:
                 _refresh(token, tenant)
 
 
-def _code(device: TOTPDevice) -> str:
+def _code(device: TwoFactorDevice) -> str:
     return format(totp(device.bin_key, step=device.step, digits=device.digits), "06d")
 
 
@@ -372,7 +408,7 @@ class TestTwoFactorMandateOnRefresh:
 
     def test_a_session_of_a_user_with_a_device_goes_on(self, tenant, settings):
         user = JasminUserFactory(roles=["admin"])
-        TOTPDevice.objects.create(user=user, name="default", confirmed=True)
+        TwoFactorDevice.objects.create(user=user, name="default", confirmed=True)
         token = _sign_in(user, tenant)
         settings.TWO_FACTOR_REQUIRED_ROLES = ["admin"]
 

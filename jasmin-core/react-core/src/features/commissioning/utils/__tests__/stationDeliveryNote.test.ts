@@ -17,6 +17,7 @@ const addOn = (
 ): PackingBoxesMatrixAddOn => ({
   variation_id: variationId,
   size: "ONE_SIZE",
+  size_name: "",
   sort_order: 1,
   share_type_id: `st-${variationId}`,
   share_type_short_name: variationId,
@@ -27,11 +28,16 @@ const addOn = (
 const column = (
   baseVariationId: string | null,
   count: number,
-  { baseLoose = false, addOns = [] as PackingBoxesMatrixAddOn[] } = {},
+  {
+    baseLoose = false,
+    addOns = [] as PackingBoxesMatrixAddOn[],
+    sizeName = "",
+  } = {},
 ): PackingBoxesMatrixColumn => ({
   key: `combo_${baseVariationId}|${addOns.map((each) => each.variation_id).join("-")}`,
   base_variation_id: baseVariationId,
   base_size: baseVariationId ? "M" : "",
+  base_size_name: sizeName,
   base_sort_order: 1,
   base_share_type_id: baseVariationId ? "st-veg" : null,
   base_share_type_name: baseVariationId ? "Vegetables" : "",
@@ -87,6 +93,16 @@ describe("deliveredBoxes", () => {
       [null, ["honey"], 1],
     ]);
     expect(boxes[1]).toMatchObject({ base_share_type_name: "", base_size: "" });
+  });
+
+  it("keeps a boxed base's size name and drops a loose base's", () => {
+    const [boxed, loose] = deliveredBoxes([
+      column("veg-M", 1, { sizeName: "Family box" }),
+      column("veg-L", 1, { sizeName: "Big box", baseLoose: true, addOns: [addOn("honey")] }),
+    ]);
+
+    expect(boxed).toMatchObject({ base_size: "M", base_size_name: "Family box" });
+    expect(loose).toMatchObject({ base_size: "", base_size_name: "" });
   });
 });
 

@@ -36,22 +36,17 @@ import {
   ToolTipIcon,
 } from "@shared/ui";
 import { AddShareArticleEntry } from "@features/commissioning/components";
-import {
-  useCurrency,
-  useNoteColumn,
-  useNumberFormat,
-  useTableRowSelection,
-  useUnitOptions,
-} from "@hooks/index";
+import { useNoteColumn, useTableRowSelection } from "@hooks/index";
 import {
   useAmountUnitSizeColumns,
+  useExpectedActualColumns,
+  useLinePriceColumns,
   useOrganicStatusColumn,
   useSellerColumn,
   useShareArticleColumn,
   useShareArticles,
   useStorageDocumentationPage,
 } from "@features/commissioning/hooks";
-import { formatAmountForUnit } from "@shared/utils";
 import type { DocumentationSummaryRecord } from "@features/commissioning/hooks/useDocumentationSummaryPage";
 
 const shareArticleFilters = {
@@ -60,7 +55,7 @@ const shareArticleFilters = {
 };
 
 /** Rows of the same item: article, unit and size. Suppliers each have a row of
- *  their own; the rows on the plan's slot all show the item's plan. */
+ *  their own, and each planned amount shows on one of them. */
 const isSameItem = (
   row: DocumentationSummaryRecord,
   other: DocumentationSummaryRecord,
@@ -79,6 +74,13 @@ const expectedPurchase = (row: DocumentationSummaryRecord) =>
   (row.theoretical_purchase_amount ?? 0) +
   (row.additional_theoretical_purchase_amount ?? 0);
 
+/** The list shows no expected purchase while the plan expects none. */
+const expectedPurchaseOrNone = (row: TableRecord) => {
+  const amount = expectedPurchase(row as DocumentationSummaryRecord);
+  return amount > 0 ? amount : null;
+};
+const recordedPurchase = (row: TableRecord) => row.purchase_amount;
+
 /** "Set as expected" books a row's expected amount as bought: only while
  *  nothing of the item is bought in this storage yet, or it would book the
  *  plan on top. */
@@ -92,16 +94,14 @@ const canTakeOver = (
     (other) => isSameItem(row, other) && Number(other.purchase_amount) > 0,
   );
 
-/** A row showing the plan can go while another row of its item still shows it. */
+/** A row showing a plan can go while its item has another row, which then
+ *  shows the plan. */
 const canDelete = (
   row: DocumentationSummaryRecord,
   rows: DocumentationSummaryRecord[],
 ) =>
   !carriesPlan(row) ||
-  rows.some(
-    (other) =>
-      other.id !== row.id && isSameItem(row, other) && carriesPlan(other),
-  );
+  rows.some((other) => other.id !== row.id && isSameItem(row, other));
 
 export default function DocumentationPurchase() {
   const { isStaff } = useRoles();
@@ -165,9 +165,14 @@ export default function DocumentationPurchase() {
     autofillContext: "purchase",
   });
 
-  const { getUnitLabel } = useUnitOptions();
-  const { currencySymbol, formatCurrency } = useCurrency();
-  const { format } = useNumberFormat();
+  const { pricePerUnit } = useLinePriceColumns({ priceWithUnit: true });
+  const { expectedColumn, actualColumn } = useExpectedActualColumns({
+    expectedKey: "theoretical_purchase",
+    expectedTitleKey: "commissioning.expected_purchase",
+    expectedAmount: expectedPurchaseOrNone,
+    actualTitleKey: "commissioning.actual_purchase",
+    actualAmount: recordedPurchase,
+  });
 
   const { amountUnitSizeColumns } = useAmountUnitSizeColumns({
     showAmount: false,
@@ -245,44 +250,8 @@ export default function DocumentationPurchase() {
         disabled: (record: TableRecord) => record.key != -1,
       },
       ...amountUnitSizeColumns,
-      {
-        title: <>{t("commissioning.expected_purchase")}</>,
-        dataIndex: "theoretical_purchase",
-        key: "theoretical_purchase",
-        inputType: "text",
-        required: false,
-        width: "8em",
-        align: "center",
-        disabled: true,
-        readOnly: true,
-        render: (_: unknown, record: TableRecord) => {
-          const row = record as DocumentationSummaryRecord;
-          const totalAmount = expectedPurchase(row);
-          return totalAmount > 0
-            ? formatAmountForUnit(totalAmount, row.unit, format)
-            : "";
-        },
-      },
-      {
-        title: <>{t("commissioning.actual_purchase")}</>,
-        dataIndex: "amount",
-        key: "amount",
-        inputType: "positive_decimal2",
-        required: false,
-        width: "8em",
-        align: "center",
-        disabled: false,
-        readOnly: false,
-        render: (_: unknown, record: Record<string, unknown>) => {
-          return record.purchase_amount != null
-            ? formatAmountForUnit(
-                Number(record.purchase_amount),
-                record.unit as string,
-                format,
-              )
-            : "";
-        },
-      },
+      expectedColumn,
+      actualColumn,
       sellerColumn,
       // The share article's organic status, shown only. Red when the article is
       // organic or in conversion but the seller holds no certificate valid in
@@ -306,40 +275,18 @@ export default function DocumentationPurchase() {
           );
         },
       })),
-      {
-        title: <>{t("commissioning.price_per_unit")}</>,
-        dataIndex: "price_per_unit",
-        key: "price_per_unit",
-        inputType: "positive_decimal2",
-        required: false,
-        width: "8em",
-        suffix: currencySymbol,
-        render: (_: unknown, record: Record<string, unknown>) => (
-          <>
-            {record.price_per_unit
-              ? `${formatCurrency(Number(record.price_per_unit))}/${getUnitLabel(
-                  record.unit as string,
-                )}`
-              : ""}
-          </>
-        ),
-      },
-      {
-        ...noteColumn,
-        inputType: "optional",
-        width: "25em",
-      },
+      { ...pricePerUnit, title: t("commissioning.price_per_unit") },
+      noteColumn,
     ],
     [
       shareArticleColumn,
       amountUnitSizeColumns,
+      expectedColumn,
+      actualColumn,
       t,
-      format,
       sellerColumn,
       organicStatusColumn,
-      currencySymbol,
-      formatCurrency,
-      getUnitLabel,
+      pricePerUnit,
       noteColumn,
     ],
   );

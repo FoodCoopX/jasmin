@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Select } from "antd";
+import { Button, Card, Flex, Select } from "antd";
 import dayjs from "dayjs";
 import { Plus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -13,10 +13,12 @@ import {
 } from "@shared/api/generated/commissioning/commissioning";
 import type {
   CommissioningShareTypesListParams,
+  ShareSize,
   ShareType,
 } from "@shared/api/generated/models";
 import { ShareTypeEnum } from "@shared/api/generated/models";
 import { useRoles } from "@shared/auth";
+import { EditIcon } from "@shared/icons";
 import { ShareTypeVariationModal } from "@features/commissioning/modals";
 import {
   EditableTable,
@@ -47,10 +49,24 @@ import {
 } from "@hooks/index";
 import UnassignedShareTypesCard from "@features/configuration/components/UnassignedShareTypesCard";
 import { isFieldDisabled, notify } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 
 type ShareOption = ShareTypeEnum;
 
 type ShareTypeRecord = ShareType & TableRecord;
+
+/** Saves a share type and answers without the fields only the list works out:
+ *  an update's response holds them empty, and the table lays it over the row. */
+async function updateShareType(id: string, changes: ShareTypeRecord) {
+  const {
+    active_sizes: _activeSizes,
+    share_type_variation_sizes_in_use: _sizesInUse,
+    variations_valid_until_max: _validUntilMax,
+    has_open_ended_variation: _hasOpenEndedVariation,
+    ...saved
+  } = await commissioningShareTypesPartialUpdate(id, changes);
+  return saved;
+}
 
 interface ShareTypeTableProps {
   shareOption: ShareOption;
@@ -90,7 +106,7 @@ function ShareTypeTable({ shareOption, columns }: ShareTypeTableProps) {
     () =>
       wrapApiFunctions<ShareTypeRecord>({
         create: (data) => commissioningShareTypesCreate(data),
-        update: (id, data) => commissioningShareTypesPartialUpdate(id, data),
+        update: updateShareType,
         delete: (id) => commissioningShareTypesDestroy(id),
       }),
     [],
@@ -188,11 +204,23 @@ function ShareTypeTable({ shareOption, columns }: ShareTypeTableProps) {
     const lockAdditional =
       shareOption === ShareTypeEnum.HARVEST_SHARE ||
       shareOption === ShareTypeEnum.HARVEST_SHARE_FRUIT;
-    if (!lockAdditional) return columns;
-    return columns.map((col) =>
-      col.key === "is_additional_share_type" ? { ...col, disabled: true } : col,
-    );
-  }, [columns, shareOption]);
+    return columns.map((col) => {
+      if (col.key === "is_additional_share_type" && lockAdditional) {
+        return { ...col, disabled: true };
+      }
+      if (col.key === "active_sizes") {
+        const names = data.flatMap((shareType) =>
+          (shareType.active_sizes ?? []).map(({ size_name }) => size_name),
+        );
+        // The edit button stands beside the names.
+        return {
+          ...col,
+          width: widthForNames(String(col.width), names, { besideName: 3 }),
+        };
+      }
+      return col;
+    });
+  }, [columns, shareOption, data]);
 
   return (
     <>
@@ -289,17 +317,17 @@ export default function ConfigurationShareTypeVariations() {
     "uploads_weekly_share_amount",
     false,
   ) as boolean;
-  // Where a host syncs the share types in, it recognises them by their names
-  // and adds none here: the names stay as synced, and a share option without
-  // any has nothing to show.
+  // Where a host syncs the share types in, it recognises them by their names,
+  // sets their validity and adds none here: names and dates stay as synced, and
+  // a share option without any has nothing to show.
   const offersShareTypes = useCapability("share_types");
 
   const shareTypeColumns = useMemo(
     () =>
       [
         activeStatusColumn,
-        validFromColumn,
-        validUntilColumn,
+        offersShareTypes ? validFromColumn : { ...validFromColumn, disabled: true },
+        offersShareTypes ? validUntilColumn : { ...validUntilColumn, disabled: true },
         {
           title: (
             <>
@@ -332,7 +360,7 @@ export default function ConfigurationShareTypeVariations() {
           inputType: "text",
           required: true,
           align: "left",
-          width: "10em",
+          width: "13em",
           disabled: !offersShareTypes,
         },
         {
@@ -373,23 +401,6 @@ export default function ConfigurationShareTypeVariations() {
             const cycle = String(value ?? "");
             return option[cycle] || cycle;
           },
-        },
-        {
-          title: (
-            <div className="text-label-sm">
-              {t("commissioning.share_type_variation_sizes_in_use")}
-            </div>
-          ),
-          dataIndex: "share_type_variation_sizes_in_use",
-          key: "share_type_variation_sizes_in_use",
-          inputType: "text",
-          disabled: true,
-          width: "8em",
-          readOnly: true,
-          align: "left",
-          render: (value: unknown) => (
-            <>{getShareTypeVariationSizeLabel(String(value ?? ""))}</>
-          ),
         },
         // Jokers are a subscription's skipped weeks; a tenant that uploads
         // its weekly share amounts runs no subscriptions.
@@ -464,31 +475,48 @@ export default function ConfigurationShareTypeVariations() {
           align: "center",
         },
         {
-          title: "",
-          dataIndex: "variations_action",
-          key: "variations_action",
+          title: t("commissioning.share_type_variation_sizes_in_use"),
+          dataIndex: "active_sizes",
+          key: "active_sizes",
+          inputType: "text",
           disabled: true,
           readOnly: true,
-          width: "12em",
-          render: (_: unknown, record: TableRecord) => (
-            <Button
-              type="primary"
-              size="small"
-              onClick={() =>
-                openShareTypeVariationModal(
-                  String(record.id),
-                  String(
-                    record.name ||
-                      record.description ||
-                      record.valid_from ||
-                      "",
-                  ),
-                )
-              }
-            >
-              {t("commissioning.configure_variations")}
-            </Button>
-          ),
+          width: "14em",
+          align: "left",
+          render: (value: unknown, record: TableRecord) => {
+            // A share type has sizes only once it is saved.
+            if (record.key === -1) return null;
+            const activeSizes = (value ?? []) as ShareSize[];
+            return (
+              <Flex justify="space-between" align="center" gap="small">
+                <div>
+                  {activeSizes.map(({ size, size_name }) => (
+                    <div key={size}>
+                      {getShareTypeVariationSizeLabel(size, size_name)}
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<EditIcon />}
+                  title={t("commissioning.configure_variations")}
+                  aria-label={t("commissioning.configure_variations")}
+                  onClick={() =>
+                    openShareTypeVariationModal(
+                      String(record.id),
+                      String(
+                        record.name ||
+                          record.description ||
+                          record.valid_from ||
+                          "",
+                      ),
+                    )
+                  }
+                />
+              </Flex>
+            );
+          },
         },
       ] satisfies EditableColumnConfig<TableRecord>[],
     [

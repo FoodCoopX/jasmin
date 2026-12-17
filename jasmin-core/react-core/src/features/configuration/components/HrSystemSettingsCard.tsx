@@ -1,5 +1,5 @@
 import { Card, Checkbox, Input, Space, Typography } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PatchedTenantRequest } from "@shared/api/generated/models";
 import { useTenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
@@ -31,11 +31,12 @@ export default function HrSystemSettingsCard() {
     },
   });
 
+  const tenantId = tenant?.id;
   const save = useCallback(
     (data: PatchedTenantRequest) => {
-      if (tenant?.id) patchTenant({ id: String(tenant.id), data });
+      if (tenantId) patchTenant({ id: String(tenantId), data });
     },
-    [patchTenant, tenant?.id],
+    [patchTenant, tenantId],
   );
 
   const enabled = Boolean(tenant?.uses_hr_system);
@@ -93,7 +94,11 @@ interface AddressInputProps {
 /** An address that is saved once it is left, and only when it changed. */
 function AddressInput({ label, placeholder, stored, onSave }: AddressInputProps) {
   const [draft, setDraft] = useState(stored);
-  useEffect(() => setDraft(stored), [stored]);
+  const [syncedStored, setSyncedStored] = useState(stored);
+  if (stored !== syncedStored) {
+    setSyncedStored(stored);
+    setDraft(stored);
+  }
 
   const commit = () => {
     const value = draft.trim();

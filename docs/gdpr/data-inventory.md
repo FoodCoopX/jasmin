@@ -59,6 +59,17 @@ person who has a login.
 | `account_status`, `activated_at`, `inactivated_at` | Membership | Account lifecycle | Contract | Forever (audit trail) | Drives the offboarding flow |
 | `password` (Django auth) | Auth | Login credential | Contract | Membership + 10y | Hashed (Argon2 / PBKDF2 — never plaintext) |
 
+### `accounts.TwoFactorDevice` / `accounts.RecoveryCode`
+
+The second sign-in factor of a login that turned two-factor sign-in on:
+the authenticator app's secret and up to ten one-time recovery codes.
+
+| Field | Category | Purpose | Legal basis | Retention | Notes |
+|---|---|---|---|---|---|
+| `TwoFactorDevice.key` | Auth / security | Checks the six-digit codes of the authenticator app | Legitimate interest | Until two-factor sign-in is turned off, reset by an admin, or the user is erased | **Encrypted at rest** |
+| `RecoveryCode.code` | Auth / security | Stands in for the authenticator once | Legitimate interest | Same; a code is deleted once used | **Encrypted at rest** |
+| `last_used_at`, `created_at`, `throttling_failure_*`, `last_t`, `drift` | Auth / security | Replay and brute-force protection | Legitimate interest | Same | Security metadata |
+
 ---
 
 ## `commissioning.Member`
@@ -224,7 +235,8 @@ These columns are stored as Fernet ciphertext via
 - `Member.iban`, `Member.account_owner`
 - `ContactEntity.iban`
 - `BillingProfile.iban`, `.account_holder`
-- `TenantEmailConfig.api_key`, `.smtp_password` (credentials, not member PII — but same mechanism)
+- `TwoFactorDevice.key`, `RecoveryCode.code` (second sign-in factor)
+- `TenantEmailConfig.smtp_password`, `Tenant.hr_system_api_token` (credentials, not member PII — but same mechanism)
 
 Consequence the inventory has to acknowledge: encrypted columns
 **cannot be filtered by plaintext value** (`Model.objects.filter(iban=...)` matches zero rows). Any code that needs lookup by IBAN must go via the parent FK (`Member` / `BillingProfile`).

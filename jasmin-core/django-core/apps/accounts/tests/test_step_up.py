@@ -24,6 +24,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from apps.accounts.errors import StepUpRequired
 from apps.accounts.permissions import RequiresStepUp
 from apps.commissioning.tests.factories import JasminUserFactory
+from apps.shared.host_capabilities import jasmin_host
 
 # Module-level mark: every HTTP-level test in this file hits middleware
 # that queries the DB (tenant resolution, throttle cache). The pure-
@@ -65,6 +66,22 @@ def test_permission_missing_claim_raises_step_up_required():
     assert exc.value.details == {"ttl_seconds": 300}
 
 
+@pytest.mark.parametrize("named_by", ["setting", "environment"])
+def test_permission_asks_under_a_configured_host_while_accounts_is_installed(
+    settings, monkeypatch, named_by
+):
+    """Naming a host alone doesn't switch the check off: only a deployment
+    without jasmin's own logins has nothing to confirm with."""
+    if named_by == "setting":
+        settings.JASMIN_HOST = "tapir"
+    else:
+        monkeypatch.setenv("JASMIN_HOST", "tapir")
+    assert jasmin_host() == "tapir"
+
+    with pytest.raises(StepUpRequired):
+        RequiresStepUp().has_permission(_make_request(), view=None)
+
+
 @override_settings(STEP_UP_TTL_SECONDS=300)
 def test_permission_expired_claim_raises_step_up_required():
     perm = RequiresStepUp()
@@ -94,19 +111,6 @@ def test_permission_boundary_exact_ttl_still_passes():
         payload_bad = {"step_up_verified_at": now - 301}
         with pytest.raises(StepUpRequired):
             perm.has_permission(_make_request(payload=payload_bad), view=None)
-
-
-def test_permission_passes_without_claim_inside_tapir(settings):
-    """Tapir's users have no password jasmin could confirm."""
-    settings.JASMIN_HOST = "tapir"
-    perm = RequiresStepUp()
-    assert perm.has_permission(_make_request(payload={}), view=None) is True
-
-
-def test_permission_anonymous_returns_false_inside_tapir(settings):
-    settings.JASMIN_HOST = "tapir"
-    perm = RequiresStepUp()
-    assert perm.has_permission(_make_request(authenticated=False), view=None) is False
 
 
 # --------------------------------------------------------------------- #

@@ -11,7 +11,8 @@ import type { ReactElement } from "react";
 
 interface LaidOutNode {
   type: string;
-  lines?: { string: string }[];
+  box?: { width: number };
+  lines?: { string: string; xAdvance: number }[];
   children?: LaidOutNode[];
 }
 
@@ -25,6 +26,21 @@ const textOf = (node: LaidOutNode): string =>
   node.type === "TEXT"
     ? (node.lines ?? []).map((line) => line.string).join(" ")
     : (node.children ?? []).map(textOf).join(" ");
+
+const textsOf = (node: LaidOutNode): LaidOutNode[] =>
+  node.type === "TEXT" ? [node] : (node.children ?? []).flatMap(textsOf);
+
+/** Every text of the document in the lines it is printed in, and whether one
+ *  of them is wider than the text's box. */
+export async function printedTexts(
+  document: ReactElement,
+): Promise<{ lines: string[]; overflows: boolean }[]> {
+  const { container } = pdf(document);
+  return textsOf(await layOut(container.document, Font)).map(({ lines = [], box }) => ({
+    lines: lines.map((line) => line.string.replace(/\s+/g, " ").trim()),
+    overflows: lines.some((line) => line.xAdvance > (box?.width ?? 0) + 0.01),
+  }));
+}
 
 export async function pageTexts(document: ReactElement): Promise<string[]> {
   const { container } = pdf(document);

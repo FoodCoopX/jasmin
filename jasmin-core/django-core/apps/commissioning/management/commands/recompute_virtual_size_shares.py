@@ -1,10 +1,12 @@
-"""Recompute the shares a virtual size's demand lands on.
+"""Recompute the virtual sizes' shares and those their demand lands on.
 
 A virtual size packs as the member of each component's succession chain running
 in the week (``VirtualComponents``). Theoreticals and SHARECONTENT movements
 stored for the physical sizes of those chains can still book a component on the
-size it names instead, leaving the virtual demand off a successor's shares;
-this rebuilds them. Weeks already read-only keep their figures.
+size it names instead, leaving the virtual demand off a successor's shares, and
+those stored for the virtual size itself can still book its own demand, which
+its components carry too; this rebuilds both. Weeks already read-only keep
+their figures.
 
 Idempotent (``recompute_shares`` is). Recomputes per (year, week) so each
 transaction stays bounded.
@@ -26,8 +28,9 @@ from apps.shared.tenants.models import Tenant
 
 class Command(BaseCommand):
     help = (
-        "Recompute the writable-week shares of the physical sizes virtual sizes "
-        "pack as, so stored theoreticals/movements follow the succession chains."
+        "Recompute the writable-week shares of the virtual sizes and of the "
+        "physical sizes they pack as, so stored theoreticals/movements carry a "
+        "virtual size's demand once, on the size running in the week."
     )
 
     def add_arguments(self, parser):
@@ -57,11 +60,13 @@ class Command(BaseCommand):
             writable_chain_shares,
         )
 
-        named = set(
-            VirtualVariationComponent.objects.values_list(
-                "physical_variation_id", flat=True
+        named = {
+            variation_id
+            for component in VirtualVariationComponent.objects.values_list(
+                "virtual_variation_id", "physical_variation_id"
             )
-        )
+            for variation_id in component
+        }
         if not named:
             self.stdout.write(f"Tenant {schema_name}: no virtual sizes — skip.")
             return

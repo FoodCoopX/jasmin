@@ -15,8 +15,8 @@ class SnapshotService:
     @staticmethod
     def create_snapshot_for_entity(
         share_article_id: str,
-        unit: str | None,
-        size: str | None,
+        unit: str,
+        size: str,
         storage_id: str | None,
         snapshot_date=None,
     ) -> StockSnapshot:
@@ -77,8 +77,8 @@ class SnapshotService:
     @staticmethod
     def rebuild_entity_day(
         share_article_id: str,
-        unit: str | None,
-        size: str | None,
+        unit: str,
+        size: str,
         storage_id: str | None,
         *,
         day_start,
@@ -119,8 +119,8 @@ class SnapshotService:
     @staticmethod
     def cascade_future_inventories(
         share_article_id: str,
-        unit: str | None,
-        size: str | None,
+        unit: str,
+        size: str,
         storage_id: str | None,
         after_date,
     ) -> int:
@@ -159,9 +159,7 @@ class SnapshotService:
                 entity_q,
                 movement_type=MovementTypeOptions.INVENTORY,
                 date__gt=after_date,
-            ).order_by(
-                "date", "id"
-            )  # ``id`` tiebreaker → deterministic cascade
+            ).order_by("date", "id")  # ``id`` tiebreaker → deterministic cascade
         )
 
         updated = 0

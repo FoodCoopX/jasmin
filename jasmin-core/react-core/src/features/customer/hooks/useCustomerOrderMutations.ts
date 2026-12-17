@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commissioningOrderContentsCreate,
@@ -76,11 +76,19 @@ export function useCustomerOrderMutations({
 
   // Leaving the current reseller/week/day discards any in-progress edit — stale
   // pending amounts / errors must never carry across to a different order.
-  useEffect(() => {
+  const orderKey = JSON.stringify([
+    resellerId,
+    selectedYear,
+    selectedWeek,
+    selectedDay,
+  ]);
+  const [editedOrderKey, setEditedOrderKey] = useState(orderKey);
+  if (orderKey !== editedOrderKey) {
+    setEditedOrderKey(orderKey);
     setSaving(false);
     setOrderAmounts({});
     setStockErrors({});
-  }, [resellerId, selectedYear, selectedWeek, selectedDay]);
+  }
 
   const calculatePricePerUnit = useCallback(
     (amount: number, record: TierPrices) =>

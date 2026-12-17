@@ -174,3 +174,59 @@ describe("usePlanningSummaryData per week", () => {
     expect(countRow.data).toEqual({ [cell]: "7" });
   });
 });
+
+describe("usePlanningSummaryData comparison price", () => {
+  const comparisonPriceFor = (prices: {
+    active_price_sum_articles: string | null;
+    active_net_price_per_delivery: string | null;
+  }) =>
+    renderHook(() =>
+      usePlanningSummaryData({
+        shareDeliveryDays: [tuesday],
+        shareTypeVariations: [{ ...large, ...prices }],
+        planningMode: "basic",
+        data: [],
+        vegetables_and_fruits: [],
+        shareTypeVariationAmounts: null,
+        t: ((key: string) => key) as unknown as TFunction,
+        currencySymbol: "€",
+        targetWeightAverages: null,
+      }),
+    ).result.current.priceSumArticlesSubData[cell];
+
+  it("compares with the sum of article prices", () => {
+    expect(
+      comparisonPriceFor({
+        active_price_sum_articles: "18.50",
+        active_net_price_per_delivery: "20.56",
+      }),
+    ).toBe(18.5);
+  });
+
+  it("compares with the net price per delivery where the sum is missing", () => {
+    expect(
+      comparisonPriceFor({
+        active_price_sum_articles: null,
+        active_net_price_per_delivery: "20.56",
+      }),
+    ).toBe(20.56);
+  });
+
+  it("keeps a sum of article prices of zero rather than falling back", () => {
+    expect(
+      comparisonPriceFor({
+        active_price_sum_articles: "0.00",
+        active_net_price_per_delivery: "20.56",
+      }),
+    ).toBeUndefined();
+  });
+
+  it("leaves a size without either price empty", () => {
+    expect(
+      comparisonPriceFor({
+        active_price_sum_articles: null,
+        active_net_price_per_delivery: null,
+      }),
+    ).toBeUndefined();
+  });
+});

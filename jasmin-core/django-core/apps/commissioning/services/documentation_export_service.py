@@ -180,11 +180,11 @@ class DocumentationExportService:
     }
 
     @classmethod
-    def _unit_label(cls, unit: str | None, language: str) -> str:
+    def unit_label(cls, unit: str | None, language: str) -> str:
         return cls._UNIT_LABELS.get(language, {}).get(unit, unit) if unit else ""
 
     @classmethod
-    def _size_label(cls, size: str | None, language: str) -> str:
+    def size_label(cls, size: str | None, language: str) -> str:
         return cls._SIZE_LABELS.get(language, {}).get(size, size) if size else ""
 
     @classmethod
@@ -335,8 +335,8 @@ class DocumentationExportService:
                 escape_csv_row(
                     [
                         row["share_article"],
-                        cls._unit_label(row["unit"], language),
-                        cls._size_label(row["size"], language),
+                        cls.unit_label(row["unit"], language),
+                        cls.size_label(row["size"], language),
                         dialect.format(row["amount"]),
                     ]
                 )
@@ -361,8 +361,8 @@ class DocumentationExportService:
             instance.delivery_week,
             cls._day_label(instance.day_number, language),
             instance.share_article.name,
-            cls._unit_label(instance.unit, language),
-            cls._size_label(instance.size, language),
+            cls.unit_label(instance.unit, language),
+            cls.size_label(instance.size, language),
             amount_cell,
         ]
         if model == "purchase":

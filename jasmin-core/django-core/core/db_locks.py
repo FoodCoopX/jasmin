@@ -14,6 +14,9 @@ lock site can't forget the prefix.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from core.tenant_db import connection
 
 
@@ -31,3 +34,26 @@ def acquire_advisory_xact_lock(key: str) -> None:
             "SELECT pg_advisory_xact_lock(hashtext(%s))",
             [f"{connection.schema_name}:{key}"],
         )
+
+
+@contextmanager
+def try_advisory_session_lock(key: str) -> Iterator[bool]:
+    """Hold a tenant-local Postgres advisory lock for the block, across the
+    transactions in it; yields False, without waiting, while another connection
+    holds it.
+
+    Postgres drops the lock with the connection, so a killed worker leaves none
+    behind. Run the block outside ``transaction.atomic``: after a database
+    error in there the unlock would fail too, and the lock would last as long
+    as the connection.
+    """
+    name = f"{connection.schema_name}:{key}"
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(hashtext(%s))", [name])
+        (acquired,) = cursor.fetchone()
+    try:
+        yield acquired
+    finally:
+        if acquired:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_unlock(hashtext(%s))", [name])

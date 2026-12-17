@@ -18,9 +18,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import RequiresStepUp
 from apps.authz.permissions import APIViewRolePermissionsMixin, IsOffice, IsStaff
-from apps.shared.request_utils import auth_user, body
+from apps.shared.request_utils import body
 from core.errors import JasminError, NotFoundError
 from core.serializers import ErrorResponseSerializer
 
@@ -44,7 +43,6 @@ from ..serializers.bulk_serializer import (
     BulkIdsWithDateRequestSerializer,
 )
 from ..serializers.resellers_serializer import (
-    BackgroundJobEnqueueResponseSerializer,
     BulkCopyOffersResponseSerializer,
     BulkCopyOffersToOfferGroupRequestSerializer,
     BulkCreateSummaryInvoiceResponseSerializer,
@@ -52,7 +50,6 @@ from ..serializers.resellers_serializer import (
     BulkDocumentRequestSerializer,
     BulkDocumentWithDateRequestSerializer,
     BulkOperationResponseSerializer,
-    BulkSendOffersRequestSerializer,
     BulkSetToPaidResponseSerializer,
     CreateOffersRequestSerializer,
     CreateOffersResponseSerializer,
@@ -1200,124 +1197,6 @@ class SetOrderNoteView(APIViewRolePermissionsMixin, APIView):
         return Response({"note": order.note})
 
 
-class BulkSendInvoiceRemindersViaEmailView(APIViewRolePermissionsMixin, APIView):
-    read_permission = IsOffice
-    write_permission = IsOffice
-    # Step-up required: enqueues mass outbound email (one per reseller
-    # across every overdue invoice). A stolen session shouldn't be able
-    # to fan out hundreds of emails on the tenant's SMTP without a
-    # fresh password re-confirmation.
-    permission_classes = (RequiresStepUp,)
-
-    @extend_schema(
-        summary="Enqueue bulk invoice-reminder job",
-        description=(
-            "Enqueues a Huey background job that sends consolidated "
-            "payment-reminder emails (one per reseller, covering all "
-            "of their ticked overdue invoices). Returns 202 with a "
-            "``job_id``; the frontend polls ``GET /api/notifications/"
-            "jobs/{job_id}/`` until status is ``done`` or ``failed``."
-        ),
-        request=BulkDocumentRequestSerializer,
-        responses={
-            202: BackgroundJobEnqueueResponseSerializer,
-            400: ErrorResponseSerializer,
-            # ``JobAlreadyRunning``
-            409: ErrorResponseSerializer,
-        },
-    )
-    @transaction.atomic
-    def post(self, request: Request) -> Response:
-        from apps.commissioning.tasks import run_bulk_invoice_reminder_send
-        from apps.notifications.jobs import enqueue_job
-        from apps.shared.tenants.email_service import capture_tenant_email_context
-
-        order_ids = parse_bulk_ids(request)
-        model = body(request).get("model")
-
-        if model != "invoice":
-            raise CommissioningError(
-                "model must be 'invoice'",
-                field="model",
-                code="bulk_invoice_reminder.model_invalid",
-            )
-
-        # Capture tenant name / language / bank details HERE, where
-        # connection.tenant is the real Tenant — the Huey worker runs under
-        # a FakeTenant that exposes only schema_name.
-        job = enqueue_job(
-            kind="invoice_reminder.bulk_send",
-            task=run_bulk_invoice_reminder_send,
-            task_kwargs={
-                "order_ids": [str(order_id) for order_id in order_ids],
-                "email_ctx": capture_tenant_email_context(),
-            },
-            created_by=auth_user(request),
-            exclusive=True,
-        )
-
-        return Response(
-            BackgroundJobEnqueueResponseSerializer(
-                {"job_id": job.id, "kind": job.kind, "status": job.status}
-            ).data,
-            status=status.HTTP_202_ACCEPTED,
-        )
-
-
-class BulkSendDocumentsViaEmailView(APIViewRolePermissionsMixin, APIView):
-    read_permission = IsOffice
-    write_permission = IsOffice
-    # Step-up required: one email per selected document goes out from the
-    # tenant's mail server, which a stolen session must not fan out unconfirmed.
-    permission_classes = (RequiresStepUp,)
-
-    @extend_schema(
-        summary="Enqueue a bulk send of invoices or delivery notes",
-        description=(
-            "Enqueues a Huey background job that emails each selected order's "
-            "finalized invoice or delivery note (``model``) as a PDF to the "
-            "reseller's invoice address. A document already sent is skipped; "
-            "one that can't be sent (not finalized, no PDF, no address, "
-            "invoices on paper only) is reported in the job result. Returns "
-            "202 with a ``job_id``; the frontend polls ``GET /api/"
-            "notifications/jobs/{job_id}/`` until status is ``done`` or "
-            "``failed``."
-        ),
-        request=BulkDocumentRequestSerializer,
-        responses={
-            202: BackgroundJobEnqueueResponseSerializer,
-            400: ErrorResponseSerializer,
-            # ``EmailSendingNotSetUp`` — the tenant has no SMTP host of its own;
-            # ``JobAlreadyRunning``.
-            409: ErrorResponseSerializer,
-        },
-    )
-    @transaction.atomic
-    def post(self, request: Request) -> Response:
-        from apps.commissioning.tasks import run_bulk_document_send
-        from apps.notifications.jobs import enqueue_job
-        from apps.shared.tenants.email_service import assert_tenant_can_send_email
-
-        params = validate_bulk_document_request(request)
-        assert_tenant_can_send_email()
-        job = enqueue_job(
-            kind=f"{params['model']}.bulk_send",
-            task=run_bulk_document_send,
-            task_kwargs={
-                "order_ids": [str(order_id) for order_id in params["order_ids"]],
-                "model": params["model"],
-            },
-            created_by=auth_user(request),
-            exclusive=True,
-        )
-        return Response(
-            BackgroundJobEnqueueResponseSerializer(
-                {"job_id": job.id, "kind": job.kind, "status": job.status}
-            ).data,
-            status=status.HTTP_202_ACCEPTED,
-        )
-
-
 @extend_schema(
     summary="Get Offer Sending Status",
     description="Get the sending status of offers for a specific year, week, and offer group.",
@@ -1356,13 +1235,14 @@ def offer_sending_status(request: Request) -> Response:
         year=year,
         delivery_week=delivery_week,
         reseller__in=resellers,
-    ).select_related("reseller")
+    ).select_related("offer_pdf")
 
     sending_by_reseller = {s.reseller_id: s for s in sendings}
 
     result = []
     for reseller in resellers:
         offer_sending = sending_by_reseller.get(reseller.id)
+        offer_pdf = offer_sending.offer_pdf if offer_sending else None
         contact = reseller.contact
         result.append(
             {
@@ -1375,73 +1255,8 @@ def offer_sending_status(request: Request) -> Response:
                 "uid": contact.uid,
                 "sent": offer_sending is not None,
                 "sent_at": offer_sending.created_at if offer_sending else None,
+                "sent_pdf": offer_pdf.file.url if offer_pdf else None,
             }
         )
 
     return Response(result)
-
-
-class BulkSendOffersViaEmailView(APIViewRolePermissionsMixin, APIView):
-    read_permission = IsOffice
-    write_permission = IsOffice
-    # Step-up required: fans out offer emails to every selected
-    # reseller. Same blast-radius reasoning as the invoice-reminder
-    # variant above.
-    permission_classes = (RequiresStepUp,)
-
-    @extend_schema(
-        summary="Enqueue bulk offer-send job",
-        description=(
-            "Enqueues a Huey background job that sends offer emails to "
-            "the selected resellers. Returns 202 with a ``job_id``; the "
-            "frontend polls ``GET /api/notifications/jobs/{job_id}/`` "
-            "until status is ``done`` or ``failed``. The job's ``result`` "
-            "holds ``total_processed``, ``successful``, ``failed`` and "
-            "``results``: one entry per reseller with ``reseller_id``, "
-            "``reseller_name``, ``success`` and, where it applies, ``error`` "
-            "or ``already_sent``."
-        ),
-        request=BulkSendOffersRequestSerializer,
-        responses={
-            202: BackgroundJobEnqueueResponseSerializer,
-            # ``JobAlreadyRunning``
-            409: ErrorResponseSerializer,
-        },
-    )
-    @transaction.atomic
-    def post(self, request: Request) -> Response:
-        from apps.commissioning.tasks import run_bulk_offer_send
-        from apps.notifications.jobs import enqueue_job
-        from apps.shared.tenants.email_service import capture_tenant_email_context
-
-        serializer = BulkSendOffersRequestSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        data = serializer.validated_data
-
-        offer_group = get_or_404(
-            OfferGroup, data["offer_group"], "Offer group", error_cls=OfferGroupNotFound
-        )
-
-        # Capture tenant name / language / frontend URL HERE, where
-        # connection.tenant is the real Tenant — the Huey worker runs under
-        # a FakeTenant that exposes only schema_name.
-        job = enqueue_job(
-            kind="offer.bulk_send",
-            task=run_bulk_offer_send,
-            task_kwargs={
-                "reseller_ids": data["reseller_ids"],
-                "year": data["year"],
-                "delivery_week": data["delivery_week"],
-                "offer_group_id": str(offer_group.id),
-                "email_ctx": capture_tenant_email_context(),
-            },
-            created_by=auth_user(request),
-            exclusive=True,
-        )
-
-        return Response(
-            BackgroundJobEnqueueResponseSerializer(
-                {"job_id": job.id, "kind": job.kind, "status": job.status}
-            ).data,
-            status=status.HTTP_202_ACCEPTED,
-        )

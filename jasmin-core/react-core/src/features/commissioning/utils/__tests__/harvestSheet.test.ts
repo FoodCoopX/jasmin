@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import type { TableRecord } from "@shared/tables/BasicEditableTable/types";
 import { formatNumber } from "@shared/utils/numberFormat";
@@ -10,15 +11,17 @@ const german = {
   roundUpToFullPU: false,
 };
 
+const t = ((key: string) => `farm:${key}`) as unknown as TFunction;
+
 /** A harvest list row as ``useHarvestingListData`` computes it. */
 const record = (fields: Partial<TableRecord> = {}): TableRecord => ({
   key: "row",
   id: "row",
-  computed_article_with_size: "Carrots",
+  share_article_name: "Carrots",
+  size: "M",
   forecast_plot_name: null,
   forecast_bed_number: null,
   unit: "KG",
-  computed_unit_label: "kg",
   computed_total_amount_share_content: 0,
   computed_amount_pu_share_content: 0,
   computed_total_amount_order_content: 0,
@@ -40,6 +43,7 @@ describe("groupHarvestSheetByPlot", () => {
         record({ id: "chard", forecast_plot_name: "Field 2", forecast_bed_number: 2 }),
       ],
       german,
+      t,
     );
 
     expect(
@@ -65,6 +69,7 @@ describe("buildHarvestSheetRows", () => {
         record({ id: "leeks", forecast_plot_name: "Field B" }),
       ],
       german,
+      t,
     );
 
     expect(rows.map(({ key, plot, bed }) => [key, plot, bed])).toEqual([
@@ -88,15 +93,15 @@ describe("buildHarvestSheetRows", () => {
         record({
           id: "radishes",
           unit: "BUNCH",
-          computed_unit_label: "bunch",
           computed_total_amount_share_content: 15,
         }),
       ],
       german,
+      t,
     );
 
     expect(rows[0]).toMatchObject({
-      unitLabel: "kg",
+      unitLabel: "farm:commissioning.units.kg",
       shares: { amount: { whole: "1.250", fraction: ",50" }, packagingUnits: "125,1" },
       resellers: { amount: { whole: "20", fraction: ",00" }, packagingUnits: "2,0" },
       amountPerPu: { whole: "10", fraction: ",00" },
@@ -104,6 +109,7 @@ describe("buildHarvestSheetRows", () => {
     // Without a PU there is no PU count and no amount per PU; nothing for the
     // resellers is no amount.
     expect(rows[1]).toMatchObject({
+      unitLabel: "farm:commissioning.units.bunch",
       shares: { amount: { whole: "15", fraction: ",0" }, packagingUnits: "" },
       resellers: null,
       amountPerPu: null,
@@ -120,6 +126,7 @@ describe("buildHarvestSheetRows", () => {
         }),
       ],
       { ...german, roundUpToFullPU: true },
+      t,
     );
 
     expect(rows[0].shares).toEqual({
@@ -136,29 +143,32 @@ describe("buildHarvestSheetRows", () => {
         decimalChar: ".",
         roundUpToFullPU: false,
       },
+      t,
     );
 
     expect(rows[0].shares?.amount).toEqual({ whole: "1,250", fraction: ".50" });
   });
 
-  it("carries the article, crate and note, empty where the row has none", () => {
+  it("carries the article with a size other than medium in the sheet's language, the crate and the note, empty where the row has none", () => {
     const rows = buildHarvestSheetRows(
       [
         record({
-          computed_article_with_size: "Lettuce (large)",
+          share_article_name: "Lettuce",
+          size: "L",
           harvesting_crate_name: "E1",
           computed_note_line: "Pull by hand, Early variety",
         }),
         record({ id: "bare" }),
       ],
       german,
+      t,
     );
 
     expect(rows[0]).toMatchObject({
-      article: "Lettuce (large)",
+      article: "Lettuce (farm:commissioning.large)",
       crate: "E1",
       note: "Pull by hand, Early variety",
     });
-    expect(rows[1]).toMatchObject({ crate: "", note: "" });
+    expect(rows[1]).toMatchObject({ article: "Carrots", crate: "", note: "" });
   });
 });

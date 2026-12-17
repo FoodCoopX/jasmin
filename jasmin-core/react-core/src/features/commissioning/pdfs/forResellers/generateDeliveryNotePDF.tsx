@@ -1,4 +1,4 @@
-import type { TFunction } from "i18next";
+import { loadTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { commissioningDeliveryNotesRetrieve } from "@shared/api/generated/commissioning/commissioning";
 import axiosService from "@shared/services/api";
 import { buildResellerPdfContext } from "./resellerPdfContext";
@@ -6,8 +6,7 @@ import { buildDeliveryNotePdfData } from "./resellerPdfData";
 
 /**
  * Standalone function to generate delivery note PDF and upload to the
- * backend. Called after finalization succeeds (Invoices.tsx,
- * DeliveryNotes.tsx, useOrdersData.ts bulk flow).
+ * backend. Called after finalization succeeds.
  *
  * Lazy-loading note: ``@react-pdf/renderer`` and the
  * ``DeliveryNotePDF`` document component are dynamic-imported inside
@@ -17,7 +16,6 @@ import { buildDeliveryNotePdfData } from "./resellerPdfData";
  */
 export async function generateAndUploadDeliveryNotePDF(
   deliveryNoteId: string,
-  t: TFunction,
   tenant: Record<string, unknown> | null,
   getSetting: (key: string) => unknown,
   logoUrl: string | null | undefined,
@@ -28,6 +26,7 @@ export async function generateAndUploadDeliveryNotePDF(
   // Skip if already has stored file
   if (deliveryNoteData.file) return;
 
+  const t = await loadTenantLanguageT(tenant);
   const { tenantSettings, footerSettings, currencySymbol, lineSettings } =
     await buildResellerPdfContext({
       tenant,

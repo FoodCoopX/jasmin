@@ -1,9 +1,10 @@
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { Button, Card, Flex, Typography } from "antd";
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useCurrency, useDateFormat, useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { DownloadIcon } from "@shared/icons";
 import { todayApiDate } from "@shared/utils";
 import DeliveryNotePDF, {
@@ -15,7 +16,6 @@ import InvoicePDF, {
 import OfferPDF, {
   type OfferPDFData,
 } from "@features/commissioning/pdfs/forResellers/OfferPDF";
-import { pdfImageDataUrl } from "@features/commissioning/pdfs/pdfImage";
 import {
   buildTenantSettings,
   type FooterSettings,
@@ -24,7 +24,10 @@ import {
   type TaxBreakdownItem,
   type Totals,
 } from "@features/commissioning/pdfs/forResellers/pdfBase";
-import { buildResellerLineSettings } from "@features/commissioning/pdfs/forResellers/resellerPdfContext";
+import {
+  buildResellerLineSettings,
+  usePdfImageDataUrl,
+} from "@features/commissioning/pdfs/forResellers/resellerPdfContext";
 
 const { Text } = Typography;
 
@@ -69,27 +72,12 @@ export default function ResellerDocPreviewButtons({
   getSettingValue,
 }: ResellerDocPreviewButtonsProps) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
   const { currencySymbol } = useCurrency();
   const { dateFormat } = useDateFormat();
-  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
-  const [bioLogoDataUrl, setBioLogoDataUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!logoUrl) {
-      setLogoDataUrl(null);
-      return;
-    }
-    pdfImageDataUrl(logoUrl).then(setLogoDataUrl);
-  }, [logoUrl]);
-
-  useEffect(() => {
-    if (!bioLogoUrl) {
-      setBioLogoDataUrl(null);
-      return;
-    }
-    pdfImageDataUrl(bioLogoUrl).then(setBioLogoDataUrl);
-  }, [bioLogoUrl]);
+  const logoDataUrl = usePdfImageDataUrl(logoUrl);
+  const bioLogoDataUrl = usePdfImageDataUrl(bioLogoUrl);
 
   // ---- Shared sample data ----
   const sampleReseller: ResellerInfo = useMemo(
@@ -206,7 +194,7 @@ export default function ResellerDocPreviewButtons({
     return (
       <DeliveryNotePDF
         data={data}
-        t={t}
+        t={tenantT}
         tenantSettings={tenantSettings}
         footerSettings={footerSettings}
         currencySymbol={currencySymbol}
@@ -227,7 +215,7 @@ export default function ResellerDocPreviewButtons({
     getSettingValue,
     currencySymbol,
     dateFormat,
-    t,
+    tenantT,
   ]);
 
   const invoiceDoc: ReactElement = useMemo(() => {
@@ -248,7 +236,7 @@ export default function ResellerDocPreviewButtons({
     return (
       <InvoicePDF
         data={data}
-        t={t}
+        t={tenantT}
         tenantSettings={tenantSettings}
         footerSettings={footerSettings}
         currencySymbol={currencySymbol}
@@ -268,7 +256,7 @@ export default function ResellerDocPreviewButtons({
     getSettingValue,
     currencySymbol,
     dateFormat,
-    t,
+    tenantT,
   ]);
 
   // Offer tiers + per-PU mode: both editable on this configuration
@@ -288,8 +276,8 @@ export default function ResellerDocPreviewButtons({
   );
   const tierLabels = useMemo(
     () =>
-      finalTiers.map((tier) => t("commissioning.tier", { tier }) || `T${tier}`),
-    [finalTiers, t],
+      finalTiers.map((tier) => tenantT("commissioning.tier", { tier }) || `T${tier}`),
+    [finalTiers, tenantT],
   );
   const pricesPerPU = getSettingValue(
     "offer_prices_are_per_pu",
@@ -344,7 +332,7 @@ export default function ResellerDocPreviewButtons({
     return (
       <OfferPDF
         data={data}
-        t={t}
+        t={tenantT}
         tenantSettings={tenantSettings}
         footerSettings={footerSettings}
         currencySymbol={currencySymbol}
@@ -365,7 +353,7 @@ export default function ResellerDocPreviewButtons({
     pricesPerPU,
     currencySymbol,
     dateFormat,
-    t,
+    tenantT,
   ]);
 
   return (

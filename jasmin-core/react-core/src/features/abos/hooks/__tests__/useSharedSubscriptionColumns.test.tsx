@@ -7,7 +7,7 @@
  *
  * The per-index cases pin the map's order: a reordered or 1-based
  * ``DELIVERY_DAY_SHORT_KEYS`` would label every row with the wrong weekday.
- * ``useAbosColumns.test.tsx`` deliberately stubs this module out, so these are
+ * ``useSubscriptionListColumns.test.tsx`` deliberately stubs this module out, so these are
  * the only cases that execute the real render.
  *
  * Boundary mocked: react-i18next (echoes the key back) and the hooks barrel.
@@ -40,6 +40,7 @@ vi.mock("@features/commissioning/components/OpenShareTypeVariationsButton", () =
 vi.mock("@features/members/components/OpenMemberButton", () => ({ default: () => null }));
 
 import type { SubscriptionRecord } from "@features/abos/pages/types";
+import { textWidth } from "@shared/utils/nameColumnWidth";
 import { useSharedSubscriptionColumns } from "../columns/useSharedSubscriptionColumns";
 
 // What the backend annotates onto the row; the render falls back to it whenever
@@ -55,7 +56,9 @@ function aboRecord(overrides: Partial<SubscriptionRecord>): SubscriptionRecord {
   };
 }
 
-function renderStationDayCell(record: SubscriptionRecord) {
+function renderColumns(
+  sources: Partial<Parameters<typeof useSharedSubscriptionColumns>[0]> = {},
+) {
   const { result } = renderHook(() =>
     useSharedSubscriptionColumns({
       disabled: false,
@@ -63,12 +66,19 @@ function renderStationDayCell(record: SubscriptionRecord) {
       memberWidth: "12em",
       shareTypeVariationOptions: [],
       shareTypeVariationWidth: "12em",
+      subscriptions: [],
+      shareTypeVariations: [],
       onShareTypeVariationChange: undefined,
       deliveryStationDayOptions: [],
       deliveryStationDayAlign: "left",
+      ...sources,
     }),
   );
-  const { render } = result.current.deliveryStationDayColumn;
+  return result.current;
+}
+
+function renderStationDayCell(record: SubscriptionRecord) {
+  const { render } = renderColumns().deliveryStationDayColumn;
   expect(render).toBeDefined();
   const { container } = renderCell(
     <>{render?.(record.default_delivery_station_day_string, record, 0)}</>,
@@ -118,5 +128,46 @@ describe("useSharedSubscriptionColumns delivery-station-day render", () => {
         aboRecord({ delivery_day_number: 0, delivery_station_name: undefined }),
       ),
     ).toBe(ANNOTATED_STRING);
+  });
+});
+
+describe("useSharedSubscriptionColumns size column width", () => {
+  const widthOf = (sources: Parameters<typeof renderColumns>[0]) =>
+    renderColumns(sources).shareTypeVariationColumn.width;
+
+  it("keeps the table's width where only size codes show", () => {
+    expect(
+      widthOf({
+        subscriptions: [
+          aboRecord({ share_type_variation_string: "Saisonales Gemüse und Obst - M" }),
+        ],
+        shareTypeVariations: [
+          { label: "Saisonales Gemüse und Obst M", size_name: "", capacity: 120 },
+        ],
+      }),
+    ).toBe("12em");
+  });
+
+  it("grows with the longest size name of a row or an offered size", () => {
+    const named = "Gemüse - mittelmittelmittel";
+    const shown = widthOf({
+      subscriptions: [aboRecord({ share_type_variation_string: named })],
+    });
+    const offered = widthOf({
+      shareTypeVariations: [
+        { label: "Gemüse mittelmittelmittel", size_name: "mittelmittelmittel", capacity: 120 },
+      ],
+    });
+
+    expect(parseFloat(String(shown))).toBeGreaterThan(textWidth(named));
+    expect(parseFloat(String(offered))).toBeGreaterThan(textWidth("Gemüse mittelmittelmittel (120/120)"));
+  });
+
+  it("stops growing where a very long name would leave the table no room", () => {
+    const named = "Saisonales Gemüse und Obst - Kleiner Anteil ohne Kartoffeln";
+
+    expect(
+      widthOf({ subscriptions: [aboRecord({ share_type_variation_string: named })] }),
+    ).toBe("27em");
   });
 });

@@ -103,9 +103,7 @@
       "title": "Unterschrift auf Papier"
     },
     "requires_paper_signature_for_membership": "Papierunterschrift für Mitgliedschaft notwendig",
-    "requires_paper_signature_for_membership_desc": "Muss der Zeichnungsvertrag für die Genossenschaftsanteile auf Papier unterschrieben werden? Dann einschalten: Bei der Anmeldung und beim Zeichnen weiterer Anteile werden Mitglieder gebeten, den Vertrag auszudrucken und unterschrieben per Post zu schicken. Beim Bestätigen eines Mitglieds kann das Büro den Eingang abhaken; die Bestätigung hängt nicht davon ab. Wirkt nur, wenn ein Zeichnungsvertrag hinterlegt ist.",
-    "requires_paper_signature_for_cancellation_of_membership": "Papierunterschrift für Austritt notwendig",
-    "requires_paper_signature_for_cancellation_of_membership_desc": "Muss ein Austritt auf Papier unterschrieben werden? Dieser Schalter wirkt zurzeit noch nicht: Auch eingeschaltet verlangt die App beim Austritt keine Unterschrift, und es gibt nichts zum Abhaken."
+    "requires_paper_signature_for_membership_desc": "Muss der Zeichnungsvertrag für die Genossenschaftsanteile auf Papier unterschrieben werden? Dann einschalten: Bei der Anmeldung und beim Zeichnen weiterer Anteile werden Mitglieder gebeten, den Vertrag auszudrucken und unterschrieben per Post zu schicken. Beim Bestätigen eines Mitglieds kann das Büro den Eingang abhaken; die Bestätigung hängt nicht davon ab. Wirkt nur, wenn ein Zeichnungsvertrag hinterlegt ist."
   },
   "payments": {
     "strategy": {
@@ -190,7 +188,7 @@
     "has_markets": "Verkauf auf Märkten",
     "has_markets_desc": "Verkauft der Hof auch auf Märkten? Dann einschalten: Es gibt Marktpreise, PLUs, Warengruppen und Wochenangebote, dazu den Waagenexport, und in der Ernteprognose lassen sich Artikel für Märkte vormerken. Ohne Marktverkauf ausgeschaltet lassen. Gelöscht wird beim Umschalten nichts.",
     "sells_to_resellers": "Verkauf an Wiederverkäufer",
-    "sells_to_resellers_desc": "Beliefert der Hof Läden, Gastronomie oder andere Wiederverkäufer? Dann eingeschaltet lassen: Es gibt Wiederverkäufer und Angebotsgruppen, Angebote, Bestellungen, Lieferscheine, Rechnungen, Etiketten, Zahlungen und sonstige Artikel, eine Kommissionierliste für Wiederverkäufer und die Einstellungen dazu – Dokumente, Etiketten, E-Mail-Vorlagen und Bestelltage. Wird an keine Wiederverkäufer verkauft, ausschalten. Gelöscht wird dabei nichts, und es lässt sich jederzeit wieder einschalten.",
+    "sells_to_resellers_desc": "Beliefert der Hof Läden, Gastronomie oder andere Wiederverkäufer? Dann eingeschaltet lassen: Es gibt Wiederverkäufer und Angebotsgruppen, Angebote, Bestellungen, Lieferscheine, Rechnungen, Etiketten, Zahlungen und sonstige Artikel, eine Kommissionierliste für Wiederverkäufer und die Einstellungen dazu – Dokumente, Etiketten und Bestelltage. Wird an keine Wiederverkäufer verkauft, ausschalten. Gelöscht wird dabei nichts, und es lässt sich jederzeit wieder einschalten.",
     "has_purchases": "Zukauf",
     "has_purchases_desc": "Kauft der Hof Gemüse oder andere Ware von Lieferanten zu? Dann eingeschaltet lassen: Es gibt eine Lieferantenliste, eine Bestellliste für den Zukauf, seine Aufzeichnung und Statistik, und Artikel lassen sich als zugekauft markieren und in der Planung einem Lieferanten zuordnen. Wird nichts zugekauft, ausschalten. Gelöscht wird dabei nichts, und es lässt sich jederzeit wieder einschalten.",
     "uses_organic_documentation": "Biodokumentation",
@@ -361,6 +359,7 @@
     "offer_greeting_3_placeholder": "Zusätzlichen Grußtext eingeben...",
     "offer_order_instructions": "Bestellhinweise",
     "offer_order_instructions_description": "Wie sollen Wiederverkäufer bestellen? Dieser Text steht auf dem Angebot unter den Einleitungszeilen, direkt über der Tabelle, z. B.: Bitte die Menge in VPE in die letzte Spalte eintragen und das Angebot bis Donnerstag, 12 Uhr zurückschicken. Bleibt das Feld leer, steht dort nichts.",
+    "offer_order_instructions_description_with_email": "Wie sollen Wiederverkäufer bestellen? Dieser Text steht auf dem Angebot über der Tabelle und in der Angebots-E-Mail unter der Liste, z. B.: Bestellungen bitte bis Donnerstag, 12 Uhr per E-Mail. Bleibt das Feld leer, bittet die E-Mail um eine Antwort.",
     "offer_order_instructions_placeholder": "Bestellhinweise eingeben (z.B. Bestellschluss Donnerstag 12:00 Uhr)...",
     "correction_invoice_prefix": "Präfix Korrektur- / Stornorechnungsnummer",
     "correction_invoice_prefix_desc": "Womit beginnen die Nummern von Storno- und Korrekturrechnungen? Sie werden getrennt von den Rechnungen gezählt, z. B. RK-1, RK-2 … Darf nicht leer sein.",

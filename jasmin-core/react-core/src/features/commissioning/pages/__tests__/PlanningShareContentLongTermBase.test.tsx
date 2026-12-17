@@ -406,10 +406,10 @@ describe("PlanningShareContentLongTermBase plan", () => {
     });
   });
 
-  it("gives a size replaced during the year a column for each part, with its weeks", async () => {
+  it("gives a size replaced during the year a column for each part, with its weeks and name", async () => {
     api.variations.mockImplementation(async () => [
       { ...VARIATIONS[0], valid_until: "2026-06-28" },
-      { ...VARIATIONS[0], id: "var-small-new", valid_from: "2026-06-29" },
+      { ...VARIATIONS[0], id: "var-small-new", valid_from: "2026-06-29", size_name: "Family box" },
       { ...VARIATIONS[1], id: "var-large-next", valid_from: "2027-01-04" },
     ]);
     renderPlanner();
@@ -419,7 +419,7 @@ describe("PlanningShareContentLongTermBase plan", () => {
       screen.getByRole("columnheader", { name: `${SMALL} commissioning.KW 1–26` }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("columnheader", { name: `${SMALL} commissioning.KW 27–53` }),
+      screen.getByRole("columnheader", { name: "Family box commissioning.KW 27–53" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: LARGE })).not.toBeInTheDocument();
   });

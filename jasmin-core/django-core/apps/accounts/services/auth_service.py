@@ -11,7 +11,7 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -34,7 +34,11 @@ from ..errors import (
 )
 from . import login_lockout, two_factor_service
 
-JasminUser = get_user_model()
+if TYPE_CHECKING:
+    # Type-only: the runtime path goes through ``get_user_model()``, so this
+    # module works under a host whose ``AUTH_USER_MODEL`` is something else.
+    from ..models import JasminUser
+
 logger = logging.getLogger("authentication")
 
 # The refresh-token claim holding the user's ``session_generation`` at login.
@@ -130,8 +134,7 @@ def authenticate_for_tenant(
         # so hand back a short-lived, scope-limited enrolment token they can
         # present to those endpoints. Without it the gate is a login deadlock.
         raise TwoFactorEnrolmentRequired(
-            "Your role requires two-factor authentication. Please enrol to "
-            "continue.",
+            "Your role requires two-factor authentication. Please enrol to continue.",
             details={
                 "enrolment_token": two_factor_service.issue_enrolment_token(
                     user=user, tenant_schema=tenant.schema_name
@@ -163,13 +166,14 @@ def _issue_login_tokens(*, user: JasminUser, tenant) -> LoginResult:
     update_last_login(None, user)
 
     refresh = RefreshToken.for_user(user)
-    access = refresh.access_token
-    access["tenant_id"] = str(tenant.schema_name)
-    access["tenant_name"] = str(tenant.name)
     refresh["tenant_id"] = str(tenant.schema_name)
     refresh[SESSION_GENERATION_CLAIM] = user.session_generation
     refresh[AUTH_TIME_CLAIM] = int(time.time())
     refresh[SESSION_ID_CLAIM] = uuid.uuid4().hex
+    # The access token copies the refresh token's claims when it is taken, so
+    # it is taken after them, as a refreshed one is.
+    access = refresh.access_token
+    access["tenant_name"] = str(tenant.name)
     user_roles = user.roles or ["member"]
     access["user_role"] = user_roles[0]
 
@@ -260,7 +264,7 @@ def refresh_access_token(
 def _user_whose_session_continues(refresh: RefreshToken) -> JasminUser:
     """The refresh token's user, or ``InvalidToken`` when the session may not
     go on. Stamps the sign-in time on a token minted before it was carried."""
-    user = JasminUser.objects.filter(pk=refresh.get("user_id")).first()
+    user = get_user_model().objects.filter(pk=refresh.get("user_id")).first()
     # Session cut-off: reject any refresh from a session the user has since
     # revoked (password reset / logout-everywhere / leaving ``active``).
     # Checked on the token's own claims — NOT OutstandingToken membership — so

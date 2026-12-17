@@ -113,7 +113,7 @@ export interface CurrentTenant {
   /** @nullable */
   email?: CurrentTenantEmail;
   /**
-   * @maxLength 20
+   * @maxLength 50
    * @nullable
    */
   phone_number?: string | null;

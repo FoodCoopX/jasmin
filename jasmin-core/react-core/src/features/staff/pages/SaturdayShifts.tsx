@@ -27,6 +27,7 @@ import {
 } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useDateFormat, useTenant, useYearWeekState } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import type { SaturdayShiftsPDFProps } from "@features/staff/pdfs/SaturdayShiftsPDF";
 import SaturdayShiftsPDFGenerator from "@features/staff/pdfs/SaturdayShiftsPDFGenerator";
 import { SATURDAY } from "@features/staff/utils/weekdays";
@@ -42,6 +43,7 @@ const SAVE_MUTATION_KEY =
  */
 export default function SaturdayShifts() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { isOffice } = useRoles();
   const { selectedYear, setSelectedYear, currentYear, currentWeek } =
@@ -148,7 +150,7 @@ export default function SaturdayShifts() {
     return {
       year,
       tenant: { name: tenantName, logoUrl },
-      t,
+      t: tenantT,
       rows: (saturdays?.employees ?? []).map((employee) => ({
         id: employee.id,
         name: employee.short_name_for_weekly_plan,
@@ -169,7 +171,7 @@ export default function SaturdayShifts() {
     mobileDateFormat,
     saturdays,
     selectedYear,
-    t,
+    tenantT,
     tenantName,
   ]);
 
@@ -295,7 +297,7 @@ export default function SaturdayShifts() {
           documentProps={pdfProps}
           isReady={!isFetching}
           filename={generatePdfFilename([
-            t("staff.saturday_shifts"),
+            tenantT("staff.saturday_shifts"),
             pdfProps.year,
           ])}
           buttonText={t("staff.saturday_shifts_pdf")}

@@ -10,6 +10,7 @@ export interface WaitingListOfferDetail {
   member_first_name: string;
   variation_name: string;
   variation_size: string;
+  variation_size_name: string;
   delivery_station_name: string;
   delivery_station_address: string;
   /** @nullable */

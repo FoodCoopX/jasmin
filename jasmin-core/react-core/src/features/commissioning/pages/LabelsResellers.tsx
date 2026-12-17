@@ -14,6 +14,7 @@ import type {
   CommissioningListResellersEntry,
 } from "@shared/api/generated/models";
 import OpenResellerButton from "@features/commissioning/components/OpenResellerButton";
+import OpenShareArticleButton from "@features/commissioning/components/OpenShareArticleButton";
 import { useLabelFarm } from "@features/commissioning/hooks";
 import { LabelsPDFGenerator } from "@features/commissioning/pdfs";
 import {
@@ -31,6 +32,9 @@ import {
   useVegetableSizeOptions,
   useYearWeekState,
 } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
+import { getVegetableSizeLabelPure } from "@hooks/useVegetableSizeOptions";
 import { useRoles } from "@shared/auth";
 import { DaySelector, WeekSelector } from "@shared/selectors";
 import { ReadOnlyReportTable } from "@shared/tables";
@@ -72,6 +76,7 @@ interface DayChoices {
 
 export default function LabelsResellers() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { isAdmin } = useRoles();
 
   const [openingDay] = useState(openingDeliveryDay);
@@ -193,8 +198,10 @@ export default function LabelsResellers() {
           line.organic_status === "organic" ||
           line.organic_status === "in_conversion",
         sort: line.sort ?? "",
-        size: getSizeLabelOrEmpty(line.size, getVegetableSizeLabel),
-        amountPerPu: amountText(amount, getUnitLabel(line.unit)),
+        size: getSizeLabelOrEmpty(line.size, (size) =>
+          getVegetableSizeLabelPure(size, tenantT),
+        ),
+        amountPerPu: amountText(amount, getUnitLabelPure(line.unit, tenantT)),
         deliveryDate,
         orderNumber: reseller.order.number ?? "",
       }));
@@ -203,8 +210,7 @@ export default function LabelsResellers() {
     rows,
     selected,
     countOf,
-    getVegetableSizeLabel,
-    getUnitLabel,
+    tenantT,
     amountText,
     deliveryDate,
   ]);
@@ -225,12 +231,19 @@ export default function LabelsResellers() {
       title: t("commissioning.share_article"),
       key: "article",
       align: "left",
-      render: (_, row) => orderLineArticleLabel(row.line, getVegetableSizeLabel),
+      width: "18em",
+      render: (_, row) => (
+        <>
+          {orderLineArticleLabel(row.line, getVegetableSizeLabel)}
+          <OpenShareArticleButton shareArticleId={row.line.share_article_id} />
+        </>
+      ),
     },
     {
       title: t("commissioning.per_pu"),
       key: "per_pu",
       align: "center",
+      width: "8em",
       render: (_, row) =>
         Number(row.line.amount_per_pu) > 0
           ? amountText(Number(row.line.amount_per_pu), getUnitLabel(row.line.unit))
@@ -258,10 +271,10 @@ export default function LabelsResellers() {
   ];
 
   const filename = generatePdfFilename([
-    t("commissioning.labels.page_title"),
+    tenantT("commissioning.labels.page_title"),
     selectedYear,
-    formatWeekLabel(selectedWeek, t),
-    formatDayLabel(selectedDay, t),
+    formatWeekLabel(selectedWeek, tenantT),
+    formatDayLabel(selectedDay, tenantT),
   ]);
 
   return (

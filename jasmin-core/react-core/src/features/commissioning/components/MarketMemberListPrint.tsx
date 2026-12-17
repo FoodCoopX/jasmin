@@ -11,6 +11,7 @@ import type { Member } from "@shared/api/generated/models";
 import { generatePdfFilename } from "@shared/utils";
 import { todayApiDate } from "@shared/utils/apiDate";
 import { useDateFormat, useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { MarketMemberListPDFGenerator } from "@features/commissioning/pdfs";
 import type { MarketMemberListItem } from "@features/commissioning/pdfs/exports/MarketMemberListPDF";
 
@@ -44,6 +45,7 @@ function currentMembersByName(
 
 export default function MarketMemberListPrint() {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { formatDate } = useDateFormat();
   const { tenantName, logoUrl } = useTenant();
@@ -58,15 +60,15 @@ export default function MarketMemberListPrint() {
       members: currentMembersByName(members, today),
       tenant: { name: tenantName, logoUrl },
       asOf: formatDate(today) ?? today,
-      t,
+      t: tenantT,
     };
-  }, [queryClient, formatDate, tenantName, logoUrl, t]);
+  }, [queryClient, formatDate, tenantName, logoUrl, tenantT]);
 
   return (
     <MarketMemberListPDFGenerator
       loadDocumentProps={loadDocumentProps}
       filename={generatePdfFilename([
-        t("commissioning.market_member_list"),
+        tenantT("commissioning.market_member_list"),
         todayApiDate(),
       ])}
       buttonText={t("commissioning.market_member_list_pdf")}

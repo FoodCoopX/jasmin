@@ -23,7 +23,7 @@ def frontend_base_url(tenant: Any = None) -> str:
     primary. Under ``schema_context`` — Huey tasks, management commands — the
     tenant is a ``FakeTenant`` carrying only ``schema_name``, so its domains are
     looked up by schema name. ``FRONTEND_BASE_URL`` is the last fallback, for a
-    tenant without any domain row.
+    tenant without any domain row; ``""`` where a host application sets none.
 
     Not cached: the lookup is one indexed query per link, links are built per
     email, and a per-process cache would keep serving a domain the super-admin
@@ -31,12 +31,13 @@ def frontend_base_url(tenant: Any = None) -> str:
     """
     from django.conf import settings
 
+    fallback = getattr(settings, "FRONTEND_BASE_URL", "")
     domain = _primary_domain(tenant)
     if not domain:
-        return settings.FRONTEND_BASE_URL
+        return fallback
     if not settings.DEBUG:
         return f"https://{domain}"
-    return f"http://{_with_dev_port(domain, settings.FRONTEND_BASE_URL)}"
+    return f"http://{_with_dev_port(domain, fallback)}"
 
 
 def _with_dev_port(domain: str, frontend_base_url: str) -> str:

@@ -40,6 +40,7 @@ export default function ConfigurationSidebar({
   ) as boolean;
   const offersUserAccounts = useCapability("user_accounts");
   const offersGeneralConfiguration = useCapability("general_configuration");
+  const offersEmailTemplates = useCapability("email_templates");
   const sellsToResellers = Boolean(getSetting("sells_to_resellers", true));
   // With the share amounts imported, the logins kept by the host (as under
   // Tapir) and no resellers, jasmin sends no email at all.
@@ -52,6 +53,22 @@ export default function ConfigurationSidebar({
       <Link to="/configuration/payments">{t("configuration.payments")}</Link>
     ),
   };
+  /** The entry for one group's templates, where they can be edited. */
+  const emailTemplatesItem = (group: "general" | "members" | "resellers") =>
+    offersEmailTemplates
+      ? [
+          {
+            key: `configuration-email-templates-${group}`,
+            requireRole: "isAdmin",
+            icon: <EmailTemplatesIcon />,
+            label: (
+              <Link to={`/configuration/email-templates/${group}`}>
+                {t("configuration.email_templates")}
+              </Link>
+            ),
+          },
+        ]
+      : [];
 
   const items = [
     {
@@ -97,16 +114,7 @@ export default function ConfigurationSidebar({
         // welcome, which a host that keeps the logins sends itself.
         ...(offersUserAccounts
           ? [
-              {
-                key: "configuration-email-templates-general",
-                requireRole: "isAdmin",
-                icon: <EmailTemplatesIcon />,
-                label: (
-                  <Link to="/configuration/email-templates/general">
-                    {t("configuration.email_templates")}
-                  </Link>
-                ),
-              },
+              ...emailTemplatesItem("general"),
               {
                 key: "configuration-users",
                 requireRole: "isAdmin",
@@ -172,16 +180,7 @@ export default function ConfigurationSidebar({
                   </Link>
                 ),
               },
-              {
-                key: "configuration-email-templates-members",
-                requireRole: "isAdmin",
-                icon: <EmailTemplatesIcon />,
-                label: (
-                  <Link to="/configuration/email-templates/members">
-                    {t("configuration.email_templates")}
-                  </Link>
-                ),
-              },
+              ...emailTemplatesItem("members"),
             ],
           },
         ]),
@@ -264,16 +263,7 @@ export default function ConfigurationSidebar({
                   </Link>
                 ),
               },
-              {
-                key: "configuration-email-templates-resellers",
-                requireRole: "isAdmin",
-                icon: <EmailTemplatesIcon />,
-                label: (
-                  <Link to="/configuration/email-templates/resellers">
-                    {t("configuration.email_templates")}
-                  </Link>
-                ),
-              },
+              ...emailTemplatesItem("resellers"),
             ]
           : []),
       ],

@@ -1,7 +1,7 @@
 /**
  * Builders for the API's response models. A response type requires every
  * read-only field the serializer sends, so each builder fills those with what
- * a fresh record carries — no prices yet, deletable, no links — and takes the
+ * a fresh record carries — no prices yet, deletable, unused, no links — and takes the
  * fields a test is about, which override the defaults.
  */
 import type {
@@ -43,6 +43,7 @@ export function makeShareArticle(
     default_crate_harvest_name: null,
     default_crate_reseller_name: null,
     can_be_deleted: true,
+    in_use: false,
     harvest_share: false,
     harvest_share_fruit: false,
     chicken_share: false,
@@ -63,13 +64,14 @@ export function makePlot(fields: Pick<Plot, "id" | "name"> & Partial<Plot>): Plo
 }
 
 export function makeCrate(fields: Pick<Crate, "id" | "name"> & Partial<Crate>): Crate {
-  return { price: null, tax_rate: null, can_be_deleted: true, ...fields };
+  return { price: null, tax_rate: null, can_be_deleted: true, in_use: false, ...fields };
 }
 
 export function makeShareType(
   fields: Pick<ShareType, "id" | "valid_from"> & Partial<ShareType>,
 ): ShareType {
   return {
+    active_sizes: [],
     share_type_variation_sizes_in_use: "",
     variations_valid_until_max: null,
     has_open_ended_variation: false,
@@ -85,6 +87,7 @@ export function makeShareTypeVariation(
 ): ShareTypeVariation {
   return {
     active_price_per_delivery: null,
+    active_net_price_per_delivery: null,
     active_price_sum_articles: null,
     active_solidarity_min_price_per_delivery: null,
     active_price_per_delivery_if_trial: null,
@@ -94,8 +97,11 @@ export function makeShareTypeVariation(
     subscriptions_valid_until_max: null,
     has_open_ended_subscription: false,
     physical_components: [],
+    is_component: false,
+    components: [],
     can_be_deleted: true,
     share_type_name: "",
+    size_name: "",
     ...fields,
   };
 }
@@ -157,8 +163,10 @@ export function makeShare(
     Partial<Share>,
 ): Share {
   return {
+    share_type_id: "",
     share_type_name: "",
     share_type_variation_size: "",
+    share_type_variation_size_name: "",
     share_type_variation_target_weight: null,
     changed_day_number: null,
     harvesting_day: null,

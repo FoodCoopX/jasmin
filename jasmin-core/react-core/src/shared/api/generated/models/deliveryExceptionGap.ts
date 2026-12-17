@@ -19,5 +19,6 @@ export interface DeliveryExceptionGap {
   delivery_day_number: number | null;
   share_type_name: string;
   share_type_variation_size: string;
+  share_type_variation_size_name: string;
   note: string;
 }

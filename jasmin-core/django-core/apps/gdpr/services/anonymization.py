@@ -11,6 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Model, Q, QuerySet
 
+from apps.accounts.services.two_factor_service import remove_all_devices
 from apps.commissioning.models import (
     ConsentRecord,
     ContactEntity,
@@ -269,6 +270,8 @@ class AnonymizationMixin:
         # delete used for ``run.sepa_xml_export`` elsewhere in this module.
         if user.avatar:
             user.avatar.delete(save=False)
+        # The row stays, so CASCADE never removes the 2FA secret and codes.
+        remove_all_devices(user=user)
         _apply_classification(user, settings.AUTH_USER_MODEL)
         user.is_active = False
         user.account_status = "inactive"
@@ -803,9 +806,9 @@ class AnonymizationMixin:
     @staticmethod
     def _purge_axes_records(email_keys: SubjectEmailKeys) -> None:
         """Delete axes login records keyed by the subject's own addresses:
-        ``AccessLog`` (SUCCESSFUL logins — stores the username/email,
-        ip_address and user_agent, see ``_sar_login_history``),
-        ``AccessAttempt`` and ``AccessFailureLog`` (failed attempts).
+        ``AccessLog`` (successful logins, with the username/email,
+        ip_address and user_agent), ``AccessAttempt`` and ``AccessFailureLog``
+        (failed attempts).
         These are transient security records (no statutory retention) —
         hard-delete is the right action."""
         username_q = email_keys.login_q()

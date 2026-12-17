@@ -1,0 +1,7 @@
+Hi {{ user.first_name|default:"there" }},
+
+An authenticator app for two-factor sign-in was set up for your account at {{ tenant_name }} on {{ enrolled_at }}. From now on, signing in asks for a code from that app after your password.
+
+If this wasn't you, someone knows your password. Set a new one right away through "Forgot your password?" and contact the office so they can reset two-factor sign-in.
+
+— The {{ tenant_name }} team

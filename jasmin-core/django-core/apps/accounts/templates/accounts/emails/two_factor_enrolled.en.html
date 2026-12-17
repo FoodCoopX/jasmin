@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Two-factor sign-in set up</title>
+  </head>
+  <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f1f1f; max-width: 560px; margin: 0 auto; padding: 24px;">
+    <h1 style="font-size: 22px; font-weight: 600; margin-bottom: 16px;">
+      Hi {{ user.first_name|default:"there" }},
+    </h1>
+
+    <p>
+      An authenticator app for two-factor sign-in was set up for your account at
+      {% if tenant_name %}<strong>{{ tenant_name }}</strong>{% else %}the platform{% endif %}
+      on {{ enrolled_at }}. From now on, signing in asks for a code from that app after
+      your password.
+    </p>
+
+    <p>
+      If this wasn't you, someone knows your password. Set a new one right away through
+      "Forgot your password?" and contact the office so they can reset two-factor sign-in.
+    </p>
+
+    <p style="color: #777; font-size: 13px; margin-top: 32px;">
+      — The {{ tenant_name }} team
+    </p>
+  </body>
+</html>

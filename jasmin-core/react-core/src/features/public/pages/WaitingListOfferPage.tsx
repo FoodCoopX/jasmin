@@ -135,7 +135,10 @@ export default function WaitingListOfferPage() {
   // backend's share_type_variation_string, which bakes in the untranslated
   // size so getShareTypeVariationSizeLabel can't localize it).
   const sizeLabel = data.variation_size
-    ? getShareTypeVariationSizeLabel(data.variation_size)
+    ? getShareTypeVariationSizeLabel(
+        data.variation_size,
+        data.variation_size_name,
+      )
     : "";
   const namePlusSize = [data.variation_name, sizeLabel]
     .filter(Boolean)

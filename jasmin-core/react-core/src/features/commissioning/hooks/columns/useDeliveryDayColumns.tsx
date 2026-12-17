@@ -10,6 +10,7 @@ import {
   decimalsForUnit,
   formatAmountForUnit,
 } from "@shared/utils";
+import { widthForNames } from "@shared/utils/nameColumnWidth";
 import { getShareTypeVariationSizeLabelPure } from "@hooks/index";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import type { ShareArticleOption } from "../useShareArticles";
@@ -20,6 +21,7 @@ import OffStepAmount from "../../components/OffStepAmount";
 import { fitsPackingStep, packingStep } from "../../utils/packingStep";
 import { planningRowUnit } from "../../utils/planningRow";
 import {
+  amountColumnCount,
   dayAvailableStockKey,
   dayCellTier,
   dayPlannedAmountKey,
@@ -116,6 +118,23 @@ export function useDeliveryDayColumns({
       );
     };
 
+    /** The width of an amount column under a size's header, which spans the
+     *  size's cells of one day, or of every day where the days stand together. */
+    const amountWidth = (
+      minWidth: string,
+      variation: ShareTypeVariationOption,
+      deliveryDay: DeliveryDay,
+    ) =>
+      widthForNames(minWidth, [variation.size_name], {
+        columns: weekMode
+          ? 1
+          : amountColumnCount(
+              showDaysTogether ? shareDeliveryDays : [deliveryDay],
+              variation.id!,
+              planningMode,
+            ),
+      });
+
     /** The whole-day amount cell of a (day, variation) pair. */
     const createBasicVariationColumn = (
       deliveryDay: DeliveryDay,
@@ -132,7 +151,7 @@ export function useDeliveryDayColumns({
         key,
         inputType: "positive_decimal2",
         align: "center",
-        width: AMOUNT_COLUMN_WIDTH,
+        width: amountWidth(AMOUNT_COLUMN_WIDTH, variation, deliveryDay),
         render: (value: unknown, record: TableRecord) =>
           renderVariationCell(value, record, variation.id as string),
       };
@@ -158,7 +177,7 @@ export function useDeliveryDayColumns({
           key: tourKey,
           inputType: "positive_decimal2",
           align: "center",
-          width: AMOUNT_COLUMN_WIDTH,
+          width: amountWidth(AMOUNT_COLUMN_WIDTH, variation, deliveryDay),
           render: (value: unknown, record: TableRecord) =>
             renderVariationCell(value, record, variation.id as string),
         };
@@ -180,7 +199,7 @@ export function useDeliveryDayColumns({
           key: stationKey,
           inputType: "positive_decimal2",
           align: "center",
-          width: "8em",
+          width: amountWidth("8em", variation, deliveryDay),
           render: (value: unknown, record: TableRecord) =>
             renderVariationCell(value, record, variation.id as string),
         };
@@ -359,7 +378,7 @@ export function useDeliveryDayColumns({
             const col = createBasicVariationColumn(
               shareDeliveryDays[0],
               variation,
-              getShareTypeVariationSizeLabelPure(variation.size, t),
+              getShareTypeVariationSizeLabelPure(variation.size, t, variation.size_name),
             );
             return varIndex === 0 ? col : withVariationStart(col);
           }),
@@ -387,7 +406,7 @@ export function useDeliveryDayColumns({
     if (showDaysTogether) {
       return shareTypeVariations.map(
         (variation: ShareTypeVariationOption, varIndex): EditableColumnConfig<TableRecord> => ({
-          title: getShareTypeVariationSizeLabelPure(variation.size, t),
+          title: getShareTypeVariationSizeLabelPure(variation.size, t, variation.size_name),
           dataIndex: variationColumnKey(variation.id!),
           key: variationColumnKey(variation.id!),
           className: varIndex === 0 ? "column-group-start" : "column-group-start column-variation-start",
@@ -412,7 +431,7 @@ export function useDeliveryDayColumns({
               const col = createVariationColumn(
                 deliveryDay,
                 variation,
-                getShareTypeVariationSizeLabelPure(variation.size, t),
+                getShareTypeVariationSizeLabelPure(variation.size, t, variation.size_name),
               );
               return varIndex === 0 ? col : withVariationStart(col);
             }),

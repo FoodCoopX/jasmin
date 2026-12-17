@@ -6,6 +6,7 @@ from ..constants import PURCHASE_DAY
 from ..errors import (
     HarvestAlreadyDocumented,
     OfferGroupNotFound,
+    PlotAlreadyExists,
     PurchaseAlreadyDocumented,
     PurchaseWithoutSellerAlreadyDocumented,
     ShareTypeVariationNotFound,
@@ -39,7 +40,16 @@ class _DecKwargs(TypedDict):
     decimal_places: int
 
 
-class PlotSerializer(DeletableMixin, serializers.ModelSerializer):
+class PlotSerializer(
+    UniqueConstraintErrorsMixin, DeletableMixin, serializers.ModelSerializer
+):
+    UNIQUE_CONSTRAINT_ERRORS = {
+        "plot_unique_active_name": (
+            PlotAlreadyExists,
+            "An active plot with this name already exists; deactivate it first.",
+        ),
+    }
+
     class Meta:
         model = Plot
         fields = "__all__"
@@ -191,8 +201,10 @@ class PurchaseSerializer(
         validators: list = []
 
     def validate(self, attrs):
-        if self.instance is None and attrs.get("day_number") is None:
-            # Purchases are weekly: a new one takes the slot its plan uses.
+        if self.instance is None or "day_number" in attrs:
+            # Purchases are weekly: each sits on the slot its plan uses, whatever
+            # day a client sends. On another day it would never net against the
+            # plan, and the stock would count both.
             attrs["day_number"] = PURCHASE_DAY
         return super().validate(attrs)
 

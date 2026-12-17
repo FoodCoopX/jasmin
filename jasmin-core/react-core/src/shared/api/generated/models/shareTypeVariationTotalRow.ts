@@ -13,13 +13,12 @@ Honest UNION of the view's two code paths (see the view's ``get``):
 
 * Logical path (``physical_share_type_variations`` falsy) →
   ``get_total_quantity_of_share_type_variations``: emits
-  ``share__share_type_variation_id``, ``share__share_type_variation__size``
-  and ``total_quantity``. It does NOT emit
-  ``share__share_type_variation__name``.
+  ``share__share_type_variation_id``, ``share__share_type_variation__size``,
+  ``share__share_type_variation__size_name`` and ``total_quantity``. It
+  does NOT emit ``share__share_type_variation__name``.
 * Physical path (``physical_share_type_variations`` truthy) →
-  ``get_physical_share_type_variation_totals``: emits the same three keys
-  PLUS ``share__share_type_variation__name`` (which falls back to the
-  variation's size — ``ShareTypeVariation`` has no ``name`` attribute).
+  ``get_physical_share_type_variation_totals``: emits the same four keys
+  PLUS ``share__share_type_variation__name`` (the size code again).
 
 ``share__share_type_variation__name`` is therefore the only path-specific
 key and is declared ``required=False`` + ``allow_null=True``.
@@ -30,6 +29,7 @@ physical path) → ``IntegerField``.
 export interface ShareTypeVariationTotalRow {
   share__share_type_variation_id: string;
   share__share_type_variation__size: string;
+  share__share_type_variation__size_name: string;
   /** @nullable */
   share__share_type_variation__name?: string | null;
   total_quantity: number;

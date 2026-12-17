@@ -28,12 +28,12 @@ from django.test import override_settings
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django_otp.oath import totp
-from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_tenants.utils import schema_context
 from rest_framework.request import Request
 from rest_framework.test import APIClient, APIRequestFactory
 
 from apps.accounts import tasks as axes_tasks
+from apps.accounts.models import TwoFactorDevice
 from apps.accounts.services import login_lockout, two_factor_service
 from apps.commissioning.tests.factories import JasminUserFactory
 from apps.shared.super_admin.models import SuperAdmin
@@ -136,20 +136,21 @@ def _run_burst_alert() -> MagicMock:
     return mail_admins
 
 
-def _current_code(device: TOTPDevice) -> str:
+def _current_code(device: TwoFactorDevice) -> str:
     return format(totp(device.bin_key, step=device.step, digits=device.digits), "06d")
 
 
-def _wrong_code(device: TOTPDevice) -> str:
+def _wrong_code(device: TwoFactorDevice) -> str:
     """Every digit of the current code shifted: not this window's code."""
     return "".join(str((int(digit) + 5) % 10) for digit in _current_code(device))
 
 
-def _enrol(user) -> TOTPDevice:
+def _enrol(user) -> TwoFactorDevice:
     two_factor_service.start_enrollment(user=user, issuer="Test")
-    pending = TOTPDevice.objects.get(user=user, confirmed=False)
-    two_factor_service.confirm_enrollment(user=user, code=_current_code(pending))
-    device = TOTPDevice.objects.get(user=user, confirmed=True)
+    pending = TwoFactorDevice.objects.get(user=user, confirmed=False)
+    with patch("apps.accounts.tasks.send_sign_in_email"):
+        two_factor_service.confirm_enrollment(user=user, code=_current_code(pending))
+    device = TwoFactorDevice.objects.get(user=user, confirmed=True)
     # The confirmation spent this window's code; the tests sign in with it.
     device.last_t = -1
     device.save(update_fields=["last_t"])

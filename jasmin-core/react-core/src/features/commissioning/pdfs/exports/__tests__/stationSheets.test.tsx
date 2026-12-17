@@ -35,6 +35,7 @@ import { styleOf } from "@features/commissioning/pdfs/__tests__/pdfDomPrimitives
 import DeliveryStationDetailsPDF from "../DeliveryStationDetailsPDF";
 import { pdfTheme } from "../pdfTheme";
 import StationContentsPDF from "../StationContentsPDF";
+import { StationDeliveryNotePage } from "../StationDeliveryNotePDF";
 
 const t = ((key: string, options?: { count?: number }) =>
   options?.count === undefined
@@ -147,6 +148,39 @@ describe("StationContentsPDF", () => {
     expect(textOf(vegetables)).toContain("Carrots500g");
     expect(textOf(vegetables)).toContain("Leek · large");
     expect(within(vegetables).getByText("The thin ones")).toBeInTheDocument();
+  });
+
+  it("prints a size's name in the share type's type at most, smaller where a longer title needs the room", () => {
+    // The article count stands under the title and takes its width too.
+    const shortCounts = ((key: string) =>
+      key.endsWith("article_count") ? "2 articles" : key) as unknown as TFunction;
+    const named = (marksKind: boolean, shareTypeName: string, sizeLabel: string) => {
+      const page = noticePage(marksKind);
+      const { unmount } = render(
+        <StationContentsPDF
+          pages={[
+            { ...page, cards: [{ ...page.cards[0], shareTypeName, sizeLabel }] },
+          ]}
+          tenant={TENANT}
+          t={shortCounts}
+        />,
+      );
+      const { fontSize, fontWeight } = styleOf(screen.getByText(sizeLabel));
+      const title = styleOf(screen.getByText(shareTypeName)).fontSize;
+      unmount();
+      return { fontSize: Number(fontSize), fontWeight, title };
+    };
+
+    expect(named(false, "Vegetables", "S")).toMatchObject({ fontSize: 21, title: 12 });
+    expect(named(false, "Vegetables", "Familienkiste")).toEqual({
+      fontSize: 12,
+      fontWeight: 700,
+      title: 12,
+    });
+    const squeezed = named(true, "Milchprodukteauswahl", "mittelmittelmittel");
+    expect(squeezed.fontSize).toBeLessThan(12);
+    expect(squeezed.fontSize).toBeGreaterThanOrEqual(6);
+    expect(squeezed.title).toBe(12);
   });
 
   it("heads a boxed share with a solid green rule and a loose one with a dashed one, on no filled band", () => {
@@ -329,6 +363,7 @@ describe("StationContentsPDF", () => {
 const HONEY: PackingBoxesMatrixAddOn = {
   variation_id: "var-honey",
   size: "ONE_SIZE",
+  size_name: "",
   sort_order: 1,
   share_type_id: "st-honey",
   share_type_short_name: "Honey",
@@ -344,6 +379,7 @@ const vegetableColumn = (
   key: `combo_veg-${size}|${addOns.map((addOn) => addOn.variation_id).join("-")}`,
   base_variation_id: `veg-${size}`,
   base_size: size,
+  base_size_name: "",
   base_sort_order: 1,
   base_share_type_id: "st-veg",
   base_share_type_name: "Vegetables",
@@ -450,6 +486,43 @@ describe("DeliveryStationDetailsPDF", () => {
     expect(styleOf(columnOf("commissioning.M")).borderLeftColor).toBe(
       pdfTheme.colors.sheet.guide,
     );
+  });
+
+  it("labels a column with its size's name where it has one, a named add-on in one size too", () => {
+    const named = {
+      ...vegetableColumn("M", 1, {
+        addOns: [{ ...HONEY, size_name: "Jar" }],
+      }),
+      base_size_name: "Family box",
+    };
+    const { container } = render(
+      <DeliveryStationDetailsPDF
+        pages={[
+          {
+            ...pickupPage,
+            columns: [SMALL, named],
+            rows: [{ id: "ana", name: "Ana Example", [named.key]: 1 }],
+          },
+        ]}
+        packingMode="BOXES"
+        tenant={TENANT}
+        t={t}
+      />,
+    );
+
+    const header = Array.from(
+      container.querySelectorAll<HTMLElement>("[data-fixed='true']"),
+    )[1];
+    const code = within(header).getByText("commissioning.S");
+    const name = within(header).getByText("Family box");
+    expect(within(header).getByText("+ Honey Jar")).toBeInTheDocument();
+    // The name is smaller than the code, its column as wide.
+    expect(styleOf(code).fontSize).toBe(15);
+    expect(Number(styleOf(name).fontSize)).toBeLessThanOrEqual(10);
+    const [, codeColumn, nameColumn] = Array.from(header.children);
+    expect(codeColumn).toContainElement(code);
+    expect(nameColumn).toContainElement(name);
+    expect(styleOf(nameColumn).width).toBe(styleOf(codeColumn).width);
   });
 
   it("counts a combination without a base as loose when all its add-ons are", () => {
@@ -601,5 +674,27 @@ describe("DeliveryStationDetailsPDF", () => {
     expect(
       screen.getAllByText("commissioning.pickup_sheet.loose_chip"),
     ).toHaveLength(1);
+  });
+});
+
+describe("StationDeliveryNotePage", () => {
+  it("names each box by its size's name where it has one, by its size otherwise", () => {
+    const named = { ...vegetableColumn("M", 1), base_size_name: "Family box" };
+    render(
+      <StationDeliveryNotePage
+        stationName="Farm shop"
+        recipient={[]}
+        sheetDate={SHEET_DATE}
+        boxes={[SMALL, named]}
+        details={{ sender: ["Green Acres"], organicControlNumber: "", crateNameOfVariation: {} }}
+        tenant={TENANT}
+        t={t}
+      />,
+    );
+
+    // Both have the page's width, and print in the same type.
+    for (const label of ["Vegetables commissioning.S", "Vegetables Family box"]) {
+      expect(styleOf(screen.getByText(label))).toMatchObject({ fontSize: 11.25, flex: 1 });
+    }
   });
 });

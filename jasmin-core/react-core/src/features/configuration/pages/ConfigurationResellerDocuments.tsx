@@ -14,9 +14,11 @@ const ResellerDocPreviewButtons = lazy(
 import { SettingsCategory } from "@features/configuration/components/SettingsRenderer";
 import SettingsPage from "@features/configuration/components/SettingsPage";
 import TenantFieldCard from "@features/configuration/components/TenantFieldCard";
+import { useCapability } from "@hooks/configuration/useCapability";
 
 export default function ConfigurationResellerDocuments() {
   const { t } = useTranslation();
+  const hasEmailTemplates = useCapability("email_templates");
 
   const settingsConfig = useMemo<SettingsCategory[]>(
     () => [
@@ -158,8 +160,12 @@ export default function ConfigurationResellerDocuments() {
             key: "order_instructions_offer_reseller",
             label: t("settings.reseller.offer_order_instructions"),
             type: "richtext",
+            // Without editable templates, the offer email lists the offers
+            // and closes with this text.
             description: t(
-              "settings.reseller.offer_order_instructions_description",
+              hasEmailTemplates
+                ? "settings.reseller.offer_order_instructions_description"
+                : "settings.reseller.offer_order_instructions_description_with_email",
             ),
             defaultValue: "",
             placeholderKey:
@@ -364,7 +370,7 @@ export default function ConfigurationResellerDocuments() {
         ],
       },
     ],
-    [t],
+    [t, hasEmailTemplates],
   );
 
   return (

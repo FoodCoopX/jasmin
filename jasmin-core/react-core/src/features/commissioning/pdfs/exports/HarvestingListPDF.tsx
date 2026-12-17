@@ -19,6 +19,7 @@ import {
   type VariationTotal,
 } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
+import { keepWordsWhole, printsAsName } from "./shareSizeText";
 import { rowStyle, sheetStyles } from "./sheetBase";
 
 const { sheet } = pdfTheme.colors;
@@ -52,6 +53,12 @@ const styles = StyleSheet.create({
     borderWidth: 0.75,
     borderColor: sheet.accent,
     borderRadius: 3,
+  },
+  // Beside sizes with names, which need more lines, the crates keep the width
+  // their heading needs.
+  keepsWidth: {
+    flexShrink: 0,
+    maxWidth: "50%",
   },
   counts: {
     flexDirection: "row",
@@ -200,16 +207,33 @@ interface Count {
   /** What the label belongs to, printed quieter before it. */
   prefix?: string;
   label: string;
+  /** Whether the label is a share size's name. */
+  named?: boolean;
   count: number;
 }
 
-function CountGroup({ label, counts }: { label: string; counts: Count[] }) {
+function CountGroup({
+  label,
+  counts,
+  keepsWidth,
+}: {
+  label: string;
+  counts: Count[];
+  keepsWidth: boolean;
+}) {
   return (
-    <View style={styles.countGroup}>
+    <View
+      style={
+        keepsWidth ? [styles.countGroup, styles.keepsWidth] : styles.countGroup
+      }
+    >
       <Text style={sheetStyles.columnLabel}>{label}</Text>
       <View style={styles.counts}>
         {counts.map((count) => (
-          <Text key={count.key}>
+          <Text
+            key={count.key}
+            hyphenationCallback={count.named ? keepWordsWhole : undefined}
+          >
             {count.prefix && (
               <Text style={styles.countPrefix}>{`${count.prefix} `}</Text>
             )}
@@ -237,7 +261,7 @@ function SheetSummary({
   const severalShareTypes =
     new Set(variationsTotals.map((variation) => variation.shareTypeName)).size >
     1;
-  const groups = [
+  const groups: { key: string; label: string; counts: Count[] }[] = [
     {
       key: "crates",
       label: t("commissioning.needed_harvesting_crates"),
@@ -253,16 +277,29 @@ function SheetSummary({
       counts: variationsTotals.map((variation) => ({
         key: String(variation.id ?? variation.size),
         prefix: severalShareTypes ? variation.shareTypeName : undefined,
-        label: getShareTypeVariationSizeLabelPure(variation.size, t),
+        label: getShareTypeVariationSizeLabelPure(
+          variation.size,
+          t,
+          variation.sizeName,
+        ),
+        named: printsAsName(variation.sizeName, t),
         count: Number(variation.totalQuantity),
       })),
     },
   ].filter((group) => group.counts.length > 0);
   if (groups.length === 0) return null;
+  const namesSizes = variationsTotals.some((variation) =>
+    printsAsName(variation.sizeName, t),
+  );
   return (
     <View style={styles.summary}>
       {groups.map((group) => (
-        <CountGroup key={group.key} label={group.label} counts={group.counts} />
+        <CountGroup
+          key={group.key}
+          label={group.label}
+          counts={group.counts}
+          keepsWidth={namesSizes && group.key === "crates"}
+        />
       ))}
     </View>
   );

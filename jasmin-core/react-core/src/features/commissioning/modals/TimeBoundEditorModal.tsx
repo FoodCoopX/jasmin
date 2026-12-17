@@ -7,7 +7,12 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { EditableTable, gatedByPermission, wrapApiFunctions } from "@shared/tables";
+import {
+  EditableTable,
+  gatedByPermission,
+  gatedByPermissionOnlyEdit,
+  wrapApiFunctions,
+} from "@shared/tables";
 import type {
   ApiFunctions,
   EditableColumnConfig,
@@ -63,6 +68,9 @@ export interface TimeBoundEditorModalProps<T, TCreate = T, TUpdate = TCreate> {
   pagination?: boolean;
 
   columns: EditableColumnConfig<TableRecord>[];
+  /** The rows come from elsewhere: they can be edited, but not added or
+   *  deleted. */
+  editOnly?: boolean;
 
   listHook: ListHook<T, Record<string, string>>;
   getListQueryKey: GetListQueryKey<Record<string, string>>;
@@ -93,6 +101,7 @@ export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>(
   intro,
   pagination = true,
   columns,
+  editOnly = false,
   listHook,
   getListQueryKey,
   api,
@@ -102,7 +111,7 @@ export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>(
   const { isOffice } = useRoles();
   const permissions = useMemo(
     () => ({
-      ...gatedByPermission(isOffice),
+      ...(editOnly ? gatedByPermissionOnlyEdit : gatedByPermission)(isOffice),
       // A row may say it is past changing, as a price that has ended does.
       canEditRecord: (record: TableRecord) =>
         (record as Record<string, unknown>).can_be_edited !== false,
@@ -111,7 +120,7 @@ export default function TimeBoundEditorModal<T, TCreate = T, TUpdate = TCreate>(
         return (record as Record<string, unknown>).can_be_deleted !== false;
       },
     }),
-    [isOffice],
+    [editOnly, isOffice],
   );
 
   const listParams = useMemo(

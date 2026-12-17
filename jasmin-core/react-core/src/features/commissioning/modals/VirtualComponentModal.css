@@ -6,7 +6,10 @@
   padding: 12px;
 }
 
+/* The quantity goes below a size's name that leaves it no room. */
 .virtual-components-row {
+  flex-wrap: wrap;
+  gap: 4px 8px;
   padding: 8px 0;
   border-bottom: 1px solid var(--color-bg-hover);
 }

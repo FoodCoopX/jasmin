@@ -1,10 +1,10 @@
 /**
  * ``BulkSendDocumentsButton`` sends only the selected orders whose invoice or
  * delivery note is finalized, under the page's document model, and follows
- * the enqueued job in the progress drawer.
+ * the enqueued job, or the send it carries on itself, in the progress drawer.
  */
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,17 +26,24 @@ vi.mock("@shared/api/generated/commissioning/commissioning", () => ({
   commissioningBulkSendDocumentsViaEmailCreate: sendMock,
 }));
 
+const { notify } = vi.hoisted(() => ({
+  notify: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+}));
+vi.mock("@shared/utils/notify", () => ({ default: notify }));
+
 vi.mock("@shared/ui/JobProgressDrawer", () => ({
   JobProgressDrawer: ({
     jobId,
+    job,
     onClose,
   }: {
     jobId: string | null;
+    job?: { status: string } | null;
     onClose: () => void;
   }) =>
-    jobId ? (
+    jobId || job ? (
       <div data-testid="job-drawer">
-        {jobId}
+        {jobId ?? job?.status}
         <button onClick={onClose}>close-drawer</button>
       </div>
     ) : null,
@@ -139,5 +146,38 @@ describe("BulkSendDocumentsButton", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("job-drawer")).not.toBeInTheDocument();
+  });
+
+  it("sends the rest with the same model where no job runs, and leaves the failures to the drawer", async () => {
+    const answer = { total_processed: 1, successful: 0, failed: 1, results: [] };
+    sendMock
+      .mockReset()
+      .mockResolvedValueOnce({
+        ...answer,
+        errors: [{ order_id: "ord-1", success: false, error: "No email address" }],
+        remaining_ids: ["ord-2"],
+      })
+      .mockResolvedValueOnce({ ...answer, errors: [], remaining_ids: [] });
+    render(
+      <BulkSendDocumentsButton
+        model="invoice"
+        rows={[row("ord-1", { invoice: true }), row("ord-2", { invoice: true })]}
+        selectedIds={["ord-1", "ord-2"]}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "resellers.send_via_email_resellers" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.getByTestId("job-drawer")).toHaveTextContent("done"),
+    );
+    expect(sendMock.mock.calls).toEqual([
+      [{ ids: ["ord-1", "ord-2"], model: "invoice" }],
+      [{ ids: ["ord-2"], model: "invoice" }],
+    ]);
+    expect(notify.warning).not.toHaveBeenCalled();
   });
 });

@@ -238,7 +238,9 @@ export default [
     },
   },
   // Test files print diagnostics, so they may use bare console freely. Placed
-  // last so it overrides the no-console rules above for these files.
+  // last so it overrides the no-console rules above for these files. A probe
+  // component hands a hook's value out by assigning a module-scoped variable,
+  // which the globals rule refuses in app code.
   {
     files: [
       '**/__tests__/**',
@@ -247,6 +249,7 @@ export default [
     ],
     rules: {
       'no-console': 'off',
+      'react-hooks/globals': 'off',
     },
   },
   // Layer boundary: ``shared/`` is the bottom layer — it must not reach UP

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useCommissioningOffersList } from "@shared/api/generated/commissioning/commissioning";
 import { DownloadIcon } from "@shared/icons";
 import { useDateFormat, useTenant } from "@hooks/index";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { formatWeekLabel, generatePdfFilename } from "@shared/utils";
 import { resolveOfferTiers } from "@features/commissioning/hooks";
 import OfferPDF from "./OfferPDF";
@@ -34,6 +35,7 @@ export default function OfferPDFGenerator({
   pricesPerPU = false,
 }: OfferPDFGeneratorProps) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { tenant, getSetting, logoUrl, bioLogoUrl } = useTenant();
   const { dateFormat } = useDateFormat();
   const { tenantSettings, footerSettings, currencySymbol, lineSettings } =
@@ -53,7 +55,7 @@ export default function OfferPDFGenerator({
 
   // Use same translation as Offers.tsx instead of hardcoded "T1", "T3", "T5"
   const tierLabels = finalTiers.map(
-    (tier) => t("commissioning.tier", { tier }) || `T${tier}`,
+    (tier) => tenantT("commissioning.tier", { tier }) || `T${tier}`,
   );
 
   const { data: offers, isLoading: loading, error: queryError } = useCommissioningOffersList(
@@ -90,12 +92,12 @@ export default function OfferPDFGenerator({
 
   if (!pdfData) return null;
 
-  const fileName = `${generatePdfFilename([t("commissioning.offer"), year, formatWeekLabel(delivery_week, t), `OG${offerGroupId}`])}.pdf`;
+  const fileName = `${generatePdfFilename([tenantT("commissioning.offer"), year, formatWeekLabel(delivery_week, tenantT), `OG${offerGroupId}`])}.pdf`;
 
   const pdfComponent = (
     <OfferPDF
       data={pdfData as never}
-      t={t}
+      t={tenantT}
       resellerInfo={resellerInfo}
       resellers={resellers}
       tierLabels={tierLabels}

@@ -7,6 +7,453 @@ refactors, tests and tooling stay in the commit log.
 
 ## Unreleased
 
+## v2026.12.16
+
+### Before or after deploying
+
+- A new migration adds two columns to the share contents and fills them for
+  the share planning finalized so far, with the articles' and delivery
+  stations' percentages of the day it runs (see below).
+- Another migration makes the name, unit and "purchased" flag unique among
+  the active share articles, extra articles included, ignoring upper and lower
+  case (see below). It stops the deploy, before anything changes, while two
+  active articles share all three: deactivate one of them first, in the share
+  article list, or in the extra article list where `has_extra` is true (an
+  extra twins with another extra or with a piece-counted share article). To
+  find them, run for each tenant schema
+  `SELECT lower(name), default_movement_unit, is_purchased, bool_or(is_extra) AS has_extra, count(*) FROM "<schema>".commissioning_sharearticle WHERE is_active GROUP BY 1, 2, 3 HAVING count(*) > 1;`
+- A third migration makes the names of the crates, the storages and the
+  commissioning plots unique among the active ones of each list, ignoring
+  upper and lower case (see below). It stops the deploy, before anything
+  changes, while two active ones of a list share a name: deactivate or rename
+  one of them first. To find them, run for each tenant schema
+  `SELECT 'crate', lower(name), count(*) FROM "<schema>".commissioning_crate WHERE is_active GROUP BY 2 HAVING count(*) > 1 UNION ALL SELECT 'storage', lower(name), count(*) FROM "<schema>".commissioning_storage WHERE is_active GROUP BY 2 HAVING count(*) > 1 UNION ALL SELECT 'plot', lower(name), count(*) FROM "<schema>".commissioning_plot WHERE is_active GROUP BY 2 HAVING count(*) > 1;`
+- `scripts/update.sh` now reads GitHub's answer about CI with jq. Install it
+  on the server once: `sudo apt-get install jq`. The update that brings this
+  change still runs the old script; the next one stops, naming that command,
+  while jq is missing. `scripts/bootstrap-server.sh` installs it on a new
+  server.
+- `scripts/init-env.sh` is gone. It had been disabled, since a new `.env`
+  would mint new keys that no encrypted backup or PII column could be read
+  with. A replacement server restores the saved `.env`, and a new deployment
+  starts from `.env.example`.
+- The Content Security Policy of the tenant and admin hosts is now enforced
+  instead of only reported (`nginx/security_headers.conf`,
+  `nginx/security_headers_admin.conf`): browsers refuse what it doesn't
+  allow, such as scripts, frames or API calls from other origins. If your
+  installation added any, for example in a farm's own privacy policy or in
+  a changed frontend, add their origins to the policy before deploying, or
+  look for `csp.violation` lines in the backend log, which are still written.
+  To go back to reporting only, rename the header to
+  `Content-Security-Policy-Report-Only` in both files and restart the gateway.
+- `scripts/deploy.sh` now starts Uptime Kuma with the core stack. Its admin UI
+  is published on the host's loopback only (`127.0.0.1:3001`) and is reached
+  through `ssh -L 3001:localhost:3001 <host>`. Create the admin account there,
+  add a notification channel (email, say) as the default for new monitors —
+  without one a monitor turns red and tells nobody — and add monitors: each
+  tenant host, `https://<domain>/health/ready/` with certificate expiry, and
+  two push monitors, "backup" (interval 25 h) and "huey" (interval 5 min, so
+  that a deploy's huey restart doesn't raise a false alarm). Put their push
+  URLs in `.env`, with the internal host name, as `KUMA_PUSH_BACKUP_URL` and
+  `KUMA_PUSH_HUEY_URL`
+  (`http://uptime-kuma:3001/api/push/<token>`), then
+  `docker compose up -d huey backup`. The nightly backup then reports "up"
+  once its dump is verified and every off-host copy went through, and "down"
+  when a copy failed; huey reports every minute. Docker marks a wedged huey
+  unhealthy but doesn't restart it, so the huey monitor is what raises the
+  alarm. Kuma runs on the same server, so add one check from another machine
+  on `/health/ready/` as well.
+- GlitchTip's web UI is published on `127.0.0.1:8004` as well, and deploy
+  starts it once its `glitchtip` database exists (the steps are in the
+  GlitchTip comment in `docker-compose.yml`). Until then it stays stopped.
+- A migration moves the two-factor secrets and recovery codes into encrypted
+  columns and empties django-otp's plaintext tables; every authenticator and
+  every unused recovery code keeps working. It empties them with `TRUNCATE`,
+  so while `APP_DB_USER` is set, check before deploying that this role owns
+  them in every tenant schema:
+  `PGOPTIONS='-c search_path=pg_catalog' psql -c "SELECT schemaname, tablename, tableowner FROM pg_tables WHERE tablename LIKE 'otp\_%';"`
+  Keep `FIELD_ENCRYPTION_KEY` backed up: without it, every user with
+  two-factor sign-in needs an admin reset. `rotate_field_encryption` covers
+  the new columns. Rolling back past this release switches two-factor sign-in
+  off until it is deployed again: users sign in with the password alone, and
+  roles in `TWO_FACTOR_REQUIRED_ROLES` are made to set up an authenticator,
+  which the old release stores in clear. Deployed forward again, the
+  authenticators from before the rollback work again, and those set up or
+  reset while rolled back don't: such a setup or admin reset has to be done
+  again. Then empty the old tables, so that no secret stays in clear, for
+  each tenant schema:
+  `PGOPTIONS='-c search_path=pg_catalog' psql -c 'TRUNCATE "<schema>".otp_static_statictoken, "<schema>".otp_static_staticdevice, "<schema>".otp_totp_totpdevice;'`
+- `scripts/deploy.sh` now lists the databases a restore left behind
+  (`<db>_pre_restore_<time>`, `<db>_restore`, `<db>_restored_<time>`) with
+  their size. They hold personal data no erasure reaches: drop each
+  once it is no longer needed. `backups/restore.sh` now refuses a second run
+  while one is running, a dump made with `pg_dump --create` or `pg_dumpall`, a
+  disk with less room free than the live database and the dump together
+  (`-e ALLOW_LOW_DISK=1` overrides it), and a restored copy without tables.
+  The ledger refresh right before the swap refuses it when it reaches less
+  than the refresh at the start: a tenant whose deletion log could be read
+  then and no longer can, or a refresh that fails after one that worked
+  (`backup.sh ledger --strict`, which exits 3 when it merged all tenants but
+  those it could not read, and names them). A backup image from before this
+  release, such as the one a rollback starts, can't name them: the restore
+  warns that it then can't tell. The `restore.sh` header now
+  starts with rolling the release back when the restore undoes a deploy, and
+  the swap back it prints keeps the restored copy under a name no later
+  restore drops.
+  The GDPR ledger export runs one at a time, and retries an encryption or
+  off-host push that failed, even when the ledger hasn't changed since.
+- A migration adds an empty name column to the share type sizes, with a
+  database default, so nothing needs doing around the deploy (see below).
+- Where a share size is composed of others, run
+  `docker compose exec backend python manage.py recompute_virtual_size_shares`
+  once after the deploy, at a quiet time and not while an import runs. It
+  corrects harvest and stock from last week on, where such a size could be
+  counted twice (see below).
+- The connection to a farm's mail server is now built differently: after the
+  deploy, send a test email from Configuration → Email.
+- Six more migrations change no stored rows and need nothing around the
+  deploy: they let a user be deleted who created or finalized something, widen
+  four text columns, let a replaced import file be uploaded again, and add the
+  table for the sent offer PDFs (see below).
+- After the deploy, reload the offers page in every open browser tab before
+  sending offers: a page loaded before it doesn't create the PDFs, and its
+  sends are reported as failed.
+
+### Behaviour changes
+
+- Every offer email carries the offer as a PDF, in the layout of the PDF
+  download: the reseller's own copy, without offers made for another reseller.
+  The PDF is kept exactly as it was sent, also when prices change later, and
+  the list of resellers under the offers links to it. It is deleted after six
+  full calendar years. A reseller whose PDF is missing is reported as failed
+  and gets no email, and so is one the group has no finalized offer with a
+  price for. The shipped email texts mention the PDF; a text a farm changed
+  under "Email templates" stays as it is.
+- Every PDF is written in the farm's language, whatever language the person
+  creating it uses: offers, delivery notes, invoices (with their e-invoice
+  data), the printed lists and the labels, their file names included. PDFs
+  stored before this update stay as they are. When the farm's language can't be
+  loaded, for example on a lost connection, no delivery note or invoice is
+  finalized, no invoice cancelled and no offer sent; a message asks to reload
+  the page.
+- Creating an invoice or a summary invoice on the invoices page from a delivery
+  note that is still a draft finalizes the delivery note, and now stores its
+  PDF too. Without it, the delivery note could not be sent by email. For a
+  delivery note finalized that way before, finalizing its invoice on that page
+  stores the missing PDF; a summary invoice does so for its deliveries in the
+  year shown.
+- Emails show names with an "&" correctly in the subject and in the plain-text
+  part: "Müller & Söhne" instead of "Müller &amp; Söhne". Links in the
+  plain-text part are no longer altered that way either.
+- When invoices, delivery notes, offers or reminders are sent to several
+  resellers at once, the result list gives the reason an email was not sent in
+  the language of the person reading it, no longer always in English; only
+  an unexpected technical error still comes in English.
+- A size without a name shows as everywhere else in the app in the list of
+  charges, a member's payment plan and the share weights CSV: "HALB", "GANZ" or
+  "X" in German instead of "Half", "Full" or "Onesize", and "XL" instead of
+  "Xl".
+- The share planning's "sum € per share" row compares a size without a sum of
+  article prices with its net price per delivery, worked out from the gross
+  price and its tax rate, so the comparison stays net like the articles it
+  sums.
+- When jasmin runs inside a host application that syncs the share types, the
+  sizes table shows the prices button again. The prices dialog there shows the
+  host's price net of tax and lets the office set only the sum of article
+  prices of the rows the host brought; the solidarity and trial prices, their
+  switches and the dialog's introduction are left out.
+- In a size's prices dialog the sum of article prices can be changed only on a
+  current or future row; a row that ended before today keeps its sum.
+- Each row of a share type's sizes can carry a name, such as "Familienkiste",
+  set in a new column of the sizes dialog. Wherever the size is shown — office
+  pages, member and public pages, printed lists, emails, CSV exports, the
+  payments texts — the name stands in its place ("Gemüse - Familienkiste"
+  instead of "Gemüse - S"). On screen a
+  table's columns grow with the longest name they show, in the lists of
+  subscriptions and deliveries up to a limit where a longer name wraps, and a
+  table that gets too wide scrolls sideways. Printed lists fit a name to its column: in smaller
+  type, broken between words, and inside a word only where it doesn't fit
+  otherwise. A new row of a size starts with the name of the row it follows.
+  The share weights CSV keeps one column per size and heads it with the name of
+  the size's last row in the range. When jasmin runs inside a host application,
+  the name comes with the synced sizes and can't be changed in jasmin, and the
+  sizes dialog shows the name instead of the size code.
+- The table of share types ends with the active sizes, one below the other, and
+  a green edit button beside them opens the sizes dialog. There, a size's target
+  weights open from a button of the same kind. Both replace the labelled
+  buttons.
+- A composite size can be made up of any other size of its share type, not only
+  smaller ones. The sizes dialog shows what it is made of in its row ("made of
+  2 × M + 1 × S"). A size that is part of a composite size can't be made
+  composite itself, nor can a later row of it while the composite size runs, and
+  a size that is composite in some of those weeks can't become a part; the
+  planning dropped such a part without a word.
+  Existing sizes nested like this keep working as before; take the part out of
+  the outer size to have it planned.
+- After an upload of weekly share amounts, the estimate copied into the
+  following week no longer includes share types with no delivery in that week,
+  such as a share every other week.
+- With the weekly share amounts imported, a week whose import is empty because
+  nothing is delivered then stays empty when the week before is imported
+  again, instead of getting that week's amounts back as an estimate. Amounts
+  wrongly estimated into such a week are removed with the next upload, or the
+  next visit inside a host application, from last week on.
+- A file for the weekly share amounts that a later one replaced can be uploaded
+  and applied again, for example to undo a correction. A file whose header row
+  lacks required columns is refused even without other rows, and the missing
+  columns are named once for the file instead of on every row.
+- A delivery station added to weeks already planned now gets their planned
+  amounts. If its pickup day moved, it keeps its own amounts from the day it
+  left; otherwise it gets those of the day's other stations where they all
+  have the same, else the long-term plan. The same goes for a station day that
+  starts earlier, ends later or is reopened. Amounts the station already has
+  are never changed, and weeks before the current one stay as they are. Weeks
+  already missing a station's amounts aren't filled in: save their planning
+  once.
+- A new validity period for a station day that is still running, for a new
+  capacity say, no longer brings back articles the office had removed from the
+  planning of its weeks.
+- Composing a share size of others after its contents were planned no longer
+  counts its shares twice in harvest and stock, and dissolving it counts them
+  under the size itself again.
+- Emails go out correctly when the sender name contains a dot, a comma or
+  similar characters, such as "Hof e.V.".
+- The farm's phone number may have up to 50 characters, a delivery station's
+  short name 200, a share type's short name 128 and an external code of the
+  share import 300.
+- When jasmin runs inside a host application, the delivery days page explains
+  how a pickup location's delivery day follows from its pickup times there.
+- jasmin starts inside a host application that brings its own user accounts
+  without changes to its code. Sensitive actions there don't ask for the
+  password again; the user's role decides.
+- Inside a host application, emails to resellers work: single invoices and
+  delivery notes, the copy to accounting, the test email, and the bulk sends
+  of offers, documents and payment reminders. They use the shipped texts. The
+  offer email lists the finalized offers with amounts and prices instead of a
+  link to the order page, and ends with the order instructions from the
+  settings or, without any, asks for a reply; check that text, as it was
+  written for the offer PDF. A bulk send shows its progress in a window that
+  has to stay open: closing it stops after the emails under way, and what
+  already went out is skipped the next time, a payment reminder only on the
+  same day. The email templates, the email log and the hourly limit don't
+  exist there and are no longer shown.
+- Inside a host application, a person who imported share amounts, or who
+  created, cancelled or finalized something in jasmin, can be deleted there.
+  The records stay, also finalized documents; only the name of who did it
+  becomes empty.
+- Inside a host application, a change that was taken back no longer imports
+  that week again on every visit, and a week that becomes empty several times
+  no longer ends in a server error.
+- Inside a host application, the validity dates of the synced share types and
+  sizes are still shown but can't be edited any more, as the host sets them,
+  and the reseller list shows no login status and offers no invitation.
+- A Redis that stops answering without closing its connections no longer hangs
+  the app: a cache call or Huey's queue read gives up after 5 seconds (2 to
+  connect), so requests fail with an error and the readiness check reports the
+  cache, instead of every request thread waiting until Redis comes back.
+- Several pages and dialogs no longer flash default values for a moment while
+  they open: the settings pages, the weekly staff plan, the order and day
+  pickers and the language and theme on sign-in show the right values from the
+  start. The rich-text editor keeps unsaved edits when the interface language
+  changes while it is open, and the two-factor setup never shows the QR code of
+  an earlier setup attempt.
+- Erasing a person under the GDPR also removes their two-factor
+  authenticator and recovery codes.
+- An admin can reset another user's two-factor authentication on the users
+  page ("Reset 2FA"), for someone who lost both the authenticator app and the
+  recovery codes. It asks for the admin's password first (and the
+  authenticator code too while `STEP_UP_REQUIRES_TOTP` is on), and it is not
+  offered for the admin's own account. Each reset writes a
+  `2fa.reset_by_admin` line with both users' ids to the backend log.
+- Setting up two-factor authentication now sends the account's owner an email
+  in their language, so a setup made by someone with a stolen password doesn't
+  go unnoticed. It also goes out while onboarding mode is on, and an admin can
+  adjust its text under "Email templates – General" ("Two-factor sign-in set
+  up"). A tenant without its own SMTP server sends none.
+- An active share article or extra article with the name, unit and
+  "purchased" flag of another active one is refused, now regardless of upper
+  or lower case, and also in the CSV import: the row is reported and the
+  existing article stays as it was. The import only ever creates articles; it
+  never overwrites one.
+- An article in use keeps its name, unit and "purchased" flag; to change one,
+  deactivate the article and create its successor under the same name.
+  Reactivating the old one is refused while the successor is active.
+- Two active crates, storages or commissioning plots can no longer share a
+  name, ignoring upper and lower case; an inactive one's name can be taken
+  again. Before, these lists refused a repeated name only in the same case,
+  but also an inactive one's.
+- A crate in use keeps its name, as delivery notes and invoices show it; to
+  rename one, deactivate it and create a new crate.
+- A number or other value that must be unique, such as an article number,
+  is refused in the office's language when another record already has it, in
+  the lists and in the CSV import; the import's list of failed rows names the
+  column that value is in.
+- The share article, extra article and crate lists lock those cells only
+  while other records use the article or crate, the rule saving follows: one
+  that has nothing but its prices can still be renamed there, and an article
+  used only in the share planning shows its cells locked instead of refusing
+  the save.
+- Each list's description says what has to be unique in it, such as a name
+  or a number, and whether inactive entries count.
+- "Create offer proposal" no longer fails when an article in the week's
+  forecast has a description longer than 40 characters. Before, one such
+  article stopped the proposal for the whole week, every offer group
+  included. Offers and the order, delivery-note and invoice lines now take an
+  article's description whole, up to its 500 characters; a line refused more
+  than 200 before.
+- The GDPR data export no longer has a login-history section, which was
+  always empty: sign-ins go to the security log, kept up to a year, not to the
+  database. The default privacy policy now says so and offers a copy of a
+  member's entries on request; a farm with its own privacy policy may want to
+  add the same.
+- A customer's GDPR export and erasure no longer take in mail just because it
+  went to an address on their contact, which the customer can set to anyone's:
+  they take the mail linked to the customer's records, and mail to the login and
+  invoice addresses. Offer emails are now linked to the customer they went to,
+  so they stay in; offer emails sent before this update and to a contact
+  address other than the login's are left out of both, export and erasure,
+  until they expire after 90 days.
+- Uploading a member or cooperative-share list again no longer adds anything a
+  second time. A member row whose names, email addresses and birth date match an
+  existing member's is skipped as already imported, as is a person the file
+  lists twice. A cooperative-share row is skipped when its member already held
+  cooperative shares before the upload, even if the amounts in the file were
+  changed; further shares for that member go in through the cooperative-share
+  list. The preview shows the skipped rows before anything is saved.
+- Copying a week of the weekly staff plan now also puts back the employees
+  an entered absence took out of the source week. Each returns to the cells
+  they held on that weekday in the latest of the eight weeks before it, as
+  long as they are not absent again in the new week. A cell someone else
+  already holds, such as a stand-in, moves to the next free row of its
+  category; nobody is taken out. The message after the copy names who came
+  back, and a warning those for whom no row was left. An employee the source
+  week leaves out without an absence stays out.
+- The signature on a contract, the cooperative-share contract or a
+  subscription contract, can no longer be revoked like a consent: a contract
+  ends by its cancellation. The member's consents and "My data" show no
+  revoke button on it, and a revoke sent anyway is refused.
+- Consent records can no longer be deleted or edited, by the office either;
+  a consent ends by being revoked or by a newer version, and the record
+  stays as evidence.
+- The dialog for publishing a consent document no longer offers the kind
+  "terms", which no sign-up or page asks anyone to accept; documents and
+  consents already stored keep the kind. The members settings no longer show
+  the "Paper signature for cancellation of membership" switch, which had no
+  effect; its stored value is kept.
+- A rejected member's confirmation dialog offers "Re-open application": the
+  rejection and its reason are cleared, and the member waits for confirmation
+  again and is confirmed the normal way. Subscriptions the rejection rejected
+  stay rejected, and the login it deactivated stays inactive until the office
+  re-invites the member. No email goes out until the confirmation.
+
+- Finalizing the share planning now also fixes the extra percentages the
+  packing lists add: an article's on the commissioning list for packing, and
+  an article's and a delivery station's on the bulk packing list. Changing
+  one of them later no longer changes the lists of a finalized week;
+  unfinalizing lets them follow the article and the station again. Weeks
+  finalized before this release keep the percentages of the day it is
+  deployed.
+
+- Configuration › Users has an info icon beside each account status that
+  says what it means, such as an account that can't sign in until an
+  invitation is accepted. The user info now explains "Pending approval" as a
+  self-registration waiting for the office to approve the member.
+- The description of the farm's email under Configuration › General names only
+  what applies to the farm: the offers, delivery notes and invoices only where
+  it sells to resellers, and the members' notices only where it keeps its own
+  members rather than importing its weekly share amounts.
+- The reseller list no longer shows the "Offer as email" and "Delivery note as
+  email" boxes, which had no effect; the values already set are kept.
+- A member's cooperative shares no longer have the "Pay in monthly
+  installments" box: a tick there was never saved.
+- A member's page now shows their trial subscriptions too, marked "trial
+  subscription", with their deliveries.
+- The email templates under Configuration are listed in the order the emails
+  go out: for members from the registration through the waiting list and the
+  trial subscription to leaving, for resellers the offer, delivery note,
+  invoice and reminder. Before, they were sorted by internal name.
+- A waiting-list offer the member declined or let expire no longer shows as an
+  unapproved subscription under Subscriptions, nor as awaiting confirmation on
+  the member's page. The waiting list keeps it at the bottom, marked "Offer
+  declined" or "Offer expired", until the office deletes it.
+- For the office, the share weights under the boxes packing list have the
+  arrow after a share that opens its share type's sizes, and the pickup lists
+  the arrow after a member that opens the member's page. The crates list heads
+  its number column "Art. no." like the articles, and the default amounts call
+  their unit column "Unit". The tour lists' and the station fees' station
+  column is wider.
+- The delivery stations' "#" column takes only whole numbers and sorts them as
+  numbers, station 9 before station 10; a cleared number is saved as none
+  instead of being refused.
+- Under reseller payments, a cancelled invoice shows "Cancellation" and the
+  cancellation's number beside its own number, as under invoices, rather than
+  in the buttons column.
+- For the office, the share amounts split per delivery station have the arrow
+  after a station that opens it, as the jokers overview has.
+- Every table's note column has the same width, the one the documentation and
+  reseller lists already had: wider on the members, planning, packing and
+  forecast tables, narrower on the waste log. The crates list's note still
+  fills its row. The cultivation batches call it "Note" in English too.
+- Article numbers, PLUs and the "#" of delivery stations, offer groups and
+  product groups share one column: at the left, equally wide, and sortable,
+  whole numbers as numbers. The offer groups can now be sorted by number and
+  the market prices by PLU.
+- The variety column has one width on orders, offers, delivery notes,
+  invoices, PLUs and market prices, with its text at the left.
+- The reseller and supplier lists explain their active flag, as the other
+  lists do: an inactive reseller is left out of the reseller choice and can no
+  longer be linked to a customer login, an inactive supplier out of the
+  supplier choice.
+- The price columns of orders, delivery notes, invoices and purchases have
+  one width each, and a 0 % VAT rate shows as such instead of blank. A line's
+  net total is empty while the line has no amount, and 0.00 once it has one
+  but no price. The scale tax codes show their rates in the farm's number
+  format.
+- The delivery notes, invoices and reseller payments show their dates,
+  document numbers, net totals and sent flags alike, with the dates centered.
+  The invoices can now be sorted by net total, and their accounting flag is
+  called "sent to accounting", as on the payments page. The delivery notes of
+  all resellers no longer show the reseller a second time at the end of the
+  row.
+- For the office, more names have the arrow that opens their record: the
+  delivery station on a member's share deliveries, the article in both tables
+  of the stock log and on the reseller labels, and the share on the delivery
+  exceptions.
+- The crate columns of the offers, the harvest planning, the article list and
+  the sizes have one width, and so do the amount columns of an order, its
+  delivery note and its invoice, and the name column of every list.
+- A member's sent emails list their columns in the email log's order, and
+  the email log can be sorted by purpose too.
+- The login status on the members list shows once a new member is saved, as
+  on the resellers list.
+- An article bought from several suppliers in one week shows its planned
+  purchase once, on the purchase list, in its PDF and on the purchase
+  documentation: on the row of the supplier it is planned with, or, where that
+  supplier has none, on the purchase documented from another one, which shows
+  it under that other supplier's filter too. The stock comes off the article
+  once, shared out over its suppliers' rows. Before, every supplier's row
+  showed the whole plan, and the list asked for it once per supplier, next
+  week's amount included. On the purchase documentation, the row showing the
+  plan can be deleted while the article has another row, which then shows it.
+- The share article list is called "List articles for shares" in English
+  ("Liste Artikel für Anteile" in German) instead of "List vegetables/fruits",
+  and the article dialog and the article choice say "article" instead of
+  "vegetable/fruit" too.
+- The weekly email about overdue ops checklist items carries each item's
+  whole runbook instead of only its first line, and the CSP audit's runbook
+  runs `journalctl` with `sudo`, which reading the container logs needs.
+- The weekly staff plan's day columns are all as wide as the longest
+  employee name, not each as wide as the longest name planned in it, and its
+  empty cells, like those of the tour planning, show nothing.
+- German pages no longer show raw text keys where a text was meant to be left
+  out, as they have since the i18next upgrade: in the empty cells of the weekly
+  staff plan and the tour planning, under the cultivation plot list's title,
+  and in the "About Jasmin" dialog, which also drops its "What makes Jasmin
+  special" heading in English.
+- The super-admin "Create New Tenant" dialog notes that, while the origin
+  gate is on (`BUNNY_ORIGIN_SECRET`), a new tenant's host has to be in the
+  Bunny pull zone, with its DNS pointing at Bunny, before it gets any answer.
+
 ## v2026.12.07.2
 
 ### Before or after deploying

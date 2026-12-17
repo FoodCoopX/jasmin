@@ -39,6 +39,7 @@ export const CHURCH_HALL = station("st-church-hall", "Church hall");
 export const HONEY_M: PackingBoxesMatrixAddOn = {
   variation_id: "var-honey-m",
   size: "M",
+  size_name: "",
   sort_order: 2,
   share_type_id: "st-honey",
   share_type_short_name: "Honey",
@@ -48,6 +49,7 @@ export const HONEY_M: PackingBoxesMatrixAddOn = {
 export const BREAD_L: PackingBoxesMatrixAddOn = {
   variation_id: "var-bread-l",
   size: "L",
+  size_name: "",
   sort_order: 3,
   share_type_id: "st-bread",
   share_type_short_name: "Bread",
@@ -66,6 +68,7 @@ export const vegetableBox = (
     key: `combo_${variation}|${addOns.map((addOn) => addOn.variation_id).join("-")}`,
     base_variation_id: variation,
     base_size: size,
+    base_size_name: "",
     base_sort_order: size === "S" ? 1 : 2,
     base_share_type_id: "st-veg",
     base_share_type_name: "Vegetables",
@@ -82,6 +85,7 @@ export const BREAD_ONLY: PackingBoxesMatrixColumn = {
   key: `combo_none|${BREAD_L.variation_id}`,
   base_variation_id: null,
   base_size: "",
+  base_size_name: "",
   base_sort_order: 0,
   base_share_type_id: null,
   base_share_type_name: "",
@@ -143,6 +147,7 @@ export const FARM_SHOP_CONTENTS: StationContents = {
     {
       variation_id: "var-veg-s",
       size: "S",
+      size_name: "",
       share_type_id: "st-veg",
       share_type_name: "Vegetables",
       is_packed_bulk: false,
@@ -174,6 +179,7 @@ export const FARM_SHOP_CONTENTS: StationContents = {
     {
       variation_id: "var-fruit",
       size: "ONE_SIZE",
+      size_name: "",
       share_type_id: "st-fruit",
       share_type_name: "Fruit",
       is_packed_bulk: true,
@@ -198,6 +204,7 @@ export const MARKET_CONTENTS: StationContents = {
     {
       variation_id: "var-veg-m",
       size: "M",
+      size_name: "",
       share_type_id: "st-veg",
       share_type_name: "Vegetables",
       is_packed_bulk: false,

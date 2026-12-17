@@ -11,7 +11,7 @@ export interface ExternalCodeMappingRequest {
   kind: ExternalCodeMappingKindEnum;
   /**
    * @minLength 1
-   * @maxLength 128
+   * @maxLength 300
    */
   external_code: string;
   /**

@@ -19,6 +19,7 @@ export default function AutoSaveIndicator({
 }: AutoSaveIndicatorProps) {
   const { t } = useTranslation();
   const [showSaved, setShowSaved] = useState(false);
+  if (saving && !showSaved) setShowSaved(true);
 
   useEffect(() => {
     if (!saving && !hasChanges && showSaved) {
@@ -26,12 +27,6 @@ export default function AutoSaveIndicator({
       return () => clearTimeout(timer);
     }
   }, [saving, hasChanges, showSaved]);
-
-  useEffect(() => {
-    if (saving) {
-      setShowSaved(true);
-    }
-  }, [saving]);
 
   return (
     // Polite live region so the saving/saved transition is announced without

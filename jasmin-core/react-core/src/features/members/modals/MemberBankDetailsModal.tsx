@@ -58,13 +58,18 @@ export default function MemberBankDetailsModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Reset edit toggles + form each time the modal (re)opens for a member.
-  useEffect(() => {
+  const resetKey = JSON.stringify([open, memberId]);
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+  if (resetKey !== previousResetKey) {
+    setPreviousResetKey(resetKey);
     if (open) {
-      form.resetFields();
       setEditingIban(false);
       setEditingAccountOwner(false);
       setSubmitError(null);
     }
+  }
+  useEffect(() => {
+    if (open) form.resetFields();
   }, [open, memberId, form]);
 
   const { mutate, isPending } = useCommissioningMembersPartialUpdate({

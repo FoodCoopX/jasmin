@@ -11,8 +11,8 @@ import type { ShareImportBatchValidationErrors } from './shareImportBatchValidat
 
 /**
  * ``validation_report`` and ``validation_errors`` hold the same row
-errors, keyed by the row number (``file`` for a file that can't be read):
-the first as English text, the second coded.
+errors, keyed by the row number (``file`` for a file that can't be read or
+lacks columns): the first as English text, the second coded.
  */
 export interface ShareImportBatch {
   readonly id: string;

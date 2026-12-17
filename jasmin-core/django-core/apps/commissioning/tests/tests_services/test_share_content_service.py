@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import time_machine
 
-from apps.commissioning.errors import ShareContentAlreadyPlanned
+from apps.commissioning.errors import RequiredFieldMissing, ShareContentAlreadyPlanned
 from apps.commissioning.models import ShareArticle, ShareContent
 from apps.commissioning.services.planning_slots import PlanningSlot
 from apps.commissioning.services.share_content_service import ShareContentService
@@ -290,6 +290,44 @@ class TestProcessSharePlanningData:
         svc = ShareContentService()
         with pytest.raises(JasminError, match="Missing required fields"):
             svc.process_share_planning_data({"year": 2026})
+
+    def test_a_slot_without_a_unit_is_refused(self, tenant):
+        article = ShareArticleFactory()
+        svc = ShareContentService()
+        with pytest.raises(RequiredFieldMissing):
+            svc.process_share_planning_data(
+                {
+                    "year": 2026,
+                    "delivery_week": 15,
+                    "share_article": str(article.pk),
+                    "size": "M",
+                }
+            )
+
+    @patch.object(
+        ShareContentService, "create_all_theoretical_objects", return_value={}
+    )
+    @patch.object(ShareContentService, "create_movements", return_value=[])
+    def test_a_slot_without_a_size_plans_the_default_size(
+        self, _mock_movements, _mock_theo, tenant
+    ):
+        article = ShareArticleFactory()
+        variation = ShareTypeVariationFactory()
+        delivery_day = SharesDeliveryDayFactory(day_number=2)
+        DeliveryStationDayFactory(delivery_day=delivery_day)
+
+        result = ShareContentService().process_share_planning_data(
+            {
+                "year": 2026,
+                "delivery_week": 15,
+                "share_article": str(article.pk),
+                "unit": "KG",
+                f"day_{delivery_day.pk}_variation_{variation.pk}": "3.5",
+            }
+        )
+
+        assert result
+        assert all(share_content.size == "M" for share_content in result)
 
     @patch.object(
         ShareContentService, "create_all_theoretical_objects", return_value={}
@@ -800,6 +838,39 @@ class TestGetShareContentAsFrontendData:
         assert len(result) == 1
         assert result[0]["share_article"] == article.pk
         assert result[0]["unit"] == "KG"
+
+    @patch(
+        "apps.commissioning.services.share_content_frontend.StockService.get_theoretical_current_stock",
+        return_value={},
+    )
+    def test_a_finalized_row_keeps_the_packing_buffer_it_was_finalized_with(
+        self, _mock_stock, tenant
+    ):
+        share = ShareFactory(
+            year=2026,
+            delivery_week=15,
+            share_type_variation=ShareTypeVariationFactory(),
+        )
+        finalized_article, open_article = (
+            ShareArticleFactory(percentage_added_to_commissioning_list_packing=5)
+            for _ in range(2)
+        )
+        finalized = ShareContentFactory(share=share, share_article=finalized_article)
+        ShareContentFactory(share=share, share_article=open_article)
+        finalized.finalize()
+        ShareArticle.objects.filter(
+            pk__in=[finalized_article.pk, open_article.pk]
+        ).update(percentage_added_to_commissioning_list_packing=10)
+
+        rows = ShareContentService().get_share_content_as_frontend_data(
+            ShareContent.objects.filter(share=share)
+        )
+
+        buffers = {
+            row["share_article"]: row["percentage_added_to_commissioning_list_packing"]
+            for row in rows
+        }
+        assert buffers == {finalized_article.pk: 5, open_article.pk: 10}
 
     @patch(
         "apps.commissioning.services.share_content_frontend.StockService.get_theoretical_current_stock",

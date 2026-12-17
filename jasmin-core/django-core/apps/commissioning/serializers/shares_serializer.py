@@ -36,7 +36,9 @@ from .serializers_mixin import (
     NameFieldMixin,
     ReadOnlyOnUpdateMixin,
     mask_capacity_for_anonymous,
+    rows_being_serialized,
 )
+from .share_sizes_serializer import ActiveSizesMixin, SizeCompositionMixin
 
 
 class _EmptyToZeroIntegerField(serializers.IntegerField):
@@ -54,11 +56,12 @@ class _EmptyToZeroIntegerField(serializers.IntegerField):
         return super().validate_empty_values(data)
 
 
-class ShareTypeSerializer(DeletableMixin, serializers.ModelSerializer):
+class ShareTypeSerializer(
+    DeletableMixin, ActiveSizesMixin, serializers.ModelSerializer
+):
     # Blanking a joker count in the office table means "0", so accept null / "".
     amount_of_jokers = _EmptyToZeroIntegerField(required=False)
     amount_of_donation_jokers = _EmptyToZeroIntegerField(required=False)
-    share_type_variation_sizes_in_use = serializers.SerializerMethodField()
     # The lower bound for this share type's ``valid_until``: it may not end
     # before its latest variation, and cannot be closed at all while a variation
     # is open-ended (mirrors ``ShareType.clean``'s stranding guard). The
@@ -90,12 +93,6 @@ class ShareTypeSerializer(DeletableMixin, serializers.ModelSerializer):
             if not isinstance(validator, UniqueValidator)
         ]
 
-    def get_share_type_variation_sizes_in_use(self, obj: ShareType) -> str:
-        # Precomputed once per request by ``ShareTypeViewSet.list`` (single
-        # query over the active variations) to avoid an N+1 per row.
-        sizes_in_use_by_share_type = self.context.get("sizes_in_use_by_share_type", {})
-        return sizes_in_use_by_share_type.get(obj.id, "")
-
     def _variation_bounds(self, obj: ShareType) -> dict:
         # Precomputed once per request by ``ShareTypeViewSet.list`` (single
         # aggregate over all variations) to avoid an N+1 per row.
@@ -112,7 +109,7 @@ class ShareTypeSerializer(DeletableMixin, serializers.ModelSerializer):
 
 
 class ShareTypeVariationSerializer(
-    DeletableMixin, NameFieldMixin, serializers.ModelSerializer
+    DeletableMixin, NameFieldMixin, SizeCompositionMixin, serializers.ModelSerializer
 ):
     NAME_FIELDS = ["share_type_name"]
     # A virtual size's own components go with it; being part of one still counts.
@@ -123,6 +120,9 @@ class ShareTypeVariationSerializer(
     )
 
     active_price_per_delivery = serializers.DecimalField(
+        max_digits=8, decimal_places=2, read_only=True, allow_null=True
+    )
+    active_net_price_per_delivery = serializers.DecimalField(
         max_digits=8, decimal_places=2, read_only=True, allow_null=True
     )
     active_price_sum_articles = serializers.DecimalField(
@@ -180,13 +180,7 @@ class ShareTypeVariationSerializer(
 
         from ..services.variation_capacity_service import VariationCapacityService
 
-        # ``self.parent.instance`` is the whole page under ``many=True``; fall
-        # back to the single instance when serialized on its own.
-        if self.parent is not None and self.parent.instance is not None:
-            instances = list(self.parent.instance)
-        else:
-            instances = [self.instance]
-        variation_ids = [obj.id for obj in instances]
+        variation_ids = [obj.id for obj in rows_being_serialized(self)]
 
         counts = VariationCapacityService.capacity_counts_by_week(
             variation_ids=variation_ids,
@@ -198,7 +192,7 @@ class ShareTypeVariationSerializer(
     def _batched_subscription_bounds(self):
         """``{variation_id: {"max_valid_until", "has_open_ended"}}`` for every
         variation in THIS serialization run, in ONE aggregate (kills the per-row
-        N+1). Mirrors ``_batched_variation_counts``' parent-instance trick."""
+        N+1)."""
         cached = getattr(self, "_subscription_bounds_cache", None)
         if cached is not None:
             return cached
@@ -207,11 +201,7 @@ class ShareTypeVariationSerializer(
 
         from ..models.members import Subscription
 
-        if self.parent is not None and self.parent.instance is not None:
-            instances = list(self.parent.instance)
-        else:
-            instances = [self.instance]
-        variation_ids = [obj.id for obj in instances]
+        variation_ids = [obj.id for obj in rows_being_serialized(self)]
 
         bounds = {
             row["share_type_variation_id"]: {
@@ -265,8 +255,12 @@ class ShareTypeVariationSerializer(
     def to_representation(self, instance):
         ret = super().to_representation(instance)
         # Public registration (anonymous) reads: availability only — never the
-        # exact per-week subscriber counts or the raw cap.
-        mask_capacity_for_anonymous(ret, self.context.get("request"))
+        # exact per-week subscriber counts or the raw cap, nor how sizes are packed.
+        mask_capacity_for_anonymous(
+            ret,
+            self.context.get("request"),
+            internal_fields=("is_component", "components"),
+        )
         return ret
 
     def validate_picture(self, value):
@@ -384,6 +378,9 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
     share_type_variation_size = serializers.CharField(
         source="share.share_type_variation.size", read_only=True
     )
+    share_type_variation_size_name = serializers.CharField(
+        source="share.share_type_variation.size_name", read_only=True
+    )
     share_type_variation_type = serializers.CharField(
         source="share.share_type_variation.variation_type", read_only=True
     )
@@ -394,6 +391,9 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
     ordered_variation_name = serializers.CharField(
         source="subscription.share_type_variation.size",
         read_only=True,
+    )
+    ordered_variation_size_name = serializers.CharField(
+        source="subscription.share_type_variation.size_name", read_only=True
     )
     ordered_variation_type = serializers.CharField(
         source="subscription.share_type_variation.variation_type",
@@ -451,9 +451,11 @@ class ShareDeliverySerializer(ReadOnlyOnUpdateMixin, serializers.ModelSerializer
             "delivery_station_name",
             "share_type_name",
             "share_type_variation_size",
+            "share_type_variation_size_name",
             "share_type_variation_type",
             "ordered_share_type_name",
             "ordered_variation_name",
+            "ordered_variation_size_name",
             "ordered_variation_type",
             "share_content",
             "joker_taken",
@@ -583,6 +585,7 @@ class DeliveryExceptionGapSerializer(serializers.Serializer):
     delivery_day_number = serializers.IntegerField(allow_null=True)
     share_type_name = serializers.CharField(allow_blank=True)
     share_type_variation_size = serializers.CharField(allow_blank=True)
+    share_type_variation_size_name = serializers.CharField(allow_blank=True)
     note = serializers.CharField(allow_blank=True)
 
 
@@ -597,8 +600,10 @@ class ShareContentSerializer(serializers.ModelSerializer):
 
 class ShareSerializer(serializers.ModelSerializer):
     delivery_day_number = serializers.IntegerField(read_only=True)
+    share_type_id = serializers.CharField(read_only=True)
     share_type_name = serializers.CharField(read_only=True)
     share_type_variation_size = serializers.CharField(read_only=True)
+    share_type_variation_size_name = serializers.CharField(read_only=True)
     # The size's target weight in kg in the share's week.
     share_type_variation_target_weight = serializers.DecimalField(
         max_digits=5, decimal_places=3, read_only=True, allow_null=True
@@ -1051,13 +1056,12 @@ class ShareTypeVariationTotalRowSerializer(serializers.Serializer):
 
     * Logical path (``physical_share_type_variations`` falsy) →
       ``get_total_quantity_of_share_type_variations``: emits
-      ``share__share_type_variation_id``, ``share__share_type_variation__size``
-      and ``total_quantity``. It does NOT emit
-      ``share__share_type_variation__name``.
+      ``share__share_type_variation_id``, ``share__share_type_variation__size``,
+      ``share__share_type_variation__size_name`` and ``total_quantity``. It
+      does NOT emit ``share__share_type_variation__name``.
     * Physical path (``physical_share_type_variations`` truthy) →
-      ``get_physical_share_type_variation_totals``: emits the same three keys
-      PLUS ``share__share_type_variation__name`` (which falls back to the
-      variation's size — ``ShareTypeVariation`` has no ``name`` attribute).
+      ``get_physical_share_type_variation_totals``: emits the same four keys
+      PLUS ``share__share_type_variation__name`` (the size code again).
 
     ``share__share_type_variation__name`` is therefore the only path-specific
     key and is declared ``required=False`` + ``allow_null=True``.
@@ -1068,6 +1072,7 @@ class ShareTypeVariationTotalRowSerializer(serializers.Serializer):
 
     share__share_type_variation_id = serializers.CharField()
     share__share_type_variation__size = serializers.CharField()
+    share__share_type_variation__size_name = serializers.CharField(allow_blank=True)
     share__share_type_variation__name = serializers.CharField(
         required=False, allow_null=True
     )

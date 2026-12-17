@@ -206,6 +206,7 @@ class TestTargetWeightInEffect:
             (row["delivery_week"], row["share_type_variation_target_weight"])
             for row in response.data
         ) == [(15, "2.500"), (16, "3.000")]
+        assert {row["share_type_variation_size_name"] for row in response.data} == {""}
 
     def test_the_csv_target_row_shows_the_target_of_the_ranges_last_week(
         self, api_client, tenant
@@ -220,7 +221,7 @@ class TestTargetWeightInEffect:
                 share_type_variation=variation,
             )
         dialect = get_csv_dialect()
-        label = f"{variation.share_type.name} {variation.get_size_display()}"
+        label = f"{variation.share_type.name} {variation.size}"
 
         def target_up_to(date_to: str) -> str:
             response = api_client.get(
@@ -236,6 +237,120 @@ class TestTargetWeightInEffect:
 
         assert target_up_to("2026-04-12") == dialect.format(Decimal("2.500"))
         assert target_up_to("2026-04-19") == dialect.format(Decimal("3.000"))
+
+    def test_the_csv_and_the_share_list_show_a_sizes_name(self, api_client, tenant):
+        variation = ShareTypeVariationFactory(size_name="Familienkiste")
+        ShareFactory(
+            year=2026,
+            delivery_week=15,
+            delivery_day=SharesDeliveryDayFactory(day_number=2),
+            share_type_variation=variation,
+        )
+
+        [share_row] = api_client.get(
+            reverse("share-list"),
+            {"year": 2026, "share_type_variation": variation.pk},
+        ).data
+        response = api_client.get(
+            reverse("share-export-csv"),
+            {"date_from": "2026-04-06", "date_to": "2026-04-12"},
+        )
+        body = b"".join(response.streaming_content).decode("utf-8-sig")
+        header = next(
+            csv.reader(io.StringIO(body), delimiter=get_csv_dialect().delimiter)
+        )
+
+        assert share_row["share_type_variation_size"] == variation.size
+        assert share_row["share_type_variation_size_name"] == "Familienkiste"
+        assert f"{variation.share_type.name} Familienkiste" in header
+
+    @pytest.mark.parametrize(
+        ("size", "label"), [("HALF", "HALB"), ("ONE_SIZE", "X"), ("XL", "XL")]
+    )
+    def test_the_csv_shows_an_unnamed_size_as_the_app_does(
+        self, api_client, tenant, size, label
+    ):
+        variation = ShareTypeVariationFactory(size=size)
+        ShareFactory(
+            year=2026,
+            delivery_week=15,
+            delivery_day=SharesDeliveryDayFactory(day_number=2),
+            share_type_variation=variation,
+        )
+
+        response = api_client.get(
+            reverse("share-export-csv"),
+            {"date_from": "2026-04-06", "date_to": "2026-04-12"},
+        )
+        body = b"".join(response.streaming_content).decode("utf-8-sig")
+        header = next(
+            csv.reader(io.StringIO(body), delimiter=get_csv_dialect().delimiter)
+        )
+
+        assert header == ["KW", f"{variation.share_type.name} {label}"]
+
+    def test_the_csv_keeps_two_sizes_of_one_name_apart(self, api_client, tenant):
+        small = ShareTypeVariationFactory(size="S", size_name="Kiste")
+        medium = ShareTypeVariationFactory(
+            share_type=small.share_type, size="M", size_name="Kiste"
+        )
+        day = SharesDeliveryDayFactory(day_number=2)
+        for variation, weight in ((small, "1.000"), (medium, "3.000")):
+            ShareFactory(
+                delivery_day=day,
+                share_type_variation=variation,
+                weight1=Decimal(weight),
+            )
+        dialect = get_csv_dialect()
+
+        response = api_client.get(
+            reverse("share-export-csv"),
+            {"date_from": "2026-04-06", "date_to": "2026-04-12"},
+        )
+        body = b"".join(response.streaming_content).decode("utf-8-sig")
+        header, _target_row, week_row = csv.reader(
+            io.StringIO(body), delimiter=dialect.delimiter
+        )
+
+        label = f"{small.share_type.name} Kiste"
+        assert header == ["KW", label, label]
+        # The columns run by size: M before S.
+        assert week_row[1:] == [
+            dialect.format(Decimal("3.000")),
+            dialect.format(Decimal("1.000")),
+        ]
+
+    def test_the_csv_shows_one_column_per_size_under_its_latest_name(
+        self, api_client, tenant
+    ):
+        predecessor = ShareTypeVariationFactory(valid_until=date(2026, 4, 12))
+        successor = ShareTypeVariationFactory(
+            share_type=predecessor.share_type,
+            size=predecessor.size,
+            valid_from=date(2026, 4, 13),
+            size_name="Familienkiste",
+        )
+        day = SharesDeliveryDayFactory(day_number=2)
+        for week, variation in ((15, predecessor), (16, successor)):
+            ShareFactory(
+                delivery_week=week,
+                delivery_day=day,
+                share_type_variation=variation,
+                weight1=Decimal("2.000"),
+            )
+        dialect = get_csv_dialect()
+
+        response = api_client.get(
+            reverse("share-export-csv"),
+            {"date_from": "2026-04-06", "date_to": "2026-04-19"},
+        )
+        body = b"".join(response.streaming_content).decode("utf-8-sig")
+        header, _target_row, *week_rows = csv.reader(
+            io.StringIO(body), delimiter=dialect.delimiter
+        )
+
+        assert header == ["KW", f"{predecessor.share_type.name} Familienkiste"]
+        assert [row[1] for row in week_rows] == [dialect.format(Decimal("2.000"))] * 2
 
     def test_a_share_takes_the_target_of_its_iso_week_across_the_year_end(
         self, api_client, tenant

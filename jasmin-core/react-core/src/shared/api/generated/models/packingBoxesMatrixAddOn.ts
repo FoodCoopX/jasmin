@@ -12,6 +12,7 @@
 export interface PackingBoxesMatrixAddOn {
   variation_id: string;
   size: string;
+  size_name: string;
   sort_order: number;
   share_type_id: string;
   share_type_short_name: string;

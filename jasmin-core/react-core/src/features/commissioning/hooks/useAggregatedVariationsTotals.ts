@@ -8,6 +8,8 @@ import { useShareTypeVariations } from "./useShareTypeVariations";
 export interface VariationsTotalEntry {
   id: string | number;
   size: string;
+  /** The size's name, "" where it has none. */
+  sizeName: string;
   /** The share type the size belongs to; "" while the variations load. */
   shareTypeName: string;
   totalQuantity: number;
@@ -104,7 +106,7 @@ export function useAggregatedVariationsTotals(
       : [],
   });
 
-  // The totals carry only the variation's id and size; its share type's name
+  // The totals carry only the variation's id, size and name; its share type's name
   // and the size's place among the type's sizes come from the variations.
   const { shareTypeVariations } = useShareTypeVariations({});
   const { shareTypes } = useShareTypes();
@@ -132,13 +134,14 @@ export function useAggregatedVariationsTotals(
       variations.forEach((v) => {
         const id = v.share__share_type_variation_id;
         const size = v.share__share_type_variation__size;
+        const sizeName = v.share__share_type_variation__size_name ?? "";
         const qty = v.total_quantity;
         const existing = byId.get(id);
         if (existing) {
           existing.totalQuantity += qty;
         } else {
           const shareTypeName = variationMeta.get(String(id))?.shareTypeName ?? "";
-          byId.set(id, { id, size, shareTypeName, totalQuantity: qty });
+          byId.set(id, { id, size, sizeName, shareTypeName, totalQuantity: qty });
         }
       });
     });

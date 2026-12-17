@@ -23,6 +23,8 @@ export interface ShareTypeVariationRequest {
   valid_until?: string | null;
   variation_type?: VariationTypeEnum;
   size: ShareTypeVariationSizeEnum;
+  /** @maxLength 128 */
+  size_name?: string;
   /** @nullable */
   picture?: Blob | null;
   /** @nullable */

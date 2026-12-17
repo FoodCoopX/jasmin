@@ -205,6 +205,22 @@ class TestModeSwitch:
         assert resp.data["code"] == "packing_mode.switch_changes_packing"
         assert _mode(tenant) == current
 
+    def test_the_refusal_names_each_size_as_people_see_it(self, api_client, tenant):
+        use_packing_mode(tenant, "BOXES")
+        share_type = ShareTypeFactory()
+        ShareTypeVariationFactory(share_type=share_type, size="S")
+        ShareTypeVariationFactory(
+            share_type=share_type, size="M", size_name="Familienkiste"
+        )
+
+        resp = _switch(api_client, tenant, "BULK")
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert sorted(resp.data["details"]["sizes"].split(", ")) == [
+            f"{share_type.name} - Familienkiste",
+            f"{share_type.name} - S",
+        ]
+
     @pytest.mark.parametrize("current", ["BOXES", "BULK"])
     def test_always_switches_to_mixed(self, api_client, tenant, current):
         use_packing_mode(tenant, current)

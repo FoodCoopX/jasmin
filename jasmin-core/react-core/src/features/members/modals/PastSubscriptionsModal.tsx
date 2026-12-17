@@ -58,6 +58,7 @@ export default function PastSubscriptionsModal({
                     {sub.share_type_name}{" "}
                     {getShareTypeVariationSizeLabel(
                       sub.share_type_variation_size ?? "",
+                      sub.share_type_variation_size_name,
                     )}
                   </Text>
                   {total > 0 && (

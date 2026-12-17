@@ -121,10 +121,12 @@ class TestBulkSendInvoices:
             model="invoice",
         )
 
-        assert {error["order_id"]: error["error"] for error in result["errors"]} == {
-            str(draft.id): "Invoice is not finalized",
-            str(no_pdf.id): "PDF not yet uploaded",
-            str(paper_only.id): "Reseller takes invoices on paper only",
+        assert {
+            error["order_id"]: error["error_code"] for error in result["errors"]
+        } == {
+            str(draft.id): "invoice_not_finalized",
+            str(no_pdf.id): "pdf_missing",
+            str(paper_only.id): "paper_invoices_only",
         }
         assert result["successful"] == 0
         assert send_email.call_count == 0
@@ -138,6 +140,7 @@ class TestBulkSendInvoices:
             result = bulk_send_documents(order_ids=[str(order.id)], model="invoice")
 
         assert result["failed"] == 1
+        assert result["errors"][0]["error_code"] == "not_sent_check_log"
         invoice.refresh_from_db()
         assert invoice.has_been_sent_to_reseller_at is None
 
@@ -149,6 +152,7 @@ class TestBulkSendInvoices:
                 "order_id": "missing00000",
                 "order_number": None,
                 "error": "Order not found",
+                "error_code": "order_not_found",
                 "success": False,
             }
         ]

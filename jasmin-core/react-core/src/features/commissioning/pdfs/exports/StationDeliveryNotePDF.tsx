@@ -2,22 +2,24 @@ import { Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { TFunction } from "i18next";
 
 import type { PackingBoxesMatrixColumn } from "@shared/api/generated/models";
-import { getShareTypeVariationSizeLabelPure } from "@hooks/useShareTypeVariationSizeOptions";
-import { getShareSizeLabelOrEmpty } from "@features/commissioning/utils/sizeLabel";
+import { getShareSizeLabelOrEmptyPure } from "@features/commissioning/utils/sizeLabel";
 import {
   stationCrates,
   type StationDeliveryNoteDetails,
 } from "@features/commissioning/utils/stationDeliveryNote";
 
-import { comboAddOnLabel } from "./boxComboPdf";
+import { comboAddOnLabel, comboSizeNames } from "./boxComboPdf";
 import { SheetHeader, type SheetDate, type TenantInfo } from "./ListPDFSharedComponents";
 import { pdfTheme } from "./pdfTheme";
+import { ShareSizeText } from "./shareSizeText";
 import { rowStyle, sheetStyles } from "./sheetBase";
 
 const { sheet } = pdfTheme.colors;
 
 const COUNT_WIDTH = 72;
 const RETURNED_WIDTH = 96;
+// What the count leaves a box's label of the page's 515 pt.
+const BOX_LABEL_WIDTH = 515 - COUNT_WIDTH;
 
 const styles = StyleSheet.create({
   parties: {
@@ -111,16 +113,14 @@ const styles = StyleSheet.create({
   },
 });
 
-const sizeLabel = (size: string, t: TFunction) =>
-  getShareSizeLabelOrEmpty(size, (code) =>
-    getShareTypeVariationSizeLabelPure(code, t),
-  );
-
 /** A box as the note names it: the base share type and size, then each
  *  add-on. */
 function boxLabel(column: PackingBoxesMatrixColumn, t: TFunction): string {
   const base = column.base_variation_id
-    ? [column.base_share_type_name, sizeLabel(column.base_size, t)]
+    ? [
+        column.base_share_type_name,
+        getShareSizeLabelOrEmptyPure(column.base_size, t, column.base_size_name),
+      ]
         .filter(Boolean)
         .join(" ")
     : "";
@@ -212,9 +212,13 @@ export function StationDeliveryNotePage({
         </View>
         {delivered.map((column) => (
           <View key={column.key} style={rowStyle(false, styles.row)} wrap={false}>
-            <Text style={styles.label}>
-              {boxLabel(column, t)}
-            </Text>
+            <ShareSizeText
+              text={boxLabel(column, t)}
+              named={comboSizeNames(column, t).length > 0}
+              width={BOX_LABEL_WIDTH}
+              maxFontSize={styles.label.fontSize}
+              style={styles.label}
+            />
             <Text style={styles.count}>{column.count}</Text>
           </View>
         ))}

@@ -5,6 +5,7 @@
   "done": "Done",
   "failed": "Failed",
   "counters": "{{processed}} of {{total}} processed · {{successful}} successful · {{failed}} failed",
+  "keep_open": "Please keep this open: closing it stops the sending.",
   "per_item_results": "Results per entry",
   "col_target": "Recipient",
   "col_outcome": "Status",
@@ -13,5 +14,23 @@
   "failure": "Failed",
   "already_sent": "Already sent",
   "announce_done": "Operation completed.",
-  "announce_failed": "Operation failed."
+  "announce_failed": "Operation failed.",
+  "reasons": {
+    "order_not_found": "Order not found",
+    "no_delivery_note": "No delivery note for this order",
+    "no_invoice": "No invoice for this delivery note",
+    "delivery_note_not_finalized": "Delivery note is not finalized",
+    "invoice_not_finalized": "Invoice is not finalized",
+    "invoice_cancelled": "Invoice has been cancelled",
+    "invoice_paid": "Invoice is already paid",
+    "pdf_missing": "PDF is missing",
+    "no_email_address": "No email address on file",
+    "paper_invoices_only": "Takes invoices on paper only",
+    "not_in_offer_group": "Not in this offer group",
+    "no_offers": "No offers for this week",
+    "no_offer_for_reseller": "No finalized offer with a price",
+    "offer_pdf_missing": "Offer PDF is missing: reload the page and send again",
+    "not_sent_check_log": "Email not sent, please check the email log and the mail server settings",
+    "not_sent_check_server": "Email not sent, please check the mail server settings"
+  }
 }

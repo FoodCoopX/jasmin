@@ -106,6 +106,24 @@ export async function buildResellerPdfContext({
   };
 }
 
+/** The image at ``url`` as a data URL once converted; null without a URL. */
+export function usePdfImageDataUrl(
+  url: string | null | undefined,
+): string | null {
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  const [prevUrl, setPrevUrl] = useState(url);
+  if (url !== prevUrl) {
+    setPrevUrl(url);
+    if (!url) setDataUrl(null);
+  }
+
+  useEffect(() => {
+    if (url) pdfImageDataUrl(url).then(setDataUrl);
+  }, [url]);
+
+  return dataUrl;
+}
+
 /**
  * Hook twin for the React generator components. Converts the logo(s) to
  * base64 as they resolve, then derives the full PDF context. Pass the
@@ -126,24 +144,8 @@ export function useResellerPdfContext({
   bioLogoUrl?: string | null;
   docType: ResellerDocType;
 }): ResellerPdfContext {
-  const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
-  const [bioLogoDataUrl, setBioLogoDataUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!logoUrl) {
-      setLogoDataUrl(null);
-      return;
-    }
-    pdfImageDataUrl(logoUrl).then(setLogoDataUrl);
-  }, [logoUrl]);
-
-  useEffect(() => {
-    if (!bioLogoUrl) {
-      setBioLogoDataUrl(null);
-      return;
-    }
-    pdfImageDataUrl(bioLogoUrl).then(setBioLogoDataUrl);
-  }, [bioLogoUrl]);
+  const logoDataUrl = usePdfImageDataUrl(logoUrl);
+  const bioLogoDataUrl = usePdfImageDataUrl(bioLogoUrl);
 
   return {
     tenantSettings: buildTenantSettings(

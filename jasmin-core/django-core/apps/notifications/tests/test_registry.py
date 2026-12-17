@@ -65,6 +65,22 @@ def test_get_spec_unknown_raises():
         get_spec("does.not.exist")
 
 
+def test_lists_a_categorys_templates_in_the_order_the_emails_go_out():
+    members = [spec.slug for spec in all_specs() if spec.category == "members"]
+
+    assert members == [
+        "accounts.email_verification_code",
+        "accounts.application_received",
+        "accounts.application_approved",
+        "accounts.application_rejected",
+        "commissioning.waiting_list_offer",
+        "commissioning.trial_subscription_started",
+        "commissioning.trial_subscription_ending",
+        "commissioning.trial_converted",
+        "commissioning.member_cancelled",
+    ]
+
+
 def test_default_language_is_in_supported():
     assert DEFAULT_LANGUAGE in SUPPORTED_LANGUAGES
 
@@ -79,9 +95,9 @@ def test_default_html_template_exists_in_default_language(spec):
 
 @pytest.mark.parametrize("spec", all_specs(), ids=lambda s: s.slug)
 def test_default_subject_is_non_empty(spec):
-    assert (
-        spec.default_subject.strip()
-    ), f"Slug {spec.slug!r} has an empty default_subject"
+    assert spec.default_subject.strip(), (
+        f"Slug {spec.slug!r} has an empty default_subject"
+    )
 
 
 @pytest.mark.parametrize("spec", all_specs(), ids=lambda s: s.slug)

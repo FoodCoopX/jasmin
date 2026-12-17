@@ -1,0 +1,7 @@
+Hallo {{ user.first_name|default:"zusammen" }},
+
+für dein Konto bei {{ tenant_name }} wurde am {{ enrolled_at }} eine Authenticator-App für die Zwei-Faktor-Anmeldung eingerichtet. Ab jetzt fragt die Anmeldung nach dem Passwort auch nach einem Code aus dieser App.
+
+Warst du das nicht, kennt jemand dein Passwort. Setze dann sofort ein neues über „Passwort vergessen?“ und melde dich beim Büro, damit die Zwei-Faktor-Anmeldung zurückgesetzt wird.
+
+— Das Team von {{ tenant_name }}

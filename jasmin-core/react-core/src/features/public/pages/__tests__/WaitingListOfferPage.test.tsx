@@ -61,8 +61,8 @@ vi.mock("@hooks/index", async () => {
   // the page skipped the localizing lookup.
   const sizeLabels: Record<string, string> = { M: "Medium", L: "Large" };
   const sizeOptions = {
-    getShareTypeVariationSizeLabel: (value: string) =>
-      sizeLabels[value] ?? value,
+    getShareTypeVariationSizeLabel: (value: string, sizeName?: string | null) =>
+      sizeName || (sizeLabels[value] ?? value),
   };
 
   return {
@@ -105,6 +105,7 @@ function makeOffer(
     member_first_name: "Mara",
     variation_name: "Vegetable Box",
     variation_size: "M",
+    variation_size_name: "",
     delivery_station_name: "Market Square",
     delivery_station_address: "Market Square 4, Springfield",
     valid_from: "2026-03-02",
@@ -271,6 +272,21 @@ describe("share label composition", () => {
     expect(descriptionValue("abos.offer_page.share")).toBe(
       "2 × Vegetable Box Medium",
     );
+  });
+
+  it("names the size by its name where it has one, a named one-size share too", () => {
+    loadedOffer({ quantity: 2, variation_size: "M", variation_size_name: "Family box" });
+    const { unmount } = renderPage();
+
+    expect(descriptionValue("abos.offer_page.share")).toBe(
+      "2 × Vegetable Box Family box",
+    );
+    unmount();
+
+    loadedOffer({ quantity: 1, variation_size: "ONE_SIZE", variation_size_name: "Bag" });
+    renderPage();
+
+    expect(descriptionValue("abos.offer_page.share")).toBe("1 × Vegetable Box Bag");
   });
 
   it("drops the quantity prefix when there is no quantity", () => {

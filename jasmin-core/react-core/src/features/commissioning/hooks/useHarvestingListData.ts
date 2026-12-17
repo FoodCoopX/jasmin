@@ -36,6 +36,7 @@ import { buildHarvestSheetRows } from "../utils/harvestSheet";
 import { useAggregatedVariationsTotals } from "./useAggregatedVariationsTotals";
 import type { DocumentationSummaryRecord } from "./useDocumentationSummaryPage";
 import { useCurrentDays } from "./useCurrentDays";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
 import { useInvalidateAfterTableMutation } from "@hooks/useInvalidateAfterTableMutation";
 import { useNumberFormat } from "@hooks/useNumberFormat";
 import { useVegetableSizeOptions } from "@hooks/useVegetableSizeOptions";
@@ -97,6 +98,7 @@ export function useHarvestingListData({
   roundUpToFullPU: boolean;
 }) {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const queryClient = useQueryClient();
   const { getUnitLabel } = useUnitOptions();
   const { format, separators } = useNumberFormat();
@@ -400,17 +402,18 @@ export function useHarvestingListData({
   // order — by plot, then bed — whichever view is on screen.
   const sheetRows = useMemo(
     () =>
-      buildHarvestSheetRows(applyGardenerFilter(roundedData), {
-        format,
-        decimalChar: separators.decimalChar,
-        roundUpToFullPU,
-      }),
+      buildHarvestSheetRows(
+        applyGardenerFilter(roundedData),
+        { format, decimalChar: separators.decimalChar, roundUpToFullPU },
+        tenantT,
+      ),
     [
       roundedData,
       applyGardenerFilter,
       format,
       separators.decimalChar,
       roundUpToFullPU,
+      tenantT,
     ],
   );
 

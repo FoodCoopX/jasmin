@@ -6,6 +6,7 @@ from huey.contrib.djhuey import db_periodic_task, db_task
 
 from apps.commissioning.services.scheduled_upkeep import (
     check_all_invoice_hashes,
+    prune_offer_pdfs,
     prune_stale_import_batches,
 )
 from apps.shared.display_formats import DisplayFormats
@@ -27,6 +28,14 @@ def nightly_invoice_hash_check():
 def cleanup_stale_import_batches() -> None:
     """Prune abandoned import batches, see ``prune_stale_import_batches``."""
     prune_stale_import_batches()
+
+
+@db_periodic_task(
+    crontab(hour="2", minute="50", day_of_week="0"), retries=2, retry_delay=300
+)
+def cleanup_offer_pdfs() -> None:
+    """Delete the offer PDFs past their retention, see ``prune_offer_pdfs``."""
+    prune_offer_pdfs()
 
 
 @db_periodic_task(

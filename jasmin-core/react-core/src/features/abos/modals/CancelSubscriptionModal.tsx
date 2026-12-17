@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import type { Dayjs } from "dayjs";
 import { useDateFormat, useVariationLabel } from "@hooks/index";
 import type { FC } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { commissioningAbosCancelCreate } from "@shared/api/generated/commissioning/commissioning";
@@ -71,12 +71,15 @@ export const CancelSubscriptionModal: FC<CancelSubscriptionModalProps> = ({
   // a quick double-click on the per-row Cancel button. The picker's
   // ``disabledDate`` still constrains the choice to valid Sundays
   // inside ``[next_sunday, valid_until]``.
-  useEffect(() => {
+  const resetKey = `${isOpen}:${subscription?.id}`;
+  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+  if (resetKey !== previousResetKey) {
+    setPreviousResetKey(resetKey);
     if (isOpen) {
       setEffectiveAt(null);
       setReason("");
     }
-  }, [isOpen, subscription?.id]);
+  }
 
   if (!subscription) return null;
 

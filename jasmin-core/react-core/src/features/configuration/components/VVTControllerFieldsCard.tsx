@@ -1,6 +1,6 @@
 import { Button, Card, Form, Input } from "antd";
 import type { ChangeEvent } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useTenantsTenantsPartialUpdate } from "@shared/api/generated/tenants/tenants";
@@ -15,6 +15,17 @@ type ControllerFields = {
   supervisory_authority: string;
 };
 
+function controllerFieldsOf(
+  tenant: ReturnType<typeof useTenant>["tenant"],
+): ControllerFields {
+  return {
+    legal_form: (tenant?.legal_form as string) ?? "",
+    data_protection_contact: (tenant?.data_protection_contact as string) ?? "",
+    dpo: (tenant?.dpo as string) ?? "",
+    supervisory_authority: (tenant?.supervisory_authority as string) ?? "",
+  };
+}
+
 /**
  * Art. 30 GDPR record-of-processing (VVT) controller-identity fields. They ride
  * on the ``Tenant`` row and feed the structured ``gdpr_processing_activities``
@@ -26,22 +37,12 @@ export default function VVTControllerFieldsCard() {
   const { tenant, refreshTenant } = useTenant();
   const tenantId = tenant?.id as string | undefined;
 
-  const [values, setValues] = useState<ControllerFields>({
-    legal_form: "",
-    data_protection_contact: "",
-    dpo: "",
-    supervisory_authority: "",
-  });
-
-  useEffect(() => {
-    if (!tenant) return;
-    setValues({
-      legal_form: (tenant.legal_form as string) ?? "",
-      data_protection_contact: (tenant.data_protection_contact as string) ?? "",
-      dpo: (tenant.dpo as string) ?? "",
-      supervisory_authority: (tenant.supervisory_authority as string) ?? "",
-    });
-  }, [tenant]);
+  const [values, setValues] = useState(() => controllerFieldsOf(tenant));
+  const [syncedTenant, setSyncedTenant] = useState(tenant);
+  if (tenant !== syncedTenant) {
+    setSyncedTenant(tenant);
+    if (tenant) setValues(controllerFieldsOf(tenant));
+  }
 
   const { mutate, isPending } = useTenantsTenantsPartialUpdate({
     mutation: {

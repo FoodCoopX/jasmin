@@ -1,4 +1,5 @@
-"""The invoice hash check and the import batch pruning, as plain functions.
+"""The invoice hash check and the pruning of import batches and offer PDFs, as
+plain functions.
 
 Jasmin's own Huey tasks (``apps.commissioning.tasks``) call them on jasmin's
 schedule. They need no Huey, so a host application that embeds jasmin without
@@ -14,10 +15,15 @@ from __future__ import annotations
 import datetime
 import logging
 
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from apps.shared.ops_alerts import alert_operator
-from apps.shared.retention import IMPORT_BATCH_RETENTION_DAYS
+from apps.shared.retention import (
+    IMPORT_BATCH_RETENTION_DAYS,
+    OFFER_PDF_RETENTION_YEARS,
+    UNSENT_OFFER_PDF_RETENTION_DAYS,
+)
 from apps.shared.tenants.sweep import for_each_tenant
 
 from .invoice_hash import find_drifted_invoices
@@ -111,4 +117,47 @@ def prune_stale_import_batches() -> int:
         counters["deleted"],
         IMPORT_BATCH_RETENTION_DAYS,
     )
+    return counters["deleted"]
+
+
+def prune_offer_pdfs() -> int:
+    """Delete the offer PDFs past their retention, weekly, with their files:
+    the sent ones after ``OFFER_PDF_RETENTION_YEARS`` full calendar years, those
+    no email went out with after ``UNSENT_OFFER_PDF_RETENTION_DAYS``.
+    Returns the number deleted across all tenants."""
+    # Lazy import: the models live in a TENANT_APP.
+    from apps.commissioning.models import OfferPdf, OfferSending
+
+    now = timezone.localtime()
+    sent_before = now.replace(
+        year=now.year - OFFER_PDF_RETENTION_YEARS,
+        month=1,
+        day=1,
+        hour=0,
+        minute=0,
+        second=0,
+        microsecond=0,
+    )
+    unsent_before = now - datetime.timedelta(days=UNSENT_OFFER_PDF_RETENTION_DAYS)
+    counters = {"deleted": 0}
+
+    def prune(tenant):
+        was_sent = Exists(OfferSending.objects.filter(offer_pdf=OuterRef("pk")))
+        deleted = 0
+        for offer_pdf in OfferPdf.objects.filter(
+            Q(created_at__lt=sent_before) | Q(~was_sent, created_at__lt=unsent_before)
+        ):
+            # The file first: should it fail, the row is still there to retry.
+            offer_pdf.file.delete(save=False)
+            offer_pdf.delete()
+            deleted += 1
+        counters["deleted"] += deleted
+        if deleted:
+            ops_log.info(
+                "housekeeping.offer_pdfs_pruned tenant=%s deleted=%s",
+                tenant.schema_name,
+                deleted,
+            )
+
+    for_each_tenant(prune, label="housekeeping.offer_pdfs_pruned")
     return counters["deleted"]

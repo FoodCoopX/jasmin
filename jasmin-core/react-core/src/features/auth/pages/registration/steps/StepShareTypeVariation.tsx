@@ -94,7 +94,7 @@ export default function StepShareTypeVariation({
               <Text strong>
                 {data.quantity ?? 1} ×{" "}
                 {chosenVariation
-                  ? `${chosenVariation.share_type_name} ${getShareTypeVariationSizeLabel(chosenVariation.size)}`
+                  ? `${chosenVariation.share_type_name} ${getShareTypeVariationSizeLabel(chosenVariation.size, chosenVariation.size_name)}`
                   : t("auth.registration.variation.selected")}
               </Text>
               {price != null && (

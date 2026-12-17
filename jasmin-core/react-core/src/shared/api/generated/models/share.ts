@@ -15,8 +15,10 @@ import type { ShareGetCurrentStockDay } from './shareGetCurrentStockDay';
 export interface Share {
   readonly id: string;
   readonly delivery_day_number: number;
+  readonly share_type_id: string;
   readonly share_type_name: string;
   readonly share_type_variation_size: string;
+  readonly share_type_variation_size_name: string;
   /**
    * @nullable
    * @pattern ^-?\d{0,2}(?:\.\d{0,3})?$

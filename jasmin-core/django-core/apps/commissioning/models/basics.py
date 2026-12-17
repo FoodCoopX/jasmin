@@ -8,6 +8,7 @@ from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import ArrayField, RangeBoundary, RangeOperators
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.functions import Lower
 from encrypted_model_fields.fields import EncryptedCharField
 
 from apps.shared.iban_validator import validate_iban
@@ -27,7 +28,7 @@ from .mixin import (
 
 if TYPE_CHECKING:
     from .resellers import OrderContent
-    from .shares import ShareContent
+    from .share_contents import ShareContent
 
 
 class Season(JasminModel, TimeBoundMixin):
@@ -97,6 +98,11 @@ class Storage(JasminModel):
                 fields=["is_long_term_harvest_storage"],
                 condition=models.Q(is_long_term_harvest_storage=True),
                 name="storage_single_long_term_harvest",
+            ),
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=models.Q(is_active=True),
+                name="storage_unique_active_name",
             ),
         ]
 
@@ -372,6 +378,19 @@ class ShareArticle(JasminModel, PricingMixin):
                 | models.Q(default_movement_unit="PCS"),
                 name="sharearticle_is_extra_only_pcs",
             ),
+            # The lists tell articles apart by name, movement unit and
+            # bought-in flag. Only among the active ones: an article in use
+            # can't be renamed, so the way to change one is to deactivate it
+            # and create its successor under the same name. The serializer
+            # refuses a twin with ``ShareArticleAlreadyExists`` before this
+            # backstop.
+            models.UniqueConstraint(
+                Lower("name"),
+                "default_movement_unit",
+                "is_purchased",
+                condition=models.Q(is_active=True),
+                name="sharearticle_unique_active_name_unit_purchased",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -539,6 +558,15 @@ class Crate(JasminModel, PricingMixin):
     number = models.IntegerField(blank=True, null=True)
     short_name = models.CharField(max_length=50, blank=True, null=True)
     note = models.CharField(max_length=500, blank=True, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=models.Q(is_active=True),
+                name="crate_unique_active_name",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.short_name or self.name

@@ -7,6 +7,12 @@
   white-space: nowrap;
 }
 
+/* On a phone's card a label too long for the screen goes on in the next line,
+   between its words and its badges. */
+.mobile-card-metric .box-combo {
+  white-space: normal;
+}
+
 .box-combo__base {
   font-weight: 600;
 }

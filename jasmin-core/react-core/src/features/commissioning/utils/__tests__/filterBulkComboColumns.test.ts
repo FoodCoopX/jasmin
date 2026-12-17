@@ -16,6 +16,7 @@ const column = (
   key,
   base_variation_id: baseVariationId,
   base_size: "M",
+  base_size_name: "",
   base_sort_order: 1,
   base_share_type_id: "st-1",
   base_share_type_name: "Vegetables",
@@ -41,6 +42,7 @@ describe("filterBulkComboColumns", () => {
     const addOn = {
       variation_id: "var-bulk",
       size: "M",
+      size_name: "",
       sort_order: 1,
       share_type_id: "st-2",
       share_type_short_name: "Fruit",

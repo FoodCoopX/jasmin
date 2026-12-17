@@ -139,7 +139,10 @@ const UpcomingDeliveries = ({
           <span className="delivery-row__what">
             <Tag>{t("members.pause_tag")}</Tag>
             {gap.share_type_name}{" "}
-            {getShareTypeVariationSizeLabel(gap.share_type_variation_size)}
+            {getShareTypeVariationSizeLabel(
+              gap.share_type_variation_size,
+              gap.share_type_variation_size_name,
+            )}
             {gap.note ? ` — ${gap.note}` : ""}
           </span>
         </li>

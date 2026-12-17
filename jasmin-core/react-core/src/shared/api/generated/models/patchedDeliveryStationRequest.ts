@@ -16,7 +16,7 @@ import type { PatchedDeliveryStationRequestOrderEmail } from './patchedDeliveryS
 export interface PatchedDeliveryStationRequest {
   is_active?: boolean;
   /**
-   * @maxLength 100
+   * @maxLength 200
    * @nullable
    */
   short_name?: string | null;

@@ -73,7 +73,7 @@ export interface TenantRequest {
    */
   organic_control_number?: string | null;
   /**
-   * @maxLength 20
+   * @maxLength 50
    * @nullable
    */
   phone_number?: string | null;

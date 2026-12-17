@@ -10,7 +10,7 @@ import {
   Space,
   Typography,
 } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
   TenantEmailConfig,
@@ -38,7 +38,7 @@ import {
   LoadingState,
 } from "@shared/ui";
 import { useAuth } from "@shared/contexts/AuthContext";
-import { useAutoSave, useTenant } from "@hooks/index";
+import { useAutoSave, useCapability, useTenant } from "@hooks/index";
 import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import {
@@ -80,6 +80,9 @@ export default function ConfigurationEmail() {
 
   const { t } = useTranslation();
   const { tenant } = useTenant();
+  // The hourly limit counts the logged emails, so without a log it limits
+  // nothing.
+  const countsEmails = useCapability("email_templates");
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -169,16 +172,16 @@ export default function ConfigurationEmail() {
   // Sync query data into local state — but never clobber an in-progress edit.
   // With the global staleTime:0 + refetchOnWindowFocus, a focus-refetch
   // returning changed server data would otherwise overwrite unsaved fields.
-  // ``hasChanges``/``saving`` are intentionally omitted from the deps so merely
-  // toggling them never re-seeds over a fresh draft (matches the
+  // Only a change of ``configData`` re-seeds, so merely toggling
+  // ``hasChanges``/``saving`` never re-seeds over a fresh draft (matches the
   // ConfigurationGeneral sibling).
-  useEffect(() => {
-    if (hasChanges || saving) return;
-    if (configData) {
-      setConfig(configData);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- hasChanges and saving only gate the re-seed
-  }, [configData]);
+  const [seededConfigData, setSeededConfigData] = useState<TenantEmailConfig>();
+  if (configData !== seededConfigData) {
+    setSeededConfigData(configData);
+    setConfig((prev) =>
+      configData && !hasChanges && !saving ? configData : prev,
+    );
+  }
 
   // Track changes → mark the form dirty (fieldType tunes the debounce window).
   const updateField = useCallback(
@@ -500,7 +503,7 @@ export default function ConfigurationEmail() {
         </Card>
 
         {/* Rate Limiting (declarative) */}
-        {renderDeclarativeCategory(settingsConfig[1])}
+        {countsEmails && renderDeclarativeCategory(settingsConfig[1])}
 
         {/* Invoice Settings (declarative) */}
         {renderDeclarativeCategory(settingsConfig[2])}

@@ -18,6 +18,7 @@ import pytest
 import time_machine
 from django.db.models import F
 
+from apps.accounts.models import RecoveryCode, TwoFactorDevice
 from apps.commissioning.models import CoopShare, CoopShareTransfer, Member
 from apps.commissioning.services.member_cancellation import (
     cancel_member_with_coop_shares,
@@ -49,6 +50,19 @@ class TestMemberAnonymization:
             "birth_date survived anonymisation — check "
             "FIELD_CLASSIFICATION['commissioning.Member']"
         )
+
+    def test_the_two_factor_secret_and_recovery_codes_go(self, tenant):
+        user = JasminUserFactory()
+        MemberFactory(user=user)
+        device = TwoFactorDevice.objects.create(
+            user=user, name="default", confirmed=True, key="ab" * 20
+        )
+        RecoveryCode.objects.create(device=device, code="abcdefgh")
+
+        GDPRService.anonymize_user(user)
+
+        assert not TwoFactorDevice.objects.filter(user=user.pk).exists()
+        assert not RecoveryCode.objects.filter(device=device.pk).exists()
 
     def test_full_identity_block_is_scrubbed(self, tenant):
         """One pass across every identity column on the Member to

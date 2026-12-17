@@ -8,7 +8,7 @@
  */
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,10 +53,19 @@ vi.mock("@shared/contexts/ModalContext", () => ({
 }));
 
 vi.mock("@features/commissioning/modals", () => ({
-  ShareTypeVariationModal: () => null,
+  ShareTypeVariationModal: (props: {
+    visible: boolean;
+    share_type_name: string;
+  }) =>
+    props.visible ? (
+      <div data-testid="sizes-modal">{props.share_type_name}</div>
+    ) : null,
 }));
 
-const api = vi.hoisted(() => ({ listShareTypes: vi.fn() }));
+const api = vi.hoisted(() => ({
+  listShareTypes: vi.fn(),
+  updateShareType: vi.fn(),
+}));
 
 vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
   const { useQuery } = await import("@tanstack/react-query");
@@ -81,7 +90,7 @@ vi.mock("@shared/api/generated/commissioning/commissioning", async () => {
         queryFn: async () => ({}),
       }),
     commissioningShareTypesCreate: vi.fn(),
-    commissioningShareTypesPartialUpdate: vi.fn(),
+    commissioningShareTypesPartialUpdate: api.updateShareType,
     commissioningShareTypesDestroy: vi.fn(),
   };
 });
@@ -259,6 +268,98 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
     ).toHaveValue("0");
   });
 
+  it("opens a share type's sizes from the button beside its active ones", async () => {
+    api.listShareTypes.mockResolvedValue([
+      {
+        ...EGGS,
+        name: "Chicken",
+        active_sizes: [
+          { size: "S", size_name: "" },
+          { size: "M", size_name: "Family box, large" },
+        ],
+      },
+    ]);
+    renderPage();
+    await screen.findByText("Chicken");
+
+    // Each size is a line of its own: its translated code, or its name.
+    const small = screen.getByText("commissioning.S");
+    const family = screen.getByText("Family box, large");
+    expect(small.parentElement).toBe(family.parentElement);
+    expect(small.tagName).toBe("DIV");
+
+    const cell = family.closest("td")!;
+    await userEvent.click(
+      within(cell).getByRole("button", {
+        name: "commissioning.configure_variations",
+      }),
+    );
+
+    expect(screen.getByTestId("sizes-modal")).toHaveTextContent("Chicken");
+  });
+
+  it.each([
+    ["", false],
+    ["Small share without potatoes", true],
+  ])("widens the active sizes only for a name (named %j)", async (sizeName, wider) => {
+    api.listShareTypes.mockResolvedValue([
+      { ...EGGS, name: "Chicken", active_sizes: [{ size: "S", size_name: sizeName }] },
+    ]);
+    renderPage();
+    const cell = (await screen.findByText(sizeName || "commissioning.S")).closest("td")!;
+
+    const columns = cell.closest("table")!.querySelectorAll("col");
+    const width = parseFloat(columns[cell.cellIndex].style.width);
+
+    expect(width > 14).toBe(wider);
+  });
+
+  it("keeps a share type's active sizes once it is saved and the list reloads", async () => {
+    let served = {
+      ...EGGS,
+      name: "Chicken",
+      active_sizes: [
+        { size: "S", size_name: "" },
+        { size: "M", size_name: "Family box, large" },
+      ],
+      has_open_ended_variation: true,
+    };
+    api.listShareTypes.mockImplementation(async () => [served]);
+    // Only the list works out the sizes; the update's response has none.
+    api.updateShareType.mockImplementation(async (_id: string, changes: ShareType) => {
+      served = { ...served, name: changes.name! };
+      return { ...served, active_sizes: [], has_open_ended_variation: false };
+    });
+    renderPage();
+    const row = (await screen.findByText("Chicken")).closest("tr")!;
+
+    await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+    const name = screen.getByLabelText("commissioning.name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Free-range eggs");
+    const loads = api.listShareTypes.mock.calls.length;
+    await userEvent.click(screen.getByRole("button", { name: "table.save" }));
+
+    const saved = (await screen.findByText("Free-range eggs")).closest("tr")!;
+    await waitFor(() =>
+      expect(api.listShareTypes.mock.calls.length).toBeGreaterThan(loads),
+    );
+    expect(within(saved).getByText("commissioning.S")).toBeInTheDocument();
+    expect(within(saved).getByText("Family box, large")).toBeInTheDocument();
+  });
+
+  it("offers no sizes for a share type before it is saved", async () => {
+    renderPage();
+
+    const editing = await addShareType();
+
+    expect(
+      within(editing).queryByRole("button", {
+        name: "commissioning.configure_variations",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("lets the office rename a share type", async () => {
     renderPage();
     const row = await openVegetables();
@@ -270,6 +371,17 @@ describe("ConfigurationShareTypeVariations where the farm keeps its share types"
     expect(within(editing).getByLabelText("commissioning.name")).toHaveValue(
       "Vegetables",
     );
+  });
+
+  it("lets the office set a share type's start and end", async () => {
+    renderPage();
+    const row = await openVegetables();
+
+    await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+
+    const editing = screen.getByRole("button", { name: "table.save" }).closest("tr")!;
+    expect(within(editing).getByLabelText("configuration.valid_from")).toBeInTheDocument();
+    expect(within(editing).getByLabelText("configuration.valid_until")).toBeInTheDocument();
   });
 
   it.each([
@@ -362,5 +474,37 @@ describe("ConfigurationShareTypeVariations where a host syncs the share types in
       within(editing).queryByLabelText("commissioning.name"),
     ).not.toBeInTheDocument();
     expect(within(editing).getByText("Vegetables")).toBeInTheDocument();
+  });
+
+  it("keeps the synced start and end while the rest is edited", async () => {
+    api.listShareTypes.mockResolvedValue([{ ...EGGS, valid_until: "2026-12-27" }]);
+    api.updateShareType.mockReset().mockImplementation(async (_id, changes) => changes);
+    renderPage();
+    // Name and short name both read "Eggs".
+    const row = (await screen.findAllByText("Eggs"))[0].closest("tr")!;
+
+    await userEvent.click(within(row).getByRole("button", { name: "table.edit" }));
+    const editing = screen.getByRole("button", { name: "table.save" }).closest("tr")!;
+    expect(
+      within(editing).queryByLabelText("configuration.valid_from"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(editing).queryByLabelText("configuration.valid_until"),
+    ).not.toBeInTheDocument();
+    const shortName = within(editing).getByLabelText("commissioning.short_name");
+    await userEvent.clear(shortName);
+    await userEvent.type(shortName, "Egg");
+    await userEvent.click(screen.getByRole("button", { name: "table.save" }));
+
+    await waitFor(() =>
+      expect(api.updateShareType).toHaveBeenCalledWith(
+        "st-eggs",
+        expect.objectContaining({
+          short_name: "Egg",
+          valid_from: "2026-01-05",
+          valid_until: "2026-12-27",
+        }),
+      ),
+    );
   });
 });

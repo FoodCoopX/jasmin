@@ -7,6 +7,7 @@ const share = (
 ): StationContentsShare => ({
   variation_id: "var-veg-m",
   size: "M",
+  size_name: "",
   share_type_id: "st-veg",
   share_type_name: "Vegetables",
   is_packed_bulk: false,
@@ -100,6 +101,21 @@ describe("buildStationContentsCards", () => {
     );
 
     expect(card.sizeLabel).toBe("");
+  });
+
+  it("names a share's size by its name where it has one, by its size otherwise", () => {
+    const [named, unnamed, namedOneSize] = buildStationContentsCards(
+      [
+        share({ size_name: "Family box" }),
+        share(),
+        share({ size: "ONE_SIZE", size_name: "Bag" }),
+      ],
+      labels(),
+    );
+
+    expect(named.sizeLabel).toBe("Family box");
+    expect(unnamed.sizeLabel).toBe("size M");
+    expect(namedOneSize.sizeLabel).toBe("Bag");
   });
 });
 

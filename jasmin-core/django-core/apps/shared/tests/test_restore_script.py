@@ -7,7 +7,9 @@ into a new database, ``<db>_restore``, drops it again when the restore fails,
 and only on an explicit confirmation swaps the names, both renames in one
 transaction, keeping the replaced database. It refuses the swap while client
 sessions are connected to the live database or keep connecting to it, and
-refreshes the GDPR deletion ledger once more right before it.
+refreshes the GDPR deletion ledger once more right before it. It runs one at a
+time and refuses a dump that creates its own database, a copy the disk has no
+room for and a copy without tables.
 
 These tests run a copy of the script under ``sh`` with psql, gpg and sleep
 stubbed on the PATH and backup.sh replaced by a stub. The psql stub records
@@ -36,7 +38,8 @@ BACKUP_SH_IN_IMAGE = "/usr/local/bin/backup.sh"
 # Writes each call to $PSQL_STUB/calls/NNN — the database, the file, the -v
 # variables, then the SQL from stdin — and answers for the server from
 # $PSQL_STUB/databases (one name per line), $PSQL_STUB/sessions (one
-# "<backend_type>|<row>" line per session on the live database), the flag
+# "<backend_type>|<row>" line per session on the live database), tables (the
+# restored copy's table count, 4 without it), the flag
 # files replay_fails and sessions_come_back, and session_pattern: with it the
 # sessions belong to an app that connects only now and then, and the n-th
 # session check sees them where the pattern's n-th character is "+" (the
@@ -130,7 +133,9 @@ case "$sql" in
         ;;
     *"pg_db_role_setting"*) ;;
     *"pg_size_pretty"*) echo "8 MB" ;;
+    *"pg_database_size"*) echo 1024 ;;
     *"pg_temp.row_count"*) printf ' schema | tables\n public |      4\n' ;;
+    *"count(*) FROM pg_class"*) cat "$stub/tables" 2>/dev/null || echo 4 ;;
     *"FROM pg_database WHERE datname"*)
         if has "$(var name)"; then echo 1; else echo 0; fi
         ;;
@@ -150,6 +155,11 @@ echo "$runs" > "$stub/refreshes"
 if [ -f "$stub/refresh_fails_$runs" ]; then
     echo "ERROR: GDPR ledger: cannot list tenant schemas" >&2
     exit 1
+fi
+if [ -f "$stub/refresh_partial_$runs" ]; then
+    echo "ERROR: GDPR ledger: a tenant's log could not be read" >&2
+    cat "$stub/refresh_partial_$runs" > "$LEDGER_SKIPPED_FILE"
+    exit 3
 fi
 exit 0
 """
@@ -181,6 +191,13 @@ cp "$last" "$out"
 """
 
 _SLEEP = "#!/bin/sh\nexit 0\n"
+
+# Takes the lock unless $PSQL_STUB/locked says another run holds it.
+_FLOCK = '#!/bin/sh\n[ ! -f "$PSQL_STUB/locked" ]\n'
+
+# The restore's /backups. The dump sits in a directory of its own, which the
+# tests check for files the script leaves next to it.
+BACKUP_DIR_IN_IMAGE = 'BACKUP_DIR="/backups"'
 
 # How pg_dump ends a plain dump: its completion trailer, then the \unrestrict
 # line pg_dump 15.14 and later add.
@@ -256,6 +273,27 @@ class Restore:
     def fail_ledger_refresh(self, run: int) -> None:
         (self.stub / f"refresh_fails_{run}").touch()
 
+    def skip_tenants_in_ledger_refresh(self, run: int, *schemas: str) -> None:
+        """The refresh exits 3 and names ``schemas``, none when there are none."""
+        (self.stub / f"refresh_partial_{run}").write_text(
+            "".join(f"{schema}\n" for schema in schemas)
+        )
+
+    def restore_no_tables(self) -> None:
+        (self.stub / "tables").write_text("0\n")
+
+    def hold_the_lock(self) -> None:
+        (self.stub / "locked").touch()
+
+    def leave_no_room(self) -> None:
+        df = self.dir / "bin" / "df"
+        df.write_text(
+            "#!/bin/sh\n"
+            "echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'\n"
+            "echo '/dev/sda1 100000 99900 100 100% /'\n"
+        )
+        df.chmod(0o755)
+
     def calls(self) -> list[Call]:
         calls = []
         for path in sorted((self.stub / "calls").iterdir()):
@@ -285,7 +323,7 @@ class Restore:
             key: value
             for key, value in os.environ.items()
             if not key.startswith("POSTGRES_")
-            and key not in {"CONFIRM_SWAP", "TERMINATE_SESSIONS"}
+            and key not in {"CONFIRM_SWAP", "TERMINATE_SESSIONS", "ALLOW_LOW_DISK"}
         }
         return subprocess.run(
             ["sh", str(self.script), str(self.dump)],
@@ -324,6 +362,7 @@ def restore(tmp_path: Path) -> Restore:
         ("gpg", _GPG),
         ("sleep", _SLEEP),
         ("backup.sh", _BACKUP_SH),
+        ("flock", _FLOCK),
     )
     for name, body in stubs:
         stub = bin_dir / name
@@ -331,8 +370,13 @@ def restore(tmp_path: Path) -> Restore:
         stub.chmod(0o755)
     script = RESTORE_SH.read_text()
     assert BACKUP_SH_IN_IMAGE in script
+    assert BACKUP_DIR_IN_IMAGE in script
+    backup_dir = tmp_path / "backup_dir"
+    backup_dir.mkdir()
     restore.script.write_text(
-        script.replace(BACKUP_SH_IN_IMAGE, str(bin_dir / "backup.sh"))
+        script.replace(BACKUP_SH_IN_IMAGE, str(bin_dir / "backup.sh")).replace(
+            BACKUP_DIR_IN_IMAGE, f'BACKUP_DIR="{backup_dir}"'
+        )
     )
     (restore.stub / "calls").mkdir(parents=True)
     (tmp_path / "tmp").mkdir()
@@ -445,6 +489,17 @@ class TestRestoreIntoANewDatabase:
         assert f"Renaming {RESTORE} to {LIVE}" in result.stdout
         assert len(restore.ledger_refreshes()) == 1
 
+    def test_the_swap_back_sets_the_restored_copy_aside_under_a_name_kept(
+        self, restore
+    ):
+        # The next run drops <db>_restore, with what the app wrote to it.
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        assert f'RENAME TO "{LIVE}_restored_' in result.stdout
+        assert f'RENAME TO "{RESTORE}"' not in result.stdout
+        assert "ledger --strict" in result.stdout
+
     def test_no_temp_file_is_left_next_to_the_dump(self, restore):
         result = restore.run(CONFIRM_SWAP="1")
 
@@ -480,6 +535,62 @@ class TestTheLiveDatabaseStaysAsItWas:
         assert restore.renames() == []
         assert restore.databases() == {"postgres", "glitchtip", LIVE}
         assert f"{LIVE} is unchanged" in result.stderr
+
+    def test_a_dump_that_creates_its_database_is_refused(self, restore):
+        # pg_dump --create: loaded, it would drop the live database by name.
+        restore.dump.write_bytes(
+            gzip.compress(
+                b"DROP DATABASE IF EXISTS jasmin;\nCREATE DATABASE jasmin;\n"
+                b"\\connect jasmin\nSELECT 1;\n" + DUMP_END
+            )
+        )
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 1
+        assert "drops, creates or connects to whole databases" in result.stderr
+        assert not any("CREATE DATABASE" in call.sql for call in restore.calls())
+        assert restore.replays() == []
+        assert restore.databases() == {"postgres", "glitchtip", LIVE}
+
+    def test_a_disk_without_room_for_the_copy_is_refused(self, restore):
+        restore.leave_no_room()
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 1
+        assert "100 KiB free" in result.stderr
+        assert not any("CREATE DATABASE" in call.sql for call in restore.calls())
+        assert restore.databases() == {"postgres", "glitchtip", LIVE}
+
+    def test_allow_low_disk_restores_on_a_full_disk(self, restore):
+        restore.leave_no_room()
+
+        result = restore.run(CONFIRM_SWAP="1", ALLOW_LOW_DISK="1")
+
+        assert result.returncode == 0, result.stderr
+        assert "restoring anyway (ALLOW_LOW_DISK=1)" in result.stderr
+        assert len(restore.renames()) == 1
+
+    def test_a_copy_without_tables_is_not_swapped(self, restore):
+        restore.restore_no_tables()
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 1
+        assert f"{RESTORE} holds no tables" in result.stderr
+        assert restore.renames() == []
+        assert LIVE in restore.databases()
+
+    def test_a_second_run_is_refused_while_one_runs(self, restore):
+        restore.hold_the_lock()
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 1
+        assert "another restore is running" in result.stderr
+        assert restore.calls() == []
+        assert restore.databases() == {"postgres", "glitchtip", LIVE}
 
     def test_without_a_confirmation_nothing_is_renamed(self, restore):
         result = restore.run()
@@ -597,6 +708,16 @@ class TestTheLedgerBeforeTheSwap:
         )
         assert first < replay < last_check < second < swap
 
+    def test_both_refreshes_fail_on_a_tenant_they_could_not_read(self, restore):
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        calls = restore.calls()
+        assert [calls[i].args for i in restore.ledger_refreshes()] == [
+            "ledger --strict",
+            "ledger --strict",
+        ]
+
     def test_a_failed_refresh_refuses_the_swap(self, restore):
         restore.fail_ledger_refresh(2)
 
@@ -618,3 +739,89 @@ class TestTheLedgerBeforeTheSwap:
         assert len(restore.ledger_refreshes()) == 2
         assert len(restore.renames()) == 1
         assert "before the swap either" in result.stderr
+
+    def test_tenants_unreadable_both_times_still_swap(self, restore):
+        restore.skip_tenants_in_ledger_refresh(1, "t1", "t2")
+        restore.skip_tenants_in_ledger_refresh(2, "t2")
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        assert len(restore.renames()) == 1
+        assert "before the swap either" in result.stderr
+
+    @pytest.mark.parametrize(
+        ("first", "second"),
+        [
+            ("full", ["t1"]),
+            (["t1"], ["t2"]),
+            (["t1"], ["t1", "t2"]),
+            (["t10"], ["t1"]),
+            (["t1"], "failed"),
+            (["t1"], []),
+        ],
+        ids=[
+            "full-then-partial",
+            "another-tenant",
+            "one-more-tenant",
+            "a-name-another-starts-with",
+            "partial-then-failed",
+            "partial-then-unnamed",
+        ],
+    )
+    def test_a_refresh_reaching_less_than_the_first_refuses_the_swap(
+        self, restore, first, second
+    ):
+        if first != "full":
+            restore.skip_tenants_in_ledger_refresh(1, *first)
+        if second == "failed":
+            restore.fail_ledger_refresh(2)
+        else:
+            restore.skip_tenants_in_ledger_refresh(2, *second)
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 1
+        assert restore.renames() == []
+        assert "as far as at the start" in result.stderr
+        assert restore.databases() == {"postgres", "glitchtip", LIVE, RESTORE}
+        if second in (["t2"], ["t1", "t2"]):
+            assert "the deletion log of t2 could be read at the start" in result.stderr
+
+    def test_a_tenant_readable_again_before_the_swap_swaps(self, restore):
+        restore.skip_tenants_in_ledger_refresh(1, "t1")
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        assert len(restore.renames()) == 1
+        assert "before the swap either" not in result.stderr
+
+    def test_an_older_backup_sh_is_warned_about(self, restore):
+        older = _BACKUP_SH.replace(
+            '    cat "$stub/refresh_partial_$runs" > "$LEDGER_SKIPPED_FILE"\n', ""
+        )
+        assert "LEDGER_SKIPPED_FILE" not in older
+        (restore.dir / "bin" / "backup.sh").write_text(older)
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        assert "doesn't name the tenants it can't read" in result.stderr
+        assert len(restore.renames()) == 1
+
+    def test_the_current_backup_sh_is_not_warned_about(self, restore):
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        assert "doesn't name the tenants" not in result.stderr
+
+    def test_a_first_refresh_naming_no_tenant_counts_as_failed(self, restore):
+        restore.skip_tenants_in_ledger_refresh(1)
+        restore.skip_tenants_in_ledger_refresh(2, "t1")
+
+        result = restore.run(CONFIRM_SWAP="1")
+
+        assert result.returncode == 0, result.stderr
+        assert "could not refresh the ledger (above)" in result.stderr
+        assert len(restore.renames()) == 1

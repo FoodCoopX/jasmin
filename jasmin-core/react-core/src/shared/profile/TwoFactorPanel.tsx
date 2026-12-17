@@ -49,7 +49,10 @@ export default function TwoFactorPanel() {
   const [enrolling, setEnrolling] = useState(false);
   const [enrolStep, setEnrolStep] = useState<0 | 1 | 2>(0);
   const [provisioningUri, setProvisioningUri] = useState<string>("");
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  // The QR shows only for the URI it was rendered from.
+  const [qrUri, setQrUri] = useState<string>("");
+  const [renderedQr, setRenderedQr] = useState<string>("");
+  const qrDataUrl = qrUri === provisioningUri ? renderedQr : "";
   const [secret, setSecret] = useState<string>("");
   const [confirmCode, setConfirmCode] = useState<string>("");
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
@@ -59,12 +62,12 @@ export default function TwoFactorPanel() {
 
   // Render the QR client-side when the provisioning URI is set.
   useEffect(() => {
-    if (!provisioningUri) {
-      setQrDataUrl("");
-      return;
-    }
+    if (!provisioningUri) return;
     QRCode.toDataURL(provisioningUri, { width: 256, margin: 2 })
-      .then(setQrDataUrl)
+      .then((dataUrl) => {
+        setQrUri(provisioningUri);
+        setRenderedQr(dataUrl);
+      })
       .catch(() => notify.error(t("profile.two_factor.error_render_qr")));
   }, [provisioningUri, t]);
 

@@ -32,6 +32,7 @@ from .serializers_mixin import (
     DynamicPrefixPassthroughMixin,
     ShareTypeVariationStringMixin,
     mask_capacity_for_anonymous,
+    rows_being_serialized,
 )
 
 # ========================================
@@ -457,13 +458,7 @@ class DeliveryStationDaySerializer(
 
         from ..services.share_demand_service import ShareDemandService
 
-        # ``self.parent.instance`` is the whole list/page under ``many=True``;
-        # fall back to the single instance when serialized on its own.
-        if self.parent is not None and self.parent.instance is not None:
-            instances = list(self.parent.instance)
-        else:
-            instances = [self.instance]
-        station_day_ids = [obj.id for obj in instances]
+        station_day_ids = [obj.id for obj in rows_being_serialized(self)]
 
         counts = ShareDemandService.capacity_counts_by_week(
             station_day_ids=station_day_ids,
@@ -613,6 +608,7 @@ class ShareTypeVariationMetadataSerializer(serializers.Serializer):
     share_type_id = serializers.CharField()
     share_type_name = serializers.CharField(help_text="Share type name (e.g., Gemüse)")
     size = serializers.CharField(help_text="Variation size (S, M, L, etc.)")
+    size_name = serializers.CharField(allow_blank=True)
     display_name = serializers.CharField()
     key = serializers.CharField(
         help_text="Key in station objects (e.g., variation_k3m9P2nQx7YZ)"

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useCommissioningMarketProductGroupsList } from "@shared/api/generated/commissioning/commissioning";
 import type { MarketPrice } from "@shared/api/generated/models";
 import { useCurrency } from "@hooks/configuration/useCurrency";
-import { useUnitOptions } from "@hooks/useUnitOptions";
+import { useTenantLanguageT } from "@hooks/configuration/useTenantLanguageT";
+import { getUnitLabelPure } from "@hooks/useUnitOptions";
 import type { MarketOrderListGroup } from "@features/commissioning/pdfs/exports/MarketOrderListPDF";
 import type { MarketListGroup } from "@features/commissioning/pdfs/exports/marketListStyles";
 import { useMarketArticles } from "./useMarketArticles";
@@ -21,17 +22,19 @@ export const marketProductGroupLabel = (
     : `${number} ${name ?? ""}`;
 
 /** A product group's heading as the printed lists set it: its number in the
- *  PLU column, then its name, under the label the page picks it by. */
+ *  PLU column, then its name in the farm's language, under the label the page
+ *  picks it by. */
 export const marketProductGroupHeading = (
   number: number | null | undefined,
   name: string | null | undefined,
   t: TFunction,
+  tenantT: TFunction,
 ): MarketListGroup => ({
   label: marketProductGroupLabel(number, name, t),
   number: number ?? null,
   name:
     number == null
-      ? t("commissioning.market_price_list_without_group")
+      ? tenantT("commissioning.market_price_list_without_group")
       : (name ?? ""),
 });
 
@@ -49,8 +52,8 @@ export const useMarketOrderListGroups = (
   prices: MarketPrice[] | undefined,
 ): MarketOrderListGroup[] | null => {
   const { t } = useTranslation();
+  const tenantT = useTenantLanguageT();
   const { formatCurrency } = useCurrency();
-  const { getUnitLabel } = useUnitOptions();
   const { marketArticles, loading: articlesLoading } = useMarketArticles();
   // Every group, the inactive ones too: an active PLU may still be filed
   // under a group switched off, and the price list names it all the same.
@@ -68,14 +71,19 @@ export const useMarketOrderListGroups = (
       (a, b) => a.plu_number - b.plu_number,
     )) {
       const group = plu.product_group ? groupById.get(plu.product_group) : null;
-      const heading = marketProductGroupHeading(group?.number, group?.name, t);
+      const heading = marketProductGroupHeading(
+        group?.number,
+        group?.name,
+        t,
+        tenantT,
+      );
       const entry = byLabel.get(heading.label) ?? { ...heading, rows: [] };
       const price = priceByArticle.get(plu.id);
       entry.rows.push({
         id: plu.id,
         plu_number: plu.plu_number,
         name: [plu.name, price?.origin].filter(Boolean).join(" "),
-        unit_label: getUnitLabel(plu.unit),
+        unit_label: getUnitLabelPure(plu.unit, tenantT),
         price_text: price ? formatCurrency(Number(price.gross_price)) : "",
       });
       byLabel.set(heading.label, entry);
@@ -90,7 +98,7 @@ export const useMarketOrderListGroups = (
     productGroups,
     marketArticles,
     t,
-    getUnitLabel,
+    tenantT,
     formatCurrency,
   ]);
 };

@@ -2,7 +2,6 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect,
   useCallback,
   useMemo,
 } from "react";
@@ -55,14 +54,25 @@ export function ModalProvider({ children }: { children: ReactNode }) {
     asEditMode(user?.edit_mode) ?? EDIT_MODES.INLINE,
   );
 
-  useEffect(() => {
+  // The stored mode is applied on mount and again whenever the user or the
+  // place it is kept changes.
+  const [modeSource, setModeSource] = useState<{
+    user: typeof user;
+    keptOnUser: boolean;
+  } | null>(null);
+  if (
+    modeSource === null ||
+    modeSource.user !== user ||
+    modeSource.keptOnUser !== keptOnUser
+  ) {
+    setModeSource({ user, keptOnUser });
     const storedMode = keptOnUser
       ? asEditMode(user?.edit_mode)
       : readBrowserEditMode();
     if (storedMode) {
       setEditMode(storedMode);
     }
-  }, [user, keptOnUser]);
+  }
 
   const toggleEditMode = useCallback(() => {
     const newMode =

@@ -63,7 +63,9 @@ export function deliveredBoxes(
       ...column,
       key,
       base_variation_id: base,
-      ...(baseIsBoxed ? {} : { base_size: "", base_share_type_name: "" }),
+      ...(baseIsBoxed
+        ? {}
+        : { base_size: "", base_size_name: "", base_share_type_name: "" }),
       add_ons: addOns,
     });
   }

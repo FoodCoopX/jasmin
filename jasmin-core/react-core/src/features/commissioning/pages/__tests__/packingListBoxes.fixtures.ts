@@ -40,6 +40,7 @@ export const SCHOOL = station("st-school", "School");
 export const HONEY_SMALL: PackingBoxesMatrixAddOn = {
   variation_id: "var-honey-S",
   size: "S",
+  size_name: "",
   sort_order: 1,
   share_type_id: "st-honey",
   share_type_short_name: "Honey",
@@ -59,6 +60,7 @@ export const box = (
   key,
   base_variation_id: base ? `var-${base.shareType}-${base.size}` : null,
   base_size: base?.size ?? "",
+  base_size_name: "",
   base_sort_order: base?.sortOrder ?? 0,
   base_share_type_id: base ? `st-${base.shareType}` : null,
   base_share_type_name: base?.shareType ?? "",

@@ -1,4 +1,4 @@
-import { useTenant } from "@hooks/index";
+import { useCapability, useTenant } from "@hooks/index";
 import { filterByRole, useRoles, type RoleGatedItem } from "@shared/auth";
 import {
   DataProtectionIcon,
@@ -23,6 +23,7 @@ export default function MembersSidebar({
   const { t } = useTranslation();
   const flags = useRoles();
   const uses_member_loans = getSetting("uses_member_loans", false);
+  const logsEmails = useCapability("email_templates");
 
   const items = [
     {
@@ -45,15 +46,21 @@ export default function MembersSidebar({
         ]
       : []),
 
-    {
-      key: "members-email-log",
+    ...(logsEmails
+      ? [
+          {
+            key: "members-email-log",
 
-      requireRole: "isOffice",
-      icon: <EmailLogIcon />,
-      label: (
-        <Link to="/members/email-log">{t("configuration.email_log")}</Link>
-      ),
-    },
+            requireRole: "isOffice",
+            icon: <EmailLogIcon />,
+            label: (
+              <Link to="/members/email-log">
+                {t("configuration.email_log")}
+              </Link>
+            ),
+          },
+        ]
+      : []),
     {
       key: "members-data-protection",
 

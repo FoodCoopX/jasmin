@@ -16,6 +16,7 @@
 
 .solidarity-price-table {
   width: 40%;
+  min-width: min-content;
 }
 
 .income-chart-hint {

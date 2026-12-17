@@ -17,6 +17,7 @@ const t = ((key: string) => key.split(".").at(-1)) as unknown as TFunction;
 const BREAD: PackingBoxesMatrixAddOn = {
   variation_id: "var-bread",
   size: "M",
+  size_name: "",
   sort_order: 1,
   share_type_id: "st-bread",
   share_type_short_name: "Brot",
@@ -26,11 +27,16 @@ const BREAD: PackingBoxesMatrixAddOn = {
 
 const column = (
   size: string,
-  { shareType = "Gemüse", addOns = [] as PackingBoxesMatrixAddOn[] } = {},
+  {
+    shareType = "Gemüse",
+    addOns = [] as PackingBoxesMatrixAddOn[],
+    sizeName = "",
+  } = {},
 ): PackingBoxesMatrixColumn => ({
   key: `combo_${shareType}-${size}|${addOns.map((addOn) => addOn.variation_id).join("-")}`,
   base_variation_id: `${shareType}-${size}`,
   base_size: size,
+  base_size_name: sizeName,
   base_sort_order: 1,
   base_share_type_id: `st-${shareType}`,
   base_share_type_name: shareType,
@@ -96,6 +102,23 @@ describe("memberBoxLabels", () => {
     );
 
     expect(labels.usual).toBe("Gemüse M, Obst M");
+  });
+
+  it("names a size by its name where it has one, a named add-on in one size too", () => {
+    const family = column("M", {
+      sizeName: "Familienkiste",
+      addOns: [{ ...BREAD, size: "ONE_SIZE", size_name: "Laib" }],
+    });
+    const honey = { ...BREAD, variation_id: "var-honey", share_type_short_name: "Honig", size: "ONE_SIZE" };
+    const smallHoney = column("S", { addOns: [honey] });
+
+    const labels = memberBoxLabels(
+      member([collects({ [family.key]: 1, [smallHoney.key]: 1 })]),
+      [family, smallHoney],
+      t,
+    );
+
+    expect(labels.usual).toBe("Familienkiste + Brot Laib, S + Honig");
   });
 });
 

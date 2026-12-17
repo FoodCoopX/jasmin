@@ -1,9 +1,11 @@
 import { useCrates } from "@features/commissioning/hooks";
 import type { CrateOption } from "@features/commissioning/hooks/useCrates";
+import { useShareSizeColumns } from "@features/commissioning/hooks/columns/useShareSizeColumns";
+import { useSizeCompositionColumn } from "@features/commissioning/hooks/columns/useSizeCompositionColumn";
 import { useTargetWeightColumn } from "@features/commissioning/hooks/columns/useTargetWeightColumn";
 import ShareTypeVariationPriceModal from "@features/commissioning/modals/prices/ShareTypeVariationPriceModal";
+import { isComposedSize } from "@features/commissioning/utils/shareSizeComposition";
 import {
-  isSmallerShareSize,
   useActiveStatusColumn,
   useCapability,
   useShareTypeVariationSizeOptions,
@@ -22,12 +24,7 @@ import type { CommissioningShareTypeVariationsListParams } from "@shared/api/gen
 import type { ShareTypeVariation } from "@shared/api/generated/models/shareTypeVariation";
 import type { ShareTypeVariationRequest } from "@shared/api/generated/models/shareTypeVariationRequest";
 import { useRoles } from "@shared/auth";
-import {
-  ComponentsIcon,
-  DeleteIcon,
-  EditIcon,
-  UploadIcon,
-} from "@shared/icons";
+import { DeleteIcon, EditIcon, UploadIcon } from "@shared/icons";
 import ModalCloseFooter from "@shared/modals/ModalCloseFooter";
 import RichTextEditorModal from "@shared/modals/RichTextEditorModal";
 import {
@@ -53,7 +50,7 @@ import {
   usePictureUpload,
   LoadingState,
 } from "@shared/ui";
-import { isFieldDisabled, notify } from "@shared/utils";
+import { notify } from "@shared/utils";
 import { getErrorMessage } from "@shared/utils/apiError";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Modal, Space } from "antd";
@@ -65,6 +62,7 @@ import VirtualComponentModal from "./VirtualComponentModal";
 
 interface ShareTypeVariationRecord extends TableRecord {
   size?: string;
+  size_name?: string;
   variation_type?: string;
   valid_from?: string | null;
   valid_until?: string | null;
@@ -95,17 +93,25 @@ const startLoose = withNewRowDefaults<ShareTypeVariationRecord>({
 const newRowStart = (packingMode: string) =>
   packingMode === "BULK" ? startLoose : startPrePacked;
 
-/** A virtual size is packed as the physical sizes it is made of. */
-const isVirtual = (record: ShareTypeVariationRecord) =>
-  record.variation_type === "virtual";
+/** Whether a row is composed of other sizes or part of a composed one. */
+const inComposition = (row?: TableRecord) =>
+  Boolean(row?.is_component) || row?.variation_type === "virtual";
+
+/** The size a sub-dialog of a row is titled with: the row's name, or its size. */
+const titleSize = (
+  labelOf: (size: string, sizeName?: string | null) => string,
+  record: ShareTypeVariationRecord | null,
+) => (record ? labelOf(record.size ?? "", record.size_name) : "");
 
 /**
  * The office chooses for every physical size whether it is pre-packed or
  * packed loose, and the farm's packing mode follows from its sizes. The table
  * holds the choice as ``packing``, which the save turns back into
- * ``is_packed_bulk``; a virtual size has none to make.
+ * ``is_packed_bulk``; a composed size has none to make.
  */
-function packingColumn(t: TFunction): EditableColumnConfig<ShareTypeVariationRecord> {
+function packingColumn(
+  t: TFunction,
+): EditableColumnConfig<ShareTypeVariationRecord> {
   const label = (packing: unknown) =>
     packing === "LOOSE"
       ? t("commissioning.packing_loose")
@@ -114,7 +120,7 @@ function packingColumn(t: TFunction): EditableColumnConfig<ShareTypeVariationRec
         : "";
   return {
     title: (
-      <div className="text-xs">
+      <div>
         {t("commissioning.packing")}
         <ToolTipIcon title={t("tooltip.is_packed_bulk")} />
       </div>
@@ -127,64 +133,10 @@ function packingColumn(t: TFunction): EditableColumnConfig<ShareTypeVariationRec
       { value: "BOXED", label: label("BOXED") },
       { value: "LOOSE", label: label("LOOSE") },
     ],
-    render: (packing, record) => (isVirtual(record) ? "—" : label(packing)),
-    disabled: isVirtual,
-    width: "7em",
+    render: (packing, record) => (isComposedSize(record) ? "—" : label(packing)),
+    disabled: isComposedSize,
+    width: "9em",
     align: "center",
-  };
-}
-
-/**
- * The button to the sizes a size is packed from, green for a virtual size. A
- * size is packed from smaller ones only, so one with no smaller physical size
- * beside it gets none, unless it is virtual already and its components need
- * taking out.
- */
-function compositionColumn(
-  t: TFunction,
-  physicalSizes: string[],
-  onOpen: (record: ShareTypeVariationRecord) => void,
-): EditableColumnConfig<ShareTypeVariationRecord> {
-  const canBeComposed = (record: ShareTypeVariationRecord) =>
-    isVirtual(record) ||
-    physicalSizes.some((size) => isSmallerShareSize(size, record.size));
-  return {
-    title: (
-      <div className="text-xs">
-        {t("commissioning.variation_type")}
-        <ToolTipIcon title={t("tooltip.variation_type")} />
-      </div>
-    ),
-    dataIndex: "variation_type",
-    key: "variation_type",
-    width: "6em",
-    readOnly: true,
-    disabled: true,
-    align: "center",
-    render: (_: unknown, record: ShareTypeVariationRecord) => {
-      if (record.key === -1 || !record.id || !canBeComposed(record)) {
-        return null;
-      }
-      const label = isVirtual(record)
-        ? t("commissioning.virtual_components_button.virtual")
-        : t("commissioning.virtual_components_button.physical");
-      return (
-        <Button
-          type="link"
-          size="small"
-          icon={
-            <ComponentsIcon
-              className={
-                isVirtual(record) ? "text-success" : "color-text-primary"
-              }
-            />
-          }
-          onClick={() => onOpen(record)}
-          title={label}
-          aria-label={label}
-        />
-      );
-    },
   };
 }
 
@@ -200,7 +152,7 @@ function crateColumn(
     inputType: "select",
     options: crates,
     required: false,
-    width: "10em",
+    width: "9em",
     foreignKey: {
       valueField: "used_crate",
       displayField: "used_crate_name",
@@ -218,8 +170,8 @@ interface SubscriptionColumnActions {
  * The columns only subscriptions use: the capacity, the description and
  * picture shown where a subscription's variation is picked, whether a trial
  * subscription may take the variation, and the button to its prices. A tenant
- * that uploads its weekly share amounts, as every tenant inside Tapir does,
- * runs no subscriptions, so it gets none of them.
+ * that uploads its weekly share amounts runs no subscriptions, so it gets none
+ * of them, except the prices where a host such as Tapir brings the sizes.
  */
 function useSubscriptionColumns({
   onOpenPrices,
@@ -243,13 +195,40 @@ function useSubscriptionColumns({
     "allows_trial_subscriptions",
     false,
   ) as boolean;
+  const offersShareTypes = useCapability("share_types");
   return useMemo(() => {
+    const priceColumns: EditableColumnConfig<ShareTypeVariationRecord>[] = [
+      {
+        title: "",
+        dataIndex: "action",
+        key: "action",
+        inputType: "select",
+        required: false,
+        disabled: true,
+        readOnly: true,
+        render: (_: unknown, record: ShareTypeVariationRecord) => (
+          <>
+            {record.key !== -1 && (
+              <Button
+                type="primary"
+                size="small"
+                onClick={() => onOpenPrices(record)}
+              >
+                {t("commissioning.configure_prices")}
+              </Button>
+            )}
+          </>
+        ),
+      },
+    ];
     if (weeklyUpload) {
       return {
         capacityColumns: [],
         pickerColumns: [],
         trialColumns: [],
-        priceColumns: [],
+        // A host brings the prices along; the office still sets the sum of
+        // article prices the planning compares with.
+        priceColumns: offersShareTypes ? [] : priceColumns,
         modalWidth: 1200,
       };
     }
@@ -352,33 +331,11 @@ function useSubscriptionColumns({
             },
           ] satisfies EditableColumnConfig<ShareTypeVariationRecord>[])
         : [],
-      priceColumns: [
-        {
-          title: "",
-          dataIndex: "action",
-          key: "action",
-          inputType: "select",
-          required: false,
-          disabled: true,
-          readOnly: true,
-          render: (_: unknown, record: ShareTypeVariationRecord) => (
-            <>
-              {record.key !== -1 && (
-                <Button
-                  type="primary"
-                  size="small"
-                  onClick={() => onOpenPrices(record)}
-                >
-                  {t("commissioning.configure_prices")}
-                </Button>
-              )}
-            </>
-          ),
-        },
-      ] satisfies EditableColumnConfig<ShareTypeVariationRecord>[],
+      priceColumns,
     };
   }, [
     weeklyUpload,
+    offersShareTypes,
     allowsTrialSubscriptions,
     onOpenPrices,
     onOpenDescription,
@@ -418,6 +375,26 @@ function sortOrderTaken(
   );
 }
 
+/**
+ * The intro over the sizes. When a size may change depends on what holds its
+ * rows: the subscriptions where the farm runs them, otherwise the imported
+ * amounts; a host that brings the sizes leaves the office none to add.
+ */
+function SizesIntro() {
+  const { t } = useTranslation();
+  const { getSetting } = useTenant();
+  const offersShareTypes = useCapability("share_types");
+  return (
+    <p className="modal-intro">
+      {!offersShareTypes
+        ? t("commissioning.sizes_intro_host")
+        : getSetting("uploads_weekly_share_amount", false)
+          ? t("commissioning.sizes_intro_weekly_upload")
+          : t("commissioning.sizes_intro")}
+    </p>
+  );
+}
+
 export default function ShareTypeVariationModal({
   visible,
   onClose,
@@ -443,7 +420,9 @@ export default function ShareTypeVariationModal({
   const { isOffice } = useRoles();
   const { getSetting, refreshTenant } = useTenant();
   const packing_mode = getSetting("packing_mode", "BOXES") as
-    "BOXES" | "BULK" | "MIXED";
+    | "BOXES"
+    | "BULK"
+    | "MIXED";
   // Tenant-wide gate for on-off (per-delivery opt-in) variations.
   // When False, the three opt-in configuration columns are hidden;
   // backend also refuses to persist ``requires_optin=True`` in that
@@ -466,7 +445,7 @@ export default function ShareTypeVariationModal({
   const showOptinColumns =
     allows_share_type_variation_optin && !shareTypeHasJokers;
   // Where a host syncs the share types in, the office edits their sizes but
-  // adds and deletes none.
+  // adds and deletes none, and the host sets their validity.
   const offersShareTypes = useCapability("share_types");
   const offersDeliveryStations = useCapability("delivery_stations");
   const permissions = useMemo(
@@ -479,8 +458,7 @@ export default function ShareTypeVariationModal({
   const queryClient = useQueryClient();
 
   const { crates } = useCrates();
-  const { shareTypeVariationSizeOptions, getShareTypeVariationSizeLabel } =
-    useShareTypeVariationSizeOptions();
+  const { getShareTypeVariationSizeLabel } = useShareTypeVariationSizeOptions();
 
   // future → active → past (blue-green-grey), consistent with the other
   // status-column tables.
@@ -529,17 +507,15 @@ export default function ShareTypeVariationModal({
     [rawData],
   );
 
-  const physicalSizes = useMemo(
-    () => data.filter((row) => !isVirtual(row)).map((row) => row.size ?? ""),
-    [data],
-  );
+  const sizeColumns = useShareSizeColumns(data);
 
   const invalidateData = useCallback(() => {
     queryClient.invalidateQueries({
       queryKey: getCommissioningShareTypeVariationsListQueryKey(listParams),
     });
   }, [queryClient, listParams]);
-  const targetWeights = useTargetWeightColumn<ShareTypeVariationRecord>(invalidateData);
+  const targetWeights =
+    useTargetWeightColumn<ShareTypeVariationRecord>(invalidateData);
 
   // CREATE invalidates so the newly-added variation pulls in its
   // pricing relations (``ShareTypeVariationGrossPrice`` lives on a
@@ -551,25 +527,31 @@ export default function ShareTypeVariationModal({
   // keeps the just-added row at the top across the create refetch. An update
   // patches the saved size into the cached list instead: the table lays the
   // response over the row it has, and the response carries no ``packing``,
-  // which only the list derives from ``is_packed_bulk``. The farm's packing
-  // mode follows from its sizes, so every change reloads the tenant's
-  // settings too.
+  // which only the list derives from ``is_packed_bulk``. A size that is or was
+  // part of a composed one reloads the list as well, since the composed size's
+  // row names its parts, and so does a composed size, since its period decides
+  // which rows count as its parts. The farm's packing mode follows from its sizes, so
+  // every change reloads the tenant's settings too.
   const handleSaveSuccess = useCallback(
     (record: TableRecord, action: "create" | "update") => {
-      if (action === "create") {
-        invalidateData();
-      } else {
+      if (action === "update") {
         // The table hands an update's response over as it came.
         const saved = record as unknown as ShareTypeVariation;
         queryClient.setQueryData<ShareTypeVariation[]>(
           getCommissioningShareTypeVariationsListQueryKey(listParams),
           (rows) =>
-            rows?.map((row) => (row.id === saved.id ? { ...row, ...saved } : row)),
+            rows?.map((row) =>
+              row.id === saved.id ? { ...row, ...saved } : row,
+            ),
         );
+      }
+      const before = data.find((row) => row.id === record.id);
+      if (action === "create" || inComposition(record) || inComposition(before)) {
+        invalidateData();
       }
       void refreshTenant();
     },
-    [invalidateData, refreshTenant, queryClient, listParams],
+    [data, invalidateData, refreshTenant, queryClient, listParams],
   );
 
   // A deleted size, or one its components turn virtual or physical, changes
@@ -633,6 +615,8 @@ export default function ShareTypeVariationModal({
     [],
   );
 
+  const compositionColumn = useSizeCompositionColumn(data, handleOpenVirtualComponentModal);
+
   const handleCloseVirtualComponentModal = useCallback(() => {
     setVirtualComponentModalVisible(false);
     setSelectedVirtualComponentRecord(null);
@@ -669,117 +653,103 @@ export default function ShareTypeVariationModal({
     onDeleted: handleClosePictureModal,
   });
 
-  const { capacityColumns, pickerColumns, trialColumns, priceColumns, modalWidth } =
-    useSubscriptionColumns({
-      onOpenPrices: handleOpenPriceModal,
-      onOpenDescription: handleOpenDescriptionModal,
-      onOpenPicture: handleOpenPictureModal,
-    });
+  const {
+    capacityColumns,
+    pickerColumns,
+    trialColumns,
+    priceColumns,
+    modalWidth,
+  } = useSubscriptionColumns({
+    onOpenPrices: handleOpenPriceModal,
+    onOpenDescription: handleOpenDescriptionModal,
+    onOpenPicture: handleOpenPictureModal,
+  });
 
   const columns = useMemo<EditableColumnConfig<ShareTypeVariationRecord>[]>(
-    () =>
-      [
-        activeStatusColumn,
-        validFromColumn,
-        validUntilColumn,
-        {
-          title: t("commissioning.size"),
-          dataIndex: "size",
-          key: "size",
-          inputType: "select",
-          options: shareTypeVariationSizeOptions,
-          required: true,
-          disabled: isFieldDisabled,
-          align: "center",
-          width: "7em",
-          render: (value: unknown) =>
-            value ? (
-              <strong>{getShareTypeVariationSizeLabel(value as string)}</strong>
-            ) : (
-              ""
-            ),
-        },
-        {
-          title: (
-            <div className="text-xs">
-              {t("commissioning.sort_order")}
-              <ToolTipIcon title={t("tooltip.sort_order")} />
-            </div>
-          ),
-          dataIndex: "sort_order",
-          key: "sort_order",
-          inputType: "positive_integer",
-          required: false,
-          width: "5em",
-          align: "center",
-        },
-        compositionColumn(t, physicalSizes, handleOpenVirtualComponentModal),
-        targetWeights.column,
-        ...capacityColumns,
-        ...pickerColumns,
-        // Where a host runs the delivery stations, the crates going out to
-        // them are its business too.
-        ...(offersDeliveryStations ? [crateColumn(t, crates)] : []),
-        ...trialColumns,
-        packingColumn(t),
-        // ---- On-off (per-delivery opt-in) columns ------------------
-        // Hidden when the tenant hasn't enabled the feature OR this share type
-        // has jokers (jokers and opt-in are mutually exclusive). Backend
-        // mirrors both with a ``ValidationError`` on ``ShareTypeVariation.clean()``
-        // so admin saves can't bypass.
-        ...(showOptinColumns
-          ? ([
-              {
-                title: (
-                  <div className="text-xs">
-                    {t("commissioning.requires_optin")}
-                    <ToolTipIcon title={t("tooltip.requires_optin")} />
-                  </div>
-                ),
-                dataIndex: "requires_optin",
-                key: "requires_optin",
-                inputType: "checkbox",
-                required: false,
-                width: "6em",
-                align: "center",
-              },
-              {
-                title: (
-                  <div className="text-xs">
-                    {t("commissioning.optin_deadline_days_before_delivery")}
-                    <ToolTipIcon
-                      title={t("tooltip.optin_deadline_days_before_delivery")}
-                    />
-                  </div>
-                ),
-                dataIndex: "optin_deadline_days_before_delivery",
-                key: "optin_deadline_days_before_delivery",
-                inputType: "positive_integer",
-                required: false,
-                width: "7em",
-                align: "center",
-                render: (_: unknown, record: ShareTypeVariationRecord) => (
-                  <>
-                    {record.requires_optin == false
-                      ? "-"
-                      : record.optin_deadline_days_before_delivery}
-                  </>
-                ),
-              },
-            ] satisfies EditableColumnConfig<ShareTypeVariationRecord>[])
-          : []),
-        ...priceColumns,
-      ],
+    () => [
+      activeStatusColumn,
+      offersShareTypes ? validFromColumn : { ...validFromColumn, disabled: true },
+      offersShareTypes ? validUntilColumn : { ...validUntilColumn, disabled: true },
+      ...sizeColumns,
+      {
+        title: (
+          <div className="text-xs">
+            {t("commissioning.sort_order")}
+            <ToolTipIcon title={t("tooltip.sort_order")} />
+          </div>
+        ),
+        dataIndex: "sort_order",
+        key: "sort_order",
+        inputType: "positive_integer",
+        required: false,
+        width: "5em",
+        align: "center",
+      },
+      compositionColumn,
+      targetWeights.column,
+      ...capacityColumns,
+      ...pickerColumns,
+      // Where a host runs the delivery stations, the crates going out to
+      // them are its business too.
+      ...(offersDeliveryStations ? [crateColumn(t, crates)] : []),
+      ...trialColumns,
+      packingColumn(t),
+      // ---- On-off (per-delivery opt-in) columns ------------------
+      // Hidden when the tenant hasn't enabled the feature OR this share type
+      // has jokers (jokers and opt-in are mutually exclusive). Backend
+      // mirrors both with a ``ValidationError`` on ``ShareTypeVariation.clean()``
+      // so admin saves can't bypass.
+      ...(showOptinColumns
+        ? ([
+            {
+              title: (
+                <div className="text-xs">
+                  {t("commissioning.requires_optin")}
+                  <ToolTipIcon title={t("tooltip.requires_optin")} />
+                </div>
+              ),
+              dataIndex: "requires_optin",
+              key: "requires_optin",
+              inputType: "checkbox",
+              required: false,
+              width: "6em",
+              align: "center",
+            },
+            {
+              title: (
+                <div className="text-xs">
+                  {t("commissioning.optin_deadline_days_before_delivery")}
+                  <ToolTipIcon
+                    title={t("tooltip.optin_deadline_days_before_delivery")}
+                  />
+                </div>
+              ),
+              dataIndex: "optin_deadline_days_before_delivery",
+              key: "optin_deadline_days_before_delivery",
+              inputType: "positive_integer",
+              required: false,
+              width: "7em",
+              align: "center",
+              render: (_: unknown, record: ShareTypeVariationRecord) => (
+                <>
+                  {record.requires_optin == false
+                    ? "-"
+                    : record.optin_deadline_days_before_delivery}
+                </>
+              ),
+            },
+          ] satisfies EditableColumnConfig<ShareTypeVariationRecord>[])
+        : []),
+      ...priceColumns,
+    ],
     [
       t,
       crates,
-      shareTypeVariationSizeOptions,
-      getShareTypeVariationSizeLabel,
+      sizeColumns,
       activeStatusColumn,
       targetWeights.column,
       priceColumns,
-      physicalSizes,
-      handleOpenVirtualComponentModal,
+      compositionColumn,
       validFromColumn,
       validUntilColumn,
       showOptinColumns,
@@ -787,6 +757,7 @@ export default function ShareTypeVariationModal({
       pickerColumns,
       trialColumns,
       offersDeliveryStations,
+      offersShareTypes,
     ],
   );
 
@@ -795,7 +766,8 @@ export default function ShareTypeVariationModal({
       // The picture has its own upload. Where its column isn't shown, the row
       // still holds its address, which the backend refuses as no file.
       const { packing, picture: _picture, ...fields } = transformedData;
-      const choosesPacking = packing && !isVirtual(record);
+      const choosesPacking =
+        packing && !isComposedSize(record as ShareTypeVariationRecord);
       const variation: Record<string, unknown> = {
         ...fields,
         share_type,
@@ -842,7 +814,7 @@ export default function ShareTypeVariationModal({
           <LoadingState />
         ) : (
           <>
-            <p className="modal-intro">{t("commissioning.sizes_intro")}</p>
+            <SizesIntro />
             <EditableTable
               columns={columns}
               apiFunctions={apiFunctions}
@@ -868,12 +840,13 @@ export default function ShareTypeVariationModal({
       <ShareTypeVariationPriceModal
         visible={priceModalVisible}
         onClose={handleClosePriceModal}
-        share_type_variation={(selectedShareTypeVariation?.id as string) ?? null}
-        share_type_variation_name={
-          selectedShareTypeVariation
-            ? `${getShareTypeVariationSizeLabel(selectedShareTypeVariation.size ?? "")} `
-            : ""
+        share_type_variation={
+          (selectedShareTypeVariation?.id as string) ?? null
         }
+        share_type_variation_name={titleSize(
+          getShareTypeVariationSizeLabel,
+          selectedShareTypeVariation,
+        )}
         sizeValidity={selectedShareTypeVariation}
         // The variation rows carry their active prices.
         onSave={invalidateData}
@@ -890,8 +863,9 @@ export default function ShareTypeVariationModal({
         value={selectedDescriptionRecord?.description || ""}
         onSave={handleSaveDescription}
         placeholder={t("commissioning.enter_share_description")}
-        title={`${t("commissioning.description")} - ${getShareTypeVariationSizeLabel(
-          selectedDescriptionRecord?.size ?? "",
+        title={`${t("commissioning.description")} - ${titleSize(
+          getShareTypeVariationSizeLabel,
+          selectedDescriptionRecord,
         )}`}
       />
       <VirtualComponentModal
@@ -900,12 +874,14 @@ export default function ShareTypeVariationModal({
         share_type={share_type}
         share_type_variation={selectedVirtualComponentRecord?.id ?? null}
         share_type_variation_size={selectedVirtualComponentRecord?.size}
+        share_type_variation_size_name={selectedVirtualComponentRecord?.size_name}
         onSave={reloadSizes}
       />
 
       <Modal
-        title={`${t("commissioning.picture")} - ${getShareTypeVariationSizeLabel(
-          selectedPictureRecord?.size ?? "",
+        title={`${t("commissioning.picture")} - ${titleSize(
+          getShareTypeVariationSizeLabel,
+          selectedPictureRecord,
         )}`}
         open={pictureModalVisible}
         // Sibling (not nested) of the parent ShareTypeVariationModal, so AntD's
