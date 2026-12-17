@@ -222,8 +222,10 @@ class TestConnectionSettings:
             smtp_use_tls=use_tls,
             smtp_use_ssl=use_ssl,
         )
+        # Like _get_connection: with an alias, Django 6.1 reads no EMAIL_* setting.
         expected = get_connection(
             backend="django.core.mail.backends.smtp.EmailBackend",
+            alias="tenant",
             host="smtp.example.org",
             port=port,
             username="tenant-user",

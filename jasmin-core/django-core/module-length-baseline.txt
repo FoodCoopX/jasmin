@@ -18,4 +18,4 @@ apps/commissioning/viewsets/resellers_viewsets.py: 1510
 apps/commissioning/viewsets/shares_viewsets.py: 2264
 apps/payments/services.py: 1244
 apps/shared/super_admin/viewsets.py: 1160
-config/settings.py: 1278
+config/settings.py: 1279
